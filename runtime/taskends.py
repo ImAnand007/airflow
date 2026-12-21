@@ -10,10 +10,15 @@ from .chain import STALE_CHAIN
 from .executor import DONE, STALE
 
 if TYPE_CHECKING:
+    from .historyprivacy import PlannerHistory
     from .longtask import Budget
+    from .planner import Call
+    from .providers.base import Brain
     from .replanwait import RoundState
+    from .revision import Revision, Ticket
     from .session_types import Report
     from .snapshot import Snapshot
+    from .stopflag import StopFlag
 
 DEFAULT_IDLE_ROUNDS = 3
 IDLE = "no action in {n} rounds"
@@ -114,11 +119,16 @@ def _is_idle(ending: Ending) -> bool:
 
 @dataclass(frozen=True)
 class Closing:
-    brain: object
+    brain: Brain
     report: Report
-    history: list[str]
+    projection: PlannerHistory
+    is_private: bool
     snapshot: Snapshot | None
     budget: Budget
+    stop: StopFlag
+    revision: Revision | None
+    ticket: Ticket | None
+    account: Callable[[Report], None]
 
 
 def close_report(closing: Closing, write: Callable[[Report], None]) -> None:
@@ -128,34 +138,74 @@ def close_report(closing: Closing, write: Callable[[Report], None]) -> None:
 
 
 def closing_answer(closing: Closing) -> None:
-    """Give the user the planner's own closing words when a task ended with an error and no answer."""
+    """Give the user the planner's own closing words, or the local reason when it may not ask."""
     report, budget = closing.report, closing.budget
-    if not report.error or report.answer or report.stopped or report.refused:
+    if not report.error or report.answer or report.refused:
         return
-    if not (budget.long or budget.automatic) or not getattr(closing.brain, "cloud", False):
+    if not (budget.long or budget.automatic) or not closing.brain.cloud:
         return
-    if budget.is_spent(report.ms_total / 1000, report.cost_usd):
+    if not _may_ask(closing):
+        report.answer = unfinished_reason(report.lang)
         return
 
     report.answer = _planned_answer(closing) or unfinished_reason(report.lang)
 
 
+def _may_ask(closing: Closing) -> bool:
+    """Whether one more planner turn is allowed: the task is live, the words are still the request,
+    and a turn is left."""
+    if closing.stop.is_set() or _is_superseded(closing):
+        return False
+    if closing.budget.planner_turn >= closing.budget.rounds:
+        return False
+
+    return not closing.budget.is_spent(closing.report.ms_total / 1000, closing.report.cost_usd)
+
+
+def _is_superseded(closing: Closing) -> bool:
+    if closing.revision is None or closing.ticket is None:
+        return False
+
+    return not closing.revision.is_current(closing.ticket)
+
+
 def _planned_answer(closing: Closing) -> str:
     """One answer line the planner writes to close the task, or "" when it gives none or fails."""
     from .planner import BrainError
-    brain, report = closing.brain, closing.report
-    extra = {"notes": []} if "notes" in inspect.signature(brain.plan).parameters else {}
+    report = closing.report
+    before = closing.brain.last
     try:
-        lines = brain.plan(report.lang, report.transcript, closing.snapshot,
-                           [*closing.history, CLOSE], **extra)
+        lines = closing.brain.plan(report.lang, f"{report.transcript.rstrip()} {CLOSE}", closing.snapshot,
+                                   _shown(closing), **_notes_of(closing.brain))
         answers = [action.text.strip() for action in lines if action.verb == "answer" and action.text]
     except (BrainError, OSError, RuntimeError, ValueError):
         return ""
-
-    call = getattr(brain, "last", None)
-    report.cost_usd = round(report.cost_usd + float(getattr(call, "cost_usd", 0.0) or 0.0), 6)
+    finally:
+        _count_call(closing, before)
 
     return " ".join(answers)
+
+
+def _shown(closing: Closing) -> list[str]:
+    """The history as the last planning turn saw it: the same projection and the same privacy mode."""
+    windowed = closing.budget.long or closing.budget.automatic
+
+    return closing.projection.view(private=closing.is_private, windowed=windowed)
+
+
+def _notes_of(brain: Brain) -> dict[str, list]:
+    return {"notes": []} if "notes" in inspect.signature(brain.plan).parameters else {}
+
+
+def _count_call(closing: Closing, before: Call | None) -> None:
+    """Record the closing call's cost, turn and time like any other planner call."""
+    call = closing.brain.last
+    closing.budget.planner_turn += 1
+    closing.account(closing.report)
+    if call is None or call is before:
+        return
+
+    closing.report.ms_total = round(closing.report.ms_total + (call.ms_total or 0.0), 1)
 
 
 def unfinished_reason(lang: str) -> str:

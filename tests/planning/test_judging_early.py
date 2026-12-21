@@ -89,4 +89,4 @@ def test_a_planner_wait_in_a_long_request_spends_a_turn() -> None:
 
     assert session.ex.ran == ["press #1", "press #2", "press #3"]
     assert not report.finished
-    assert len(planner.turns) == 5
+    assert len(planner.turns) == 4

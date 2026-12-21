@@ -111,7 +111,7 @@ def test_a_long_wait_replans_at_the_ceiling_and_counts_planner_turns() -> None:
 
     session.handle("play a game", "en", max_rounds=AutomaticTurns(3))
 
-    assert len(planner.turns) == 4
+    assert len(planner.turns) == 3
     assert session.ex.ran == ["press #1"]
     assert sum(session.reader.pumped) == 1.0
 
