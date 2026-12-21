@@ -78,25 +78,11 @@ def _line(step: RoutineStep, snapshot: Snapshot, request_words: list[str]) -> st
 
 
 def _typed_line(step: RoutineStep, snapshot: Snapshot, request_words: list[str]) -> str | None:
-    if step.ordinal < 1 or step.ordinal > len(request_words):
+    if step.ordinal < 1 or step.ordinal > len(request_words) or not step.target_role or not step.target_label:
         return None
     word = escape(request_words[step.ordinal - 1])
-    target = _resolve(step.target_role, step.target_label, snapshot) if step.target_role else None
-    if target is not None:
-        return f'type #{target.id} "{word}"'
-    focused = _focused_editable(snapshot)
-    if focused is not None:
-        return f'type #{focused.id} "{word}"'
-    return f'type "{word}"'
-
-
-def _focused_editable(snapshot: Snapshot) -> Element | None:
-    """The focused editable element, or None."""
-    edit_kinds = frozenset({"textfield", "textarea", "searchfield"})
-    for element in snapshot.elements:
-        if element.focused and element.enabled and not element.offscreen and element.kind in edit_kinds:
-            return element
-    return None
+    target = _resolve(step.target_role, step.target_label, snapshot)
+    return f'type #{target.id} "{word}"' if target is not None else None
 
 
 def _resolve(role: str, label: str, snapshot: Snapshot) -> Element | None:

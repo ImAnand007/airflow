@@ -45,16 +45,33 @@ def test_a_planner_step_hands_back():
 
 
 def test_a_typed_step_takes_its_word_from_the_request():
-    step = RoutineStep("type", ordinal=2)
-    result = replay.replay(routine(step), screen([SAVE]), request="buy coffee")
+    field = Element(8, "AXTextField", "textfield", "Search")
+    step = RoutineStep("type", ordinal=2, target_role="textfield", target_label="Search")
+    result = replay.replay(routine(step), screen([field]), request="buy coffee")
 
-    assert result.lines == ('type "coffee"',) and result.handed_back is False
+    assert result.lines == ('type #8 "coffee"',) and result.handed_back is False
 
 
 def test_a_typed_step_defaults_to_the_words_of_the_routine_name():
-    result = replay.replay(routine(RoutineStep("type", ordinal=2), name="buy coffee"), screen([SAVE]))
+    field = Element(8, "AXTextField", "textfield", "Search")
+    step = RoutineStep("type", ordinal=2, target_role="textfield", target_label="Search")
+    result = replay.replay(routine(step, name="buy coffee"), screen([field]))
 
-    assert result.lines == ('type "coffee"',) and result.handed_back is False
+    assert result.lines == ('type #8 "coffee"',) and result.handed_back is False
+
+
+def test_typing_never_falls_back_to_a_focused_or_ambiguous_field():
+    focused = Element(8, "AXTextField", "textfield", "Other", focused=True)
+    first = Element(9, "AXTextField", "textfield", "Search")
+    second = Element(10, "AXTextField", "textfield", "Search")
+    for step, elements in (
+        (RoutineStep("type", ordinal=2), [focused]),
+        (RoutineStep("type", ordinal=2, target_role="textfield", target_label="Search"), [focused]),
+        (RoutineStep("type", ordinal=2, target_role="textfield", target_label="Search"), [focused, first, second]),
+    ):
+        result = replay.replay(routine(step, name="buy coffee"), screen(elements))
+
+        assert result.lines == () and result.handed_back
 
 
 def test_a_typed_ordinal_out_of_range_hands_back():
