@@ -147,6 +147,20 @@ fast:
     menu: "Opening the menu of “{label}”"
     select_text: "Selecting text"
     window: "Arranging the window"
+  # What the save action tells the person when it cannot save the document (runtime/savepanel.py).
+  save:
+    no_document: "there is no document to save"
+    dialog_open: "a dialog is open in this window: it has to be answered or closed first"
+    outside_home: "only folders in the home folder"
+    no_name: "no file name was given"
+    no_folder: "the folder does not exist"
+    file_exists: "the file exists"
+    no_panel: "the save panel did not appear"
+    no_name_field: "the save panel has no name field"
+    panel_stuck: "the save panel did not close"
+    not_written: "the file was not written"
+    focus_lost: "the save panel lost the keyboard: nothing was typed"
+    mismatch: "the panel does not show the folder and name asked for"
   # Labels of controls and menu commands that copy or cut the selection (runtime/copyguard.py).
   clipboard_labels: [copy, "copy text", "copy selection", cut, "cut text"]
   # Labels of controls and menu commands that paste the clipboard (runtime/pastecontrols.py).
