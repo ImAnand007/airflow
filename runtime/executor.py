@@ -1809,10 +1809,7 @@ class Executor:
                 return Result(DONE, a.line(), "no readable menu appeared", fallback=fallback, risk=risk.kind if risk else None)
             if fallback:
                 # Something open that cannot be read is closed, so the next action does not land in it.
-                try:
-                    self._press("escape")
-                except keys.KeyError_:
-                    pass
+                self._press("escape")
             return Result(FAILED, a.line(), MENU_NONE_AT_POINT)
         return Result(DONE, a.line(), "its menu is open", fallback=fallback, risk=risk.kind if risk else None)
 
