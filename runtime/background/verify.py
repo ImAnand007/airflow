@@ -4,12 +4,14 @@ import time
 from collections.abc import Iterator
 from dataclasses import dataclass
 
+from ..backgroundedit import attribute_text as field_text
 from .schema import Accessibility, Ports
 
 DEFAULT_TIMEOUT_IN_SECONDS = 1.0
 POLL_INTERVAL_IN_SECONDS = 0.02
 STATE_ATTRIBUTES = ("AXValue", "AXSelectedText", "AXEnabled", "AXFocused", "AXExpanded",
                     "AXSelected", "AXTitle", "AXRole", "AXMinValue", "AXMaxValue")
+TEXT_STATE_ATTRIBUTES = ("AXValue", "AXSelectedText")
 ROLE_ATTRIBUTE = "AXRole"
 CHILDREN_ATTRIBUTE = "AXChildren"
 FRAME_ATTRIBUTE = "AXFrame"
@@ -53,6 +55,11 @@ class Page:
 def signature(accessibility: Accessibility, handle: object) -> tuple:
     """The attributes a press has to change for the delivery to be believed."""
     attributes = accessibility.attrs(handle, STATE_ATTRIBUTES) or {}
+    for name in TEXT_STATE_ATTRIBUTES:
+        whole = field_text(accessibility, handle, name)
+        if whole is not None:
+            attributes[name] = whole
+
     return tuple((name, _plain(attributes.get(name))) for name in STATE_ATTRIBUTES)
 
 
@@ -80,19 +87,6 @@ def until(ports: Ports, predicate, timeout_in_seconds: float = DEFAULT_TIMEOUT_I
             return True
 
     return predicate()
-
-
-def field_text(accessibility: Accessibility, handle: object, attribute: str = "AXValue") -> str | None:
-    """A field's whole text, past the two hundred character cut of the converted attribute read."""
-    try:
-        raw = accessibility.attr_raw(handle, attribute)
-    except Exception:
-        return None
-    if isinstance(raw, str):
-        return raw
-
-    as_string = getattr(raw, "string", None)
-    return as_string() if callable(as_string) else None
 
 
 def holds_text(accessibility: Accessibility, handle: object) -> bool:

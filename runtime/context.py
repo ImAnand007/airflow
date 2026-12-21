@@ -4,6 +4,7 @@ from __future__ import annotations
 from collections import deque
 from urllib.parse import urlsplit
 
+from .backgroundedit import attribute_text
 from .fast import config
 
 NODE_ATTRIBUTES = ("AXRole", "AXURL", "AXChildren")
@@ -30,7 +31,7 @@ def front_url(reader) -> str | None:
         if window is None:
             return None
 
-        document_url = _web_url(accessibility.attr(window, "AXDocument"))
+        document_url = _web_url(attribute_text(accessibility, window, "AXDocument"))
         if document_url is not None:
             return document_url
 

@@ -8,6 +8,7 @@ CONFIRM = "AXConfirm"
 CANCEL = "AXCancel"
 ATTRIBUTE_UNSUPPORTED = -25205
 NAME_CONTAINERS = {"AXCell", "AXRow", "AXIcon", "AXList", "AXOutline", "AXBrowser", "AXGrid"}
+TEXT_CONVERTERS = ("string", "absoluteString")
 
 
 class Actions(Protocol):
@@ -74,6 +75,40 @@ def is_inline_editor(accessibility: Accessibility, handle: object) -> bool:
             and isinstance(accessibility.attr(handle, "AXValue"), str))
 
 
+def attribute_text(accessibility: Accessibility, handle: object, name: str = "AXValue") -> str | None:
+    """An attribute's whole text, past the host's cut of the converted read."""
+    raw = _raw_attribute(accessibility, handle, name)
+    if isinstance(raw, str):
+        return raw
+
+    return _host_text(raw)
+
+
+def _raw_attribute(accessibility: Accessibility, handle: object, name: str) -> object:
+    """An attribute as the host hands it over, falling back to the converted read when it is None."""
+    try:
+        raw = accessibility.attr_raw(handle, name)
+    except Exception:  # A read that fails on a vanished element falls back to the converted read.
+        raw = None
+    if raw is not None:
+        return raw
+
+    try:
+        return accessibility.attr(handle, name)
+    except Exception:
+        return None
+
+
+def _host_text(value: object) -> str | None:
+    for converter in TEXT_CONVERTERS:
+        method = getattr(value, converter, None)
+        if callable(method):
+            text = method()
+            return text if isinstance(text, str) else None
+
+    return None
+
+
 def _selection(accessibility: Accessibility, handle: object) -> str | None:
     # The ordinary attribute reader collapses timeouts and unsupported attributes into None.
     try:
@@ -92,9 +127,9 @@ def replace_name(accessibility: Accessibility, edit: NameEdit) -> bool | None:
     if not edit.text or not is_inline_editor(accessibility, edit.handle):
         return None
 
-    before = accessibility.attr(edit.handle, "AXValue")
+    before = attribute_text(accessibility, edit.handle, "AXValue")
     selected = _selection(accessibility, edit.handle)
-    if not isinstance(before, str):
+    if before is None:
         return False
     if selected is not None and (not selected or selected not in before):
         return False
@@ -103,7 +138,7 @@ def replace_name(accessibility: Accessibility, edit: NameEdit) -> bool | None:
     if edit.should_stop() or accessibility.set_attr(edit.handle, attribute, edit.text) != 0:
         return False
 
-    after = accessibility.attr(edit.handle, "AXValue")
+    after = attribute_text(accessibility, edit.handle, "AXValue")
     if edit.should_stop():
         return False
 
