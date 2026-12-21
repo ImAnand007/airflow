@@ -35,6 +35,30 @@ def absent_detail(value: str) -> str:
     return f"that text is not in it; the field holds {len(value)} characters"
 
 
+def page_absent_detail(window_texts: list[str], text: str) -> str:
+    """Why a selection with no element failed, and the route that works: copy the words.
+
+    Args:
+        window_texts: The visible texts the window was read with.
+        text: The words that were asked for.
+
+    Returns:
+        A detail pointing at `copy`, saying whether the words are on screen as written.
+    """
+    words = " ".join(text.split())
+    if _words_on_screen(window_texts, words):
+        return f'the words are on the page, not in a field; take them with copy "{words}"'
+
+    return f'the words are not on screen as written; take text from the page with copy "{words}"'
+
+
+def _words_on_screen(window_texts: list[str], text: str) -> bool:
+    if not text:
+        return False
+
+    return any(find_text(label, text)[0] >= 0 for label in window_texts)
+
+
 def _find_words(value: str, text: str) -> tuple[int, int]:
     words = [re.escape(word) for word in fold(text).split()]
     if not words:

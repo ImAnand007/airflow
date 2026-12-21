@@ -401,7 +401,7 @@ def test_words_that_are_not_there_fail_and_select_nothing(hands):
     nodes, el = text_area()
     reader = FakeReader(nodes)
     r = Executor(reader, AllowAll()).run(parse_line('select_text "no está"'), snap(el), "es")
-    assert r.status == FAILED and "not in it" in r.detail and reader.ax.sets == []
+    assert r.status == FAILED and "not on screen as written" in r.detail and reader.ax.sets == []
 
 
 def test_a_named_field_gets_the_keyboard_first(hands):

@@ -1,6 +1,8 @@
 """Where the keyboard is and what the keys reach: the app's own focused element, not the read."""
 from __future__ import annotations
 
+from dataclasses import replace
+
 import pytest
 
 from runtime.actions import parse_line
@@ -241,7 +243,7 @@ def test_a_dismiss_key_still_fails_when_the_front_app_changed():
     assert result.status == STALE and keys.pressed == []
 
 
-def test_a_selection_that_fails_names_no_text_of_the_field():
+def test_a_selection_that_fails_with_no_element_points_at_copy_and_names_no_field_text():
     reader = LiveReader()
     reader.ax.focus = "field"
     reader.ax.says("field", AXRole="AXTextField", AXTitle="Buscar", AXValue="Primera línea. La palabra importante.")
@@ -250,5 +252,19 @@ def test_a_selection_that_fails_names_no_text_of_the_field():
     result = keys.run(parse_line('select_text "no está"'), snapshot(field(handle="field", focused=True)), "es")
 
     assert result.status == FAILED
-    assert "not in it" in result.detail and "characters" in result.detail
+    assert "not on screen as written" in result.detail and "copy" in result.detail
     assert "Primera" not in result.detail and "importante" not in result.detail
+
+
+def test_a_selection_with_no_element_says_page_words_are_taken_with_copy():
+    reader = LiveReader()
+    reader.ax.focus = "field"
+    reader.ax.says("field", AXRole="AXTextField", AXTitle="Buscar", AXValue="")
+    keys = Keyboard(reader)
+    window = replace(snapshot(field(handle="field", focused=True)), texts=["Augusta Ada King was born in 1815"])
+
+    result = keys.run(parse_line('select_text "Augusta Ada King"'), window, "es")
+
+    assert result.status == FAILED
+    assert "on the page, not in a field" in result.detail
+    assert 'copy "Augusta Ada King"' in result.detail
