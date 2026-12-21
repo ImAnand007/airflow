@@ -68,6 +68,9 @@ class OpenAIRealtime:
         self._transcription_model = configuration.transcription_model
         self._socket: Socket | None = None
         self._is_closed = False
+        self._is_turn_open = False
+        self._should_create_response = False
+        self._is_turn_cancelled = False
         self.input_rate = configuration.input_rate
         self.output_rate = configuration.output_rate
 
@@ -110,6 +113,27 @@ class OpenAIRealtime:
 
         self._send_user_content(openaiwire.INPUT_TEXT_CONTENT, {openaiwire.TEXT_KEY: text})
 
+    def begin_turn(self) -> None:
+        """Open one turn whose items share a single response request."""
+        if self._is_closed or self._is_turn_open:
+            return
+
+        self._is_turn_open = True
+        self._should_create_response = False
+        self._is_turn_cancelled = False
+
+    def flush_turn(self) -> None:
+        """Close the open turn and request one response for its items."""
+        if not self._is_turn_open:
+            return
+
+        should_create_response = self._should_create_response and not self._is_turn_cancelled
+        self._clear_turn()
+        if not should_create_response or self._is_closed:
+            return
+
+        self._send(openaiwire.client_event(openaiwire.RESPONSE_CREATE))
+
     def answer_tool(self, call_id: str, result: str) -> None:
         """Return a tool result and let the model continue."""
         if not call_id:
@@ -117,13 +141,16 @@ class OpenAIRealtime:
 
         item = openaiwire.client_event(openaiwire.FUNCTION_CALL_OUTPUT_ITEM,
                                        call_id=call_id, output=result)
-        self._send(openaiwire.client_event(openaiwire.CONVERSATION_ITEM_CREATE, item=item))
-        self._send(openaiwire.client_event(openaiwire.RESPONSE_CREATE))
+        self._send_item_and_response(item)
 
     def cancel_response(self) -> None:
         """Stop the reply in progress, used when the user talks over it."""
         if self._socket is None or self._is_closed:
             return
+
+        if self._is_turn_open:
+            self._is_turn_cancelled = True
+            self._should_create_response = False
 
         self._send(openaiwire.client_event(openaiwire.RESPONSE_CANCEL))
 
@@ -140,7 +167,11 @@ class OpenAIRealtime:
         if self._is_closed:
             return
 
+        self._shutdown()
+
+    def _shutdown(self) -> None:
         self._is_closed = True
+        self._clear_turn()
         socket, self._socket = self._socket, None
 
         if socket is None:
@@ -149,11 +180,24 @@ class OpenAIRealtime:
         with suppress(Exception):  # the session must close even when the socket fails
             socket.close()
 
+    def _clear_turn(self) -> None:
+        self._is_turn_open = False
+        self._should_create_response = False
+        self._is_turn_cancelled = False
+
     def _send_user_content(self, content_type: str, content: Mapping[str, object]) -> None:
         content_item = openaiwire.client_event(content_type, **content)
         item = openaiwire.client_event(openaiwire.MESSAGE_ITEM, role=openaiwire.USER_ROLE,
                                        content=content_item)
+        self._send_item_and_response(item)
+
+    def _send_item_and_response(self, item: Mapping[str, object]) -> None:
         self._send(openaiwire.client_event(openaiwire.CONVERSATION_ITEM_CREATE, item=item))
+        if self._is_turn_open:
+            if not self._is_turn_cancelled:
+                self._should_create_response = True
+            return
+
         self._send(openaiwire.client_event(openaiwire.RESPONSE_CREATE))
 
     def _require_openable(self) -> None:
@@ -192,6 +236,7 @@ class OpenAIRealtime:
         try:
             socket.send(json.dumps(event, separators=(",", ":")), SEND_TIMEOUT_SECONDS)
         except (OSError, TimeoutError):
+            self._shutdown()
             raise RealtimeError(SEND_FAILED_MESSAGE) from None
 
     def _collect(self, socket: Socket, timeout_in_seconds: float) -> list[RealtimeEvent]:
@@ -205,7 +250,7 @@ class OpenAIRealtime:
             except TimeoutError:
                 break
             except OSError:
-                self._is_closed = True
+                self._shutdown()
                 events.append(RealtimeEvent(EventKind.CLOSED))
                 break
 
