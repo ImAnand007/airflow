@@ -170,8 +170,9 @@ def test_a_task_waits_while_the_facade_serialization_is_held_and_stop_does_not()
 
         assert live.ex.stop.is_set() is True
 
-    assert live.started.wait(1.0)
-    assert wait_for_status(facade, identifier) == TaskStatus.DONE
+    assert wait_for_status(facade, identifier) == TaskStatus.STOPPED
+    assert not live.started.is_set()
+    assert live.finished == []
 
 
 def test_a_whole_blocked_batch_and_its_observation_finish_before_a_task_starts() -> None:
@@ -201,5 +202,7 @@ def test_a_whole_blocked_batch_and_its_observation_finish_before_a_task_starts()
     assert not worker.is_alive()
     assert results and results[0]["isError"] is False
     assert len(results[0]["content"]) == 2
-    assert wait_for_status(facade, identifier) == TaskStatus.DONE
-    assert events == ["read-read", "read-read", "after-batch-read", "task-start"]
+    assert wait_for_status(facade, identifier) == TaskStatus.STOPPED
+    assert not live.started.is_set()
+    assert live.finished == []
+    assert events == ["read-read", "read-read", "after-batch-read"]

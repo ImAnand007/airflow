@@ -9,6 +9,7 @@ from typing import ContextManager, Protocol, runtime_checkable
 
 from .. import target
 from ..actions import Action
+from .cancellation import Cancellation, CancellationMark
 from .enums import Mode, TaskStatus
 from .tasks import TaskRecord, TaskTable
 
@@ -25,6 +26,13 @@ class ActionResult:
     status: str
     detail: str = ""
     is_ok: bool = True
+
+
+@dataclass(frozen=True)
+class _Command:
+    text: str
+    language: str
+    mark: CancellationMark
 
 
 @runtime_checkable
@@ -72,6 +80,7 @@ class ServiceFacade:
         self._tasks = tasks if tasks is not None else TaskTable()
         self._lock = threading.RLock()
         self._mode = Mode(mode)
+        self._cancellation = Cancellation()
 
     @contextmanager
     def serialize(self) -> Iterator[None]:
@@ -91,14 +100,15 @@ class ServiceFacade:
     def run_task(self, text: str, language: str) -> str:
         """Start a spoken-style task on its own thread and return its identifier."""
         record = self._tasks.create(text)
-        thread = threading.Thread(target=self._run_task, args=(record.identifier, text, language),
+        command = self._command(text, language)
+        thread = threading.Thread(target=self._run_task, args=(record.identifier, command),
                                   name="freefall-mcp-task", daemon=True)
         thread.start()
         return record.identifier
 
-    def _run_task(self, identifier: str, text: str, language: str) -> None:
+    def _run_task(self, identifier: str, command: _Command) -> None:
         try:
-            answer = self._run_command(text, language)
+            answer = self._run_command(command)
         except Exception as error:  # noqa: BLE001  a task's failure is its status, not a crash
             self._tasks.finish(identifier, TaskStatus.FAILED, type(error).__name__)
             return
@@ -128,14 +138,11 @@ class ServiceFacade:
 
     def judge(self, question: str, language: str) -> str:
         """Answer a question about the screen through the same session a spoken one uses."""
-        return self._run_command(question, language)
+        return self._run_command(self._command(question, language))
 
     def stop(self) -> None:
         """Stop the running task at once, without waiting for the lock the task holds."""
-        stop = getattr(getattr(self._service, "live", None), "ex", None)
-        flag = getattr(stop, "stop", None)
-        if flag is not None:
-            flag.set()
+        self._cancellation.stop(self._live_stop())
 
     def set_mode(self, mode: str) -> None:
         """Switch between acting, guiding and dry runs; an unknown mode is rejected."""
@@ -143,15 +150,25 @@ class ServiceFacade:
             self._mode = Mode(mode)
             self._apply_mode()
 
-    def _run_command(self, text: str, language: str) -> str:
+    def _command(self, text: str, language: str) -> _Command:
+        return _Command(text, language, self._cancellation.capture(self._live_stop()))
+
+    def _run_command(self, command: _Command) -> str:
         with self._lock:
             live = self._ensure_live()
-            live.ex.stop.clear()
+            if not self._cancellation.begin(command.mark, live.ex.stop):
+                return ""
             live.start()
+            if not self._cancellation.is_current(command.mark) or self._is_stopped():
+                return ""
             live.last_site = None
             live.speech_started()
-            report = live.finish(text, language or self._default_language())
+            report = live.finish(command.text, command.language or self._default_language())
             return report.answer or report.error or ""
+
+    def _live_stop(self) -> object | None:
+        executor = getattr(getattr(self._service, "live", None), "ex", None)
+        return getattr(executor, "stop", None)
 
     def _ensure_live(self) -> object:
         live = getattr(self._service, "live", None)
@@ -168,7 +185,7 @@ class ServiceFacade:
         executor.dry_run = self._mode is not Mode.ACT or bool(getattr(self._service, "dry_run", True))
 
     def _is_stopped(self) -> bool:
-        flag = getattr(getattr(getattr(self._service, "live", None), "ex", None), "stop", None)
+        flag = self._live_stop()
         return bool(flag is not None and flag.is_set())
 
     def _default_language(self) -> str:
