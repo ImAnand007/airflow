@@ -10,6 +10,24 @@ import pytest
 import tests.support.axfakes as F
 from runtime import target as command_target
 from runtime.axtree import _MainWindowBackend, capture
+from runtime import targetwindow
+from tests.actions.test_background_host_types import HostArray, HostValue
+
+
+class HostCountingAX(F.CountingAX):
+    """A backend that hands its raw values over as the host does: a container is a walkable
+    non-list and a frame is opaque."""
+
+    def attr_raw(self, element: str, name: str) -> object:
+        value = super().attr_raw(element, name)
+        if name in ("AXChildren", "AXWindows") and value is not None:
+            return HostArray(value)
+        if name == "AXFrame" and value is not None:
+            return HostValue()
+        return value
+
+    def attr(self, element: str, name: str) -> object:
+        return self.nodes.get(element, {}).get(name)
 
 
 @pytest.fixture(autouse=True)
@@ -38,7 +56,7 @@ def two_windows() -> dict[str, dict]:
 
 
 def reader_with(nodes: dict[str, dict]) -> F.FakeReader:
-    reader = F.FakeReader(F.CountingAX(nodes))
+    reader = F.FakeReader(HostCountingAX(nodes))
     reader.ax = _MainWindowBackend(reader.ax, lambda pid: False)
     return reader
 
@@ -69,3 +87,12 @@ def test_a_sheet_the_app_focuses_is_read_as_its_window():
     snap = capture(reader, menus=False)
 
     assert snap.window == "A heavy page" and snap.dialog == "sheet" and snap.scope == "sheet"
+
+
+def test_the_first_window_of_a_host_container_is_read_when_the_app_names_none():
+    nodes = {"app": {"AXWindows": ["win"]}, "win": {"AXRole": "AXWindow", "AXWindowNumber": 77}}
+    reader = reader_with(nodes)
+
+    window, number = targetwindow.window_of(reader, F.APP["pid"])
+
+    assert window == "win" and number == 77
