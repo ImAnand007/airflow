@@ -35,14 +35,20 @@ def _build(account: str, selected: str | None = None, latency_routing: bool = Fa
     if model is not None and is_program:
         provider = provider.with_model(model)
     brain = provider.brain()
+    if model is not None and not is_program:
+        _apply_model(brain, model)
     if isinstance(brain, ChatBrain):
-        if model is not None:
-            brain.model = model
         brain.configure_latency_routing(latency_routing)
-    elif model is not None and not is_program:
-        raise BrainError("The selected provider does not support model selection")
 
     return brain
+
+
+def _apply_model(brain: Brain, model: str) -> None:
+    """Give the selected model to any brain that accepts one; refuse the rest."""
+    if not hasattr(brain, "model"):
+        raise BrainError("The selected provider does not support model selection")
+
+    brain.model = model
 
 
 def _selected_model(account: str, selected: str | None, folder: Path | None = None) -> str | None:
