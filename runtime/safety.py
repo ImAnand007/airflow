@@ -5,7 +5,7 @@ from dataclasses import replace
 from functools import cache
 from typing import Literal
 
-from . import lang, pastecontrols
+from . import lang, pastecontrols, savefiles
 from .actions import Action
 from .axtree import safety_rules
 from .consent import (Approval as Approval, Consent as Consent, Risk, selected_rows,
@@ -212,7 +212,7 @@ def _typing(action: Action, target: Element | None, snapshot: Snapshot | None) -
 
 
 def _overwrite(action: Action) -> Risk | None:
-    path = os.path.realpath(os.path.expanduser((action.text or "").strip()))
+    path = savefiles.resolved(action.text or "")
     if not os.path.exists(path):
         return None
 

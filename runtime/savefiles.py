@@ -7,6 +7,7 @@ from typing import Protocol
 
 EXTENSION_SEPARATOR = "."
 HOME = "~"
+DEFAULT_FOLDER = os.path.join(HOME, "Documents")
 
 
 class FileStore(Protocol):
@@ -52,12 +53,17 @@ class SaveTarget:
     name: str
 
 
+def resolved(asked: str) -> str:
+    """The whole path of a file to save: a name with no folder of its own goes with the user's documents."""
+    return os.path.realpath(os.path.join(os.path.expanduser(DEFAULT_FOLDER), os.path.expanduser(asked.strip())))
+
+
 def target(files: FileStore, asked: str) -> SaveTarget | str:
     """The path a request names as a save target, or the name of the reason it is not one."""
     text = (asked or "").strip()
     if not text:
         return "no_name"
-    path = os.path.realpath(os.path.expanduser(text))
+    path = resolved(text)
     home = os.path.realpath(os.path.expanduser(HOME))
     if not path.startswith(home + os.sep):
         return "outside_home"

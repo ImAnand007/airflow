@@ -38,6 +38,17 @@ def test_saving_to_a_path_with_no_file_is_not_an_overwrite(tmp_path):
     assert classify(parse_line(f'save "{missing}"'), screen()) is None
 
 
+def test_a_name_alone_is_looked_for_in_the_documents_and_not_where_the_process_runs(tmp_path, monkeypatch):
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("USERPROFILE", str(tmp_path))
+    (tmp_path / "Documents").mkdir()
+    (tmp_path / "Documents" / "nota.txt").write_text("x")
+
+    risk = classify(parse_line('save "nota.txt"'), screen())
+
+    assert risk is not None and risk.what == os.path.realpath(tmp_path / "Documents" / "nota.txt")
+
+
 def test_the_overwrite_question_names_the_file_in_both_languages():
     risk = Risk("overwrite", "~/Documents/nota.txt")
 
