@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from dataclasses import replace
+
 import pytest
 
 from runtime import relevance
@@ -50,3 +52,13 @@ def test_different_names_without_a_word_are_not_the_same_name() -> None:
     glyphs = [Element(index + 1, "AXButton", "button", chr(0x2654 + index % 12)) for index in range(66)]
 
     assert kept(glyphs) == 24
+
+
+@pytest.mark.parametrize(("boards", "squares"), [(2, 162), (3, 2)])
+def test_the_grids_of_a_page_leave_room_for_its_other_controls(boards: int, squares: int) -> None:
+    cells_of_all = [replace(cell, frame=[*cell.frame[:2], SIDE + board, SIDE + board])
+                    for board in range(boards) for cell in grid(9, 9)]
+    field = Element(0, "AXTextField", "textfield", "Message", frame=[0, 900, 300, 30], in_web=True, focused=True)
+    elements = [replace(element, id=number) for number, element in enumerate([*cells_of_all, field], 1)]
+
+    assert kept(elements) == squares + 1

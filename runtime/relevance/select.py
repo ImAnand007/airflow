@@ -9,6 +9,7 @@ from .grid import cells
 from .tokens import command_words
 
 _EDITABLE_KINDS = frozenset({"textfield", "textarea", "searchfield", "combobox", "datefield", "securefield"})
+_MOST_GRID_SHARE = 0.75         # of the lines of a read, so the other controls of the page keep a place
 
 
 def eligible_window_elements(snapshot: Snapshot, projection: Projection) -> list[Element]:
@@ -49,7 +50,9 @@ def select_window_elements(snapshot: Snapshot, projection: Projection, transcrip
         return open_menu[:limit]
 
     capacity = _remaining_capacity(limit, len(open_menu))
-    choice = ElementChoice(partial(_is_window_protected, cells(rest)), command_words(transcript), capacity,
+    grid = cells(rest)
+    kept_grid = grid if len(grid) <= capacity * _MOST_GRID_SHARE else frozenset()
+    choice = ElementChoice(partial(_is_window_protected, kept_grid), command_words(transcript), capacity,
                            _can_rank)
     return open_menu + choose_elements(rest, choice)
 
