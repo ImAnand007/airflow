@@ -13,9 +13,11 @@ AX_RADIO_BUTTON = "AXRadioButton"
 AX_ROLE = "AXRole"
 AX_SHEET = "AXSheet"
 AX_SHEETS = "AXSheets"
+AX_SUBROLE = "AXSubrole"
 AX_TAB = "AXTab"
 AX_TAB_GROUP = "AXTabGroup"
 AX_WEB_AREA = "AXWebArea"
+AX_WINDOW = "AXWindow"
 AX_WINDOW_NUMBER = "AXWindowNumber"
 AX_WINDOWS = "AXWindows"
 BUTTON_ROLE = "AXButton"
@@ -24,6 +26,8 @@ MAXIMUM_TREE_DEPTH = 3
 NO_RECORD = "no window could be read"
 SHEET_READ_ATTEMPTS = 3
 SHEET_POLL_IN_SECONDS = 0.15
+CLOSE_SUBROLES = frozenset({AX_CANCEL_BUTTON, AX_CLOSE_BUTTON})
+DIALOG_SUBROLES = frozenset({"AXDialog", "AXSystemDialog"})
 TAB_ROLES = frozenset({AX_TAB, AX_RADIO_BUTTON})
 
 
@@ -130,6 +134,9 @@ class WindowCleanup:
             reason = self._close_tab(tab)
             if reason:
                 reasons.append(f"{identity}: {reason}")
+        panel_reason = self._dismiss_panel(window.element)
+        if panel_reason:
+            reasons.append(f"{identity}: {panel_reason}")
         return reasons
 
     def _tabs(self, window: object) -> list[object]:
@@ -161,6 +168,44 @@ class WindowCleanup:
     def _close_tab(self, tab: object) -> str:
         button = self._reader.ax.attr_raw(tab, AX_CLOSE_BUTTON)
         return self._press(button) if button is not None else "the tab has no close button"
+
+    def _dismiss_panel(self, window: object) -> str:
+        """Dismiss a sheet or dialog left open on a window through its cancel or close button."""
+        panel = self._panel_within(window, MAXIMUM_TREE_DEPTH)
+        if panel is None:
+            return ""
+        button = self._cancel_or_close_button(panel)
+        if button is None:
+            return "an open panel has no cancel or close button"
+        return self._press(button)
+
+    def _panel_within(self, element: object, depth: int) -> object | None:
+        """The first sheet or dialog inside an element, found by walking, or None."""
+        if depth == 0:
+            return None
+        for child in self._reader.ax.attr_raw(element, AX_CHILDREN) or ():
+            if self._is_panel(child):
+                return child
+            found = self._panel_within(child, depth - 1)
+            if found is not None:
+                return found
+        return None
+
+    def _is_panel(self, element: object) -> bool:
+        """Whether an element is a sheet, or a window that is a dialog."""
+        role = self._reader.ax.attr(element, AX_ROLE)
+        if role == AX_SHEET:
+            return True
+        if role != AX_WINDOW:
+            return False
+        return self._reader.ax.attr(element, AX_SUBROLE) in DIALOG_SUBROLES
+
+    def _cancel_or_close_button(self, panel: object) -> object | None:
+        """A panel's cancel or close button, found by walking its buttons, never the default one."""
+        for button in self._with_role(panel, BUTTON_ROLE, MAXIMUM_TREE_DEPTH):
+            if self._reader.ax.attr(button, AX_SUBROLE) in CLOSE_SUBROLES:
+                return button
+        return None
 
     def _discard_sheet(self, window: object) -> str:
         for _ in range(SHEET_READ_ATTEMPTS):

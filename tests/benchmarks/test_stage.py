@@ -109,3 +109,37 @@ def test_a_folder_the_stage_opened_is_read_back_by_finders_bundle_id():
     result = T.run_task(_task(('open_path "{sandbox}"',)), "es", _agent, host)
 
     assert result.ok is True and result.setup_failed == 0
+
+
+def test_a_different_page_on_the_same_host_is_a_setup_failure(monkeypatch):
+    monkeypatch.setattr(T, "SETUP_FRONT_WAIT_IN_SECONDS", 0.0)
+    task = T.Task(id="t", say={"es": "hola", "en": "hi"},
+                  start=('open_url "https://en.wikipedia.org/wiki/Ada_Lovelace"',),
+                  expect=(("url_contains", "Ada_Lovelace"),), max_seconds=5.0, tags=("web",))
+    host = FakeHost({"url": "https://en.wikipedia.org/wiki/Charles_Babbage"})
+
+    result = T.run_task(task, "es", _agent, host)
+
+    assert result.setup_failed == 1 and result.ok is False
+    assert result.reason.startswith("SETUP")
+
+
+def test_the_stage_navigates_again_once_before_it_fails(monkeypatch):
+    monkeypatch.setattr(T, "SETUP_FRONT_WAIT_IN_SECONDS", 0.0)
+    line = 'open_url "https://en.wikipedia.org/wiki/Ada_Lovelace"'
+    host = FakeHost({"url": "https://en.wikipedia.org/wiki/Charles_Babbage"})
+
+    T.run_task(_task((line,)), "es", _agent, host)
+
+    assert host.lines == [line, line]
+
+
+def test_the_stage_accepts_a_scheme_and_trailing_slash_change():
+    task = T.Task(id="t", say={"es": "hola", "en": "hi"},
+                  start=('open_url "https://example.com/article/"',),
+                  expect=(("url_contains", "example.com"),), max_seconds=5.0, tags=("web",))
+    host = FakeHost({"url": "http://example.com/article"})
+
+    result = T.run_task(task, "es", _agent, host)
+
+    assert result.ok is True and result.setup_failed == 0

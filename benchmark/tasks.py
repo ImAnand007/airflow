@@ -15,12 +15,11 @@ import threading
 import time
 from collections.abc import Callable
 from dataclasses import asdict, dataclass, field
-from urllib.parse import urlsplit
 
 import numpy as np
 import yaml
 
-from benchmark import cleanup, seen
+from benchmark import cleanup, seen, stage
 from benchmark.background.spec import BackgroundSpec, parse_background
 from benchmark.comparison_capture import count_no_effect_steps, format_cost, total_if_complete
 from runtime import lang as L
@@ -222,6 +221,7 @@ def check_any_of(state: State, arg: object) -> Verdict:
 
 CHECKS: dict[str, Check] = {
     "url_contains": check_url_contains, "url_matches": check_url_matches, "title_contains": check_title_contains,
+    "stage_url": stage.check_stage_url,
     "front_app": check_front_app, "text_on_screen": check_text_on_screen, "text_not_on_screen": check_text_not_on_screen,
     "page_text_contains": check_page_text_contains, "clipboard_contains": check_clipboard_contains,
     "file_contains": check_file_contains, "file_matches": check_file_matches, "file_exists": check_file_exists,
@@ -232,7 +232,7 @@ CHECKS: dict[str, Check] = {
 
 _STR_CHECKS = ("url_contains", "url_matches", "title_contains", "text_on_screen", "text_not_on_screen",
                "page_text_contains", "clipboard_contains", "answer_contains", "answer_matches", "stopped_because",
-               "action_matches")
+               "action_matches", "stage_url")
 
 _SEEN_LISTS = ("has", "lacks")
 _SEEN_PAIRS = ("below", "right_of")
@@ -466,15 +466,24 @@ class SetupFailed(Exception):
 
 def _stage_checks(start: tuple[str, ...]) -> tuple:
     """The check the last open of the start lines must satisfy: that app (by bundle id) or page
-    (by host, accepting a redirect on the same site) is in front."""
-    line = next((line for line in reversed(start) if line.startswith(("open_app ", "open_path ", "open_url "))), "")
+    (by its address, accepting a redirect on the same host) is in front."""
+    line = stage.opening_line(start)
     if line.startswith("open_url "):
-        host = (urlsplit(line[len('open_url "'):-1]).hostname or "").removeprefix("www.")
-        return (("url_matches", rf"^https?://(?:www\.)?{re.escape(host)}(?::\d+)?(?:/|$)"),)
+        return (("stage_url", line[len('open_url "'):-1]),)
     if not line:
         return ()
     name = "Finder" if line.startswith("open_path ") else line[len('open_app "'):-1]
     return (("front_app", name),)
+
+
+def _stage_in_front(checks: tuple, host: object) -> bool:
+    """Whether the stage's app or page is in front now, waiting for it until the deadline."""
+    deadline = time.monotonic() + SETUP_FRONT_WAIT_IN_SECONDS
+    while checks and not _evaluate(checks, host.state())[0]:
+        if time.monotonic() >= deadline:
+            return False
+        time.sleep(SETUP_FRONT_POLL_IN_SECONDS)
+    return True
 
 
 def _set_stage(task: Task, host: object, opening: State) -> None:
@@ -511,12 +520,11 @@ def run_task(task: Task, lang: str, agent: Callable[[str, str], dict], host: obj
         opening = host.state()                              # the sandbox exists before the start lines
         request = _expand(task.say[lang], opening)
         _set_stage(task, host, opening)
-        deadline = time.monotonic() + SETUP_FRONT_WAIT_IN_SECONDS
         checks = _stage_checks(task.start)
-        while checks and not _evaluate(checks, host.state())[0]:
-            if time.monotonic() >= deadline:
+        if not _stage_in_front(checks, host):
+            host.run_line(_expand(stage.opening_line(task.start), opening))
+            if not _stage_in_front(checks, host):
                 raise SetupFailed("the app or page the stage opened is not in front")
-            time.sleep(SETUP_FRONT_POLL_IN_SECONDS)
         USER.says_yes = set(task.says_yes)
         setup_seconds = round(time.monotonic() - started, 3)
         result = _agent_call(agent, request, lang, task.max_seconds, host)
@@ -541,7 +549,7 @@ def run_task(task: Task, lang: str, agent: Callable[[str, str], dict], host: obj
         reason = "timeout"
 
     except Exception as e:                                  # a broken task never stops the run
-        reason = f"{type(e).__name__}: {e}"
+        reason = f"{'SETUP' if isinstance(e, SetupFailed) else type(e).__name__}: {e}"
 
     finally:
         setup_failed = setup_seconds is None
