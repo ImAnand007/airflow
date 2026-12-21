@@ -57,7 +57,7 @@ struct Planner: View {
             if PlannerAccount.isPolicyAccount(active) {
                 PlannerCard(strings: strings, account: active, policy: policy, models: models, save: save)
                 WorkCard(strings: strings, account: active, policy: policy, states: states, models: models, save: save)
-            } else {
+            } else if active != .auto {
                 PlannerVendorCard(strings: strings, model: modelName) { guide.page = .providers }
             }
             BudgetCard(strings: strings, limitDollars: Double(policy.limitCents) / 100,
@@ -66,7 +66,10 @@ struct Planner: View {
             if let failure { SettingsNotice(strings(failure.text)) }
         }
         .task { await load() }
-        .onChange(of: active) { _, account in reselect(account) }
+        .onChange(of: active) { _, account in
+            reselect(account)
+            Task { await readFirstLine() }
+        }
         .onChange(of: policy.model) { _, _ in Task { await readFirstLine() } }
         .sheet(isPresented: $showingBudget) { budgetSheet }
     }
@@ -130,13 +133,20 @@ struct Planner: View {
             states[account] = state(of: account)
         }
         usage.budget = await AccountUsage.readBudget(storage)
+        await readFirstLine()
     }
 
     private func readFirstLine() async {
         guard sample == nil else { return }
 
-        usage.firstLineMilliseconds = await AccountUsage.firstLine(account: active, model: policy.model,
-                                                                   storage: storage)
+        let request = PlannerAccount.latencyRequest(for: active, policy: policy)
+        usage.firstLineMilliseconds = nil
+        guard let request,
+              let milliseconds = await AccountUsage.firstLine(account: request.account, model: request.model,
+                                                             storage: storage) else { return }
+        guard PlannerAccount.latencyRequest(for: active, policy: policy) == request else { return }
+
+        usage.firstLineMilliseconds = milliseconds
     }
 
     private func state(of account: Account) -> ConnectionState {

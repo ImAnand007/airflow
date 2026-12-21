@@ -4,10 +4,35 @@ private enum Words {
     static let providerDefault = Phrase("Provider default", "Predeterminado del proveedor")
 }
 
+struct PlannerLatencyRequest: Equatable {
+    let account: Account
+    let model: String
+}
+
 enum PlannerAccount {
     /// Whether the account is one IntelligencePolicy can save as its primary.
     static func isPolicyAccount(_ account: Account) -> Bool {
         Account.gateways.contains(account) || Account.subscriptions.contains(account) || account == .none
+    }
+
+    /// Whether the account names a vendor the registry knows, plain or with a model.
+    static func isRegisteredVendorAccount(_ account: Account) -> Bool {
+        guard let vendor = AccountVendor(account) else { return false }
+
+        return VendorRegistry.vendor(named: vendor.vendor) != nil
+    }
+
+    /// The provider and model whose recorded latency belongs to the active account.
+    static func latencyRequest(for active: Account, policy: IntelligencePolicy) -> PlannerLatencyRequest? {
+        if isPolicyAccount(active) {
+            guard !policy.model.isEmpty else { return nil }
+
+            return PlannerLatencyRequest(account: active, model: policy.model)
+        }
+        guard let vendor = AccountVendor(active), let model = vendor.model,
+              let known = VendorRegistry.vendor(named: vendor.vendor) else { return nil }
+
+        return PlannerLatencyRequest(account: Account(known.name), model: model)
     }
 }
 

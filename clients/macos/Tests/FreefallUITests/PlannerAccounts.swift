@@ -99,7 +99,9 @@ import Testing
 
             #expect(PlannerPolicy.save(updated, to: url, isLoaded: true) == .saved)
             #expect(try IntelligencePolicy.read(from: url) == updated)
-            #expect(PlannerPolicy.guideChanges(for: active) == nil)
+            var expected = Changes(\.account, active)
+            expected.cloud = .auto
+            #expect(PlannerPolicy.guideChanges(for: active) == expected)
         }
     }
 
@@ -119,7 +121,7 @@ import Testing
         }
     }
 
-    @Test func policySavesOnlySendGuideChangesForSupportedAccounts() {
+    @Test func policySavesSendGuideChangesForSupportedAndRegisteredAccounts() {
         let key = PlannerPolicy.guideChanges(for: .key)
         #expect(key?.account == .key)
         #expect(key?.cloud == .auto)
@@ -128,8 +130,89 @@ import Testing
         #expect(none?.account == Account.none)
         #expect(none?.cloud == .off)
 
-        for account in [Account.auto, Account("openai"), Account("groq:model")] {
+        for account in [Account("openai"), Account("local"), Account("groq:llama-3.3-70b-versatile"),
+                        Account("key:deepseek/deepseek-v4.1-flash-1214:nitro")] {
+            var expected = Changes(\.account, account)
+            expected.cloud = .auto
+            #expect(PlannerPolicy.guideChanges(for: account) == expected)
+        }
+    }
+
+    @Test func unknownAndAutomaticAccountsDoNotSendGuideChanges() {
+        for account in [Account.auto, Account("mystery"), Account("mystery:model-x")] {
             #expect(PlannerPolicy.guideChanges(for: account) == nil)
+        }
+    }
+
+    @Test func latencyUsesActiveVendorSpecOrPolicyAccount() {
+        let policy = IntelligencePolicy(primary: .key, model: "deepseek/deepseek-v4.1-flash-1214:nitro",
+                                        limitCents: 500, alertPercent: 75)
+
+        #expect(PlannerAccount.latencyRequest(for: Account("groq:llama-3.3-70b-versatile"), policy: policy)
+            == PlannerLatencyRequest(account: Account("groq"), model: "llama-3.3-70b-versatile"))
+        #expect(PlannerAccount.latencyRequest(for: .key, policy: policy)
+            == PlannerLatencyRequest(account: .key, model: policy.model))
+        for account in [Account.auto, Account("openai"), Account("mystery:model-x")] {
+            #expect(PlannerAccount.latencyRequest(for: account, policy: policy) == nil)
+        }
+    }
+
+    @Test func removeConnectionClearsPrimaryAndKeepsBudget() throws {
+        try withTemporaryDirectory { directory in
+            let url = directory.appending(path: "intelligence.json")
+            let existing = IntelligencePolicy(primary: .key, fallback: .vercel, profile: "precise",
+                                              model: "deepseek/deepseek-v4.1-flash-1214:nitro",
+                                              limitCents: 500, alertPercent: 75)
+            try existing.save(to: url)
+
+            try PlannerPolicy.removeConnection(.key, at: url)
+
+            let saved = try IntelligencePolicy.read(from: url)
+            #expect(saved == IntelligencePolicy(primary: .none, limitCents: 500, alertPercent: 75))
+        }
+    }
+
+    @Test func removeConnectionClearsFallbackAndKeepsPrimaryAndSettings() throws {
+        try withTemporaryDirectory { directory in
+            let url = directory.appending(path: "intelligence.json")
+            let existing = IntelligencePolicy(primary: .gemini, fallback: .vercel, profile: "precise",
+                                              limitCents: 500, alertPercent: 75)
+            try existing.save(to: url)
+
+            try PlannerPolicy.removeConnection(.vercel, at: url)
+
+            var expected = existing
+            expected.fallback = .none
+            #expect(try IntelligencePolicy.read(from: url) == expected)
+        }
+    }
+
+    @Test func removeConnectionLeavesUnrelatedOrMissingFilesUntouched() throws {
+        try withTemporaryDirectory { directory in
+            let url = directory.appending(path: "intelligence.json")
+            try PlannerPolicy.removeConnection(.key, at: url)
+            #expect(!FileManager.default.fileExists(atPath: url.path))
+
+            let existing = IntelligencePolicy(primary: .key, fallback: .vercel, limitCents: 500)
+            try existing.save(to: url)
+            let before = try Data(contentsOf: url)
+
+            try PlannerPolicy.removeConnection(.gemini, at: url)
+
+            #expect(try Data(contentsOf: url) == before)
+        }
+    }
+
+    @Test func removeConnectionKeepsUnreadableFileAndThrows() throws {
+        try withTemporaryDirectory { directory in
+            let url = directory.appending(path: "intelligence.json")
+            let broken = Data("not json".utf8)
+            try broken.write(to: url)
+
+            #expect(throws: DecodingError.self) {
+                try PlannerPolicy.removeConnection(.key, at: url)
+            }
+            #expect(try Data(contentsOf: url) == broken)
         }
     }
 
