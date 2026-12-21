@@ -108,7 +108,7 @@ class Dispatch:
             request.conversation.select_model(brain.selected_model or brain.escalated or brain.model)
 
     def _tier(self, request: Request) -> str:
-        """A task thinks; a command is fast until its own planner calls the request long."""
+        """A task runs on the task tier; a command is fast until its own planner calls the request long."""
         tier = request.tier if request.tier is not None else self.tier
         if tier == THINKING or is_lengthened(request.history):
             return THINKING

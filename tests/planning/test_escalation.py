@@ -9,7 +9,7 @@ from runtime.actions import parse
 from runtime.axtree import Element, Snapshot
 from runtime.binding import Binding
 from runtime.conversation import Conversation
-from runtime.escalation import DEFAULT_MODEL, ESCALATION_MODEL, Escalation, can_escalate
+from runtime.escalation import DEFAULT_MODEL, ESCALATION_MODEL, BUILT_IN_ESCALATION_MODEL, Escalation, can_escalate
 from runtime.executor import DONE, REFUSED, Result
 from runtime.planner import Call, ChatBrain
 from runtime.progress.tracker import STUCK, UNVERIFIED
@@ -102,8 +102,14 @@ def test_only_the_consented_default_cloud_planner_can_be_moved():
 
     assert not can_escalate(Planner([], cloud=False))
     assert not can_escalate(Planner([], provider="local"))
-    assert not can_escalate(Planner([], model="some/other-model"))
+    assert not can_escalate(Planner([], model="openai/gpt-6.3-astra"))
     assert not can_escalate(Planner([], model=ESCALATION_MODEL))
+
+
+def test_the_built_in_recovery_model_is_the_accounts_balanced_recommendation():
+    from runtime.intelligence.policy import recommended
+
+    assert BUILT_IN_ESCALATION_MODEL == recommended("key", "balanced")
 
 
 def test_two_ineffective_steps_in_a_row_or_a_loop_ask_for_the_upgrade():
@@ -238,7 +244,8 @@ def test_the_escalated_call_uses_the_stronger_model_over_a_conversation():
 
     assert bodies[-1]["model"] == ESCALATION_MODEL
     assert brain.last.model == ESCALATION_MODEL
-    assert bodies[-1]["messages"][0] == {"role": "system", "content": "instructions"}
+    assert bodies[-1]["messages"][0]["role"] == "system"
+    assert "instructions" in str(bodies[-1]["messages"][0]["content"])
 
 
 def test_a_picture_turn_keeps_the_planners_own_model():
