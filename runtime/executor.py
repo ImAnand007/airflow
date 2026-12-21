@@ -1519,14 +1519,26 @@ class Executor:
         target = self._keyboard_element(snap)
         if target is not None:
             refused = self._refuse_text_control(target, line, is_focused=True)
-            return (controlaction.text_target(target), None) if refused is None else (None, refused)
+            if refused is None:
+                return controlaction.text_target(target), None
+            return None, self._dialog_text_refusal(snap, line) or refused
         fields = controlaction.editable_text_fields(snap.elements) if snap is not None else []
         if len(fields) > 1:
             fields = [field for field in fields if self._refuse_text_control(field, line) is None] or fields
         if len(fields) == 1:
             return fields[0], None
+        if fields:
+            return None, Result(FAILED, line, controlaction.name_the_fields(fields))
 
-        return None, (Result(FAILED, line, controlaction.name_the_fields(fields)) if fields else None)
+        return None, self._dialog_text_refusal(snap, line)
+
+    def _dialog_text_refusal(self, snap: Snapshot | None, line: str) -> Result | None:
+        """Why a bare type or paste cannot land when the dialog in front holds no field for it."""
+        if snap is None or controlaction.editable_text_fields(snap.elements):
+            return None
+        detail = controlaction.dialog_refusal(snap.dialog, snap.window, snap.texts)
+
+        return None if detail is None else Result(FAILED, line, detail)
 
     def _keyboard_element(self, snap: Snapshot | None) -> Element | None:
         """The element the keyboard is in: the app's own focused element, else the read's flags."""
