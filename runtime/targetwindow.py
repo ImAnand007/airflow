@@ -66,6 +66,21 @@ def window_to_read(reader: WindowReader, app: object, focused: object) -> object
     return focused
 
 
+def resolve_keyboard_window(reader: WindowReader, focused: object) -> object | None:
+    """The window a key reaches: the focused one, or a sheet's parent window, the one a read shows
+    for it. A browser's transient bubble is not folded into its main window here, because a key the
+    app sends to the bubble would land in a window a read never showed."""
+    if focused is None:
+        return None
+    ax = backend_of(reader)
+    try:
+        if ax.attr(focused, "AXRole") == "AXSheet":
+            return ax.attr_raw(focused, "AXParent") or focused
+    except Exception:  # noqa: BLE001  an app that cannot be asked reads as usual
+        return focused
+    return focused
+
+
 def _app_is_browser(reader: WindowReader, pid: int) -> bool:
     """Whether an app is a browser: asked of the reader when it can say, else of its own records."""
     ask = getattr(reader, "is_browser_app", None)

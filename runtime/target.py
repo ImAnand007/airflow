@@ -275,11 +275,11 @@ def key_window_changed(reader, snapshot) -> bool:
 
 
 def _focused_window(reader, pid: int):
-    """The window an app itself says has the keyboard, read past the pinned-window wrapper: a sheet
-    resolves to its parent window, the one a read would show."""
+    """The window an app itself says has the keyboard: a sheet resolves to its parent window, the
+    one a read shows; a browser's transient bubble is taken as it is, since a key would land there."""
     try:
         ax = backend_of(reader)
         app = ax.app_element(pid)
-        return targetwindow.window_to_read(reader, app, ax.attr_raw(app, "AXFocusedWindow"))
+        return targetwindow.resolve_keyboard_window(reader, ax.attr_raw(app, "AXFocusedWindow"))
     except Exception:  # noqa: BLE001  an app that cannot be asked names no window
         return None
