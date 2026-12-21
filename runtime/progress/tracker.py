@@ -56,8 +56,7 @@ class Progress:
         self._challenged = False
         self.judge_objection_standing = False
         self._no_effect_run = 0
-        self._missed_line = ""
-        self._missed_run = 0
+        self._missed_line, self._missed_run = "", 0
 
     @property
     def ineffective_run(self) -> int:
@@ -103,8 +102,7 @@ class Progress:
 
         after = Screen.read(snapshot, picture)
         action, before = self._last, self.current
-        self.current = after
-        self._last = None
+        self.current, self._last = after, None
         counter_result = None
         previous_counter = self._counter
         if self.goal and self.goal.counter:
@@ -162,12 +160,9 @@ class Progress:
 
     def _observe_change(self, before: Screen, change: str, snapshot: Snapshot) -> None:
         if change and is_rejected(snapshot):
-            self._no_effect_run = 0
-            self._feedback = REJECTED
+            self._no_effect_run, self._feedback = 0, REJECTED
         elif change:
-            self._feedback = ""
-            self._challenged = False
-            self._no_effect_run = 0
+            self._feedback, self._challenged, self._no_effect_run = "", False, 0
             self.history.append(change)
             return
         elif before.pixels and not self.current.pixels and (self._gesture is not None or not always()):
@@ -231,8 +226,7 @@ class Progress:
     def forget(self) -> None:
         """Reset the loop counters and the effects seen so far, keeping the last unverified one."""
         self._attempts.clear()
-        self._challenged = self.saw_effect = False
-        self._no_effect_run = 0
+        self._challenged, self.saw_effect, self._no_effect_run = False, False, 0
 
     def missed(self, action: Action) -> bool:
         """Count a line that failed or went stale; False when the same line missed three times in a row."""
