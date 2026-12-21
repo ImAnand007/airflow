@@ -234,7 +234,8 @@ def test_only_press_open_and_menu_points_are_remembered() -> None:
     first = request.take(scene.snapshot)
     assert first is not None
     assert all(clickmark.for_action(parse_line(line)) is None for line in ("drag #1 317 183 330 190", "press #1"))
-    assert clickmark.for_action(Action("open", target=1, start=(10, 20))) == clickmark.PointClick("open", (10.0, 20.0))
+    assert clickmark.for_action(Action("open", target=1, start=(10, 20))) == clickmark.PointClick(
+        "open", (10.0, 20.0), target=1)
 
     request.remember_click(scene.snapshot, first, clickmark.for_action(parse_line("press #1 317 183")))
     assert request.remember_click(scene.snapshot, first, None) is False

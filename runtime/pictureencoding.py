@@ -5,14 +5,17 @@ import time
 from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING
 
-from . import clickmark, picturepreview, pixels, rulers
+from . import clickmark, ground, picturepreview, pixels, rulers
 from .frames.encode import encode_jpeg
 from .snapshot import Element
 
 if TYPE_CHECKING:
     from PIL import Image
 
+    from .host.ocrbridge import OcrGraphics
+
 JPEG_QUALITY = 70
+_NATIVE_SIZE_FAILURES = (AttributeError, ImportError, OSError, RuntimeError, TypeError, ValueError)
 
 
 @dataclass(frozen=True)
@@ -79,13 +82,48 @@ def _decode_picture(picture: Picture) -> Image.Image | None:
         return None
 
 
-def capture_scale(whole: object, window_frame: list[float]) -> float | None:
-    """The capture's pixels per point when its width is known, else None."""
-    width = getattr(whole, "width", None)
-    if not isinstance(width, (int, float)) or width <= 0 or len(window_frame) < 3 or window_frame[2] <= 0:
+def capture_scale(whole: object, window_frame: list[float],
+                  graphics: OcrGraphics | None = None) -> float | None:
+    """The capture's pixels per point when its pixel dimensions and window size are known, else None."""
+    if not ground.is_frame(window_frame):
         return None
 
+    dimensions = _pixel_dimensions(whole, graphics)
+    if dimensions is None:
+        return None
+
+    width, _ = dimensions
     return width / window_frame[2]
+
+
+def _pixel_dimensions(whole: object, graphics: OcrGraphics | None) -> tuple[float, float] | None:
+    from PIL import Image
+
+    if isinstance(whole, Image.Image):
+        return _positive_dimensions(whole.width, whole.height)
+
+    from .host import ocrbridge
+
+    adapter = graphics if graphics is not None else ocrbridge.default_graphics()
+    try:
+        size = adapter.size(whole)
+    except _NATIVE_SIZE_FAILURES:
+        return None
+    if not isinstance(size, (tuple, list)) or len(size) != 2:
+        return None
+
+    return _positive_dimensions(size[0], size[1])
+
+
+def _positive_dimensions(width: object, height: object) -> tuple[float, float] | None:
+    if isinstance(width, bool) or isinstance(height, bool):
+        return None
+    if not isinstance(width, (int, float)) or not isinstance(height, (int, float)):
+        return None
+    if not ground.is_point((width, height)) or width <= 0 or height <= 0:
+        return None
+
+    return float(width), float(height)
 
 
 def part_of_image(whole: object, window_frame: list[float], shown: Element) -> Image.Image:
