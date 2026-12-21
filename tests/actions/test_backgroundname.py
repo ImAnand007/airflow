@@ -6,7 +6,7 @@ from runtime.axtree import Snapshot
 from runtime.executor import DONE, FAILED, REFUSED
 from runtime.safety import AllowAll, DenyAll
 
-from tests.actions.namefakes import (FIELD, FINDER, MUSIC, NAME, FakeAS, FakeReader, Quiet, QuietAndSecure,
+from tests.support.namefakes import (FIELD, FINDER, MUSIC, NAME, FakeAS, FakeReader, Quiet, QuietAndSecure,
                                      WatchingTakeover, a_name_field, page, type_the_name)
 
 

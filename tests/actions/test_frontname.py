@@ -8,7 +8,7 @@ from runtime.actions import parse_line
 from runtime.executor import DONE, FAILED
 from runtime.safety import AllowAll
 
-from tests.actions.namefakes import FIELD, FINDER, NAME, FakeReader, Quiet, a_name_field, page
+from tests.support.namefakes import FIELD, FINDER, NAME, FakeReader, Quiet, a_name_field, page
 
 
 @pytest.fixture(autouse=True)
