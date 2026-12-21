@@ -177,8 +177,8 @@ class Progress:
             self._feedback = NO_EFFECT
             self._no_effect_run += 1
             self.report.no_effect_steps += 1
-            if entry is not None:
-                self.history[entry] = self.history[entry].partition(ENTRY_SEPARATOR)[0] + NO_EFFECT_MARK
+            if entry is not None and ENTRY_SEPARATOR not in self.history[entry]:
+                self.history[entry] = self.history[entry] + NO_EFFECT_MARK
         else:
             self._feedback = UNKNOWN
             self._no_effect_run = 0
