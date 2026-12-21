@@ -3,9 +3,11 @@ from __future__ import annotations
 import threading
 import time
 
-from runtime.realtime.task import DelegatedTask, TaskOutcome, TaskState, outcome_of
+from runtime import target as command_target
+from runtime.realtime.task import DelegatedTask, TaskOutcome, TaskState, outcome_of, run_as_task
 from runtime.session_types import Report
 from runtime.stopflag import StopFlag
+from tests.actions.test_target_real_host import wrapped
 
 
 def finished(detail: str = "") -> TaskOutcome:
@@ -240,3 +242,21 @@ def test_outcome_of_a_refused_report_does_not_expose_its_answer() -> None:
 
     assert outcome.state == TaskState.FAILED
     assert outcome.detail == "an action was refused"
+
+
+def test_a_delegated_task_releases_the_target_when_it_ends() -> None:
+    reader = wrapped({"app41": {"AXFocusedWindow": "win"}, "win": {"AXRole": "AXWindow", "AXWindowNumber": 77}})
+
+    class Session:
+        def handle(self, text: str, language: str, max_rounds=None) -> Report:
+            command_target.pin_window(reader)
+            assert command_target.current() is not None
+            return Report(lang=language, transcript=text, finished=True)
+
+    try:
+        outcome = run_as_task(Session(), "open it", "en")
+
+        assert outcome.state == TaskState.DONE
+        assert command_target.current() is None
+    finally:
+        command_target.clear()

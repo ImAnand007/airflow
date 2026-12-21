@@ -7,6 +7,7 @@ from enum import StrEnum
 from typing import TYPE_CHECKING, Protocol, runtime_checkable
 
 from .. import longtask
+from .. import target
 from ..fast import config
 from ..ownplanner import DEFAULT_TASK_ROUNDS
 from ..session_types import Report
@@ -177,5 +178,7 @@ def outcome_of(report: Report) -> TaskOutcome:
 def run_as_task(session: Session, text: str, language: str) -> TaskOutcome:
     """Run a delegated request with the command loop's adaptive task allowance."""
     turns = longtask.AutomaticTurns(int(config().get("task_rounds", DEFAULT_TASK_ROUNDS)))
-
-    return outcome_of(session.handle(text, language, max_rounds=turns))
+    try:
+        return outcome_of(session.handle(text, language, max_rounds=turns))
+    finally:
+        target.clear()
