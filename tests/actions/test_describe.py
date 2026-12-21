@@ -19,6 +19,7 @@ def test_every_verb_has_a_sentence_in_both_languages(code):
             "key": "key cmd+l",
             "open_url": 'open_url "https://www.wikipedia.org"',
             "open_path": 'open_path "/Applications"',
+            "save": 'save "~/Documents/nota.txt"',
             "draw": "draw circle #1",
             "note": 'note "hola"',
             "erase": "erase",

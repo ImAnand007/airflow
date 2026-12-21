@@ -9,7 +9,7 @@ from dataclasses import replace
 
 from vendor.opendive.mac import tree as T
 
-from . import apps, backgroundedit, capabilities, clipboard, controlaction, copydispatch, copyguard
+from . import apps, backgroundedit, capabilities, clipboard, controlaction, copydispatch, copyguard, savepanel
 from . import clipboard_shortcuts, environment, handback, host, keys, liveapps
 from .background import Events, Ports, Request, as_result, deliver, key_request, press_request, scroll_request, typing_request, verify
 from . import lang as L, livecontrol, me, pasteguard, pointrules, seencheck, selection as text_selection, surface
@@ -790,8 +790,7 @@ class Executor:
         the command's target. An app already in front returns at once."""
         pinned = command_target.current()
         if pinned is not None and liveapps.same_app_path(pinned.path, path):
-            # It is the command's target and it was deliberately opened without taking the screen:
-            # what is waited for is its window, not the keyboard.
+            # Deliberately opened behind: what is waited for is its window, not the keyboard.
             return pinned.is_alive(self.reader)
         start = time.monotonic()
         nudges = [0.7, 2.5, 5.0]                           # when to ask again, if it is still behind
@@ -1009,6 +1008,9 @@ class Executor:
             self.last_opened = folder_app[0]
             command_target.move(self.reader, folder_app[0])
         return Result(DONE, a.line())
+
+    def _do_save(self, a, el, snap, risk) -> Result:
+        return savepanel.SavePanel(self.reader, self._press, self._type_text, self.stop.is_set).save(a, snap)
 
     def _window_frame(self, snap) -> list | None:
         """[x, y, w, h] of the front window of the snapshot's app, or None when it cannot be known."""
@@ -1804,8 +1806,7 @@ class Executor:
             if self.stop.is_set():
                 return Result(STOPPED, a.line())
             if fallback:
-                # Something may be open that cannot be read: it is closed, so the next action
-                # does not land in a menu nobody sees.
+                # Something open that cannot be read is closed, so the next action does not land in it.
                 try:
                     self._press("escape")
                 except keys.KeyError_:

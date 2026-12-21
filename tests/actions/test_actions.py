@@ -129,6 +129,21 @@ def test_which_new_verbs_change_the_tree():
         assert verb not in TREE_CHANGING
 
 
+def test_a_save_line_round_trips():
+    action = parse_line('save "~/Documents/nota.txt"')
+
+    assert (action.verb, action.target, action.text) == ("save", None, "~/Documents/nota.txt")
+    assert action.line() == 'save "~/Documents/nota.txt"'
+    assert parse_line(action.line()) == action
+    assert "save" in TREE_CHANGING                 # the panel it opens and the file it writes change the window
+
+
+@pytest.mark.parametrize("bad", ["save", "save x", 'save ""', "save #2", 'save "a" extra', "save #2 extra"])
+def test_a_malformed_save_line_is_rejected(bad):
+    with pytest.raises(ParseError):
+        parse_line(bad)
+
+
 @pytest.mark.parametrize("bad", [
     "copy #1 #2", 'copy #1 "x"', 'copy ""', "copy all", "copy #x",
     'paste "x"', "paste all", "paste #1 all",
