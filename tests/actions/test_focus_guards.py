@@ -9,6 +9,8 @@ from tests.support.focus_borrow import (
     FakeClock,
     ManualScheduler,
     Safety,
+    SlowTarget,
+    SwitchingHands,
     foreground_target,
     front_requests,
     make_scope,
@@ -222,3 +224,73 @@ def test_handback_during_a_guard_stops_waiting_and_restores_no_pointer(flag: str
 
     assert getattr(safety, flag) is True
     assert hands.moves == []
+
+
+def test_reuse_refuses_when_another_app_takes_the_front_during_window_proof() -> None:
+    reader, target = pinned_reader()
+    reader.by_pid[int(FINDER["pid"])] = FINDER
+    ax = attach_ax(reader, ChangingAX())
+    hands, clock = Hands(), FakeClock()
+    scope = make_scope(reader, hands, clock, ManualScheduler(clock), Safety())
+
+    with scope:
+        with scope.using(target) as first:
+            assert first.is_allowed
+        hands.position = (120.0, 80.0)
+
+        def switch_front() -> None:
+            if ax.front_pid == int(NOTES["pid"]):
+                ax.front_pid = int(FINDER["pid"])
+
+        ax.on_focused_read = switch_front
+        with scope.using(target) as second:
+            assert not second.is_allowed and second.refusal == FocusRefusal.THIRD_APP
+
+    assert reader.ax.front_pid == int(FINDER["pid"])
+    assert front_requests(reader) == [(f"app{NOTES['pid']}", "AXFrontmost", True)]
+    assert hands.moves == []
+
+
+def test_activation_never_raises_after_the_handback_app_loses_the_front() -> None:
+    reader, target = pinned_reader()
+    reader.by_pid[int(FINDER["pid"])] = FINDER
+    hands = SwitchingHands(lambda: setattr(reader.ax, "front_pid", int(FINDER["pid"])))
+    clock = FakeClock()
+    scope = make_scope(reader, hands, clock, ManualScheduler(clock), Safety())
+
+    with scope.using(target) as decision:
+        assert not decision.is_allowed and decision.refusal == FocusRefusal.THIRD_APP
+
+    assert reader.ax.front_pid == int(FINDER["pid"])
+    assert front_requests(reader) == [] and hands.moves == []
+
+
+def test_the_total_deadline_starts_before_bringing_the_target_forward() -> None:
+    reader, target = pinned_reader()
+    hands, clock = Hands(), FakeClock()
+    slow_target = SlowTarget(target, clock)
+    scope = make_scope(reader, hands, clock, ManualScheduler(clock), Safety())
+
+    with scope.using(slow_target) as decision:
+        assert not decision.is_allowed and decision.refusal == FocusRefusal.EXPIRED
+
+    assert not scope.is_active and reader.ax.front_pid == int(MUSIC["pid"])
+    assert front_requests(reader) == [(f"app{NOTES['pid']}", "AXFrontmost", True),
+                                      (f"app{MUSIC['pid']}", "AXFrontmost", True)]
+
+
+@pytest.mark.parametrize("focused_node", [
+    {"AXWindowNumber": 77},
+    {"AXRole": "AXWindow", "AXWindowNumber": 77},
+])
+def test_an_unreadable_focused_window_role_fails_closed_as_modal(focused_node: dict[str, object]) -> None:
+    reader, target = pinned_reader()
+    reader.ax.nodes["mystery"] = focused_node
+    reader.ax.nodes[f"app{NOTES['pid']}"]["AXFocusedWindow"] = "mystery"
+    hands, clock = Hands(), FakeClock()
+    scope = make_scope(reader, hands, clock, ManualScheduler(clock), Safety())
+
+    with scope.using(target) as decision:
+        assert not decision.is_allowed and decision.refusal == FocusRefusal.MODAL_CHANGE
+
+    assert front_requests(reader) == [] and hands.moves == []

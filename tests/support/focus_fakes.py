@@ -167,7 +167,8 @@ class Browser(Quiet):
     def _wait_for_background_load(self, pinned) -> None:
         self.reader.ax.front_pid = CHROME["pid"]
         self.reader.ax.nodes[f"app{CHROME['pid']}"]["AXFocusedWindow"] = "other"
-        self.reader.ax.nodes["other"] = {"AXRole": "AXWindow", "AXWindowNumber": 78}
+        self.reader.ax.nodes["other"] = {"AXRole": "AXWindow", "AXSubrole": "AXStandardWindow",
+                                           "AXWindowNumber": 78}
 
 
 class Refusing:
