@@ -3,7 +3,6 @@ from runtime.background.press import INVALID_ELEMENT
 
 from .background_fakes import FakeAX, FakeEvents, ports, press_request
 
-RAW_ONLY = ("AXChildren", "AXFrame")
 GONE = "the element is gone"
 
 
