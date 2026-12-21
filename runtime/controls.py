@@ -102,6 +102,15 @@ def reports_enabled(value: object) -> bool:
     return bool(value)
 
 
+def reports_focused(value: object) -> bool:
+    """Whether an AXFocused attribute says the keyboard is in the control. The bridge reports a
+    true focus as a boolean and sometimes as the number 1 or its string."""
+    if value is True:
+        return True
+
+    return isinstance(value, (int, str)) and not isinstance(value, bool) and str(value).strip() == "1"
+
+
 def reports_read_only(value: object) -> bool:
     """Whether an AXReadOnly attribute says the control refuses edits. A missing one is not
     read-only, and the bridge sometimes reports a true as the number 1 or as its string."""

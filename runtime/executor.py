@@ -18,7 +18,7 @@ from .actions import Action
 from .axtree import Element, Snapshot, safety_rules
 from . import canvasedit, drawing, pointwords
 from .consent import focus_matches, selection_matches
-from .controls import CHOICE_ROLES, reports_enabled
+from .controls import CHOICE_ROLES, reports_enabled, reports_focused
 from .droprisk import grip, offset_matches
 from .finderguard import FinderGuard, FinderScreen
 from .host import input_mode
@@ -110,14 +110,6 @@ def _missing_detail(missing: me.Missing) -> str:
     if missing.name.startswith("secret."):
         return "no password was said"
     return f"nothing is known for {{{missing.name}}}: add it to me.yaml"
-
-
-def _reports_focused(value: object) -> bool:
-    """Whether a control's own AXFocused attribute says the keyboard is in it. The accessibility
-    bridge reports a true focus as a boolean and sometimes as the number 1 or its string."""
-    if value is True:
-        return True
-    return isinstance(value, (int, str)) and not isinstance(value, bool) and str(value).strip() == "1"
 
 
 class Executor:
@@ -716,7 +708,7 @@ class Executor:
         if live is not None:
             return live == el.handle
 
-        return _reports_focused(raw.get("AXFocused"))
+        return reports_focused(raw.get("AXFocused"))
 
     def _hit_verifies(self, el, x: float, y: float, snap: Snapshot | None) -> bool:
         """A hit-test agrees with the snapshot element at (x, y), for an explicit unsupported AX action."""
