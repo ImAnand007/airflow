@@ -55,7 +55,8 @@ makes no request, and the shipped menu is used when the vendor cannot be reached
 rejects temperature is sent without it, and a model that rejects a request that disables reasoning
 is sent with reasoning at low effort and remembered for the session once the retry is accepted
 (`data/providers.yaml` quirks), so a request does not fail on an option the model does not take.
-A reply cut at its token limit before any action line is an error, not a silent success.
+A reply cut at its token limit before any action line is retried once with the larger token room the
+reasoning path uses, then it is an error, not a silent success.
 **Automatic** preserves the provider defaults independently of recommendation labels. With a
 key-based account, it also unlocks
 **Priority**. **Balanced** can use recorded successful calls to prefer a faster model in the same
@@ -105,7 +106,7 @@ these options starts a remote planner.
 | --- | --- |
 | Complex tasks | A task phrase, multiple clauses, a difficult control named in the request or on screen, or a goal phrase, in Spanish or English. A task with a chosen complex model uses it even when the request is not complex. |
 | Authorized images | Only a turn that already has permission to send an image. Selecting a model never enables images. |
-| Switch when stuck | Once per task after two ineffective steps or a detected loop. Recovery applies to every turn, including one with a picture, and only to a model that reads pictures and is no weaker than the one in use. When the recovery model is the model in use, or a weaker one, the round stays on that model and is sent with reasoning: being stuck is answered by thinking, not by a worse model. |
+| Switch when stuck | Once per task after two ineffective steps or a detected loop, and only for at most `data/fast.yaml: escalation.rounds` (2) rounds. A rescue round that changes the screen hands the task back to its own fast model, with the rescue's plan in the history; rounds that change nothing end the task as stuck. Recovery applies to every turn, including one with a picture, and only to a model that reads pictures and is no weaker than the one in use. When the recovery model is the model in use, or a weaker one, the round stays on that model and is sent with reasoning: being stuck is answered by thinking, not by a worse model. |
 | Low reasoning effort | Requests low effort only when this option is selected for every request, or on a recovery round. Support and charges depend on the provider. A model family that cannot disable reasoning keeps its own minimum, as `data/providers.yaml` says. |
 | Learn from verified results | Compares the role's model with the default DeepSeek V4.1 Flash route using local metrics. |
 

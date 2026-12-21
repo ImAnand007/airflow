@@ -125,10 +125,9 @@ class ChatBrain:
     def _refusal(self, response: httpx.Response) -> BrainError:
         """The error for a refused request, carrying the vendor's own short reason when it has one."""
         reason = refusal_reason(response)
-        if reason is None:
-            return BrainError(f"{self.provider} HTTP {response.status_code}", response.status_code)
+        suffix = f": {reason}" if reason else ""
 
-        return BrainError(f"{self.provider} HTTP {response.status_code}: {reason}", response.status_code)
+        return BrainError(f"{self.provider} HTTP {response.status_code}{suffix}", response.status_code)
 
     def warm(self) -> None:
         """Open the connection to the endpoint so the first real request does not pay for it.
@@ -146,21 +145,17 @@ class ChatBrain:
         """The stronger model of this task's upgrade, if any, kept out of other tasks."""
         return self._escalated.get()
 
-    @escalated.setter
-    def escalated(self, model: str | None) -> None:
-        self._escalated.set(model)
-
     def escalate(self, model: str) -> None:
         """Plan the rest of this task on another model of the same provider.
 
         The endpoint, connection, limits and privacy are unchanged; a turn that carries a
         picture keeps the planner's own model.
         """
-        self.escalated = model
+        self._escalated.set(model)
 
     def restore(self) -> None:
         """Go back to the planner's own model for the next task."""
-        self.escalated = None
+        self._escalated.set(None)
 
     @classmethod
     def from_env(cls, provider: str | None = None) -> "ChatBrain":
@@ -216,11 +211,12 @@ class ChatBrain:
 
         yield from self._stream(call, _Attempt(messages, lang), conversation)
 
-    def _stream(self, call: Call, attempt: _Attempt, conversation: Conversation | None) -> Iterator[Action]:
+    def _stream(self, call: Call, attempt: _Attempt, conversation: Conversation | None,
+                maximum_tokens: int | None = None) -> Iterator[Action]:
         limited_reasoning = self.limited_reasoning or attempt.reasoning_error is not None
         body = model_options.chat_body(model_options.ChatRequest(
             provider=self.provider, model=call.model, messages=attempt.messages, temperature=self.temperature,
-            max_tokens=self.max_tokens, limited_reasoning=limited_reasoning,
+            max_tokens=maximum_tokens or self.max_tokens, limited_reasoning=limited_reasoning,
             is_latency_routed=self.is_latency_routed), self.reasoning_memory)
         call.effective_route = model_options.effective_route(self.provider, body)
         headers = {"Content-Type": "application/json"}
@@ -249,7 +245,11 @@ class ChatBrain:
                         delivered.append(action.line())
                     yield action
         except ReplyCut:
-            raise BrainError(f"{self.provider}: {CUT_REPLY}") from None
+            if maximum_tokens is not None:
+                raise BrainError(f"{self.provider}: {CUT_REPLY}") from None
+            retried = True
+            call.text = ""
+            yield from self._stream(call, attempt, None, model_options.MAX_TOKENS_WITH_REASONING)
         except StreamFailure as failure:
             raise BrainError(f"{self.provider} stream failed", failure.status_code) from None
         except httpx.HTTPError as error:
