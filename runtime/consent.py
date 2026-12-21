@@ -8,6 +8,8 @@ from dataclasses import dataclass
 from .actions import Action
 from .snapshot import Element, Snapshot
 
+SELECTABLE_KINDS = frozenset({"row", "cell"})
+
 
 @dataclass(frozen=True)
 class Risk:
@@ -73,7 +75,7 @@ def _window(snapshot: Snapshot) -> tuple[object, ...]:
 
 def selected_rows(snapshot: Snapshot) -> list[Element]:
     """Find selected objects, excluding active tabs and checked controls."""
-    return [element for element in snapshot.elements if element.selected and element.kind in {"row", "cell"}]
+    return [element for element in snapshot.elements if element.selected and element.kind in SELECTABLE_KINDS]
 
 
 def _same_elements(before: list[Element], after: list[Element]) -> bool:

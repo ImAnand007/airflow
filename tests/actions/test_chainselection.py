@@ -1,0 +1,89 @@
+from __future__ import annotations
+
+from collections.abc import Iterator
+from dataclasses import replace
+
+import pytest
+
+from runtime.actions import Action, parse
+from runtime.binding import Binding
+from runtime.chainfollow import ChainState, follow_chain
+from runtime.executor import DONE, Result
+from runtime.revision import Reply
+from runtime.safety import StopFlag
+from runtime.session_types import Report
+from runtime.snapshot import Element, Snapshot
+
+APP = {"name": "Browser", "bundle_id": "org.example.browser", "pid": 3}
+PAGE = Binding("window", (0,), "page", "https://board.example.org/")
+
+
+class Hands:
+    dry_run = False
+
+    def __init__(self) -> None:
+        self.stop = StopFlag()
+
+
+class Reader:
+    def pump(self, seconds: float) -> None:
+        """Pass no time."""
+
+
+class Host:
+    chain_settle_s = 0.0
+    generation = 0
+
+    def __init__(self, fresh: Snapshot) -> None:
+        self.reader, self.ex, self.fresh = Reader(), Hands(), fresh
+
+    def monotonic(self) -> float:
+        return 0.0
+
+    def _settled(self, snap: Snapshot, heard: object, read_back: bool = False) -> Snapshot:
+        return self.fresh
+
+    def _once_it_answers(self, snap: Snapshot, pressed: object) -> Snapshot:
+        return snap
+
+    def _read_front(self, heard: object) -> Snapshot:
+        return self.fresh
+
+    def _verify_completion(self, *args: object) -> bool:
+        return False
+
+
+def grid(*selected: int, kind: str = "cell") -> Snapshot:
+    cells = [Element(number, "AXCell", kind, f"Place {number}", handle=f"place {number}", in_web=True,
+                     selected=number in selected) for number in range(1, 5)]
+
+    return Snapshot(APP, "Board", [*cells, Element(5, "AXButton", "button", "Apply", handle="apply")], binding=PAGE)
+
+
+def follows(planned: Snapshot, fresh: Snapshot, first: str, second: str) -> bool:
+    lines: Iterator[Action] = iter(parse(f"{first}\n{second}"))
+    action = next(lines)
+    state = ChainState(action=action, plan=lines, progress=None, picture=None, pictures=None, snapshot=planned,
+                       reply=Reply(0, planned), heard=None, pressed=None, ran=1, chain_limit=12,
+                       result=Result(DONE, first), report=Report("en", "move it"), history=[], cloud=True, started=0.0)
+
+    return follow_chain(Host(fresh), state).action is not None
+
+
+@pytest.mark.parametrize("planned", [grid(), grid(3)])
+@pytest.mark.parametrize("second", ["press #2", "press #5"])
+def test_a_press_follows_the_press_that_selected_a_place(planned: Snapshot, second: str) -> None:
+    assert follows(planned, grid(1), "press #1", second)
+
+
+@pytest.mark.parametrize(("fresh", "first", "second"), [
+    (grid(3), "press #1", "press #2"),
+    (grid(1, 3), "press #1", "press #2"),
+    (grid(2), "press #1", "press #2"),
+    (grid(1), "press #1", "press #1"),
+    (grid(1), "press #5", "press #2"),
+    (grid(1), "focus #1", "press #2"),
+    (replace(grid(1), binding=Binding("other")), "press #1", "press #2"),
+])
+def test_another_selection_still_ends_the_reply(fresh: Snapshot, first: str, second: str) -> None:
+    assert not follows(grid(), fresh, first, second)

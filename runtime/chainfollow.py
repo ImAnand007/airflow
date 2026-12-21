@@ -2,13 +2,14 @@ from __future__ import annotations
 
 import time
 from collections.abc import Callable, Iterator
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Protocol
 
 from . import settling
 from .actions import Action, DIRECTIONS
 from .axtree import Snapshot
 from .chain import STALE_CHAIN, can_chain_points, follows
+from .consent import SELECTABLE_KINDS
 from .executor import STALE
 from .look import Picture, PictureRequest
 from .pointfresh import PointLine, revive_point_line
@@ -16,7 +17,7 @@ from .progress.goals import Outcome
 from .progress.tracker import Progress
 from .result import Result
 from .replanwait import is_same_app_change
-from .revision import STALE_READ, Reply, is_same_element
+from .revision import STALE_READ, Reply, is_same_element, is_same_one
 from .safety import StopFlag
 from .screencache import QUIET
 from .session_types import Report
@@ -200,10 +201,24 @@ def _kept_action(state: ChainState, fresh: Snapshot, next_action: Action) -> tup
 
         return revived, True
 
-    keeps = is_same_element(state.reply.snapshot, fresh, next_action) or can_chain_points(
-        state.snapshot, fresh, next_action)
+    keeps = (is_same_element(state.reply.snapshot, fresh, next_action)
+             or can_chain_points(state.snapshot, fresh, next_action)
+             or is_same_element(_with_pressed_selected(state, next_action), fresh, next_action))
 
     return next_action, keeps
+
+
+def _with_pressed_selected(state: ChainState, next_action: Action) -> Snapshot | None:
+    """The planned screen as the last press leaves it, when it pressed one other row or cell of a list."""
+    planned, pressed = state.reply.snapshot, state.snapshot.get(state.action.target)
+    if planned is None or pressed is None or state.action.verb != "press" or state.action.start is not None:
+        return None
+    if pressed.kind not in SELECTABLE_KINDS or next_action.target == pressed.id:
+        return None
+
+    return replace(planned, elements=[
+        replace(element, selected=is_same_one(pressed, element)) if element.kind in SELECTABLE_KINDS else element
+        for element in planned.elements])
 
 
 def _continued(host: ChainHost, state: ChainState, fresh: Snapshot, next_action: Action,
