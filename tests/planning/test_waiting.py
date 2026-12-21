@@ -186,7 +186,7 @@ def test_a_hold_pauses_the_seconds_it_was_given_in_slices() -> None:
     reader = Quiet()
     budget = longtask.Budget(4, 16, limits={"longest_s": 600.0})
     other_side = otherside.OtherSide(reader, lambda: False, budget, read_window=lambda: board())
-    other_side.waiting_screen = Screen.read(board(), None)
+    other_side.quick_screen = Screen.read(board(), None)
 
     other_side.hold(0.75, 0.0)
 
@@ -200,8 +200,30 @@ def test_a_hold_ends_as_soon_as_the_window_changes() -> None:
     changed = board()
     changed.texts = ["Counter: 1"]
     other_side = otherside.OtherSide(reader, lambda: False, budget, read_window=lambda: changed)
-    other_side.waiting_screen = Screen.read(board(), None)
+    other_side.quick_screen = Screen.read(board(), None)
 
     other_side.hold(1.0, 0.0)
 
     assert sum(reader.pumped) == otherside.SLICE_SECONDS
+
+
+class Held:
+    def __init__(self, current: Screen) -> None:
+        self.current, self.history, self.delayed = current, [], False
+
+    def expect_delayed_effect(self) -> bool:
+        self.delayed = True
+        return False
+
+
+def test_a_hold_starts_from_the_same_quick_read_it_compares_against() -> None:
+    reader = Quiet()
+    budget = longtask.Budget(4, 16, limits={"longest_s": 600.0})
+    planned, quick = board(), board()
+    planned.elements[0].kind = "menuitem"
+    other_side = otherside.OtherSide(reader, lambda: False, budget, read_window=lambda: quick)
+
+    other_side.began(Held(Screen.read(planned, None)), None)
+    other_side.hold(0.75, 0.0)
+
+    assert sum(reader.pumped) == 0.75

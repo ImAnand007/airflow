@@ -48,7 +48,7 @@ def test_a_frozen_result_gets_one_observation_and_no_extra_planner_call(explicit
 
     assert not report.finished and report.error == UNVERIFIED
     assert len(session.ex.ran) == 2
-    assert len(session.brain.turns) == 3 + explicit_wait
+    assert len(session.brain.turns) == 2 + explicit_wait
     assert sum(session.reader.pumped) == (WAIT_CEILING_SECONDS if explicit_wait else 0.25)
 
 
@@ -59,7 +59,7 @@ def test_private_window_after_a_delay_cannot_earn_a_new_turn() -> None:
     report = session.handle("Control", "en", max_rounds=AutomaticTurns(2))
 
     assert not report.finished and report.error == UNVERIFIED
-    assert len(session.brain.turns) == 3
+    assert len(session.brain.turns) == 2
     assert session.reader.pumped.count(0.25) == 1
 
 
@@ -107,7 +107,7 @@ def test_a_second_wait_earns_no_more_decisions() -> None:
 
     assert not report.finished and report.error == UNVERIFIED
     assert session.ex.ran == ["press #1"]
-    assert len(session.brain.turns) == 4
+    assert len(session.brain.turns) == 3
 
 
 def test_wait_without_a_preceding_effect_cannot_extend_the_allowance() -> None:
@@ -117,7 +117,7 @@ def test_wait_without_a_preceding_effect_cannot_extend_the_allowance() -> None:
 
     assert not report.finished and report.error == UNVERIFIED
     assert not session.ex.ran
-    assert len(session.brain.turns) == 2
+    assert len(session.brain.turns) == 1
 
 
 def test_wait_after_the_last_allowed_change_cannot_raise_the_absolute_limit() -> None:
@@ -126,7 +126,7 @@ def test_wait_after_the_last_allowed_change_cannot_raise_the_absolute_limit() ->
     report = session.handle("Control", "en", max_rounds=AutomaticTurns(1))
 
     assert not report.finished and report.error == UNVERIFIED
-    assert len(session.brain.turns) == 41
+    assert len(session.brain.turns) == 40
     assert len(session.ex.ran) == 39
 
 

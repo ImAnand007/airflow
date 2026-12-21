@@ -12,12 +12,13 @@ from runtime.session import FrontContext, Report, Session
 
 class Planner:
     cloud = True
+    sees_content = True
 
     def __init__(self, replies, cost=0.0):
         self.replies, self.turns, self.last, self.cost = list(replies), [], Call(), cost
 
     def plan(self, lang, transcript, snap, history, notes=None, picture=None, system=None):
-        self.turns.append({"picture": picture, "history": list(history)})
+        self.turns.append({"picture": picture, "history": list(history), "transcript": transcript, "snap": snap})
         self.last = Call(provider="fake", model="fake", cost_usd=self.cost)
         yield from parse(self.replies.pop(0) if self.replies else "done")
 
