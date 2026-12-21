@@ -498,11 +498,10 @@ gate gets the same (`freefall_observe` with `include_picture` pictures one for i
 spoken command loop still withholds a private place from the planner, because it replaces the
 element list with the app name before a picture is taken. Setting `look.strict: true` restores
 every one of those gates. A window whose read was cut short is still pictured unless `look.strict`
-is on, because a large page is exactly where the element list falls short. In both modes the
-capture is bound to the exact process, window and
-document and checked again before it is sent; a changed foreground app, window or document rejects
-it, consent is checked again, and revoking consent blocks capture and sending (`runtime/look.py`,
-`runtime/picturebudget.py`, `runtime/picturescreen.py`).
+is on, because a large page is exactly where the element list falls short. In both modes the capture
+is bound to the exact process, window and document and checked again before it is sent; a changed
+foreground app, window or document rejects it, consent is checked again, and revoking consent blocks
+capture and sending (`runtime/look.py`, `runtime/picturebudget.py`, `runtime/picturescreen.py`).
 
 The picture shows the page's drawing surface or the whole window, one pixel per point, with red
 rulers on the top and left edges that count points from the top-left corner and a faint line every

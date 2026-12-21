@@ -148,10 +148,10 @@ that operation in order:
   (`runtime/background/verify.py`). A press must change a state attribute or the window, a typed
   text must arrive, an inserted element must move. A press on an element that is gone ends there,
   because a click at the frame it used to occupy would hit whatever took its place. A key or a text
-  with no target control cannot be
-  read back and is only reported as sent. A strategy that does not verify is remembered for the
-  session and not tried again (`runtime/capabilities.py`), and the executor falls back to the
-  ordinary rules: bring the target's window forward for that action or fail it.
+  with no target control cannot be read back and is only reported as sent. A strategy that does not
+  verify is remembered for the session and not tried again (`runtime/capabilities.py`), and the
+  executor falls back to the ordinary rules: bring the target's window forward for that action or
+  fail it.
 
 ### Scrolling a page that is not in front
 

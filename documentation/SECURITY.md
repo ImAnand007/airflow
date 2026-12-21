@@ -66,9 +66,8 @@ tab than requested, and using credentials or tokens the app should not touch.
   numbers and sensitive phrases block local OCR and speculative drafts, and block picture capture
   only while `look.strict` is true, when the pixels are also read for sensitive words; as shipped
   `look.strict` is false and those capture-level checks are suspended (see "Looking at the screen").
-  Card-like numbers
-  and sensitive phrases in ordinary window text are not removed from cloud text in `content`
-  mode.
+  Card-like numbers and sensitive phrases in ordinary window text are not removed from cloud text
+  in `content` mode.
 - **Explicit egress.** The cloud planner, including a subscription CLI chosen by the user, is
   opt-in. A saved `"cloud": false` keeps planning local even if an account is named or a stored key
   exists; with no saved cloud choice, naming an account is consent, while the terminal `auto`
