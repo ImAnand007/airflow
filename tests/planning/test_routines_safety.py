@@ -1,6 +1,6 @@
 from runtime.fast import READY
 from runtime.routines import store
-from tests.commands.test_routines_voice import NOTES, make_live
+from tests.commands.test_routines_voice import NOTES, make_live, routines_by_voice as routines_by_voice
 from tests.support.live_fakes import screen as screen
 
 

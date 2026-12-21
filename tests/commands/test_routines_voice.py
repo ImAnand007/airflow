@@ -1,7 +1,10 @@
+import pytest
+
 from runtime.fast import BRAIN, READY
 from runtime.binding import Binding
 from runtime.live import LiveCommand
-from runtime.routines import store
+from runtime.live_types import LiveReport
+from runtime.routines import store, voice
 from runtime.routines.schema import Routine, RoutineStep
 from tests.support.live_fakes import Cloud, FakeExecutor, FakeRouter, FakeSession, action
 from tests.support.live_fakes import screen as screen
@@ -17,6 +20,14 @@ class BundledReader:
 
     def pump(self, seconds):
         return None
+
+
+SHIPPED_SWITCH = voice.is_enabled
+
+
+@pytest.fixture(autouse=True)
+def routines_by_voice(monkeypatch):
+    monkeypatch.setattr(voice, "is_enabled", lambda: True)
 
 
 def make_live(table=None, actions=(), cloud=None):
