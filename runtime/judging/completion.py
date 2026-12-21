@@ -1,11 +1,16 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
 
 from ..judge.questions import task_done
-from ..progress.tracker import Progress
+from ..progress.tracker import UNVERIFIED, Progress
+from ..result import DONE, DRY, NOOP
 from .core import Judging
 from .evidence import EvidenceRequest, evidence_for
+
+if TYPE_CHECKING:
+    from ..session_types import Report
 
 NOT_DONE = "The check could not see the request completed. Look once more and reply done again if it is complete."
 NOTHING_DONE = "nothing was done: the planner declared the request finished before any action"
@@ -20,9 +25,32 @@ class Completion:
     is_automatic: bool = False
 
 
+SUCCESS_STATUSES = frozenset((DONE, DRY, NOOP))
+
+
+def report_allows_success(report: Report) -> bool:
+    """Whether the report has no stop, refusal, error or final action that did not run."""
+    if report.finished or report.stopped or report.refused or report.error:
+        return False
+    if not report.actions:
+        return True
+
+    return report.actions[-1].get("status") in SUCCESS_STATUSES
+
+
+def _has_completed_action(report: Report) -> bool:
+    return any(action.get("status") in SUCCESS_STATUSES for action in report.actions)
+
+
 def should_replan(completion: Completion, judging: Judging | None) -> bool:
     """Whether a declared done needs another turn, asking the judge when no goal can verify it."""
     progress = completion.progress
+    report = completion.evidence.report
+    if report.stopped or report.refused or report.error or report.finished:
+        return False
+    if not report_allows_success(report) and not _has_completed_action(report):
+        report.error = UNVERIFIED
+        return False
     if completion.is_automatic and progress is not None and progress.gave_up():
         if progress.asked_to_act:
             progress.report.error = NOTHING_DONE
@@ -31,27 +59,34 @@ def should_replan(completion: Completion, judging: Judging | None) -> bool:
         progress.history.append(ACT_FIRST)
         return True
     if progress is None:
-        completion.evidence.report.finished = True
+        report.finished = True
         return False
     if progress.goal is not None or judging is None or completion.is_private:
         return progress.request_finish()
     if progress.judge_objection_standing:
-        judging.record_overrule()
-        progress.report.finished = True
+        if _accept_done(progress):
+            return True
+        if progress.report.finished:
+            judging.record_overrule()
         return False
 
     probability = judging.probability(task_done(), evidence_for(completion.evidence),
                                       judging.done_timeout_in_seconds)
     if probability is None:
         return progress.request_finish()
-    if probability >= judging.done_threshold:
-        progress.report.finished = True
-        return False
     if probability <= judging.not_done_threshold:
         progress.judge_objection_standing = True
         judging.record_objection()
         progress.history.append(NOT_DONE)
         return True
 
+    return _accept_done(progress)
+
+
+def _accept_done(progress: Progress) -> bool:
+    """Accept a declared done unless a local effect still needs verification."""
+    if progress.awaiting_effect or progress._pending_edits:
+        return progress.request_finish()
     progress.report.finished = True
+
     return False

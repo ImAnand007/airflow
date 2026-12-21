@@ -158,7 +158,7 @@ def _may_ask(closing: Closing) -> bool:
     The closing request is one call after the last round, not a planning round, so the round
     budget never bounds it; its named time and cost limits still do.
     """
-    if closing.stop.is_set() or _is_superseded(closing):
+    if closing.report.stopped or closing.stop.is_set() or _is_superseded(closing):
         return False
 
     return not closing.budget.is_spent(closing.report.ms_total / 1000, closing.report.cost_usd)
@@ -177,7 +177,7 @@ def _planned_answer(closing: Closing) -> str:
     report = closing.report
     before = closing.brain.last
     try:
-        lines = closing.brain.plan(report.lang, f"{report.transcript.rstrip()} {CLOSE}", closing.snapshot,
+        lines = closing.brain.plan(report.lang, f"{report.transcript.rstrip()} {CLOSE}", _screen(closing),
                                    _shown(closing), **_notes_of(closing.brain))
         answers = [action.text.strip() for action in lines if action.verb == "answer" and action.text]
     except (BrainError, OSError, RuntimeError, ValueError):
@@ -186,6 +186,17 @@ def _planned_answer(closing: Closing) -> str:
         _count_call(closing, before)
 
     return " ".join(answers)
+
+
+def _screen(closing: Closing) -> Snapshot | None:
+    """The screen the closing request may see: no window contents from a private front."""
+    snapshot = closing.snapshot
+    if snapshot is None or not closing.is_private:
+        return snapshot
+    from .snapshot import Snapshot
+    app = snapshot.app or {}
+
+    return Snapshot(app={"name": app.get("name", ""), "bundle_id": app.get("bundle_id", "")})
 
 
 def _shown(closing: Closing) -> list[str]:
