@@ -47,7 +47,7 @@ def _read_configuration(platform: str | None = None) -> dict:
 
     with open(os.path.join(L.ROOT, "data", "fast.yaml"), encoding="utf-8") as f:
         configuration = yaml.safe_load(f) or {}
-    configuration = platformdata.merged(configuration, "fast", platform)
+    configuration = platformdata.merge_with_overlay(configuration, "fast", platform)
     _prepare_configuration(configuration)
     return configuration
 

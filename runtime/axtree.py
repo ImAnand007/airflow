@@ -544,7 +544,7 @@ def safety_rules(platform: str | None = None) -> dict:
     """data/safety.yaml with the platform keyed overlay applied, read once."""
     from .host import platformdata
 
-    return platformdata.document(os.path.join(ROOT, "data", "safety.yaml"), "safety", platform)
+    return platformdata.read_document(os.path.join(ROOT, "data", "safety.yaml"), "safety", platform)
 
 
 def _front_pid_by_windows() -> int | None:

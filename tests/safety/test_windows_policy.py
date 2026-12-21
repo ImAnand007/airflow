@@ -9,14 +9,14 @@ from runtime import lang as L
 from runtime.host import platformdata
 
 
-def _shipped(name: str) -> dict:
+def _read_shipped(name: str) -> dict:
     with open(os.path.join(L.ROOT, "data", name), encoding="utf-8") as stream:
         return yaml.safe_load(stream) or {}
 
 
 def test_the_windows_overlay_names_browsers_private_apps_terminals_and_messaging() -> None:
-    fast = platformdata.overlay("fast", "win32")
-    safety = platformdata.overlay("safety", "win32")
+    fast = platformdata.read_overlay("fast", "win32")
+    safety = platformdata.read_overlay("safety", "win32")
 
     assert "chrome.exe" in fast["browser_bundles"]
     assert "whatsapp.exe" in fast["private_bundles"]
@@ -26,33 +26,33 @@ def test_the_windows_overlay_names_browsers_private_apps_terminals_and_messaging
 
 def test_a_platform_without_an_overlay_adds_nothing() -> None:
     for platform in ("darwin", "linux", "freebsd"):
-        assert platformdata.overlay("fast", platform) == {}
-        assert platformdata.overlay("safety", platform) == {}
+        assert platformdata.read_overlay("fast", platform) == {}
+        assert platformdata.read_overlay("safety", platform) == {}
 
 
 def test_a_platform_without_an_overlay_keeps_the_base_mapping_untouched() -> None:
     base = {"terminal_bundles": ["com.apple.Terminal"]}
 
-    assert platformdata.merged(base, "safety", "darwin") is base
+    assert platformdata.merge_with_overlay(base, "safety", "darwin") is base
 
 
 def test_mutating_a_read_overlay_does_not_change_the_cached_data() -> None:
-    platformdata.overlay("fast", "win32")["private_bundles"].append("intruder.exe")
+    platformdata.read_overlay("fast", "win32")["private_bundles"].append("intruder.exe")
 
-    assert "intruder.exe" not in platformdata.overlay("fast", "win32")["private_bundles"]
+    assert "intruder.exe" not in platformdata.read_overlay("fast", "win32")["private_bundles"]
 
 
 def test_mutating_a_merged_overlay_does_not_change_the_cached_next_one() -> None:
-    first = platformdata.merged({}, "fast", "win32")
+    first = platformdata.merge_with_overlay({}, "fast", "win32")
     first["private_bundles"].append("intruder.exe")
 
-    second = platformdata.merged({}, "fast", "win32")
+    second = platformdata.merge_with_overlay({}, "fast", "win32")
 
     assert "intruder.exe" not in second["private_bundles"]
 
 
 def test_the_windows_catalogue_lists_executables_lowercase_with_the_exe_suffix() -> None:
-    executables = platformdata.overlay("fast", "win32")["browser_bundles"]
+    executables = platformdata.read_overlay("fast", "win32")["browser_bundles"]
 
     assert executables
     assert all(name == os.path.basename(name) and name.endswith(".exe") and name == name.lower()
@@ -76,7 +76,7 @@ def test_windows_browsers_are_recognized_but_get_no_browser_scripting() -> None:
 
 
 def test_the_mac_catalogue_keeps_the_shipped_browser_and_scripting_values() -> None:
-    base = _shipped("fast.yaml")
+    base = _read_shipped("fast.yaml")
     configuration = site_catalog.config(platform="darwin")
 
     assert configuration["browser_bundles"] == base["browser_bundles"]
@@ -114,7 +114,7 @@ def test_the_windows_rules_keep_the_neutral_mac_rules() -> None:
 
 
 def test_the_mac_safety_rules_keep_the_shipped_values() -> None:
-    base = _shipped("safety.yaml")
+    base = _read_shipped("safety.yaml")
     rules = axtree.safety_rules("darwin")
 
     assert rules["terminal_bundles"] == base["terminal_bundles"]
