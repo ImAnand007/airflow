@@ -1,9 +1,6 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-from itertools import count
-
-import pytest
 
 from runtime import settling
 from runtime.actions import parse_line
@@ -48,49 +45,43 @@ def element_screen(label: str) -> Snapshot:
     return Snapshot(app={"pid": 1, "bundle_id": "test"}, window="Window", elements=[element])
 
 
-def changing_screens() -> Callable[[], Snapshot]:
-    counter = count()
-
-    def read() -> Snapshot:
-        return element_screen(f"screen {next(counter)}")
-
-    return read
-
-
 def settle_helper(clock: Clock, read: Callable[[], Snapshot]) -> settling.Settle:
     return settling.Settle(WAITS, read, clock.pump, lambda: False, clock.now, 0.08, 0.15, 0.08)
 
 
-def test_a_quiet_app_watch_is_never_given_more_time_than_the_settle_maximum() -> None:
+def test_a_watch_is_given_the_documented_waits_inside_a_short_settle_maximum() -> None:
     clock = Clock()
     watch = ScreenWatch("quiet")
+    reads: list[Snapshot] = []
 
-    settle_helper(clock, lambda: element_screen("changed")).before_next(
+    def read() -> Snapshot:
+        screen = element_screen("changed")
+        reads.append(screen)
+        return screen
+
+    fresh, spent = settle_helper(clock, read).before_next(
         element_screen("original"), (watch, 7), read_back=False)
 
-    assert watch.asked == [(WAITS.maximum_s, WAITS.watch_quiet_s, WAITS.maximum_s)]
+    assert watch.asked == [(WAITS.first_s, WAITS.watch_quiet_s, settling.WATCH_TIMEOUT_IN_SECONDS)]
+    assert fresh is reads[0] and spent == 0.0 and clock.seconds == 0.0
 
 
-def test_a_moving_watch_cannot_hold_a_rapid_chain_past_the_settle_maximum() -> None:
+def test_a_changed_screen_is_confirmed_by_a_second_read_when_the_chain_budget_is_spent() -> None:
     clock = Clock()
-    watch = ScreenWatch("moving", sleeps=(0.1, 0.1))
+    watch = ScreenWatch("deaf")
+    screens = [element_screen("original"), element_screen("changed"), element_screen("changed")]
+    reads: list[Snapshot] = []
 
-    _, spent = settle_helper(clock, lambda: element_screen("changed")).before_next(
+    def read() -> Snapshot:
+        screen = screens.pop(0) if len(screens) > 1 else screens[0]
+        reads.append(screen)
+        return screen
+
+    fresh, _ = settle_helper(clock, read).before_next(
         element_screen("original"), (watch, 7), read_back=False)
 
-    assert clock.seconds <= WAITS.maximum_s
-    assert spent == pytest.approx(WAITS.maximum_s)
-
-
-def test_a_changing_screen_after_a_silent_watch_is_bounded_by_the_settle_maximum() -> None:
-    clock = Clock()
-    watch = ScreenWatch("silent")
-
-    _, spent = settle_helper(clock, changing_screens()).before_next(
-        element_screen("original"), (watch, 7), read_back=False)
-
-    assert clock.seconds == pytest.approx(WAITS.maximum_s)
-    assert spent == pytest.approx(WAITS.maximum_s)
+    assert fresh is reads[-1]
+    assert len(reads) == 3
 
 
 def test_a_rapid_paste_after_a_read_back_line_still_refuses_lost_live_focus() -> None:

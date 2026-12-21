@@ -139,59 +139,45 @@ class Settle:
         return self._with_watch(before, heard)
 
     def _with_watch(self, before: Snapshot, heard: tuple[Watch, int]) -> tuple[Snapshot, float]:
-        started = self.clock()
-        said = self._watch_settle(heard, self._remaining(started))
+        said = self._watch_settle(heard)
         if said == "quiet":
-            return self.read_window(), self._elapsed(started)
+            return self.read_window(), 0.0
 
+        spent = 0.0
         if said != "silent":
-            self._wait_within(started, self.chain_settle_s)
+            self.pump(self.chain_settle_s)
+            spent += self.chain_settle_s
         fresh = self.read_window()
         if said != "silent" and window_signature(fresh) == window_signature(before):
-            self._wait_within(started, self.chain_confirm_s)
+            self.pump(self.chain_confirm_s)
+            spent += self.chain_confirm_s
             fresh = self.read_window()
         if window_signature(fresh) == window_signature(before):
-            return fresh, self._elapsed(started)
+            return fresh, spent
 
-        return self._until_two_reads_agree(fresh, started)
+        return self._until_two_reads_agree(fresh, spent)
 
-    def _watch_settle(self, heard: tuple[Watch, int], remaining_s: float) -> str:
+    def _watch_settle(self, heard: tuple[Watch, int]) -> str:
         watch, mark = heard
-        timeout_s = min(remaining_s, WATCH_TIMEOUT_IN_SECONDS)
         try:
-            said = watch.settle(mark, first_s=min(self.waits.first_s, timeout_s),
-                                quiet_s=self.waits.watch_quiet_s, timeout_s=timeout_s, sleep=self.pump)
+            said = watch.settle(mark, first_s=self.waits.first_s, quiet_s=self.waits.watch_quiet_s,
+                                timeout_s=WATCH_TIMEOUT_IN_SECONDS, sleep=self.pump)
         except Exception:  # noqa: BLE001  listening is a way to wait less, never a reason to fail
             return ""
 
         return str(said)
 
-    def _until_two_reads_agree(self, fresh: Snapshot, started: float) -> tuple[Snapshot, float]:
-        remaining_s = self._remaining(started)
-        if remaining_s <= 0:
-            return fresh, self._elapsed(started)
-
+    def _until_two_reads_agree(self, fresh: Snapshot, spent: float) -> tuple[Snapshot, float]:
         from . import ready
         first = [fresh]
 
         def sample() -> Snapshot:
             return first.pop() if first else self.read_window()
 
-        waited = ready.wait_stable(sample, timeout_s=remaining_s, interval_s=self.chain_poll_s,
-                                   clock=self.clock, sleep=self.pump)
+        waited = ready.wait_stable(sample, timeout_s=WATCH_TIMEOUT_IN_SECONDS,
+                                   interval_s=self.chain_poll_s, sleep=self.pump)
 
-        return waited.get("last") or fresh, self._elapsed(started)
-
-    def _wait_within(self, started: float, seconds: float) -> None:
-        delay = min(max(0.0, seconds), self._remaining(started))
-        if delay > 0:
-            self.pump(delay)
-
-    def _remaining(self, started: float) -> float:
-        return max(0.0, self.waits.maximum_s - self._elapsed(started))
-
-    def _elapsed(self, started: float) -> float:
-        return max(0.0, self.clock() - started)
+        return waited.get("last") or fresh, spent
 
 
 def _seconds(values: Mapping[str, object], name: str, default: float) -> float:
