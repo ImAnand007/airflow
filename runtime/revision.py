@@ -9,6 +9,7 @@ from .surface import SURFACE_KIND
 from .snapshot import Element, Snapshot
 from .consent import focus_matches, selection_matches
 from .safety import StopFlag
+from .startover import told_once
 
 SUPERSEDED = "the request changed after this line was planned: it answers words that are no longer the request"
 STALE_READ = "planned on an earlier read of the screen: its element ids were read again since"
@@ -144,7 +145,7 @@ class Reply:
 
     def once(self, plan: Iterator[Action]) -> Iterator[Action]:
         """The reply's lines, each position once: what a provider sends again is kept aside."""
-        for action in plan:
+        for action in told_once(plan):
             if action.position is None:
                 yield action
                 continue
