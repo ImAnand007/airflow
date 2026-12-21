@@ -4,7 +4,7 @@ from collections import deque
 from dataclasses import replace
 from typing import TYPE_CHECKING
 
-from ..actions import Action, TREE_CHANGING
+from ..actions import Action
 from ..binding import Binding
 from ..snapshot import Snapshot
 from ..longtask import MAX_REPEATS, MOST_STEPS
@@ -13,26 +13,17 @@ from ..look import Picture, always
 from ..rows import is_forward_scroll
 from . import edits, readouts
 from .cycles import CYCLE, repeated_cycle
+from .fingerprint import screen_fingerprint
 from .goals import Goal, Outcome, is_rejected
 from .identity import Identities, readback_origin
+from .messages import ALREADY_IN_FRONT, CHANGES_SCREEN, COUNTER_CHANGED, ENTRY_SEPARATOR
+from .messages import NO_EFFECT, NO_EFFECT_MARK, REJECTED, STUCK, UNKNOWN, UNOBSERVABLE, UNVERIFIED
 from .screen import Screen
 from .stagnation import calm, is_requested_repeat
 from .traces import Gesture
 
 if TYPE_CHECKING:
     from ..session import Report
-
-COUNTER_CHANGED = "The counter changed."
-NO_EFFECT = "Nothing changed on the screen. Check for a rejection or a pending operation before continuing."
-ENTRY_SEPARATOR = "   -> "
-NO_EFFECT_MARK = ENTRY_SEPARATOR + "done, but nothing on screen changed"
-ALREADY_IN_FRONT = "The app or page the line opened is already in front."
-UNKNOWN = "The result is not visible. Do not repeat an action whose effect is uncertain."
-REJECTED = "The input was rejected. Check the current screen before trying a different action."
-STUCK = "the task stopped because it repeated actions without progress"
-UNVERIFIED = "the requested result could not be verified"
-UNOBSERVABLE = "the requested goal is not visible on this screen"
-CHANGES_SCREEN = frozenset((*TREE_CHANGING, "type", "focus"))
 
 
 class Progress:
@@ -271,12 +262,7 @@ class Progress:
         return True
 
     def _fingerprint(self) -> int:
-        screen = self.current
-        if self._counter is not None:
-            return hash((screen.window, self._identities.handle(screen.window_handle), self._counter))
-
-        return hash((screen.tree, screen.pixels, screen.appearance, screen.menus, screen.numbers,
-                     self._identities.handle(screen.window_handle), screen.document_title))
+        return screen_fingerprint(self.current, self._counter, self._identities)
 
     def _halt(self, action: Action) -> bool:
         self.report.repeated = action.line()
