@@ -37,6 +37,17 @@ def pack_unsigned(values: np.ndarray, bits: int) -> np.ndarray:
     return (stream.reshape(words, 32) * word_bits).sum(axis=1, dtype=np.uint32)
 
 
+def pack_stream(values: np.ndarray, bits: int) -> list[int]:
+    """The uint32 words of `values` packed low bits first, built one bit at a time."""
+    flat = [int(value) for value in np.asarray(values).reshape(-1)]
+    stream = 0
+    for index, value in enumerate(flat):
+        stream |= value << (index * bits)
+
+    words = len(flat) * bits // 32
+    return [(stream >> (word * 32)) & 0xFFFFFFFF for word in range(words)]
+
+
 def write_model(folder: Path, entries: dict[str, np.ndarray | torch.Tensor]) -> None:
     """Write `entries` as the model.safetensors the loader reads."""
     tensors = {name: value if isinstance(value, torch.Tensor) else torch.as_tensor(value)
@@ -94,6 +105,20 @@ def test_a_value_that_straddles_two_words_is_read_whole(tmp_path: Path) -> None:
 
     assert restored[5] == 42.0
     assert restored[63] == 63.0
+
+
+def test_six_bit_words_from_a_reference_packer_are_restored(tmp_path: Path) -> None:
+    values = np.array([[(index * 7 + 3) % 64 for index in range(64)]], dtype=np.uint32)
+    words = pack_stream(values, 6)
+    write_model(tmp_path, {
+        "layer.weight": np.array(words, dtype=np.uint32).reshape(1, 12),
+        "layer.weight.scales": np.full((1, 1), 0.5, dtype=np.float32),
+        "layer.weight.biases": np.full((1, 1), 0.25, dtype=np.float32),
+    })
+
+    restored = weights.load(str(tmp_path), 6)["layer.weight"]
+
+    assert np.array_equal(restored.numpy(), values.astype(np.float32) * 0.5 + 0.25)
 
 
 def test_each_group_uses_its_own_scale_and_bias(tmp_path: Path) -> None:
