@@ -24,10 +24,14 @@ class Command:
         self.ex = app
         app.stop, app.dry_run = SimpleNamespace(is_set=lambda: False), False
         reader = SimpleNamespace(front=lambda: {"bundle_id": APP, "name": "Settings"}, pump=app.pump)
+        self.told: list[tuple[str, str]] = []
         self.session = SimpleNamespace(reader=reader, _read_front=lambda heard: app.look())
 
     def _drain(self) -> None:
         return None
+
+    def notify(self, kind: str, message: str) -> None:
+        self.told.append((kind, message))
 
     def _local_answer(self, report: object, answer: str) -> str:
         return answer
@@ -65,3 +69,12 @@ def test_what_was_known_of_an_app_is_kept_when_it_is_learned_again() -> None:
 def test_an_app_that_shows_nothing_to_learn_says_so_and_stores_nothing() -> None:
     assert learn(Settings({"Only": {}}, "Only", kind="button")) == document("en")["world"]["nothing"]
     assert store.load() == World()
+
+
+def test_a_file_that_is_not_safe_to_write_is_told_and_does_not_fail_the_command(tmp_path: Path) -> None:
+    (tmp_path / "world.yaml").mkdir()
+    command = Command(Settings(TABS, "Power"))
+
+    answer = turn(command, "learn this app", "en", None)
+
+    assert answer == "" and [kind for kind, _ in command.told] == ["error"]

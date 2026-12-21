@@ -28,8 +28,13 @@ def turn(command: LiveCommand, text: str, lang: str, report: LiveReport) -> Live
 
     app = _explored(command, lang)
     has_news = bool(app.effects or app.commands)
-    if has_news:
-        store.update(lambda world: _with_map(world, app))
+    try:
+        if has_news:
+            store.update(lambda world: _with_map(world, app))
+    except (OSError, ValueError) as error:
+        command.notify("error", message=f"what was learned could not be saved: {error}")
+        return command._local_answer(report, "")
+
     answer = document(lang)["world"]["learned" if has_news else "nothing"]
 
     return command._local_answer(report, "" if command.ex.stop.is_set() else answer)
