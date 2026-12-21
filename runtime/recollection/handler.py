@@ -65,6 +65,8 @@ def _dispatch(command: Command, language: str, conditions: MemoryConditions, pat
 def _ask(command: Command, language: str, path: str | None) -> MemoryOutcome:
     try:
         stored = operations.retrieve(store.load(path), global_scope(), command.key)
+    except ValueError:
+        return _answer(language, "invalid")
     except OSError:
         return _answer(language, "unavailable")
 
@@ -75,26 +77,31 @@ def _ask(command: Command, language: str, path: str | None) -> MemoryOutcome:
 def _mutate(command: Command, language: str, path: str | None) -> MemoryOutcome:
     line = _action_line(command)
     try:
-        _apply(command, path)
+        changed = _apply(command, path)
     except ValueError:
         return _answer(language, "invalid")
     except OSError:
         return MemoryOutcome(handled=True, answer=message(language, "unavailable"),
                              action_line=line, status=FAILED)
 
-    return MemoryOutcome(handled=True, answer=reply(command, language),
-                         action_line=line, status=DONE, changed=True)
+    return MemoryOutcome(handled=True, answer=_mutation_reply(command, language, changed),
+                         action_line=line, status=DONE, changed=changed)
 
 
-def _apply(command: Command, path: str | None) -> None:
+def _mutation_reply(command: Command, language: str, changed: bool) -> str:
+    if command.kind is CommandKind.FORGET and not changed:
+        return message(language, "missing", key=command.key)
+    return reply(command, language)
+
+
+def _apply(command: Command, path: str | None) -> bool:
     if command.kind is CommandKind.FORGET:
-        transaction.forget(global_scope(), command.key, path)
-        return
+        return transaction.forget(global_scope(), command.key, path)
     if command.kind is CommandKind.CLEAR:
-        transaction.clear(global_scope(), path)
-        return
+        return transaction.clear(global_scope(), path)
     fact = fact_for(global_scope(), command.key, command.value)
     transaction.remember(fact, path)
+    return True
 
 
 def _action_line(command: Command) -> str:

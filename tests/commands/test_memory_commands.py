@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import os
+
 import pytest
 
 from runtime import preferences
@@ -227,6 +229,51 @@ def test_untrusted_access_never_mutates_memory(recall_file) -> None:
 
     assert outcome.handled and outcome.answer == handler.message("en", "refused")
     assert not outcome.changed and store.load(recall_file) == []
+
+
+def test_forget_reports_a_missing_key_and_only_counts_a_real_change(recall_file) -> None:
+    missing = handler.handle(FORGET, "en", MemoryConditions(), path=recall_file,
+                             is_trusted=lambda: True)
+    assert missing.handled and not missing.changed and missing.status == DONE
+    assert missing.answer == handler.message("en", "missing", key="project name")
+    assert not os.path.exists(recall_file)
+
+    transaction.remember(fact_for(global_scope(), "project name", "maple"), recall_file)
+    present = handler.handle(FORGET, "en", MemoryConditions(), path=recall_file,
+                             is_trusted=lambda: True)
+    assert present.changed and present.status == DONE
+    assert present.answer == reply(Command(CommandKind.FORGET, "project name"), "en")
+    assert store.load(recall_file) == []
+
+
+def test_clear_only_counts_a_real_change(recall_file) -> None:
+    empty = handler.handle(CLEAR, "en", MemoryConditions(), path=recall_file,
+                           is_trusted=lambda: True)
+    assert empty.handled and not empty.changed and empty.status == DONE
+    assert empty.answer == reply(Command(CommandKind.CLEAR), "en")
+    assert not os.path.exists(recall_file)
+
+    transaction.remember(fact_for(global_scope(), "project name", "maple"), recall_file)
+    present = handler.handle(CLEAR, "en", MemoryConditions(), path=recall_file,
+                             is_trusted=lambda: True)
+    assert present.changed and present.status == DONE
+    assert store.load(recall_file) == []
+
+    again = handler.handle(CLEAR, "en", MemoryConditions(), path=recall_file,
+                           is_trusted=lambda: True)
+    assert again.handled and not again.changed and again.status == DONE
+
+
+def test_ask_surfaces_an_unreadable_file_as_unavailable(recall_file) -> None:
+    with open(recall_file, "w", encoding="utf-8") as file:
+        file.write("not json")
+    os.chmod(recall_file, 0o600)
+
+    outcome = handler.handle(ASK, "en", MemoryConditions(), path=recall_file,
+                             is_trusted=lambda: True)
+
+    assert outcome.handled and not outcome.changed
+    assert outcome.answer == handler.message("en", "unavailable")
 
 
 def test_a_memory_turn_does_not_keep_last_run_usage_or_recent_records(build, recall_file) -> None:
