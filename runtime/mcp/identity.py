@@ -62,11 +62,11 @@ class Identity:
             if self._batch_depth == 0:
                 self._previous = None
 
-    def check(self, action: Action, fresh: Snapshot) -> Stale | None:
+    def check(self, action: Action, fresh: Snapshot, is_live: bool) -> Stale | None:
         """The stale reason when this line may not run on the fresh read, else None."""
         with self._lock:
             if names_element(action):
-                return self._check_target(action, fresh)
+                return self._check_target(action, fresh, is_live)
             return self._check_destination(action, fresh)
 
     def record(self, action: Action, snapshot: Snapshot, result: Result) -> None:
@@ -78,11 +78,11 @@ class Identity:
                 return
             self._previous = _Step(action, snapshot, result.target_app, result.new_tab)
 
-    def _check_target(self, action: Action, fresh: Snapshot) -> Stale | None:
+    def _check_target(self, action: Action, fresh: Snapshot, is_live: bool) -> Stale | None:
         if action.start is not None or action.end is not None:
             return Stale(POINT_UNVERIFIED)
         if self._observed is None:
-            return Stale(STALE_READ) if self._invalidated else None
+            return Stale(STALE_READ) if is_live or self._invalidated else None
         if is_same_element(self._observed, fresh, action):
             return None
 

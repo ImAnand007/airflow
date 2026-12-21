@@ -92,11 +92,13 @@ def page() -> dict[str, dict]:
     }
 
 
-def make_facade(on_line=None, result_factory=None):
+def make_facade(on_line=None, result_factory=None, mode: str = "act", is_service_dry: bool = False):
     nodes = page()
     reader = MutableReader(F.CountingAX(nodes))
     executor = FakeExecutor(on_line, result_factory)
-    facade = ServiceFacade(FakeService(FakeLive(reader, executor)), mode="act")
+    service = FakeService(FakeLive(reader, executor))
+    service.dry_run = is_service_dry
+    facade = ServiceFacade(service, mode=mode)
     return facade, executor, reader, nodes
 
 
@@ -123,8 +125,8 @@ def wait_for_status(facade: ServiceFacade, identifier: str) -> str:
     raise AssertionError("the task never finished")
 
 
-def test_a_first_line_without_a_prior_observation_still_runs() -> None:
-    facade, executor, _, _ = make_facade()
+def test_a_first_line_without_a_prior_observation_still_runs_in_dry_run() -> None:
+    facade, executor, _, _ = make_facade(mode="dry-run")
 
     outcome = facade.act(parse_line("press #1"), "en")
 
@@ -159,17 +161,18 @@ def test_a_drag_checks_both_element_ids_since_the_observation() -> None:
 
 def test_a_targetless_line_is_rejected_when_the_destination_changes_unexpectedly() -> None:
     facade, executor, reader, _ = make_facade()
+    go = element_id(facade.observe(False).text, "Go")
 
     def switch_app(action: Action, snapshot: object) -> None:
         reader.app = {"name": "Notes", "bundle_id": "com.apple.Notes", "pid": 77, "path": "/Applications/Notes.app"}
 
     executor.on_line = switch_app
 
-    result = call_act(facade, ["press #1", "key enter"])
+    result = call_act(facade, [f"press #{go}", "key enter"])
 
     assert result["isError"] is True
     assert STALE_CHAIN in result["content"][0]["text"]
-    assert executor.ran == ["press #1"]
+    assert executor.ran == [f"press #{go}"]
 
 
 def test_a_targetless_line_follows_an_explicit_navigation() -> None:

@@ -184,6 +184,8 @@ def test_a_task_waits_while_the_facade_serialization_is_held_and_stop_does_not()
 def test_a_whole_blocked_batch_and_its_observation_finish_before_a_task_starts() -> None:
     events: list[str] = []
     facade, live, _ = make_facade(events)
+    facade.observe(False)
+    events.clear()
     results: list[dict] = []
 
     def run_act() -> None:

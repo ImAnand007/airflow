@@ -93,8 +93,8 @@ reads no screen, checks nothing and reports every line as `guide`. The checks ar
 
 - A line naming element ids (`#N`) is rejected as `stale` before dispatch when the element changed
   since the last observation: same exact process, window, document and control. A drag checks
-  both ids. A first element line sent with no prior observation and no earlier invalidation still
-  runs. Point lines (`press #N x y`, `open #N x y`, `menu #N x y`, `drag #N x1 y1 x2 y2`) need a
+  both ids. With live execution, observe the screen before the first element action. A dry run
+  can start without a prior observation. Point actions such as `press #N x y` need a
   fresh pixel check that this server does not perform, so they are always refused as `stale`
   with detail `a point line needs a fresh pixel check, which this server does not perform`,
   before or after an observation.

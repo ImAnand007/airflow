@@ -105,6 +105,36 @@ def test_a_successful_noop_with_a_noop_result_keeps_the_previous_real_step(line:
     assert executor.ran == ['open_url "https://example.org/" tab', line]
 
 
+def test_an_element_line_before_any_observation_is_rejected_in_live_mode() -> None:
+    facade, executor, _, _ = make_facade()
+
+    outcome = facade.act(parse_line("press #1"), "en")
+
+    assert outcome.status == STALE
+    assert outcome.detail == STALE_READ
+    assert outcome.is_ok is False
+    assert executor.ran == []
+
+
+def test_a_nonlive_service_still_accepts_a_first_element_line_unobserved() -> None:
+    facade, executor, _, _ = make_facade(mode="dry-run", is_service_dry=True)
+
+    outcome = facade.act(parse_line("press #1"), "en")
+
+    assert outcome.is_ok is True
+    assert executor.ran == ["press #1"]
+
+
+def test_an_element_line_runs_once_a_live_observation_is_remembered() -> None:
+    facade, executor, _, _ = make_facade()
+    go = element_id(facade.observe(False).text, "Go")
+
+    outcome = facade.act(parse_line(f"press #{go}"), "en")
+
+    assert outcome.is_ok is True
+    assert executor.ran == [f"press #{go}"]
+
+
 def test_a_point_action_before_any_observation_is_refused() -> None:
     facade, executor, _, _ = make_facade()
 

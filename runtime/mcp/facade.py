@@ -142,7 +142,7 @@ class ServiceFacade:
                 return ActionResult(line=action.line(), status="guide", detail="guide mode did nothing")
             live = self._ensure_live()
             snapshot = _read_screen(live.session.reader)
-            stale = self._identity.check(action, snapshot)
+            stale = self._identity.check(action, snapshot, self._is_live(live))
             if stale is not None:
                 return ActionResult(line=action.line(), status=STALE, detail=stale.detail, is_ok=False)
             result = live.ex.run(action, snapshot, language or self._default_language())
@@ -194,6 +194,13 @@ class ServiceFacade:
             live = self._service.live
             self._apply_mode()
         return live
+
+    def _is_live(self, live: object) -> bool:
+        if self._mode is not Mode.ACT:
+            return False
+
+        executor = getattr(live, "ex", None)
+        return not bool(getattr(executor, "dry_run", False))
 
     def _apply_mode(self) -> None:
         executor = getattr(getattr(self._service, "live", None), "ex", None)

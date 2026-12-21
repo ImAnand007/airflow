@@ -69,7 +69,8 @@ def clean_looking(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
 
 def board_snapshot() -> Snapshot:
     canvas = Element(1, "AXImage", "canvas", surface.surface_label(FRAME), frame=FRAME, handle="c", in_web=True)
-    return Snapshot(app=dict(APP), window="Board", binding=BOARD, elements=[canvas])
+    button = Element(2, "AXButton", "button", "Go", frame=[10.0, 10.0, 80.0, 22.0], handle="b")
+    return Snapshot(app=dict(APP), window="Board", binding=BOARD, elements=[canvas, button])
 
 
 def make_facade(pixels: LimitedPixels) -> tuple[ServiceFacade, SilentExecutor]:
@@ -81,9 +82,10 @@ def make_facade(pixels: LimitedPixels) -> tuple[ServiceFacade, SilentExecutor]:
 
 def call_tool(facade: ServiceFacade, is_act: bool) -> dict:
     if is_act:
+        facade.observe(False)
         return build_tools(facade).call({
             "name": "freefall_act",
-            "arguments": {"lines": ["press #1"], "observe_after": True, "include_picture": True},
+            "arguments": {"lines": ["press #2"], "observe_after": True, "include_picture": True},
         })
     return build_tools(facade).call({"name": "freefall_observe", "arguments": {"include_picture": True}})
 
@@ -103,7 +105,7 @@ def test_a_verified_picture_is_released_through_both_tools(is_act: bool) -> None
     assert len(images) == 1
     assert base64.b64decode(images[0]["data"]).startswith(b"\xff\xd8")
     assert pixels.grabs == 1
-    assert executor.ran == (["press #1"] if is_act else [])
+    assert executor.ran == (["press #2"] if is_act else [])
 
 
 @pytest.mark.parametrize("is_act", [False, True])
