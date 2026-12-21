@@ -23,6 +23,12 @@ def test_sequence_benchmark_reports_verified_and_unverified_counterparts() -> No
         assert observation.successful_actions == FOUR_ACTION_COUNT, observation.scenario
         assert observation.window_tree_reads > 0, observation.scenario
         assert observation.settle_wait_in_milliseconds >= 0.0, observation.scenario
+        if observation.verified:
+            assert observation.window_tree_reads == FOUR_ACTION_COUNT, observation.scenario
+            assert observation.settle_wait_in_milliseconds == 0.0, observation.scenario
+        else:
+            transitions = FOUR_ACTION_COUNT - 1
+            assert observation.window_tree_reads <= 1 + 2 * transitions, observation.scenario
 
 
 def test_a_sequence_scenario_has_an_earlier_next_action_naming_a_target() -> None:
