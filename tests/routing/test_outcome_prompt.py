@@ -18,13 +18,13 @@ def _load() -> str:
 def test_the_prompt_says_scrolling_sees_more_and_a_drag_never_moves_the_page() -> None:
     text = _load()
 
-    assert "To see more of a page or a list, use scroll." in text
+    assert "To see more of a page or a list use scroll." in text
     assert "A drag moves or draws something and never moves the page." in text
 
 
 def test_the_prompt_says_a_request_for_a_choice_is_answered_with_options() -> None:
     text = _load()
 
-    assert "When the request is to find, choose or recommend something" in text
+    assert "To find, choose or recommend something" in text
     assert "answer with a short list of specific options and what makes each one fit" in text
     assert "A page of results alone is not the answer." in text
