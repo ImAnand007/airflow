@@ -64,7 +64,7 @@ def handle(text: str, language: str, conditions: MemoryConditions, *, path: str 
 
 
 def _answer_unparsed(text: str, language: str, conditions: MemoryConditions) -> MemoryOutcome:
-    if not grammar.is_prefix(text, language):
+    if not grammar.is_explicit_memory(text, language):
         return MemoryOutcome()
     if conditions.is_stopped:
         return MemoryOutcome(handled=True)

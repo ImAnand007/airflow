@@ -6,6 +6,7 @@ from runtime.fast import READY
 from runtime.recall import store, transaction
 from runtime.recall.schema import app_scope, fact_for, global_scope
 from runtime.recollection import Command, CommandKind, handler, reply
+from runtime.recollection.handler import MemoryConditions
 from tests.support.live_fakes import screen as screen
 from tests.support.memory_commands import (
     ASK,
@@ -71,16 +72,52 @@ def test_an_ordinary_command_is_never_hijacked_by_memory(build, recall_file) -> 
 
 
 @pytest.mark.parametrize(
+    ("language", "text"),
+    [
+        ("en", "clear everything"), ("en", "clear all"), ("en", "forget everything"),
+        ("en", "what is"), ("en", "delete the file"), ("es", "borrá todo"),
+        ("es", "qué es"), ("es", "borrá el archivo"),
+    ],
+)
+def test_ordinary_statements_and_question_starts_are_not_malformed_memory(
+    recall_file, language: str, text: str,
+) -> None:
+    outcome = handler.handle(text, language, MemoryConditions(), path=recall_file)
+
+    assert not outcome.handled and outcome.answer == ""
+    assert store.load(recall_file) == []
+
+
+@pytest.mark.parametrize(
+    ("language", "text"),
+    [
+        ("en", "remember that calendar means Google Calendar"),
+        ("en", "save this as buy coffee"),
+        ("es", "recordá que calendario significa Google Calendar"),
+        ("es", "guardá esto como comprar café"),
+    ],
+)
+def test_aliases_and_routines_are_not_consumed_as_malformed_memory(
+    recall_file, language: str, text: str,
+) -> None:
+    outcome = handler.handle(text, language, MemoryConditions(), path=recall_file)
+
+    assert not outcome.handled
+
+
+@pytest.mark.parametrize(
     ("text", "reply_name"),
     [
         ("remember that project name is", "invalid"),
+        ("remember that project name is not maple", "refused"),
         ("do not remember that project name is maple", "refused"),
+        ("recordá que el código del proyecto es", "invalid"),
         ("no recordá que el código del proyecto es maple", "refused"),
     ],
 )
 def test_malformed_or_negated_memory_is_consumed_locally(build, recall_file, text: str, reply_name: str) -> None:
     live, executor = build()
-    language = "es" if text.startswith("no ") else "en"
+    language = "es" if text.startswith(("no ", "recordá")) else "en"
 
     report = live.finish(text, language)
 

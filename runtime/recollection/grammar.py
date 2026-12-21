@@ -60,14 +60,43 @@ def _without_negation_prefix(tokens: Phrase, pack: Pack) -> Phrase:
     return remaining
 
 
-def _prefixes_operation(tokens: Phrase, pack: Pack) -> bool:
-    phrases = (
+def _operation_phrases(pack: Pack) -> tuple[Phrase, ...]:
+    return (
         *pack.remember_openers, *pack.edit_openers, *pack.ask_openers,
         *pack.forget_prefixes, *pack.clear_phrases,
     )
 
+
+def _prefixes_operation(tokens: Phrase, pack: Pack) -> bool:
     return any(starts_with(tokens, phrase) or is_partial_of(tokens, phrase)
-               for phrase in phrases)
+               for phrase in _operation_phrases(pack))
+
+
+def _starts_operation(tokens: Phrase, pack: Pack) -> bool:
+    return any(starts_with(tokens, phrase) for phrase in _operation_phrases(pack))
+
+
+def is_explicit_memory(text: str, language: str) -> bool:
+    """Whether a final utterance starts a complete memory command phrase.
+
+    Args:
+        text: A final transcript.
+        language: The language whose phrases are read.
+
+    Returns:
+        True when the utterance starts a memory phrase, even malformed, negated or compound.
+    """
+    pack = _safe_pack(language)
+    if pack is None or not isinstance(text, str) or not text.strip():
+        return False
+
+    tokens = strip_leading(words(text), pack.fillers)
+    if not tokens or _occurs_in_any(tokens, pack.exclusions):
+        return False
+
+    candidates = (tokens, _without_negation_prefix(tokens, pack))
+
+    return any(candidate and _starts_operation(candidate, pack) for candidate in candidates)
 
 
 def is_prefix(text: str, language: str) -> bool:
