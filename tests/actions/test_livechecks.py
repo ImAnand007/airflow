@@ -143,7 +143,7 @@ def test_verify_active_focus_reads_live_attributes_once() -> None:
                                             "AXEnabled": True, "AXFocused": True}})
 
     assert executor._verify_active_focus(snapshot(field), 'type "x"') is None
-    assert [handle for handle, _ in reader.ax.reads] == ["h1"]
+    assert [handle for handle, _ in reader.ax.reads] == ["app7", "h1"]
 
 
 def test_verify_active_focus_still_detects_lost_keyboard_focus() -> None:

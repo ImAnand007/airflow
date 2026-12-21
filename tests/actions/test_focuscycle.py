@@ -8,7 +8,7 @@ from runtime import executor, handback, preferences
 from runtime import target as command_target
 from runtime.actions import parse_line
 from runtime.axtree import Element, Snapshot
-from runtime.executor import DONE, FAILED
+from runtime.executor import DONE, FAILED, STALE
 
 
 @pytest.fixture(autouse=True)
@@ -163,7 +163,7 @@ def test_a_name_for_a_stale_field_is_not_written_and_no_keys_are_sent(background
 
     result = ex.run(parse_line(f'type "{NAME}"'), snapshot(FINDER, stale), "en")
 
-    assert result.status == FAILED and result.detail == "the field is not focused in its window"
+    assert result.status == STALE and result.detail == "the focused element lost keyboard focus"
     assert ex.sent == []
     assert not [change for change in reader.ax.sets if change[1] in ("AXValue", "AXSelectedText")]
 

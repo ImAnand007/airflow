@@ -26,6 +26,20 @@ class Accessibility(Protocol):
     def attrs(self, handle: object, names: list[str]) -> object: ...
 
 
+class FocusAccessibility(Protocol):
+    def app_element(self, pid: int) -> object: ...
+
+    def attr_raw(self, handle: object, name: str) -> object: ...
+
+
+def focused_element(accessibility: FocusAccessibility, pid: int) -> object | None:
+    """The app's own focused element, or None when it cannot be read."""
+    try:
+        return accessibility.attr_raw(accessibility.app_element(pid), "AXFocusedUIElement")
+    except Exception:  # noqa: BLE001  an unreadable focus is not presumed
+        return None
+
+
 def live_attrs(accessibility: Accessibility, handle: object,
                names: list[str] | None = None) -> dict[str, object]:
     """Read live attributes of an element; an unreadable one counts as changed."""
