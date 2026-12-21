@@ -1,10 +1,12 @@
 from __future__ import annotations
 
 import os
+from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Protocol
 
 EXTENSION_SEPARATOR = "."
+HOME = "~"
 
 
 class FileStore(Protocol):
@@ -39,6 +41,35 @@ class SaveTarget:
     name: str
 
 
+def target(files: FileStore, asked: str) -> SaveTarget | str:
+    """The path a request names as a save target, or the name of the reason it is not one."""
+    text = (asked or "").strip()
+    if not text:
+        return "no_name"
+    path = os.path.realpath(os.path.expanduser(text))
+    home = os.path.realpath(os.path.expanduser(HOME))
+    if not path.startswith(home + os.sep):
+        return "outside_home"
+    folder, name = os.path.split(path)
+    if not name:
+        return "no_name"
+    if not files.is_folder(folder):
+        return "no_folder"
+
+    return SaveTarget(path, folder, name)
+
+
+def own_file(document: object, target: SaveTarget) -> str | None:
+    """The document's own file when it is the file the request named, its extension aside."""
+    if not isinstance(document, str) or not document.strip():
+        return None
+    path = document.strip()
+    if path == target.path or appended_extension(path, target.path):
+        return path
+
+    return None
+
+
 def appended_extension(shown: str, name: str) -> str:
     """The one extension the panel appended to the name, or "" when it kept the name as asked."""
     text = shown.strip()
@@ -54,9 +85,9 @@ def paths(path: str, extension: str) -> list[str]:
     return [path] if not extension else [path, path + extension]
 
 
-def written_path(files: FileStore, target: SaveTarget, extension: str, started: float) -> str | None:
-    """The first path the app wrote since the action began, or None when none was written."""
-    for path in paths(target.path, extension):
+def written_path(files: FileStore, candidates: Sequence[str], started: float) -> str | None:
+    """The first of the paths the app wrote since the action began, or None when none was."""
+    for path in candidates:
         if files.written_since(path, started):
             return path
 
