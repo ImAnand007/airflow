@@ -11,8 +11,6 @@ from .lang import fold
 from .live_results import REPEAT_MAX_AGE_S, _is_repeatable
 from .live_types import LiveReport, _Run
 from .recollection import handler as recollection_handler
-from .recollection.pack import load_pack
-from .recollection.words import occurs_in, words as recollection_words
 from .run_history import RunConditions, collect_run_lines, is_clean_request
 from .session import public_action_line
 
@@ -64,38 +62,31 @@ def _alias_patterns(language_code: str) -> tuple[tuple[str | None, ...], ...]:
             if not isinstance(entry, str):
                 continue
 
-            tokens = _pattern_tokens(entry)
-            if _has_distinct_opening(tokens):
-                patterns.append(tokens)
+            patterns.append(_pattern_tokens(entry))
 
     return tuple(patterns)
 
 
-def _can_be_prefix(words: tuple[str, ...], pattern: tuple[str | None, ...]) -> bool:
-    if not words:
-        return True
-    if not pattern:
-        return False
+def _matches_alias(words: tuple[str, ...], pattern: tuple[str | None, ...], *, can_be_partial: bool) -> bool:
+    positions = {0}
+    for token in pattern:
+        if can_be_partial and len(words) in positions:
+            return True
+        if not positions:
+            return False
+        if token is None:
+            earliest = min(positions)
+            positions = set(range(earliest + 1, len(words) + 1))
+            continue
 
-    head = pattern[0]
-    if head is None:
-        return any(_can_be_prefix(words[count:], pattern[1:]) for count in range(1, len(words) + 1))
-    if words[0] != head:
-        return False
+        positions = {start + 1 for start in positions
+                     if start < len(words) and words[start] == token}
 
-    return _can_be_prefix(words[1:], pattern[1:])
+    return len(words) in positions
 
 
-def _has_clause_joiner(text: str, language_code: str) -> bool:
-    try:
-        pack = load_pack(language_code)
-    except ValueError:
-        return False
-    if pack is None:
-        return False
-
-    tokens = recollection_words(text)
-    return any(occurs_in(tokens, joiner) for joiner in pack.clause_joiners)
+def _can_be_alias(words: tuple[str, ...], pattern: tuple[str | None, ...]) -> bool:
+    return _matches_alias(words, pattern, can_be_partial=_has_distinct_opening(pattern))
 
 
 class LiveMemory:
@@ -103,19 +94,12 @@ class LiveMemory:
         """Whether the words are or may still become a local memory command."""
         if recollection.is_prefix(text, language_code):
             return True
-        if memory.parse_teach(text, language_code) is not None or memory.parse_forget(text, language_code) is not None:
-            return True
 
         words = _alias_tokens(text)
         if not words:
             return False
 
-        return any(_can_be_prefix(words, pattern) for pattern in _alias_patterns(language_code))
-
-    def _is_ordinary_command(self, text: str, language_code: str) -> bool:
-        """Whether the router reads the words as a real command instead of an unknown sentence."""
-        steps = self.router.parse(text, language_code, final=True, site=self.site)
-        return any(step.intent != "none" for step in steps)
+        return any(_can_be_alias(words, pattern) for pattern in _alias_patterns(language_code))
 
     def _recollection(self, text: str, language_code: str, report: LiveReport, *, after_alias: bool = False) -> bool:
         """Run an explicit memory command locally, except a legacy alias teach that resolves first."""
@@ -123,14 +107,13 @@ class LiveMemory:
         is_alias_candidate = command is not None and command.kind is recollection.CommandKind.REMEMBER
         if is_alias_candidate != after_alias:
             return False
-        if (command is None and recollection.is_prefix(text, language_code)
-                and not _has_clause_joiner(text, language_code) and self._is_ordinary_command(text, language_code)):
-            return False
+
         conditions = recollection_handler.MemoryConditions(
             is_dry_run=self.ex.dry_run, is_guide=self.guide.is_active(), is_stopped=self.ex.stop.is_set())
         outcome = recollection_handler.handle(text, language_code, conditions)
         if not outcome.handled:
             return False
+
         self._memory_turn = True
         self.last_run = None
         self._report_recollection(outcome, language_code, report)
