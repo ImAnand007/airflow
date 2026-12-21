@@ -46,12 +46,13 @@ Ideas and work in Freefall that are intentionally deferred past the first Mac re
 
 The first release drove the screen one spoken step at a time. The second release handles delegated
 multi-step tasks with an optional cloud planner such as DeepSeek V4.1 Flash, while execution stays
-local. It is now in the tree: a task loop that plans, acts, observes and replans only when the
-screen is not what the plan expected (`runtime/session.py`, `runtime/longtask.py`); per-task
-planner conversations that send only what changed (`runtime/conversation.py`,
-`runtime/treediff.py`); reading content (the text of a page) and answering as text on screen; long
-tasks with turn, time and cost ceilings; and the judge that checks completion, early completion
-and replanning. Open-ended activities route as long tasks (`runtime/routing.py: activity_like`).
+local. It is now in the tree: a task loop that plans, acts, observes and replans when a line cannot
+run on the screen it was planned for (`runtime/session.py`, `runtime/longtask.py`); one stateless
+message per round, with an optional per-task conversation that sends only what changed shipped off
+(`runtime/conversation.py`, `runtime/treediff.py`; `planner_conversation: false`); reading content
+(the text of a page) and answering as text on screen; long tasks with turn, time and cost ceilings;
+and the judge that checks completion and early completion.
+Open-ended activities route as long tasks (`runtime/routing.py: activity_like`).
 The goals to validate are unchanged: answer a question about what is on screen; change things that
 need several steps; read a page and write from it; carry a task across apps; multi-step shopping;
 edits in creative tools. Out of scope: sound triggers such as a finger snap. Writing code: the
@@ -68,9 +69,10 @@ Where the speed comes from, as engineering goals tied to validation (see
   trip per task, not per click. Validate with time to first action and planner round count.
 - **No screenshot round trip** for what the accessibility tree already says; pixels only for what
   it does not. Validate the latency saved on each platform.
-- **Send the difference, not the screen**: after each step, only what changed in the tree, through
-  the per-task planner conversations (`runtime/conversation.py`, `runtime/treediff.py`); confirm
-  the token savings for every supported planner.
+- **Send one small message per round**: a task ships one stateless message per round
+  (`planner_conversation: false`), so the prompt does not grow with the task; a per-task planner
+  conversation that sends only the changes is available and off (`runtime/conversation.py`,
+  `runtime/treediff.py`). Confirm the token use of both.
 - **A warm, cached prefix**: instructions and screen first, the command last, so only a few tokens
   are new per call; this is already the planner prompt order. Provider route choice matters: an
   early measurement was 442 ms against 1013 ms, and later routing tests measured a 548 ms median
