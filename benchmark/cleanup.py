@@ -21,6 +21,7 @@ AX_WINDOWS = "AXWindows"
 BUTTON_ROLE = "AXButton"
 PRESS_DONE = 0
 MAXIMUM_TREE_DEPTH = 3
+NO_RECORD = "no window could be read"
 SHEET_READ_ATTEMPTS = 3
 SHEET_POLL_IN_SECONDS = 0.15
 TAB_ROLES = frozenset({AX_TAB, AX_RADIO_BUTTON})
@@ -72,17 +73,22 @@ class WindowCleanup:
         self._reader = reader
         self._sleep = sleep or reader.pump
         self._before: dict[str, int] = {}
+        self._unrecorded = NO_RECORD
         self.remember()
 
     def remember(self) -> None:
         """Record the windows and tabs open now: a task may close only what appears after this."""
         try:
-            self._before = self._counts()
-        except Exception:  # noqa: BLE001  a Mac that cannot be read keeps the record it had
+            counts = self._counts()
+        except Exception as error:  # noqa: BLE001  a Mac that cannot be read records nothing, and closes nothing
+            self._before, self._unrecorded = {}, str(error)
             return
+        self._before, self._unrecorded = counts, "" if counts else NO_RECORD
 
     def close_opened(self) -> str:
         """Close every window and tab that appeared since the last `remember`; the reason when one could not be closed."""
+        if self._unrecorded:
+            return self._unrecorded
         try:
             opened = self._open_windows()
         except Exception as error:  # noqa: BLE001  a cleanup that fails is reported in the row, never fatal

@@ -202,6 +202,7 @@ def test_two_windows_of_one_app_are_told_apart_by_their_numbers() -> None:
 def test_a_press_that_fails_is_said_and_is_not_raised() -> None:
     screen = Screen()
     screen.add_app(41)
+    screen.open_window(41)
     screen.actions.error = -25206
     cleanup = _cleanup(screen)
     screen.open_window(41)
@@ -222,6 +223,18 @@ def test_a_mac_that_cannot_be_read_closes_nothing_and_says_so() -> None:
     reason = cleanup.close_opened()
 
     assert "no Accessibility" in reason
+    assert screen.actions.pressed == []
+
+
+def test_nothing_is_closed_when_no_window_could_be_read_as_open() -> None:
+    screen = Screen()
+    screen.add_app(41)
+    cleanup = _cleanup(screen)
+    screen.open_window(41)
+
+    reason = cleanup.close_opened()
+
+    assert reason == "no window could be read"
     assert screen.actions.pressed == []
 
 
