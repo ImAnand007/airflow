@@ -142,7 +142,8 @@ class Projection:
             elif len(rest) < self.max_elements or self.max_elements < 0:
                 rest.append(element)
 
-        return (items + rest)[:self.max_elements]
+        readable = items + rest
+        return readable if self.max_elements < 0 else readable[:self.max_elements]
 
     def is_skipped(self, element: Element) -> bool:
         """Whether this element is never part of the window list."""
@@ -170,11 +171,13 @@ class Projection:
             items = [element for element in elements if element.kind == "menu" and element.shortcut]
         else:
             items = [element for element in elements if element.kind == "menu"]
-        return items[:self.max_menu]
+        return items if self.max_menu < 0 else items[:self.max_menu]
 
     def texts(self, texts: list[str]) -> list[str]:
         """The visible texts a planner reads, within the text limit; none when content is private."""
-        return [] if self.private else texts[:self.max_texts]
+        if self.private:
+            return []
+        return list(texts) if self.max_texts < 0 else texts[:self.max_texts]
 
 
 def private_line(element: Element) -> str:
