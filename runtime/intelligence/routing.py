@@ -130,14 +130,16 @@ class Routing:
     def _recovery_route(self, request: Request, recovery: str, tier: str, is_activity: bool) -> Route | None:
         """The stuck-task upgrade: a model that sees the turn and is no weaker than this one, or
         this one asked to think when its turns were not thinking."""
+        account = self._account()
+        own = self.own_model(tier, is_activity)
         model = self.policy.recovery_model or recovery
-        own = self.own_model(tier)
-        if request.picture and not supports_picture(self._account(), model):
+        if request.picture and not supports_picture(account, model):
             return None
 
-        if strength(self._account(), model) < strength(self._account(), own):
-            if self.policy.reasoning:
-                return None
+        strength_gain = strength(account, model) - strength(account, own)
+        if strength_gain <= 0 and (self.policy.reasoning or is_activity):
+            return None
+        if strength_gain < 0:
             model = own
 
         return self._select("recovery", model, tier, reasoning=True)
