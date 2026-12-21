@@ -111,6 +111,7 @@ def test_going_through_pages_or_fields_is_not_a_repeated_commit(again: str) -> N
     (typed("Taxs"), typed("Taxes")),
     (step("scroll down"), OK),
     (step('press checkbox "Bold"', state="off"), step('press checkbox "Bold"', state="on")),
+    (step('press row "Sound"'), step('press row "Sound"', FINDER, 'button "Balance"')),
 ])
 def test_a_step_that_changed_nothing_is_left_out(useless: Performed, needed: Performed) -> None:
     assert kept(useless, needed) == kept(needed)
@@ -122,6 +123,9 @@ def test_a_step_that_changed_nothing_is_left_out(useless: Performed, needed: Per
     (step("scroll down", FINDER, 'button "More"'), step('press button "More"')),
     (step('press button "Bold"'), step("scroll down")),
     (step('press button "Louder"'), step('press button "Louder"')),
+    (step('press column "Date"'), step('press column "Date"')),                    # sorts the other way
+    (step('press row "Year"', FINDER, 'row "Month"'), step('press row "Year"')),
+    (step('press row "Year"'), step('open row "Year"')),
 ])
 def test_a_step_that_changed_something_is_kept(first: Performed, second: Performed) -> None:
     assert len(kept(first, second)) == 2

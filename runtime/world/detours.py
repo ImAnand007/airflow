@@ -4,6 +4,7 @@ from collections.abc import Sequence
 
 from ..actions import Action
 from ..progress.edits import ARROWS
+from ..rows import ROW_KINDS
 from .controls import CONTENT_KINDS
 from .parameters import FIELD_KINDS
 from .said import is_said
@@ -131,4 +132,5 @@ def _is_replaced(earlier: Performed, step: Performed) -> bool:
         is_overwritten = one.verb == "type" and one.kind in ONE_LINE_FIELDS
         return is_overwritten or (one.verb in ("press", "focus") and not earlier.appeared)
 
-    return _done(earlier) == _done(step) and bool(earlier.state and step.state)
+    is_idle = one.kind in ROW_KINDS and not earlier.appeared
+    return _done(earlier) == _done(step) and (is_idle or bool(earlier.state and step.state))
