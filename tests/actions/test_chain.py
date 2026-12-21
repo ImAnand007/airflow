@@ -172,8 +172,20 @@ def test_the_line_after_open_url_is_dropped_when_the_page_is_on_another_site() -
     assert not follows(_browser(), fresh, parse_line('open_url "https://example.com/story"'), opened=BROWSER)
 
 
-def test_the_line_after_open_url_runs_when_the_action_read_back_a_new_tab() -> None:
-    fresh = _browser("about:blank")
+def test_the_line_after_open_url_runs_when_a_new_tab_is_in_front_on_the_requested_site() -> None:
+    fresh = _browser("https://www.example.com/story/")
 
     assert follows(_browser(), fresh, parse_line('open_url "https://example.com/story" tab'),
                    opened=BROWSER, new_tab=True)
+
+
+def test_the_line_after_open_url_is_dropped_when_a_new_tab_never_replaced_the_page() -> None:
+    assert not follows(_browser(), _browser(), parse_line('open_url "https://example.com/story" tab'),
+                       opened=BROWSER, new_tab=True)
+
+
+def test_the_line_after_open_url_is_dropped_when_the_new_tab_is_on_another_site() -> None:
+    fresh = _browser("https://elsewhere.test/other")
+
+    assert not follows(_browser(), fresh, parse_line('open_url "https://example.com/story" tab'),
+                       opened=BROWSER, new_tab=True)

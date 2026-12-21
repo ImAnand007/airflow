@@ -222,18 +222,35 @@ def test_the_chain_stops_when_the_page_lands_on_another_site() -> None:
     assert session.ex.lines == ['open_url "https://example.com/story"'] and report.actions[-1]["status"] == STALE
 
 
-def test_a_read_back_new_tab_lets_the_chain_continue_before_the_page_loads() -> None:
-    browser = Snapshot({"pid": 3, "bundle_id": "com.apple.Safari", "name": "Safari",
-                        "path": "/Applications/Safari.app"},
-                       binding=Binding("new", page="blank", url="about:blank"))
+def _browser_page(page: str, address: str) -> Snapshot:
+    return Snapshot({"pid": 3, "bundle_id": "com.apple.Safari", "name": "Safari",
+                     "path": "/Applications/Safari.app"},
+                    binding=Binding("tab", page=page, url=address))
+
+
+def test_a_read_back_new_tab_in_front_lets_the_chain_continue() -> None:
+    requested = "https://example.com/story"
     recorder = Recorder()
     recorder.new_tab = True
-    session = ChainSession(browser, recorder)
+    session = ChainSession(_browser_page("story", requested), recorder)
 
-    report = session.handle("open it in a new tab", "en", first_snap=browser,
-                            first_plan=parse('open_url "https://example.com/story" tab\npaste\ndone'))
+    report = session.handle("open it in a new tab", "en", first_snap=_browser_page("game", URL),
+                            first_plan=parse(f'open_url "{requested}" tab\npaste\ndone'))
 
-    assert session.ex.lines == ['open_url "https://example.com/story" tab', "paste"] and not report.stopped
+    assert session.ex.lines == [f'open_url "{requested}" tab', "paste"] and not report.stopped
+
+
+def test_the_chain_stops_when_a_new_tab_never_replaced_the_page_in_front() -> None:
+    requested = "https://example.com/story"
+    recorder = Recorder()
+    recorder.new_tab = True
+    before = _browser_page("game", URL)
+    session = ChainSession(before, recorder)
+
+    report = session.handle("open it in a new tab", "en", first_snap=before,
+                            first_plan=parse(f'open_url "{requested}" tab\npaste\ndone'))
+
+    assert session.ex.lines == [f'open_url "{requested}" tab'] and report.actions[-1]["status"] == STALE
 
 
 def test_the_chain_stops_after_a_page_change_when_another_app_is_in_front() -> None:

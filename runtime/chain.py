@@ -58,11 +58,17 @@ def follows(before: Snapshot, fresh: Snapshot, action: Action, opened: str | Non
 
 def _opened_page(before: Snapshot, fresh: Snapshot, text: str | None, opened: str | None,
                  new_tab: bool) -> bool:
-    """Whether the page a line opened is in front: the target app, then the page or a new tab."""
+    """Whether the requested page is in front in the app the line opened it in.
+
+    A new tab is a document of its own: a fresh read that is still the document that was in front
+    before the open is the old page, so nothing is chained into it.
+    """
     if not _on_the_target_app(before, fresh, opened):
         return False
+    if new_tab and fresh.binding == before.binding:
+        return False
 
-    return new_tab or _page_on_the_requested_site(fresh, text)
+    return _page_on_the_requested_site(fresh, text)
 
 
 def _page_on_the_requested_site(fresh: Snapshot, text: str | None) -> bool:
@@ -73,10 +79,11 @@ def _page_on_the_requested_site(fresh: Snapshot, text: str | None) -> bool:
     if not address:
         return False
 
-    return fresh.binding.url == address or _same_site(fresh.binding.url, address)
+    return fresh.binding.url == address or is_same_site(fresh.binding.url, address)
 
 
-def _same_site(reported: str, requested: str) -> bool:
+def is_same_site(reported: str, requested: str) -> bool:
+    """Whether two addresses name the same site, by host and by subdomain."""
     try:
         left = hosts.match_key(hosts.canonical_url_host(reported))
         right = hosts.match_key(hosts.canonical_url_host(requested))
