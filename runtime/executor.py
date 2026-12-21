@@ -699,7 +699,7 @@ class Executor:
             return Result(STOPPED, line)
         if snap is None:
             return None
-        if not self._front_same(snap) or command_target.key_window_changed(self.reader, snap):
+        if not self._front_same(snap) or targetwindow.key_window_changed(self.reader, snap):
             return Result(STALE, line, "the front app or window changed since the screen was read")
         if not check_focus:
             return None

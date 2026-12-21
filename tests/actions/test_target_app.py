@@ -198,7 +198,7 @@ def test_a_key_is_refused_when_a_browser_bubble_took_the_keyboard():
     reader.app_by_pid = lambda pid: {"bundle_id": "com.google.Chrome", "pid": pid}
     pinned(reader, number=3)
 
-    assert command_target.key_window_changed(reader, Snapshot(app=dict(NOTES))) is True
+    assert targetwindow.key_window_changed(reader, Snapshot(app=dict(NOTES))) is True
 
 
 def test_a_replacement_the_app_lists_only_in_ax_windows_is_followed():
