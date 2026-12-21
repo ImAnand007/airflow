@@ -3,9 +3,15 @@ from __future__ import annotations
 from typing import Protocol
 
 from . import surface
+from .backgroundedit import attribute_text
 from .snapshot import Element
 from .deixis.ontop import HitTester
 from .droprisk import grip
+
+# The attributes a host exposes for the file an element stands for: its URL or its file name.
+FILE_ADDRESS_ATTRIBUTES = ("AXURL", "AXFilename")
+# The kinds a list of files shows when the address cannot be read.
+FILE_KINDS = ("row", "cell", "file", "icon")
 
 
 class Services(Protocol):
@@ -17,10 +23,49 @@ class Accessibility(Protocol):
 
     def app_element(self, pid: int) -> object: ...
 
+    def attr(self, handle: object, name: str) -> object: ...
+
     def attr_raw(self, handle: object, name: str) -> object: ...
 
 
-class FinderScreen:
+def file_address(accessibility: Accessibility, handle: object) -> str | None:
+    """The file an element stands for: the URL or the file name the host reads for it, or None."""
+    for name in FILE_ADDRESS_ATTRIBUTES:
+        address = attribute_text(accessibility, handle, name)
+        if address and address.strip():
+            return address.strip()
+
+    return None
+
+
+def stands_for_a_file(accessibility: Accessibility, element: Element) -> bool:
+    """Whether an element stands for a file, whatever app shows it: it carries a file address.
+
+    A host that cannot be asked about files at all keeps the kinds a list of files shows guarded,
+    so a drag is never left unverified because the platform cannot answer.
+    """
+    if element.handle is None:
+        return False
+    if not callable(getattr(accessibility, "attr_raw", None)):
+        return element.kind in FILE_KINDS
+
+    return file_address(accessibility, element.handle) is not None
+
+
+def needs_the_guard(accessibility: Accessibility, source: Element, installs: bool) -> bool:
+    """Whether a drag of this element is verified at both ends before it is dispatched: it moves a
+    file, or it installs something."""
+    return installs or stands_for_a_file(accessibility, source)
+
+
+def guard_for(accessibility: Accessibility, pid: int) -> FileGuard:
+    """A guard over this host: its own hit test when it has one, else the accessibility bridge."""
+    screen = accessibility if callable(getattr(accessibility, "element_at", None)) else FileScreen(accessibility)
+
+    return FileGuard(screen, pid)
+
+
+class FileScreen:
     def __init__(self, accessibility: Accessibility) -> None:
         self.accessibility = accessibility
 
@@ -36,7 +81,7 @@ class FinderScreen:
         return self.accessibility.attr_raw(handle, name)
 
 
-class FinderGuard:
+class FileGuard:
     def __init__(self, screen: HitTester, pid: int) -> None:
         self.screen = screen
         self.pid = pid

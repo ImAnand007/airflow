@@ -9,7 +9,8 @@ from dataclasses import replace
 
 from vendor.opendive.mac import tree as T
 
-from . import apps, backgroundedit, capabilities, chain, clipboard, controlaction, copydispatch, copyguard, savepanel
+from . import apps, backgroundedit, capabilities, chain, clipboard, controlaction, copydispatch, copyguard
+from . import fileguard, savepanel
 from . import clipboard_shortcuts, environment, handback, host, keys, liveapps
 from .background import Events, Ports, Request, as_result, deliver, key_request, press_request, scroll_request, typing_request, verify
 from . import lang as L, livecontrol, me, pasteguard, pointrules, seencheck, selection as text_selection, surface
@@ -20,7 +21,6 @@ from . import canvasedit, drawing, pointwords
 from .consent import focus_matches, selection_matches
 from .controls import CHOICE_ROLES, reports_enabled, reports_focused
 from .droprisk import grip, offset_matches
-from .finderguard import FinderGuard, FinderScreen
 from .host import input_mode
 from .host.base import DEFAULT_CLICK_SETTLE_SECONDS
 from .host.window_script import browser_scripting_kind as _browser_scripting_kind
@@ -2091,9 +2091,8 @@ class Executor:
         if el is None:
             return Result(FAILED, a.line(), f"no element #{a.target} in the snapshot")
         b = snap.get(a.target2) if snap is not None and a.target2 is not None else None
-        if b is None and a.target2 is None and el.kind in ("row", "cell", "file", "icon"):
-            if (snap.app or {}).get("bundle_id") == "com.apple.finder":
-                return Result(FAILED, a.line(), "a file drag needs a named destination")
+        if b is None and a.target2 is None and fileguard.stands_for_a_file(self.reader.ax, el):
+            return Result(FAILED, a.line(), "a file drag needs a named destination")
         if a.target2 is not None and b is None:
             return Result(FAILED, a.line(), f"no element #{a.target2} in the snapshot")
         for name, target in (("", el), ("destination ", b)):
@@ -2168,11 +2167,10 @@ class Executor:
         changed = self._seen_dispatch_changed(a, snap, a.line())
         if changed is not None:
             return changed
-        if snap.app.get("bundle_id") == "com.apple.finder" and self._needs_file_guard(el, risk):
-            screen = getattr(self.reader.ax, "element_at", None)
-            guard = FinderGuard(self.reader.ax if screen else FinderScreen(self.reader.ax), snap.app.get("pid"))
+        if fileguard.needs_the_guard(self.reader.ax, el, bool(risk and risk.kind == "install")):
+            guard = fileguard.guard_for(self.reader.ax, snap.app.get("pid"))
             if b is None or not guard.matches(el, b):
-                return Result(STALE, a.line(), "the Finder source or destination could not be verified")
+                return Result(STALE, a.line(), "the file source or destination could not be verified")
 
         if self.stop.is_set():
             return Result(STOPPED, a.line())
@@ -2182,10 +2180,6 @@ class Executor:
         if stopped or self.stop.is_set():
             return Result(STOPPED, a.line(), "stopped while dragging")
         return Result(DONE, a.line(), self._drag_effect(el, b), risk=risk.kind if risk else None)
-
-    @staticmethod
-    def _needs_file_guard(source: Element, risk: Risk | None) -> bool:
-        return source.kind in ("row", "cell", "file", "icon") or bool(risk and risk.kind == "install")
 
     def _drag_effect(self, el, b) -> str:
         """What a drag of a row onto another did, read from the list afterwards: whoever planned

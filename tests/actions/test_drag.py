@@ -1,75 +1,11 @@
 """The drag action: the checks the executor makes and the gesture it asks the input device for."""
-from collections.abc import Callable
-
 import pytest
 
 from runtime import pointwords
 from runtime.actions import parse_line
-from runtime.axtree import Element, Snapshot
 from runtime.executor import DONE, DRY, FAILED, REFUSED, STALE, STOPPED, Executor
 from runtime.safety import AllowAll, DenyAll
-
-
-class FakeAX:
-    AS = None
-
-    def __init__(self, by_handle=None):
-        self.by_handle = by_handle or {}
-
-    def attrs(self, handle, names):
-        return dict(self.by_handle.get(handle, {}))
-
-
-class FakeReader:
-    def __init__(self, by_handle=None):
-        self.ax = FakeAX(by_handle)
-
-
-def element(i, label, frame=(100.0, 100.0, 40.0, 20.0), handle=None, **kw):
-    return Element(id=i, role=kw.pop("role", "AXButton"), kind=kw.pop("kind", "button"),
-                   label=label, frame=list(frame) if frame else None, handle=handle, **kw)
-
-
-def reader_for(*elements):
-    live = {e.handle: {"AXRole": e.role, "AXTitle": e.label} for e in elements if e.handle}
-    return FakeReader(live)
-
-
-def snap(*elements):
-    return Snapshot(app={"name": "Finder", "bundle_id": "com.apple.finder", "pid": 1},
-                    elements=list(elements))
-
-
-def read_safe_point(*_args: object) -> pointwords.Under:
-    return pointwords.Under(readable=True, inside=True, words="", name="")
-
-
-class Gesture:
-    """A fake pointer that records the glides and the drags the executor asks for."""
-
-    def __init__(self) -> None:
-        self.glides: list[tuple[float, float]] = []
-        self.drags: list[tuple[float, float, float, float]] = []
-        self.on_drag: Callable[[], None] | None = None
-
-    def click(self, x: float, y: float, count: int = 1, should_stop: Callable[[], bool] | None = None,
-              button: str = "left", settle_s: float = 0.04) -> None:
-        pass
-
-    def pointer_position(self) -> tuple[float, float]:
-        return (0.0, 0.0)
-
-    def glide_to(self, x: float, y: float, ms: int = 180,
-                 should_stop: Callable[[], bool] | None = None) -> bool:
-        self.glides.append((x, y))
-        return should_stop is None or not should_stop()
-
-    def drag(self, x1: float, y1: float, x2: float, y2: float, ms: int = 350,
-             should_stop: Callable[[], bool] | None = None) -> bool:
-        self.drags.append((x1, y1, x2, y2))
-        if self.on_drag is not None:
-            self.on_drag()
-        return should_stop is None or not should_stop()
+from tests.actions.drag_fakes import FakeReader, Gesture, element, read_safe_point, reader_for, snap
 
 
 @pytest.fixture
@@ -305,3 +241,4 @@ def test_a_drag_onto_the_trash_is_asked_about_first(gesture):
     r = ex.run(parse_line("drag #1 #2"), snap(a, b), "es")
     assert (r.status, r.risk) == (REFUSED, "delete")
     assert gesture.drags == []
+
