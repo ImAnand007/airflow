@@ -36,6 +36,49 @@ Each section states its options, what its output means and what it does not cove
   `runtime/surfacewords.py` reads a page's drawing surface with `accurate` directly.
 - **Previously authorized images (`runtime/host/recognition.py: recognize_lines`).** Whole lines
   with `accurate` only, `max_words_per_line=1`, no fallback pass.
+- **Incremental local OCR (`runtime/incremental/`, `runtime/vision.py`, `runtime/session.py`).**
+  One `NativeOcrCache` is built per task. A local vision turn uses it only when the snapshot has a
+  pid, vision has not already run for it, looking is allowed, the snapshot is not in a scope or
+  context menu, no sensitive snapshot is present, the capture came from the default native
+  `localcapture.capture`, and the image was not replaced by 1x-to-2x scaling (`image is
+  local.image`). The cache identity must match exactly: pid, bundle, window number, document
+  string (page URL when bound, else empty), window frame, image pixel size, languages, minimum
+  confidence, one word per line and `ui` level. On an identity match, exact RGB equality reuses
+  cached labels with no OCR call. A localized change of at most 35 percent of the image re-reads
+  only the changed 32-pixel tile box plus 24 pixels of padding, maps new labels to the full
+  image, replaces labels intersecting the crop and keeps the rest. Otherwise the reader does a
+  full read of the image. The engine falls back to that full read on a label crossing the crop
+  boundary, a crop or size failure, malformed labels, or a new label touching an interior crop
+  edge. `vision.augment` forgets the cache and calls its full `read_text` path when the cache is
+  absent, its adapter conversion or identity fails, the capture is not the native one, or scaling
+  changed the image. Resets are exact: a new task, every task exit, any turn that does not read
+  pixels locally (a picture replaces the list, or traversal, blind, dry run or a window that
+  needs no local read), a scope or context menu, a sensitive snapshot or reading, denied
+  permission, a failed or stale capture check, an identity or settings change, malformed labels
+  and a failed crop. A sensitive full or merged reading is returned once, filtered as before,
+  and clears the cache. Cached labels are only local `seen` text and are never used for safety
+  or to authorize a cloud picture.
+- **Safety readers stay separate.** Cloud picture authorization
+  (`runtime/picturescreen.py: is_safe_text`) reads the immutable capture with `accurate` then
+  `fast`; point and drag judgement (`runtime/pointrules.py`, `runtime/pointwords.py: words_at`)
+  reads the current crop at the point with `accurate`; surface word lookup
+  (`runtime/surfacewords.py`) reads fresh with `accurate`; and previously authorized images use
+  `recognize_lines` with `accurate`. Cached or partial labels can come from an earlier frame or
+  crop and are not keyed to a safety decision, so safety never consumes them and fails closed on
+  recognition errors. The incremental cache does not replace, skip or alter any of these checks.
+- **Planner click feedback (`runtime/clickmark.py`, `runtime/look.py`,
+  `runtime/pictureencoding.py`).** One successful point click (`press`, `open` or `menu` with a
+  point; not `drag` or an element press) is remembered as the latest click, bound to its picture
+  context and window-relative point. On the next planner picture, `PictureRequest.for_planner`
+  returns a new copy with a 12-pixel high-contrast ring and the note hint "The ring marks where
+  the last click landed." only when `take_context` still matches the exact pid, bundle, window
+  and binding, and the window frame and scale still match and the point maps inside the crop.
+  The pending mark is consumed by one planner copy, replaced by a later click and cleared when
+  the request closes. The local original, its preview, change detection and safety OCR keep the
+  unmarked pixels, and no capture is retaken for the ring. Privacy controls still apply: an
+  incomplete, private, sensitive or disallowed context does not mark, and the ring changes no
+  safety policy or action line. The ring and short hint are visual feedback on that copy only;
+  they do not confirm that an action succeeded or prove what lies under the point.
 
 Pixel-read words are untrusted. Local planning can receive `seen` text; with cloud planning enabled
 by consent, `cloud_sees: content` can send it to a planner; `cloud_sees: controls` omits `seen`
@@ -210,9 +253,10 @@ readings, matching label counts by text and centers within three points. Both pa
 the same label. Check new label hits and `deleted_band_output_labels` separately.
 `old_text_retained` counts extra copies of the original text compared with the full reading.
 
-The experiment assumes a reliable change rectangle. Current one-shot capture lacks that
-metadata. Discard earlier readings on cancellation or when the window, geometry or permissions
-change. Always run the full privacy checks before sending a picture to a cloud planner.
+The experiment uses a generated change rectangle and does not measure the runtime incremental
+cache or its fallbacks. The runtime derives changed 32-pixel tiles from exact frame differences
+and discards or resets cached readings as described above. Always run the full privacy checks
+before sending a picture to a cloud planner.
 
 ## `benchmark.frame_diff`
 
