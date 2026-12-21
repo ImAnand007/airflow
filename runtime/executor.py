@@ -1731,26 +1731,14 @@ class Executor:
                 break
         return chain
 
-    def _menu_owner(self, chain: list):
-        """The element of `chain` an open menu hangs from, waiting a moment for it to appear."""
-        from . import axtree
-        deadline = time.monotonic() + MENU_WAIT_S
-        while True:
-            for handle in chain:
-                try:
-                    if axtree.open_menu(self.reader.ax, handle) is not None:
-                        return handle
-                except Exception:  # noqa: BLE001
-                    continue
-            if time.monotonic() >= deadline or self.stop.is_set():
-                return None
-            time.sleep(MENU_POLL_S)
-
     def _do_menu(self, a, el, snap, risk) -> Result:
         """Show the element's menu through accessibility, or by a verified click when it is not a paste."""
+        chain = self._ancestors(el.handle)
         if a.start is not None:
-            return self._do_point(a, el, snap, risk)
-        from . import axtree
+            clicked = self._do_point(a, el, snap, risk)
+            if clicked.status != DONE:
+                return clicked
+            return self._read_open_menu(a, chain, snap, risk, "pixel")
         if el.seen or el.handle is None:
             return Result(FAILED, a.line(), "an element read from the pixels has no menu that can be read")
         if not self._point_at(el, snap):
@@ -1766,7 +1754,6 @@ class Executor:
         if self.stop.is_set():
             return Result(STOPPED, a.line())
         AS = self.reader.ax.AS
-        chain = self._ancestors(el.handle)
         asked, fallback = None, None
         if "AXShowMenu" in self._actions(el.handle):
             asked = el.handle
@@ -1801,7 +1788,13 @@ class Executor:
             if not self._click(x, y, button="right"):
                 return Result(STOPPED, a.line())
             fallback = "pixel"
-        owner = self._menu_owner(chain)
+        return self._read_open_menu(a, chain, snap, risk, fallback)
+
+    def _read_open_menu(self, a, handles, snap, risk, fallback) -> Result:
+        """Find the menu the app is showing and note it: both forms of `menu` end here."""
+        from . import menus
+        pid = (snap.app or {}).get("pid") if snap is not None else None
+        owner = menus.note_open_menu(self.reader, handles, pid, MENU_WAIT_S, MENU_POLL_S, self.stop.is_set)
         if owner is None:
             if self.stop.is_set():
                 return Result(STOPPED, a.line())
@@ -1811,8 +1804,7 @@ class Executor:
                     self._press("escape")
                 except keys.KeyError_:
                     pass
-            return Result(FAILED, a.line(), "no menu that can be read appeared")
-        axtree.note_context_menu(owner)
+            return Result(FAILED, a.line(), "no menu that can be read appeared; its items are also in the menu bar")
         return Result(DONE, a.line(), "its menu is open", fallback=fallback, risk=risk.kind if risk else None)
 
     # ---- selecting words inside a text ------------------------------------------------------
