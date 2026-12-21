@@ -161,16 +161,6 @@ def test_a_bare_boolean_word_in_yaml_keeps_its_ordinal():
     assert [(s.status, s.ordinal) for s in steps] == [(BRAIN, 1)]
 
 
-def test_what_belongs_to_the_person_is_private():
-    from runtime.fast import is_private
-    for url in ("https://auth.afip.gob.ar/contribuyente_/login.xhtml", "https://www.arca.gob.ar", "https://www.galicia.ar/personas",
-                "https://mail.google.com/mail/u/0/", "https://web.whatsapp.com", "https://www.mercadopago.com.ar/home"):
-        assert is_private(url, "com.apple.Safari"), url
-    for url in ("https://www.mercadolibre.com.ar", "https://www.youtube.com/results?search_query=x", "https://es.wikipedia.org"):
-        assert not is_private(url, "com.apple.Safari"), url
-    assert is_private(None, "com.apple.mail") and not is_private(None, "com.apple.calculator")
-
-
 def test_a_verb_the_recogniser_left_one_letter_short_is_still_the_verb():
     from runtime.fast import _near
     assert _near("abr", "abri") and _near("habri", "abri") and _near("opens", "open") and _near("busco", "busca")

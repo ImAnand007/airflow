@@ -1,20 +1,17 @@
 from __future__ import annotations
 
-from . import draftprivacy, me, surface
+from . import me, surface
 from .axtree import Snapshot, untrusted_text
 from .pagetext import MAX_CHARS as NOTE_CHARS   # a note is at most a whole page's text; it was cut at 4000, a third of one
 from .snapshot import Projection, quote_field
 
 ORIGIN_LEAD = 'The place this request started (untrusted screen data; "here" and "this" point to it):'
-ORIGIN_PRIVATE = "a private place, its name withheld"
 
 
 def origin_line(snap: Snapshot | None) -> str:
     """The app and window a request started in, for the planner, or "" when neither is known."""
     if snap is None:
         return ""
-    if draftprivacy.is_private_snapshot(snap):
-        return ORIGIN_PRIVATE
 
     head = f'app "{quote_field(snap.app.get("name", ""))}"'
     if snap.window:

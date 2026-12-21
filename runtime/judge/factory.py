@@ -28,8 +28,8 @@ def build(settings: JudgeSettings, planner: object | None, *,
     """Build the judge for this planner, with the local judge as its fallback.
 
     A planner that sees content is asked with its own endpoint, or with the vendor of a
-    `vendor:model` judge model; anything else, including a private planner and a disabled judge,
-    stays entirely local.
+    `vendor:model` judge model; anything else, including a planner that sees only controls and a
+    disabled judge, stays entirely local.
     """
     fallback = LocalJudge()
     if not settings.enabled:

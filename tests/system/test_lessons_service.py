@@ -1,5 +1,5 @@
 """The service records a lesson from a failed command only while lessons are on, and never from a
-private, secure or unknown place."""
+secure field."""
 from types import SimpleNamespace
 
 from runtime import lessonsstore
@@ -7,7 +7,7 @@ from runtime.service import Service
 
 
 def report(**fields):
-    base = dict(lang="es", error="", refused=False, actions=[], answer="", private=False)
+    base = dict(lang="es", error="", refused=False, actions=[], answer="")
     base.update(fields)
 
     return SimpleNamespace(**base)
@@ -81,15 +81,6 @@ def test_a_successful_command_records_nothing(tmp_path, monkeypatch):
     assert store.items() == []
 
 
-def test_a_failure_from_a_private_place_is_not_recorded(tmp_path, monkeypatch):
-    monkeypatch.setenv("FREEFALL_LESSONS", "1")
-    service, store = service_with(tmp_path)
-
-    service._record_lesson(report(private=True, actions=[{"line": "press #1", "status": "failed"}]))
-
-    assert store.items() == []
-
-
 def test_a_failure_from_a_secure_field_is_not_recorded(tmp_path, monkeypatch):
     monkeypatch.setenv("FREEFALL_LESSONS", "1")
     service = SecuredService(overlay=False)
@@ -98,17 +89,6 @@ def test_a_failure_from_a_secure_field_is_not_recorded(tmp_path, monkeypatch):
     service._record_lesson(report(actions=[{"line": "press #1", "status": "failed"}]))
 
     assert service.lessons.items() == []
-
-
-def test_a_failure_from_an_unknown_place_is_not_recorded(tmp_path, monkeypatch):
-    monkeypatch.setenv("FREEFALL_LESSONS", "1")
-    service, store = service_with(tmp_path)
-    unknown = SimpleNamespace(lang="es", error="", refused=False, answer="",
-                              actions=[{"line": "press #1", "status": "failed"}])
-
-    service._record_lesson(unknown)
-
-    assert store.items() == []
 
 
 def test_a_lesson_whose_templates_cannot_be_read_does_not_stop_the_agent(tmp_path, monkeypatch):

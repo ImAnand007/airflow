@@ -7,7 +7,7 @@ from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
 
-from . import draftprivacy, historyprivacy
+from . import historyprivacy
 from .actions import Action
 from .result import DONE
 from .snapshot import Snapshot
@@ -39,8 +39,8 @@ class Place:
 
 
 def place_of(snapshot: Snapshot | None) -> Place | None:
-    """The app, window and document a follow-up belongs to, or None when private or unreadable."""
-    if snapshot is None or not isinstance(snapshot.app, dict) or draftprivacy.is_private_snapshot(snapshot):
+    """The app, window and document a follow-up belongs to, or None when unreadable."""
+    if snapshot is None or not isinstance(snapshot.app, dict):
         return None
     binding = getattr(snapshot, "binding", None)
     bundle_id = str(snapshot.app.get("bundle_id") or "")

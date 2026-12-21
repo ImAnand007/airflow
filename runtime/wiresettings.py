@@ -13,7 +13,6 @@ class Settings:
     background: bool = True
     show_targets: bool = True
     look: bool = True
-    browser_commands: bool = False
     mode: str = "act"
     speak_replies: bool = True
     conversation: str = "off"
@@ -23,8 +22,6 @@ class Settings:
     look_strict: bool = False
     idle_release: bool = True
     metrics: bool = True
-    private_apps: tuple[str, ...] = ()
-    private_sites: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -37,7 +34,6 @@ class Changes:
     background: bool | None = None
     show_targets: bool | None = None
     look: bool | None = None
-    browser_commands: bool | None = None
     mode: str | None = None
     speak_replies: bool | None = None
     conversation: str | None = None

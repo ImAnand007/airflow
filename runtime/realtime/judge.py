@@ -3,7 +3,6 @@ from __future__ import annotations
 from collections.abc import Callable, Sequence
 from typing import Protocol
 
-from .. import context, draftprivacy
 from ..binding import Accessibility
 from ..judge.local import LocalJudge
 from ..judge.schema import Answer, Evidence, Judge, Question
@@ -36,25 +35,25 @@ class ScreenJudge:
 
     def decide(self, questions: Sequence[Question], evidence: Evidence,
                timeout_in_seconds: float) -> list[Answer]:
-        """Ask the planner's judge only while the original screen remains public."""
-        if not self._is_public(evidence):
+        """Ask the planner's judge only while the original screen is still the one in front."""
+        if not self._still_matches(evidence):
             return self._local.decide(questions, evidence, timeout_in_seconds)
 
         judge = self._build_judge()
-        if not self._is_public(evidence):
+        if not self._still_matches(evidence):
             judge = self._local
 
         return judge.decide(questions, evidence, timeout_in_seconds)
 
-    def _is_public(self, evidence: Evidence) -> bool:
+    def _still_matches(self, evidence: Evidence) -> bool:
         try:
-            return self._can_send(evidence)
+            return self._matches(evidence)
         except Exception:  # An unreadable front cannot authorize sending screen evidence.
             return False
 
-    def _can_send(self, evidence: Evidence) -> bool:
+    def _matches(self, evidence: Evidence) -> bool:
         snapshot = self._snapshot
-        if snapshot is None or snapshot.binding is None or draftprivacy.is_private_snapshot(snapshot):
+        if snapshot is None or snapshot.binding is None:
             return False
         if evidence.picture is not None or evidence.text != snapshot.render(Projection()):
             return False
@@ -69,4 +68,4 @@ class ScreenJudge:
         if not snapshot.binding.matches(self._reader.ax, pid):
             return False
 
-        return not draftprivacy.is_private_place(context.front_url(self._reader), bundle)
+        return True

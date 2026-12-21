@@ -95,11 +95,6 @@ class SingleSession(Session):
         self.report = report
 
 
-class PrivateSession(SingleSession):
-    def _front_context(self, bundle_id: str | None, cloud: bool) -> FrontContext:
-        return FrontContext(None, True)
-
-
 def screen(*texts: str, elements: list[Element] | None = None) -> Snapshot:
     return Snapshot(app={"name": "X", "bundle_id": "test", "pid": 1}, window="W",
                     texts=list(texts), elements=list(elements or []))
@@ -238,14 +233,3 @@ def test_a_verified_single_action_goal_stops_without_another_call() -> None:
     assert report.finished
     assert session.ex.lines == ["press #1"]
     assert len(planner.snapshots) == 1
-
-
-def test_a_private_screen_resets_the_factory_conversation_and_hides_its_content() -> None:
-    planner = SingleActionPlanner(["done"])
-    session = PrivateSession(planner, [screen("Secret")])
-
-    report = session.handle("check the screen", "en")
-
-    assert report.finished
-    assert planner.snapshots[0] is not None and planner.snapshots[0].texts == []
-    assert planner.created[0].resets == 2

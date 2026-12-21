@@ -2,7 +2,7 @@ from urllib.parse import quote_plus
 
 import pytest
 
-from runtime.fast import BRAIN, READY, Router
+from runtime.fast import READY, Router
 
 
 def router() -> Router:
@@ -85,15 +85,3 @@ def test_embedded_common_nouns_do_not_become_sites(
     step, = router().parse(command, language, final=True)
 
     assert (step.status, step.line) == (READY, youtube_search(subject))
-
-
-@pytest.mark.parametrize(("language", "command"), [
-    ("es", "buscá extractos bancarios en Gmail, por favor"),
-    ("en", "search for bank statements on Gmail for me"),
-    ("es", "buscá un video sobre cómo borrar correos en Gmail sin perderlos"),
-])
-def test_private_sites_still_fail_closed_with_politeness_and_video_frames(
-        language: str, command: str) -> None:
-    step, = router().parse(command, language, final=True)
-
-    assert (step.status, step.line) == (BRAIN, None)

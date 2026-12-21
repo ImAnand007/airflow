@@ -35,7 +35,7 @@ class ScreenNavigation:
             return None
 
         bound = commands[0]
-        if bound.intent not in {"search", "play"} or bound.status != READY or bound.is_private:
+        if bound.intent not in {"search", "play"} or bound.status != READY:
             return None
 
         return bound if bound.line and bound.line.startswith("open_url ") else None

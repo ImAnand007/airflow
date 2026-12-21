@@ -12,16 +12,9 @@ _MAXIMUM_FRAGMENT_GAP = 16
 _FRAGMENT_GAP = rf"[\W_]{{0,{_MAXIMUM_FRAGMENT_GAP}}}+"
 
 
-def is_private_page(snapshot: Snapshot) -> bool:
-    """Whether the snapshot belongs to a private app or site, or an unreadable browser page."""
-    from .draftprivacy import is_private_snapshot
-
-    return is_private_snapshot(snapshot)
-
-
 def has_sensitive_snapshot(snapshot: Snapshot) -> bool:
-    """Whether the snapshot is private or already holds sensitive content."""
-    return is_private_page(snapshot) or privacy.has_sensitive_content(snapshot)
+    """Whether the snapshot already holds sensitive content."""
+    return privacy.has_sensitive_content(snapshot)
 
 
 def has_sensitive_reading(found: Sequence[tuple[str, list[float]]], snapshot: Snapshot) -> bool:

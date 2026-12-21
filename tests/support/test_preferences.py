@@ -1,4 +1,4 @@
-"""The user's saved preferences: the switches and their own private apps and sites."""
+"""The user's saved preferences: the switches."""
 from __future__ import annotations
 
 import json
@@ -82,73 +82,15 @@ def test_the_shipped_default_is_used_for_look_until_the_person_chooses(tmp_path)
     assert preferences.look(True) is True
 
 
-def test_an_app_and_a_site_are_added_once_and_removed(tmp_path):
-    path = settings_file(tmp_path)
-
-    preferences.add_private("app", " com.Example.App ", path)
-    preferences.add_private("app", "com.example.app", path)
-    preferences.add_private("site", "Example.COM", path)
-    assert preferences.current().private_apps == ("com.example.app",)
-    assert preferences.current().private_sites == ("example.com",)
-
-    preferences.remove_private("site", "example.com", path)
-    assert preferences.current().private_sites == ()
-
-
-def test_a_value_that_is_not_a_bundle_id_or_a_host_is_refused_and_not_saved(tmp_path):
-    path = settings_file(tmp_path)
-
-    with pytest.raises(ValueError):
-        preferences.add_private("app", "not an app", path)
-    with pytest.raises(ValueError):
-        preferences.add_private("site", "https://example.com/a", path)
-
-    assert not (tmp_path / "settings.json").exists()
-
-
 def test_a_hand_edited_file_keeps_only_the_values_it_can_read(tmp_path):
     path = settings_file(tmp_path)
     with open(path, "w", encoding="utf-8") as file:
-        json.dump({"background": "yes", "look": "yes", "private_apps": ["com.example.app", "nah", 4],
-                   "private_sites": ["example.com"]}, file)
+        json.dump({"background": "yes", "look": "yes"}, file)
 
     saved = preferences.load(path)
 
     assert saved.background is None
     assert saved.look is None
-    assert saved.private_apps == ("com.example.app",)
-    assert saved.private_sites == ("example.com",)
-
-
-def test_browser_commands_is_off_by_default_and_on_a_legacy_file(tmp_path: Path) -> None:
-    path = settings_file(tmp_path)
-    with open(path, "w", encoding="utf-8") as file:
-        json.dump({"background": True, "look": True}, file)
-
-    saved = preferences.load(path)
-
-    assert saved.browser_commands is None
-    assert preferences.browser_commands() is False
-
-
-def test_browser_commands_is_saved_and_read_back(tmp_path: Path) -> None:
-    path = settings_file(tmp_path)
-
-    preferences.save(preferences.Preferences(browser_commands=True), path)
-
-    assert preferences.load(path).browser_commands is True
-    assert preferences.browser_commands() is True
-
-
-def test_browser_commands_that_is_not_a_boolean_stays_off(tmp_path: Path) -> None:
-    path = settings_file(tmp_path)
-    with open(path, "w", encoding="utf-8") as file:
-        json.dump({"browser_commands": "yes"}, file)
-
-    saved = preferences.load(path)
-
-    assert saved.browser_commands is None
-    assert preferences.browser_commands() is False
 
 
 def test_the_judge_and_recording_defaults_are_used_until_the_person_chooses(tmp_path: Path) -> None:

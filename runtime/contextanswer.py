@@ -11,7 +11,6 @@ import yaml
 
 from . import orientation, privacy, risklabels
 from .axtree import safety_rules
-from .draftprivacy import is_private_snapshot
 from .lang import ROOT, fold
 from .snapshot import Element, Snapshot
 
@@ -170,7 +169,7 @@ def _is_safe_snapshot(snapshot: Snapshot | None) -> bool:
     if not isinstance(snapshot.stats, dict) or snapshot.stats.get("error"):
         return False
 
-    if is_private_snapshot(snapshot) or _has_sensitive_visible_content(snapshot):
+    if _has_sensitive_visible_content(snapshot):
         return False
 
     return not _is_terminal_snapshot(snapshot)

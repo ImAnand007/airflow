@@ -58,7 +58,7 @@ def test_start_clears_the_previous_commands_speculative_state():
     pre_read = localdraft.PreRead(None, 1, 2, 1, "Notes", 7)
     lc.pre_snap, lc.pre_names = snap, ("Notes",)
     lc.pre_heard, lc.pre_read = ((object(), 1), 2), pre_read
-    lc.drafted_by_sight, lc._lesson_allowed = True, True
+    lc.drafted_by_sight = True
 
     try:
         lc.start()
@@ -68,7 +68,6 @@ def test_start_clears_the_previous_commands_speculative_state():
         assert lc.pre_heard == (None, 0)
         assert lc.pre_read is None
         assert lc.drafted_by_sight is False
-        assert lc._lesson_allowed is False
     finally:
         lc.close()
 

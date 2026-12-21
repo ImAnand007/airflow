@@ -3,8 +3,6 @@ from __future__ import annotations
 import re
 from urllib.parse import SplitResult, parse_qsl, quote, urlencode, urlsplit, urlunsplit
 
-from . import privacy
-
 _SCHEMES = ("http", "https")
 _MAX_FRAGMENT_LENGTH = 40
 _TOKEN = re.compile(r"^[A-Za-z0-9]{24,}$")
@@ -80,7 +78,7 @@ def clean_url(url: str) -> str | None:
 
     if parts.scheme not in _SCHEMES or not _is_valid_authority(parts):
         return None
-    if privacy.is_private(url, None) or _has_sensitive_fragment(parts.fragment):
+    if _has_sensitive_fragment(parts.fragment):
         return None
 
     parameters = parse_qsl(parts.query, keep_blank_values=True)
@@ -96,22 +94,6 @@ def clean_url(url: str) -> str | None:
 
     return urlunsplit((parts.scheme, parts.netloc, parts.path,
                        urlencode(kept, quote_via=quote), parts.fragment))
-
-
-def is_private_url(url: str | None) -> bool:
-    """Whether a URL belongs to a private site or is malformed, failing closed."""
-    if not url:
-        return False
-    return clean_url(url) is None
-
-
-def is_private_place(place: str, app: str = "") -> bool:
-    """Whether a plan's place or app is private, including a private bundle or site."""
-    place = (place or "").strip()
-    app = (app or "").strip()
-    if privacy.is_private(place or None, app or None):
-        return True
-    return bool(place) and privacy.is_private(None, place)
 
 
 def is_replayable_url(url: str) -> bool:

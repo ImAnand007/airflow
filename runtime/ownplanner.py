@@ -6,14 +6,13 @@ from . import longtask
 from .fast import BRAIN, READY, Step, config
 from .routing import activity_like, activity_message
 
-NEEDS_PLANNER = "this goal needs a planner and a readable, non-private page"
+NEEDS_PLANNER = "this goal needs a planner"
 DEFAULT_TASK_ROUNDS = 16
 
 
 class Clause(Protocol):
     intent: str
     text: str
-    is_private: bool
 
 
 def plans_in_cloud(live: object) -> bool:
@@ -57,7 +56,7 @@ def run_or_refuse(live: object, step: Clause, lang: str, started: float, done: l
 
 
 def _can_run(live: object, step: Clause) -> bool:
-    if step.intent != "task" or step.is_private or not plans_in_cloud(live):
+    if step.intent != "task" or not plans_in_cloud(live):
         return False
 
-    return not live.ex.dry_run and not live._private_front()
+    return not live.ex.dry_run

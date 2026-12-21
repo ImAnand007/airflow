@@ -21,8 +21,8 @@ NO_VISIBLE_GOAL = "play a game"
 WAIT_IN_SECONDS = 1.0
 
 
-def drawing(bundle: str = "test.board", name: str = "Board") -> Snapshot:
-    return Snapshot(app={"name": name, "bundle_id": bundle, "pid": 3}, window=name,
+def drawing() -> Snapshot:
+    return Snapshot(app={"name": "Board", "bundle_id": "test.board", "pid": 3}, window="Board",
                     elements=[SURFACE, FIELD], binding=Binding("board"))
 
 
@@ -54,14 +54,6 @@ class HeldJudge(Judge):
         return super().decide(questions, evidence, timeout_in_seconds)
 
 
-class PrivateReader:
-    def front(self) -> dict:
-        return {"name": "Mail", "bundle_id": "com.apple.mail", "pid": 3}
-
-    def pump(self, seconds: float) -> None:
-        pass
-
-
 class SignalledSession(BoardSession):
     def __init__(self, brain: Planner, judge: Judge | None = None, rounds: int = 3) -> None:
         super().__init__(brain, rounds)
@@ -78,15 +70,6 @@ class SignalledSession(BoardSession):
 
     def _write(self, report) -> None:
         self.judging.record(report)
-
-
-class PrivateSession(SignalledSession):
-    def __init__(self, brain: Planner, judge: Judge, rounds: int = 3) -> None:
-        super().__init__(brain, judge, rounds)
-        self.reader = PrivateReader()
-
-    def _read_front(self, heard: object) -> Snapshot:
-        return drawing("com.apple.mail", "Mail")
 
 
 class WatchingPlanner(Planner):
@@ -184,16 +167,6 @@ def test_a_goal_verified_locally_is_not_told_as_a_check() -> None:
     session = SignalledSession(Planner(["done"]), judge)
 
     session.handle(VISIBLE_GOAL, "en")
-
-    assert judge.asked == []
-    assert session.checking == []
-
-
-def test_a_private_round_is_not_told_as_a_check() -> None:
-    judge = Judge({"task_done": 0.9})
-    session = PrivateSession(Planner(["done"]), judge)
-
-    session.handle(NO_VISIBLE_GOAL, "en")
 
     assert judge.asked == []
     assert session.checking == []

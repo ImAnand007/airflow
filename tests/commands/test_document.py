@@ -51,7 +51,7 @@ def test_a_text_goal_requires_no_extra_scroll_at_the_boundary(length: int) -> No
     assert not report.error and session.ex.ran == ["scroll down"] * length
 
 
-@pytest.mark.parametrize("change", ["window", "page", "dialog", "private", "missing", "stop", "revision", "app"])
+@pytest.mark.parametrize("change", ["window", "page", "dialog", "missing", "stop", "revision", "app"])
 def test_an_interruption_invalidates_a_text_match(change: str) -> None:
     session = Document()
     session.change = change
@@ -117,7 +117,7 @@ def test_an_explicit_collection_is_never_reinterpreted_as_document_text(action: 
     assert goal and goal.traverses_list and goal.target == "orion"
 
 
-@pytest.mark.parametrize("change", ["private", "missing", "dialog"])
+@pytest.mark.parametrize("change", ["missing", "dialog"])
 def test_an_unavailable_document_never_receives_the_first_scroll(change: str) -> None:
     session = Document()
     session.change = change

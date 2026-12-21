@@ -39,26 +39,6 @@ def test_an_automatic_task_without_a_long_directive_waits_short_and_asks_again()
     assert session.reader.pumped == [0.25] * 5
 
 
-def test_an_automatic_private_wait_polls_without_capturing_the_window() -> None:
-    class PrivateBoard(WaitingBoard):
-        seeing = True
-
-        def _is_private_page(self, url: str | None, bundle_id: str | None) -> bool:
-            return True
-
-        def _take_picture(self, snapshot: Snapshot) -> look.Picture:
-            raise AssertionError("A private window must not be captured")
-
-    planner = Planner(["wait", "wait", "wait"])
-    session = PrivateBoard(planner)
-    session.reader = StopAfterSlices(session, 5)
-
-    report = session.handle("play a game", "en", max_rounds=AutomaticTurns(16))
-
-    assert report.stopped
-    assert len(planner.turns) == 2
-
-
 class PixelBoard(WaitingBoard):
     seeing = True
 
@@ -93,8 +73,8 @@ def test_picture_rechecks_do_not_spend_the_next_planner_picture() -> None:
         def _read_front(self, heard: object) -> Snapshot:
             return canvas(1)
 
-        def _front_context(self, bundle_id: str | None, cloud: bool) -> FrontContext:
-            return FrontContext(BOARD.url, False)
+        def _front_context(self) -> FrontContext:
+            return FrontContext(BOARD.url)
 
     class MovingReader(PictureReader):
         def __init__(self, pixels: WindowPixels) -> None:

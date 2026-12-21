@@ -43,8 +43,8 @@ from .routing import Target, activity_like
 from .run_history import RunConditions, collect_run_lines, is_clean_request
 from .sightclaim import Ahead, SightClaim
 from .guide import gate
-from . import addressing, announcing, browsercommands, canvasedit, contextanswer, longtask, orientation
-from . import draftprivacy, localdraft, look, marks, me, negation, outcome, plancontext, proper, recent, surface, surfacewords
+from . import addressing, announcing, canvasedit, contextanswer, longtask, orientation
+from . import browserread, localdraft, look, marks, me, negation, outcome, plancontext, proper, recent, surface, surfacewords
 from . import ownplanner, references, screenwords
 from . import routines, statusflags, target as command_target, targetwindow
 from .voice_preparation import VoicePreparation
@@ -228,7 +228,7 @@ class LiveCommand(ResultNavigation, ScreenNavigation, statusflags.StatusNotice):
             self._context_generation += 1
             self.pre_snap = self.pre_read = None
             self.pre_names, self.pre_heard = (), (None, 0)
-            self.drafted_by_sight = self._lesson_allowed = False
+            self.drafted_by_sight = False
             return self._context_generation
 
     def _is_context_current(self, generation: int) -> bool:
@@ -410,7 +410,7 @@ class LiveCommand(ResultNavigation, ScreenNavigation, statusflags.StatusNotice):
         self.local_drafts.reset()
         self.local_drafted = False
         self.notify("state", value="listening")
-        from . import apps, lessons
+        from . import apps
         try:
             front = self.session.reader.front() or {}
             path = front.get("path") or ""
@@ -421,13 +421,12 @@ class LiveCommand(ResultNavigation, ScreenNavigation, statusflags.StatusNotice):
             return
         initial_window = self._front_window() if browser else None
         site = self._front_url() if browser else None
-        lesson_allowed = lessons.enabled() and self._lesson_context(front, site, browser)
         if not site and self.last_site and time.monotonic() - self.last_site[1] < (20 if browser else 6):
             site = self.last_site[0]    # the page this session opened may still be loading
         with self._context_lock:
             if self._closed or generation != self._context_generation:
                 return
-            self.site, self.site0, self._lesson_allowed = site, site, lesson_allowed
+            self.site, self.site0 = site, site
             if browser:
                 self.ex.browser = path
         brain = self.session.brain
@@ -498,10 +497,8 @@ class LiveCommand(ResultNavigation, ScreenNavigation, statusflags.StatusNotice):
         if (snap is None or self.cloud is None or self._cloud_is_single_action() or self.ex.dry_run
                 or not look.is_enabled() or not (look.is_needed(snap) or look.always())):
             return None
-        from . import privacy
-        if (not getattr(self.cloud.brain, "sees_content", True) or self._private_front()
-                or privacy.is_private(self.site, (snap.app or {}).get("bundle_id"))):
-            return None                       # a place that is the person's own is never pictured, not even to be thrown away
+        if not getattr(self.cloud.brain, "sees_content", True):
+            return None                       # a planner shown only the names of controls is given no picture
         heard = self._heard_front()
         if heard is None:
             return None                       # nobody is listening to that app: its picture could not be vouched for
@@ -531,7 +528,7 @@ class LiveCommand(ResultNavigation, ScreenNavigation, statusflags.StatusNotice):
         snap = self.pre_snap
         ahead = sight.take_ahead()
         if (ahead is None or snap is None or self.submitted or self.brain_reports
-                or not draftprivacy.snapshot_may_stand(snap, self.session.reader)):
+                or not browserread.snapshot_browser_matches(snap, self.session.reader)):
             return None
         taken, (watch, mark) = ahead
         if watch.changed_since(mark) or not self._is_sight_live(sight):
@@ -569,7 +566,7 @@ class LiveCommand(ResultNavigation, ScreenNavigation, statusflags.StatusNotice):
         """Whether the read taken when speech began may still be handed to the session as its first
         read: it must still stand on the accessible app and window, with a live watch and no action
         of Freefall's since."""
-        return self._pre_read_stands() and draftprivacy.snapshot_browser_matches(self.pre_snap, self.session.reader)
+        return self._pre_read_stands() and browserread.snapshot_browser_matches(self.pre_snap, self.session.reader)
 
     def should_close(self, text: str, lang: str, quiet_ms: float) -> bool:
         """End the utterance early: after a short pause, when the rules cannot finish the command
@@ -987,7 +984,7 @@ class LiveCommand(ResultNavigation, ScreenNavigation, statusflags.StatusNotice):
         t0 = self.t_ref if self.t_ref is not None else time.perf_counter()
         if step.intent in ("goal", "task") and self.cloud is None:
             goal = direct_scroll_goal(step.text, lang) if step.intent == "goal" else None
-            if goal is None or step.is_private or self.ex.dry_run or self._private_front():
+            if goal is None or self.ex.dry_run:
                 self.halted = ownplanner.run_or_refuse(self, step, lang, t0, done)
                 return
             turns = longtask.AutomaticTurns(int(config().get("task_rounds", 16)))
@@ -1036,7 +1033,7 @@ class LiveCommand(ResultNavigation, ScreenNavigation, statusflags.StatusNotice):
         use = self.recent.use(step.intent, self.pre_snap, planner=self.cloud)
         self._followed_task = use.is_task
         bypasses_local = step.intent == "task" or self._only_by_sight(step, snap) or use.active
-        if bypasses_local and not self._private_front() and not step.is_private:
+        if bypasses_local:
             from .session import Report
             r = Report(lang=lang, transcript=step.text)       # nothing is asked of the selector: the planner plans it
             brain = object()
@@ -1055,7 +1052,7 @@ class LiveCommand(ResultNavigation, ScreenNavigation, statusflags.StatusNotice):
         note = {"intent": step.intent, "words": len(step.text.split()), "confidence": getattr(first, "confidence", None),
                 "needed": getattr(brain, "min_confidence", None), "local_did": not self._nothing_done(r),
                 "followup": use.active}
-        if self._beyond_local(step, r, lang):
+        if self._beyond_local(step, r):
             # The cloud planner first, when it may be asked: it is the quickest way to an answer.
             r = self._escalate(step, r, lang, t0, done, forbid, named, use=use)
             route = "cloud"
@@ -1086,7 +1083,7 @@ class LiveCommand(ResultNavigation, ScreenNavigation, statusflags.StatusNotice):
         from .session import Report
 
         local = Report(lang=lang, transcript=step.text)
-        if self._beyond_local(step, local, lang):
+        if self._beyond_local(step, local):
             report = self._escalate(step, local, lang, t0, [], (), learn=False)
         else:
             report = self.session.handle(step.text, lang, t0)
@@ -1097,8 +1094,8 @@ class LiveCommand(ResultNavigation, ScreenNavigation, statusflags.StatusNotice):
         self.brain_reports.append(report)
 
     def _answer_context(self, text: str, lang: str, rep: LiveReport, *, inferred: bool = False) -> LiveReport:
-        snap = None if self._private_front() or self.ex.stop.is_set() else self._read_fresh()
-        if self.ex.stop.is_set() or not draftprivacy.snapshot_may_stand(snap, self.session.reader):
+        snap = None if self.ex.stop.is_set() else self._read_fresh()
+        if self.ex.stop.is_set() or not browserread.snapshot_browser_matches(snap, self.session.reader):
             snap = None
         if inferred or contextanswer.is_orientation(text, lang):
             if not plancontext.snapshot_is_current(snap, self.session.reader):
@@ -1242,7 +1239,7 @@ class LiveCommand(ResultNavigation, ScreenNavigation, statusflags.StatusNotice):
             self.cloud.brain = marks.PointingBrain(cloud, shape)
         try:
             r = self.session.handle(step.text, lang, t0, history=done)
-            if self._beyond_local(step, r, lang):
+            if self._beyond_local(step, r):
                 r = self._escalate(step, r, lang, t0, done, (), None, learn=False)
         finally:
             self.session.brain = local
@@ -1254,8 +1251,8 @@ class LiveCommand(ResultNavigation, ScreenNavigation, statusflags.StatusNotice):
         self.brain_reports.append(r)
 
     def _search_below(self, step, first, lang: str, t0: float, done: list, forbid: tuple):
-        """What was asked for is not on screen and nobody else can be asked (no cloud model, or a
-        private page): scroll down a page at a time and ask the local brain again, a few times.
+        """What was asked for is not on screen and nobody else can be asked (no cloud model):
+        scroll down a page at a time and ask the local brain again, a few times.
         When it is not found the page is put back where it was."""
         pages = int(config().get("scroll_search_pages", 3))
         r, moved = first, 0
@@ -1285,8 +1282,7 @@ class LiveCommand(ResultNavigation, ScreenNavigation, statusflags.StatusNotice):
         from . import axtree, ground, ocrprivacy, vision
         try:
             snap = axtree.capture(self.session.reader, menus=False)
-            if (snap.scope or getattr(step, "is_private", False)
-                    or ocrprivacy.has_sensitive_snapshot(snap) or self._private_front()):
+            if snap.scope or ocrprivacy.has_sensitive_snapshot(snap):
                 return
             if self.measurement is None:
                 el = vision.point_at(snap, self.session.reader, step.text)
@@ -1339,7 +1335,7 @@ class LiveCommand(ResultNavigation, ScreenNavigation, statusflags.StatusNotice):
         except Exception:  # noqa: BLE001
             front = ""
         note.update(time=round(time.time(), 3), route=route, did=not self._nothing_done(r), front=front,
-                    private=self._private_front() if not self.ex.dry_run else None, mode=self.addressing.mode,
+                    mode=self.addressing.mode,
                     draft=self.draft_used, draft_calls=self.drafter.calls, local_draft=self.local_drafted,
                     lines=[a["line"].split(" ")[0] + ":" + a["status"] for a in r.actions])
         self._decide(note)
@@ -1350,7 +1346,7 @@ class LiveCommand(ResultNavigation, ScreenNavigation, statusflags.StatusNotice):
             return False
         return last is None or last["status"] not in (DONE, "noop", "skipped")
 
-    def _beyond_local(self, step, r, lang: str = "en") -> bool:
+    def _beyond_local(self, step, r) -> bool:
         """Whether the local brain could not do this clause and the cloud planner should: it
         answered that the command is unfinished, it was not sure, or what it tried did not
         work. Never after a no or a stop. A sentence whose verb the rules do not know goes too
@@ -1366,36 +1362,7 @@ class LiveCommand(ResultNavigation, ScreenNavigation, statusflags.StatusNotice):
                           and last.get("kind") in ("popup", "menubutton", "combobox", "disclosure") and step.intent != "none")
         if not (last is None or last["status"] not in (DONE, "noop") or bool(r.error) or opened_choices):
             return False                          # ... or it pressed what only opens a list: the choice is still to be made
-        if self._private_front() or step.is_private:
-            verdict = browsercommands.evaluate(browsercommands.BrowserCommandRequest(
-                self.session.reader, self._front_url, self.pre_snap, self._final_request, bool(step.is_private)))
-            if verdict.allowed:
-                return True
-            reason = verdict.reason or browsercommands.BLOCKED
-            self.notify("error", message=browsercommands.error_message(lang, reason))
-            return False
         return True
-
-    @staticmethod
-    def _lesson_context(front: dict, site: str | None, browser: bool = False) -> bool:
-        from . import privacy
-
-        bundle = front.get("bundle_id")
-        if not bundle or (not site and (browser or bundle in (config().get("browser_bundles") or []))):
-            return False
-
-        return not privacy.is_private(site, bundle)
-
-    def _private_front(self) -> bool:
-        """Whether what is in front must stay on the Mac (a bank, a government site, mail...)."""
-        return draftprivacy.is_private_front(self.session.reader, self._front_url)
-
-    def private_in_front(self) -> bool:
-        """Whether the front place is on the never-to-the-cloud list, for the state record."""
-        try:
-            return self._private_front()
-        except Exception:  # noqa: BLE001  an unreadable front place is not a private one
-            return False
 
     def _place(self) -> tuple[str, str | None]:
         """Where a request is being made: the site in front, else the app. And the page's address."""
@@ -1414,7 +1381,7 @@ class LiveCommand(ResultNavigation, ScreenNavigation, statusflags.StatusNotice):
         """Do again what this same request came to the last time it was asked in this place and
         app (runtime/plancache.py). True when it was done; a plan that is stale, belongs to another
         app or no longer works is forgotten and the request goes the usual way."""
-        if self.plans is None or self.ex.dry_run or self._private_front() or step.is_private:
+        if self.plans is None or self.ex.dry_run:
             return False
         place, _ = self._place()
         plan = self.plans.lookup(step.text, place, lang, self._bundle())
@@ -1458,9 +1425,9 @@ class LiveCommand(ResultNavigation, ScreenNavigation, statusflags.StatusNotice):
     def _learn(self, step, lang: str, place: str, start_url: str | None, app: str, r) -> None:
         """Keep where a planned request ended, when it is the kind of place that stays where it
         is (the pack's remember words: a profile, an account, the settings), so that next time
-        nobody has to be asked. Answers, typed text and private places are never kept. The plan
+        nobody has to be asked. Answers and typed text are never kept. The plan
         belongs to `app`, the one the request was made in, not to whatever the steps opened."""
-        if self.plans is None or step.is_private or not r.finished or getattr(r, "answer", "") \
+        if self.plans is None or not r.finished or getattr(r, "answer", "") \
                 or getattr(r, "refused", False) or r.stopped:
             return
         if self.ex.stop.is_set() or any(a.get("status") == "stopped" for a in r.actions):
@@ -1471,7 +1438,6 @@ class LiveCommand(ResultNavigation, ScreenNavigation, statusflags.StatusNotice):
         happened = [a for a in r.actions if a.get("status") != "stale"]      # a stale step did nothing and was planned again
         if not happened or any(a.get("status") != DONE for a in happened):
             return
-        from . import privacy
         pressed = any(str(a.get("line") or "").startswith(("press ", "open #")) for a in happened)
         if pressed and not self.router.remembers(step.text, lang):
             return                            # "the latest video" is somewhere else tomorrow
@@ -1481,12 +1447,6 @@ class LiveCommand(ResultNavigation, ScreenNavigation, statusflags.StatusNotice):
                 and not self.ex.stop.is_set():
             self.session.reader.pump(0.15)    # the last press is still taking the browser there
             end_url = self._front_url()
-        if self.ex.stop.is_set():
-            r.stopped = True
-            return
-        end_app = self._bundle()
-        if privacy.is_private(start_url, app or None) or privacy.is_private(end_url, end_app or None):
-            return
         if self.ex.stop.is_set():
             r.stopped = True
             return
@@ -1507,18 +1467,6 @@ class LiveCommand(ResultNavigation, ScreenNavigation, statusflags.StatusNotice):
     def _escalate(self, step, local, lang: str, t0: float, done: list, forbid: tuple, permit=None, learn: bool = True,
                   use: recent.Use = recent.INACTIVE):
         """Give the cloud planner the same clause on the screen as it is now, with what the local brain already did."""
-        if self._private_front() or getattr(step, "is_private", False):
-            verdict = browsercommands.evaluate(browsercommands.BrowserCommandRequest(
-                self.session.reader, self._front_url, self.pre_snap, self._final_request, bool(getattr(step, "is_private", False))))
-            if not verdict.allowed:
-                return local
-            with self.long_running.held():
-                r = self.cloud.handle(step.text, lang, t0, browser_command=True, forbid=forbid, permit=permit,
-                                      max_rounds=int(config().get("task_rounds", 16)))
-            if getattr(r, "answer", ""):
-                self.answers.append(r.answer)
-                self.notify("answer", text=r.answer, lang=lang)
-            return self._merged(local, r, t0)
         learning = learn and self.plans is not None and not self.ex.dry_run and not local.executed
         place, start_url = self._place() if learning else ("", None)
         app = self._bundle() if learning else ""
@@ -1527,7 +1475,7 @@ class LiveCommand(ResultNavigation, ScreenNavigation, statusflags.StatusNotice):
                      max_rounds=longtask.AutomaticTurns(turns) if step.intent == "task" or use.is_task else turns)
         seen = getattr(local, "seen", None)
         if (not local.actions and plancontext.seen_is_current(seen, self.session.reader)
-                and draftprivacy.snapshot_may_stand(seen[0], self.session.reader)):
+                and browserread.snapshot_browser_matches(seen[0], self.session.reader)):
             # Reuse an untouched local read only while its app and privacy checks still hold.
             given["first_snap"] = seen[0]
         drafted_kind = (not use.active and not self._cloud_is_single_action() and (
@@ -1537,7 +1485,7 @@ class LiveCommand(ResultNavigation, ScreenNavigation, statusflags.StatusNotice):
             draft = self.drafter.take(step.text, same_but_the_verb if getattr(self, "drafted_by_sight", False) else None)
             if draft is not None and self.draft_ticket is not None and self.revision.is_current(self.draft_ticket) \
                     and self._is_pre_read_current() \
-                    and draftprivacy.snapshot_may_stand(draft.snap, self.session.reader):
+                    and browserread.snapshot_browser_matches(draft.snap, self.session.reader):
                 self.draft_used = True
                 given.update(first_snap=draft.snap, first_plan=draft.lines())
         if step.intent not in ("task", "answer") and self._only_by_sight(step, given.get("first_snap") or self.pre_snap):
@@ -1698,7 +1646,7 @@ class LiveCommand(ResultNavigation, ScreenNavigation, statusflags.StatusNotice):
 
     def _can_draft(self) -> bool:
         """Whether a plan may be asked for while the user is still speaking, on a screen nothing of
-        this utterance has changed yet. What is in front being private is asked in _maybe_draft."""
+        this utterance has changed yet."""
         settings = self._draft_settings()
         if self._closed or not (settings.get("enabled") or settings.get("sight")):
             return False
@@ -1729,8 +1677,7 @@ class LiveCommand(ResultNavigation, ScreenNavigation, statusflags.StatusNotice):
         by_sight = len(steps) == 1 and steps[0].intent != "none" and self._only_by_sight(steps[0], self.pre_snap)
         drafts_by_sight = bool(by_sight and settings.get("sight") and not tasks and not activity_like(text, lang))
         wanted = drafts_by_sight or (tasks and settings.get("enabled") and not config().get("planner_conversation"))
-        if (not wanted or self._private_front() or any(step.is_private for step in steps)
-                or not draftprivacy.snapshot_may_stand(self.pre_snap, self.session.reader)):
+        if (not wanted or not browserread.snapshot_browser_matches(self.pre_snap, self.session.reader)):
             return                 # asked last: it reads the front window, and most sentences are not tasks
         sight = self._sight
         if drafts_by_sight and (not self._is_sight_live(sight) or sight.is_claimed):
@@ -1752,7 +1699,7 @@ class LiveCommand(ResultNavigation, ScreenNavigation, statusflags.StatusNotice):
         The lock keeps it from running at the same time as the selector's own priming on its thread
         (runtime/live.py: `_prime_later`): that priming also runs on the model's backend. A request
         that waited for the lock is dropped when its utterance generation is no longer current.
-        None when the screen, privacy or selector state forbids asking or the answer failed."""
+        None when the screen or selector state forbids asking or the answer failed."""
         brain = self.session.brain
         try:
             with self._selector_lock:
@@ -1760,9 +1707,8 @@ class LiveCommand(ResultNavigation, ScreenNavigation, statusflags.StatusNotice):
                     return None
                 with self._context_lock:
                     snap = self.pre_snap
-                if (snap is None or draftprivacy.is_private_snapshot(snap)
-                        or not self.local_drafts.is_current(generation)
-                        or self._private_front() or not self._pre_read_usable()):
+                if (snap is None or not self.local_drafts.is_current(generation)
+                        or not self._pre_read_usable()):
                     return None
                 if hasattr(brain, "min_confidence"):
                     brain.min_confidence = self._selector_confidence(step)
@@ -1789,10 +1735,9 @@ class LiveCommand(ResultNavigation, ScreenNavigation, statusflags.StatusNotice):
 
     def _selector_confidence(self, step) -> float:
         """How sure the selector has to be for this clause: words the rules do not even recognise
-        are only acted on when it is sure, a page that is the person's own asks more of it, and
-        with the cloud behind it the selector leaves what it is not sure of to the cloud."""
-        private = self._private_front()
-        sure = config().get("min_selector_confidence_cloud", 0.0) if self.cloud is not None or private else 0.0
+        are only acted on when it is sure, and with the cloud behind it the selector leaves what it
+        is not sure of to the cloud."""
+        sure = config().get("min_selector_confidence_cloud", 0.0) if self.cloud is not None else 0.0
         return config().get("min_selector_confidence_unknown", 0.9) if step.intent == "none" else sure
 
     def _clause_forbid(self, step) -> tuple:
@@ -1864,8 +1809,8 @@ class LiveCommand(ResultNavigation, ScreenNavigation, statusflags.StatusNotice):
                         or not settings.get("sight" if by_sight else "enabled")
                         or (not by_sight and config().get("planner_conversation"))
                         or (by_sight and not self.picture_request.screen.is_enabled())
-                        or self._private_front() or ocrprivacy.has_sensitive_snapshot(snap)
-                        or not draftprivacy.snapshot_may_stand(snap, self.session.reader)):
+                        or ocrprivacy.has_sensitive_snapshot(snap)
+                        or not browserread.snapshot_browser_matches(snap, self.session.reader)):
                     return False
                 if not by_sight:
                     return True
@@ -1918,7 +1863,7 @@ class LiveCommand(ResultNavigation, ScreenNavigation, statusflags.StatusNotice):
 
     def _plans_whole(self, steps: list, text: str, lang: str) -> bool:
         """Whether the rules do not resolve the whole request, so the planner must plan it whole."""
-        if self.cloud is None or self.ex.dry_run or any(step.is_private for step in steps):
+        if self.cloud is None or self.ex.dry_run:
             return False
 
         activity = not any(step.control for step in steps) and activity_like(text, lang)
@@ -1927,11 +1872,11 @@ class LiveCommand(ResultNavigation, ScreenNavigation, statusflags.StatusNotice):
 
     def _as_task(self, steps: list, text: str, lang: str) -> list:
         """What the rules do not resolve goes to the planner as one task; with no planner their own clauses run."""
-        if steps and steps[0].intent == "goal" and (self.ex.dry_run or self._private_front()):
+        if steps and steps[0].intent == "goal" and self.ex.dry_run:
             self.halted = ownplanner.NEEDS_PLANNER
             return steps
         if not self._plans_whole(steps, text, lang) and not (
-                self.cloud is None and not self.ex.dry_run and not any(s.is_private for s in steps)
+                self.cloud is None and not self.ex.dry_run
                 and activity_like(text, lang) and self.router.is_task(steps, text, lang)):
             return steps
         if self.fired or self.cloud is None:
@@ -1976,13 +1921,6 @@ class LiveCommand(ResultNavigation, ScreenNavigation, statusflags.StatusNotice):
         self.review.begin(getattr(self.session, "brain", None), getattr(self.session, "reader", None), text, lang)
         if self.review.brain is not None:
             self.ex.review = self.review
-
-        try:
-            if self._lesson_allowed:
-                front = self.session.reader.front() or {}
-                rep.private = not self._lesson_context(front, self._front_url())
-        except Exception:  # noqa: BLE001  a front place that cannot be read is not a place to keep a lesson
-            rep.private = True
 
         if self.hearing_question:
             return self._local_answer(rep, self.hearing_question)

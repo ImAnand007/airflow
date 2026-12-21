@@ -123,7 +123,7 @@ def test_scale_1x_preserves_privacy_probe_short_circuits() -> None:
     assert len(graphics.scale_calls) == 3
     assert len(reader.calls) == 3
     for entry in summary.modes.values():
-        assert (entry.privacy_checked, entry.privacy_suppressed) == (4, 4)
+        assert (entry.privacy_checked, entry.privacy_suppressed) == (3, 3)
 
 
 def test_injected_scaler_is_used_for_scale_1x() -> None:

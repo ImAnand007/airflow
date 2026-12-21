@@ -47,7 +47,7 @@ def continue_as_task(live: LiveCommand, text: str, lang: str) -> None:
 def _start(live: LiveCommand, steps: Sequence[Step], text: str) -> Future[float | None] | None:
     if not _opens_results(steps):
         return None
-    if live.cloud is None or live.ex.dry_run or live._private_front():
+    if live.cloud is None or live.ex.dry_run:
         return None
     judging = _judging(live)
     if judging is None:

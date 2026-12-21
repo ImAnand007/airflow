@@ -120,13 +120,13 @@ class Service:
         return lessonsstore.LessonStore()
 
     def _record_lesson(self, report: FailureReport) -> None:
-        """Keep a lesson from a non-private failed command when lessons are enabled."""
+        """Keep a lesson from a failed command when lessons are enabled."""
         from . import lessons
         if not lessons.enabled():
             self.lessons = None          # a consent that is gone also drops the store it built
             return
 
-        if self._private_context(report) or self._is_secure_input():
+        if self._is_secure_input():
             return
 
         failure = lessons.failure_of(report)
@@ -141,11 +141,6 @@ class Service:
             store.record(failure)
         except (OSError, ValueError):  # a store that cannot be trusted is dropped, never logged
             self.lessons = None
-
-    @staticmethod
-    def _private_context(report: FailureReport) -> bool:
-        """Treat an unknown failure context as private."""
-        return getattr(report, "private", None) is not False
 
     # ---------------------------------------------------------------- idle models
     def _on_state(self, value: str) -> None:

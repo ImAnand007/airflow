@@ -1,7 +1,6 @@
 import pytest
 
 from runtime.axtree import Snapshot
-from runtime.fast import BRAIN, Step
 from runtime.live import LiveCommand
 from tests.support.live_fakes import Cloud, FakeExecutor, FakeRouter, FakeSession, action, screen as screen
 
@@ -75,18 +74,6 @@ def test_an_exact_local_screen_question_uses_a_fresh_safe_read_and_answers_local
     assert ("state", {"value": "idle"}) in events
     assert cloud.calls == [] and session.calls == [] and executor.ran == []
     assert command.last_run is None and command.fired == {} and command.drafter.current is None
-
-
-def test_a_private_front_prevents_the_context_answer_read():
-    text = matching_text("en")
-    router = FakeRouter({text: [Step(0, "answer", BRAIN, None, text)]})
-    command, executor, session = make_live(router=router)
-    command._private_front = lambda: True
-    command._read_fresh = lambda: (_ for _ in ()).throw(AssertionError("private front was read"))
-
-    report = command.finish(text, "en")
-
-    assert report.answer and executor.ran == [] and session.calls == []
 
 
 def test_a_sensitive_snapshot_prevents_the_context_answer():

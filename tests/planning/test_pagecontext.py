@@ -13,24 +13,13 @@ class Hands:
         self.stop = StopFlag()
 
 
-class FailingAX:
-    def app_element(self, pid: int) -> str:
-        raise RuntimeError("accessibility unavailable")
-
-
 class Reader:
-    def __init__(self, front: dict, ax: object | None = None, page_text: str = "",
-                 fails_front: bool = False) -> None:
+    def __init__(self, front: dict, page_text: str = "") -> None:
         self._front = front
-        self.ax = ax
         self.page_text = page_text
-        self.fails_front = fails_front
         self.window_reads = 0
 
     def front(self) -> dict:
-        if self.fails_front:
-            raise RuntimeError("no front app")
-
         return self._front
 
     def pump(self, seconds: float) -> None:
@@ -123,7 +112,7 @@ def safari_snapshot() -> Snapshot:
     )
 
 
-def test_cloud_step_reads_the_front_url_once_for_privacy_and_location() -> None:
+def test_cloud_step_reads_the_front_url_once_for_location() -> None:
     planner = PlannerWithNotes()
     reader = Reader({"name": "Safari", "bundle_id": "com.apple.Safari", "pid": 2})
     session = CountingFrontSession(
@@ -134,27 +123,9 @@ def test_cloud_step_reads_the_front_url_once_for_privacy_and_location() -> None:
 
     snap = planner.snapshots[0]
     assert session.front_reads == 1
-    assert snap.elements == [] and snap.texts == [] and snap.window == ""
-    assert len(planner.given[0]) == 1 and "private place" in planner.given[0][0]
+    assert [element.label for element in snap.elements] == ["Account balance"]
+    assert planner.given[0][0].startswith("In front: Safari - page https://www.afip.gob.ar/")
     assert "example.org" not in planner.given[0][0]
-
-
-def test_cloud_planner_without_notes_reads_front_once_and_blanks_private_controls() -> None:
-    planner = PlannerWithoutNotes()
-    reader = Reader({"name": "Mail", "bundle_id": "com.apple.mail", "pid": 1})
-    session = CountingFrontSession(planner, reader, ["https://example.org/"])
-    snapshot = Snapshot(
-        app={"name": "Mail", "bundle_id": "com.apple.mail", "pid": 1},
-        window="Inbox",
-        elements=[Element(1, "AXButton", "button", "Delete account", handle="h")],
-        texts=["Secret subject"],
-    )
-
-    session.handle("delete it", "en", first_snap=snapshot)
-
-    snap = planner.snapshots[0]
-    assert session.front_reads == 1
-    assert snap.elements == [] and snap.texts == [] and snap.window == ""
 
 
 def test_local_planner_without_notes_does_not_probe_the_front_url() -> None:
@@ -189,71 +160,17 @@ def test_local_planner_with_notes_reads_the_front_url_once() -> None:
     assert [element.label for element in planner.snapshots[0].elements] == ["New note"]
 
 
-def test_cloud_step_fails_closed_when_the_front_probe_raises() -> None:
+def test_a_cloud_step_survives_a_front_probe_that_raises() -> None:
     planner = PlannerWithNotes()
     reader = Reader({"name": "Safari", "bundle_id": "com.apple.Safari", "pid": 2})
 
     FailingFrontSession(planner, reader).handle("pay it", "en", first_snap=safari_snapshot())
 
     snap = planner.snapshots[0]
-    assert snap.elements == [] and snap.texts == [] and snap.window == ""
+    assert [element.label for element in snap.elements] == ["Account balance"]
     assert len(planner.given[0]) == 1
-    assert "private place" in planner.given[0][0]
-    assert "Account balance" not in planner.given[0][0] and "https://" not in planner.given[0][0]
-
-
-def test_cloud_planner_without_notes_fails_closed_when_the_front_probe_raises() -> None:
-    planner = PlannerWithoutNotes()
-    reader = Reader({"name": "Safari", "bundle_id": "com.apple.Safari", "pid": 2})
-
-    FailingFrontSession(planner, reader).handle("pay it", "en", first_snap=safari_snapshot())
-
-    snap = planner.snapshots[0]
-    assert snap.elements == [] and snap.texts == [] and snap.window == ""
-
-
-def test_private_front_probe_error_fails_closed_only_for_cloud() -> None:
-    session = FailingFrontSession(LocalPlanner(), Reader({"name": "Safari", "bundle_id": "com.apple.Safari", "pid": 2}))
-    snapshot = safari_snapshot()
-
-    assert session._is_private_front(snapshot, True)
-    assert not session._is_private_front(snapshot, False)
-
-
-def test_cloud_read_does_not_touch_the_page_when_the_front_url_probe_raises() -> None:
-    secret = "private page paragraph"
-    reader = Reader({"name": "Reader", "bundle_id": "com.example.Reader", "pid": 7}, page_text=secret)
-    session = FailingFrontSession(PlannerWithNotes(), reader)
-
-    note, rows = session._read(True)
-
-    assert note == ("Page text: (this page is private and its content is not available to you; "
-                    "say so to the user)")
-    assert rows == [] and reader.window_reads == 0
-
-
-def test_cloud_read_does_not_touch_the_page_when_the_front_app_probe_raises() -> None:
-    secret = "private page paragraph"
-    reader = Reader({"name": "Reader", "bundle_id": "com.example.Reader", "pid": 7}, page_text=secret,
-                    fails_front=True)
-    session = QuietSession(PlannerWithNotes(), reader)
-
-    note, rows = session._read(True)
-
-    assert "this page is private" in note
-    assert rows == [] and reader.window_reads == 0
-
-
-def test_cloud_read_fails_closed_when_a_browser_address_cannot_be_read() -> None:
-    secret = "private page paragraph"
-    reader = Reader({"name": "Safari", "bundle_id": "com.apple.Safari", "pid": 7}, ax=FailingAX(),
-                    page_text=secret)
-    session = QuietSession(PlannerWithNotes(), reader)
-
-    note, rows = session._read(True)
-
-    assert "this page is private" in note
-    assert rows == [] and reader.window_reads == 0
+    assert planner.given[0][0].startswith("In front: Safari")
+    assert "https://" not in planner.given[0][0]
 
 
 def test_cloud_read_returns_public_page_text() -> None:

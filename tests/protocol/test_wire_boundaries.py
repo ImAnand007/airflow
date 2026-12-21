@@ -82,8 +82,7 @@ def test_decode_rejects_a_surrogate_escape_without_echoing_its_content() -> None
 
 def test_decode_rejects_a_surrogate_inside_a_string_list() -> None:
     line = (
-        '{"v":1,"type":"settings","settings":{"language":"auto","activation":"hold",'
-        '"hold_key":"right_option","cloud":"auto","account":"auto","private_apps":["\\ud800"]}}'
+        '{"v":1,"type":"models","vendor":"key","ids":["\\ud800"]}'
     )
 
     with pytest.raises(wire.WireError):
