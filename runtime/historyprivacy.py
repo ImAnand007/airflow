@@ -3,7 +3,7 @@ from __future__ import annotations
 import re
 from collections.abc import Iterable
 
-from . import closingbudget, longtask, look
+from . import longtask, look
 from .actions import VERBS, Action, ParseError, parse_line
 from .progress import tracker
 
@@ -28,9 +28,7 @@ _PROGRESS_HINTS = frozenset((
     "The drawing changed. Inspect the new picture before continuing.",
 ))
 _SAFE_HINTS = frozenset((READ_HINT, *LOOK_HINTS, *_PROGRESS_HINTS))
-_HINT_TEMPLATES = (
-    longtask.WAITED, longtask.LENGTHENED, longtask.EARLIER, tracker.CYCLE, closingbudget.CLOSING_HINT,
-)
+_HINT_TEMPLATES = (longtask.WAITED, longtask.LENGTHENED, longtask.EARLIER, tracker.CYCLE)
 _HINT_ONLY_VERBS = frozenset(("look", "long", "read", "wait"))
 _PLACEHOLDER = re.compile(r"\{([a-z_]+)\}")
 _DIGITS = "[0-9]{1,9}"
@@ -147,7 +145,6 @@ def planner_history(
     controls: bool,
     hidden_before: int = 0,
     private: bool = False,
-    budget: longtask.Budget | None = None,
 ) -> list[str]:
     """Build the planner-facing copy of a raw local history without rewriting the local list.
 
@@ -156,20 +153,17 @@ def planner_history(
         controls: Whether the cloud planner sees only control names and ids.
         hidden_before: Leading raw lines hidden forever after a private front.
         private: Whether this turn is on a private front, hiding every leading action line.
-        budget: Optional task budget that adds fixed closing guidance near its ceiling.
 
     Returns:
         A new list holding only the lines this planner may see.
     """
-    projection = PlannerHistory(list(history), controls=controls, budget=budget)
-    return projection.view(hidden_before=hidden_before, private=private)
+    return PlannerHistory(list(history), controls=controls).view(hidden_before=hidden_before, private=private)
 
 
 class PlannerHistory:
-    def __init__(self, history: list[str], *, controls: bool, budget: longtask.Budget | None = None) -> None:
+    def __init__(self, history: list[str], *, controls: bool) -> None:
         self._history = history
         self._controls = controls
-        self._budget = budget
         self._hidden_before = 0
         self._processed = 0
         self._visible: list[str] = []
@@ -183,18 +177,10 @@ class PlannerHistory:
 
         self._history.append(line)
 
-    def view(self, *, private: bool = False, hidden_before: int = 0, windowed: bool = False,
-             budget: longtask.Budget | None = None) -> list[str]:
-        """Show only allowed lines, optionally summarizing records and adding closing guidance."""
+    def view(self, *, private: bool = False, hidden_before: int = 0, windowed: bool = False) -> list[str]:
+        """Show only allowed lines, optionally summarizing the omitted executor records."""
         visible = self._extend(private, hidden_before)
-        if windowed:
-            visible = longtask.shown(visible, completed=self._visible_verbs)
-        active_budget = budget if budget is not None else self._budget
-        hint = closingbudget.closing_hint(active_budget) if active_budget is not None else None
-        if hint is None or (visible and visible[-1] == hint):
-            return visible
-
-        return [*visible, hint]
+        return longtask.shown(visible, completed=self._visible_verbs) if windowed else visible
 
     def _extend(self, private: bool, hidden_before: int) -> list[str]:
         """Project an append-only session log. Only the final wait can be replaced."""

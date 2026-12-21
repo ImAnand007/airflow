@@ -97,12 +97,6 @@ class Budget:
         if has_new_effect and turn == self.rounds + 1 and turn <= maximum:
             self.rounds = turn
 
-    def closing_hint(self) -> str | None:
-        """Return fixed closing guidance near the configured ceiling, or None when not needed."""
-        from .closingbudget import closing_hint
-
-        return closing_hint(self)
-
     def can_recheck(self, turn: int) -> bool:
         """Allow a local delay at an adaptive boundary below the configured ceiling.
 
