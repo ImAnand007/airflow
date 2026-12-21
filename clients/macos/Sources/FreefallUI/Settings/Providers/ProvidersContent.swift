@@ -8,7 +8,8 @@ struct ProvidersContent: View {
     @State private var connections = AccountConnections(validatesOnSave: true)
     @State private var states: [String: ConnectionState] = [:]
     @State private var presentation: Presentation?
-    @State private var failure: IntelligenceLabel?
+    @State private var pendingDisconnect: Account?
+    @State private var failure: ProviderDisconnectFailure?
     private let modelMemory = ProviderModelMemory()
 
     private var strings: Strings { guide.strings }
@@ -22,7 +23,7 @@ struct ProvidersContent: View {
             keysGroup
             localGroup
             footer
-            if let failure { SettingsNotice(strings.intelligence(failure)) }
+            if let failure { SettingsNotice(failure.text(strings)) }
         }
         .task { load() }
         .onChange(of: guide.vendors) { _, _ in accountsChanged() }
@@ -37,6 +38,9 @@ struct ProvidersContent: View {
                                 select: { account in select(account) },
                                 dismiss: { presentation = nil })
             }
+        }
+        .confirmationDialog(strings.intelligence(.disconnect), isPresented: isConfirmingDisconnect) {
+            Button(strings.intelligence(.disconnect), role: .destructive) { confirmDisconnect() }
         }
     }
 
@@ -104,12 +108,8 @@ struct ProvidersContent: View {
     }
 
     private func state(of vendor: Vendor) -> ProviderState {
-        ProviderDecision.vendorState(vendor, isUsable: isUsable(vendor),
+        ProviderDecision.vendorState(vendor, isUsable: vendor.usable,
                                      selectedPlanner: guide.selectedPlanner)
-    }
-
-    private func isUsable(_ vendor: Vendor) -> Bool {
-        vendor.usable
     }
 
     private func click(_ account: Account) {
@@ -118,7 +118,7 @@ struct ProvidersContent: View {
     }
 
     private func click(_ vendor: Vendor) {
-        perform(ProviderDecision.vendorRoute(vendor, isUsable: isUsable(vendor),
+        perform(ProviderDecision.vendorRoute(vendor, isUsable: vendor.usable,
                                              selectedPlanner: guide.selectedPlanner,
                                              rememberedModel: modelMemory.modelID(for: vendor)))
     }
@@ -135,12 +135,12 @@ struct ProvidersContent: View {
 
     @ViewBuilder private func subscriptionMenu(_ account: Account) -> some View {
         if ProviderDecision.subscriptionMenu(connection: connectionState(account)).contains(.disconnect) {
-            Button(strings.intelligence(.disconnect), role: .destructive) { disconnect(account) }
+            Button(strings.intelligence(.disconnect), role: .destructive) { pendingDisconnect = account }
         }
     }
 
     @ViewBuilder private func vendorMenu(_ vendor: Vendor) -> some View {
-        let actions = ProviderDecision.vendorMenu(vendor, isUsable: isUsable(vendor))
+        let actions = ProviderDecision.vendorMenu(vendor, isUsable: vendor.usable)
         let account = ProviderDirectory.account(of: vendor)
 
         if actions.contains(.chooseModel) {
@@ -149,14 +149,12 @@ struct ProvidersContent: View {
             }
         }
         if actions.contains(.replaceKey) {
-            Button(strings.intelligence(isUsable(vendor) ? .replace : .connect)) {
+            Button(strings.intelligence(vendor.usable ? .replace : .connect)) {
                 perform(ProviderDecision.managementRoute(vendor, account: account))
             }
         }
         if actions.contains(.disconnect) {
-            Button(strings.intelligence(.disconnect), role: .destructive) {
-                disconnect(account)
-            }
+            Button(strings.intelligence(.disconnect), role: .destructive) { pendingDisconnect = account }
         }
     }
 
@@ -188,20 +186,27 @@ struct ProvidersContent: View {
         guide.setVendorUsability(isStored, for: account)
     }
 
+    private var isConfirmingDisconnect: Binding<Bool> {
+        Binding(get: { pendingDisconnect != nil }, set: { if !$0 { pendingDisconnect = nil } })
+    }
+
+    private func confirmDisconnect() {
+        guard let account = pendingDisconnect else { return }
+        pendingDisconnect = nil
+        disconnect(account)
+    }
+
     private func disconnect(_ account: Account) {
         failure = nil
         Task {
             do {
                 try await connections.disconnect(account.rawValue)
-            } catch let error as ConnectionError where error == .keychainFailure {
-                failure = .keychainError
-                return
             } catch {
-                failure = .failed
+                failure = ProviderDisconnectFailure(error)
                 return
             }
             states[account.rawValue] = connections.summary(account.rawValue)
-            if account.requiresKey { guide.setVendorUsability(false, for: account) }
+            guide.setVendorUsability(false, for: account)
             if isSelected(account) { deselect() }
         }
     }
@@ -234,6 +239,27 @@ struct ProvidersContent: View {
 
     private func isSelected(_ account: Account) -> Bool {
         ProviderDecision.isActive(account, selectedPlanner: guide.selectedPlanner)
+    }
+}
+
+enum ProviderDisconnectFailure: Equatable {
+    case keychain, failed
+
+    init(_ error: Error) {
+        let isKeychain = (error as? ConnectionError) == .keychainFailure
+        self = isKeychain ? .keychain : .failed
+    }
+
+    /// The localized notice shown when a disconnect fails.
+    func text(_ strings: Strings) -> String {
+        switch self {
+        case .keychain:
+            strings(Phrase("Couldn’t remove this key from Keychain. Try again.",
+                           "No se pudo quitar esta clave del llavero. Volvé a intentar."))
+        case .failed:
+            strings(Phrase("Couldn’t disconnect from the provider. Try again.",
+                           "No se pudo desconectar del proveedor. Volvé a intentar."))
+        }
     }
 }
 

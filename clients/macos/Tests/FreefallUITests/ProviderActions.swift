@@ -248,6 +248,28 @@ private final class FakeProviderModelPreferences: ProviderModelPreferences {
         #expect(ProviderDecision.subscriptionMenu(connection: .signedOut).isEmpty)
     }
 
+    @Test func disconnectFailureCopyIsLocalizedAndAccurate() {
+        let english = Strings(language: "en")
+        let spanish = Strings(language: "es-AR")
+        let keychain = ProviderDisconnectFailure(ConnectionError.keychainFailure)
+        let generic = ProviderDisconnectFailure(ConnectionError.commandFailed)
+
+        #expect(keychain == .keychain)
+        #expect(generic == .failed)
+        #expect(keychain.text(english).localizedCaseInsensitiveContains("keychain"))
+        #expect(keychain.text(english).localizedCaseInsensitiveContains("remove"))
+        #expect(!keychain.text(english).localizedCaseInsensitiveContains("save"))
+        #expect(!keychain.text(english).localizedCaseInsensitiveContains("verify"))
+        #expect(keychain.text(spanish).localizedCaseInsensitiveContains("llavero"))
+        #expect(keychain.text(spanish).localizedCaseInsensitiveContains("quitar"))
+        #expect(!keychain.text(spanish).localizedCaseInsensitiveContains("guardar"))
+        #expect(generic.text(english).localizedCaseInsensitiveContains("disconnect"))
+        #expect(!generic.text(english).localizedCaseInsensitiveContains("verify"))
+        #expect(generic.text(spanish).localizedCaseInsensitiveContains("desconectar"))
+        #expect(keychain.text(english) != keychain.text(spanish))
+        #expect(generic.text(english) != generic.text(spanish))
+    }
+
     @Test func builtInGatewayAccountsDoNotOfferChooseModelInTheMenu() throws {
         for name in ["key", "gemini", "vercel", "anthropic", "compatible"] {
             let vendor = try makeVendor(name)

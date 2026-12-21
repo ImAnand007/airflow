@@ -17,8 +17,8 @@ enum LiveWarningCode: String, CaseIterable, Sendable {
             Phrase("Add the provider key in Providers, then retry.",
                    "Agregá la clave del proveedor en Proveedores y reintentá.")
         case .permission:
-            Phrase("Allow the microphone and Screen Recording, then retry.",
-                   "Permití el micrófono y la grabación de pantalla y reintentá.")
+            Phrase("Allow the microphone, then retry.",
+                   "Permití el micrófono y reintentá.")
         case .device:
             Phrase("Check the microphone in this Mac's sound settings, then retry.",
                    "Revisá el micrófono en los ajustes de sonido de esta Mac y reintentá.")
@@ -32,11 +32,15 @@ enum LiveWarningCode: String, CaseIterable, Sendable {
             Phrase("The provider rejected the key. Replace it in Providers, then retry.",
                    "El proveedor rechazó la clave. Reemplazala en Proveedores y reintentá.")
         case .quota:
-            Phrase("The account has no quota left. Check it in Providers or choose another provider.",
-                   "La cuenta no tiene cuota disponible. Revisala en Proveedores o elegí otro proveedor.")
+            Phrase("The provider is rate limiting requests or the account has no quota left. "
+                       + "Wait a moment and retry, or check Providers.",
+                   "El proveedor está limitando pedidos o la cuenta no tiene cuota disponible. "
+                       + "Esperá un momento y reintentá, o revisá Proveedores.")
         case .setup:
-            Phrase("Turn Freefall on, then retry the live conversation.",
-                   "Encendé Freefall y reintentá la conversación en vivo.")
+            Phrase("The provider rejected this live conversation configuration or does not support it. "
+                       + "Check Providers, then retry.",
+                   "El proveedor rechazó esta configuración de la conversación en vivo o no la admite. "
+                       + "Revisá Proveedores y reintentá.")
         case .session:
             Phrase("The live conversation ended. Retry or choose Off.",
                    "La conversación en vivo terminó. Reintentá o elegí Apagada.")
@@ -79,9 +83,7 @@ enum LiveWarnings {
     }
 
     static func isLiveWarning(_ warning: String) -> Bool {
-        if code(for: warning) != nil { return true }
-
-        return warning.localizedCaseInsensitiveContains("live conversation")
+        code(for: warning) != nil
     }
 
     static func offersProviders(for warning: String?) -> Bool {
@@ -126,9 +128,10 @@ extension Strings {
     }
 
     var liveHowToNotice: String {
-        self(Phrase("To start, turn Freefall on and choose a provider. Choose Off to stop and return to the hold key.",
-                    "Para empezar, encendé Freefall y elegí un proveedor. Elegí Apagada para cortar "
-                        + "y volver a la tecla para hablar."))
+        self(Phrase("To start, turn Freefall on and choose a provider. "
+                        + "Choose Off to stop and return to normal activation.",
+                    "Para empezar, encendé Freefall y elegí un proveedor. "
+                        + "Elegí Apagada para cortar y volver a la activación normal."))
     }
 
     var livePrivacyNotice: String {

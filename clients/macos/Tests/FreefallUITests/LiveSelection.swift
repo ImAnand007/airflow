@@ -91,6 +91,46 @@ private func settingsStatus(
     }
 }
 
+@Test func liveWarningsIgnoreUnknownMessagesThatMentionLiveConversation() {
+    let english = Strings(language: "en")
+    let message = "the live conversation history could not be saved"
+
+    for code in LiveWarningCode.allCases {
+        #expect(LiveWarnings.isLiveWarning(code.rawValue))
+    }
+    #expect(LiveWarnings.code(for: message) == nil)
+    #expect(!LiveWarnings.isLiveWarning(message))
+    #expect(english.liveWarning(for: message) == message)
+    #expect(LiveWarnings.inlineReason(for: message, strings: english) == LiveWarnings.genericFailure(english))
+    #expect(LiveWarnings.isLiveWarning("the live conversation failed and was stopped"))
+}
+
+@Test func liveFailureCopyNamesMicrophoneRejectedSetupAndRateLimitWait() {
+    let english = Strings(language: "en")
+    let spanish = Strings(language: "es-AR")
+
+    let permissionEn = english.liveWarning(for: LiveWarningCode.permission.rawValue)
+    let permissionEs = spanish.liveWarning(for: LiveWarningCode.permission.rawValue)
+    #expect(permissionEn.localizedCaseInsensitiveContains("microphone"))
+    #expect(!permissionEn.localizedCaseInsensitiveContains("screen"))
+    #expect(permissionEs.localizedCaseInsensitiveContains("micrófono"))
+    #expect(!permissionEs.localizedCaseInsensitiveContains("pantalla"))
+
+    let setupEn = english.liveWarning(for: LiveWarningCode.setup.rawValue)
+    let setupEs = spanish.liveWarning(for: LiveWarningCode.setup.rawValue)
+    #expect(setupEn.localizedCaseInsensitiveContains("configuration"))
+    #expect(setupEn.localizedCaseInsensitiveContains("rejected"))
+    #expect(!setupEn.localizedCaseInsensitiveContains("turn freefall on"))
+    #expect(setupEs.localizedCaseInsensitiveContains("configuración"))
+    #expect(setupEs.localizedCaseInsensitiveContains("rechazó"))
+    #expect(!setupEs.localizedCaseInsensitiveContains("encendé"))
+
+    let quotaEn = english.liveWarning(for: LiveWarningCode.quota.rawValue)
+    let quotaEs = spanish.liveWarning(for: LiveWarningCode.quota.rawValue)
+    #expect(quotaEn.localizedCaseInsensitiveContains("wait"))
+    #expect(quotaEs.localizedCaseInsensitiveContains("esperá"))
+}
+
 @Test func liveFailureReasonFallsBackToGenericWhenUnrelatedOrDismissed() throws {
     let english = Strings(language: "en")
     let spanish = Strings(language: "es-AR")
@@ -242,6 +282,32 @@ private func settingsStatus(
     }
 }
 
+@Test @MainActor func liveSelectionLeavesUnrelatedWarningUntouched() async throws {
+    let strings = Strings(language: "en")
+    let setup = Setup(source: .development, root: URL(filePath: "/unused"))
+    let pipe = MemoryTransport()
+    let session = CoreSession(transport: pipe)
+    await session.connect()
+    var updates = await session.updates().makeAsyncIterator()
+    _ = await updates.next()
+
+    let ready = try readyStatus(conversation: "off", gemini: true)
+    pipe.receive(try encode(CoreMessage.ready(try #require(ready.capabilities))))
+    _ = await updates.next()
+    let warning = "the live conversation history could not be saved"
+    pipe.receive(try encode(CoreMessage.warning(warning)))
+    let warned = try #require(await updates.next())
+    let guide = Guide(setup: setup, strings: strings)
+    await guide.update(warned, session: session)
+
+    let decision = await chooseLiveConversation(guide, .gemini)
+
+    #expect(decision == .select(.gemini))
+    #expect(await session.status.warning == warning)
+    #expect(guide.warning == warning)
+    await pipe.close()
+}
+
 @Test func liveRetryLeavesUnrelatedWarningsUntouched() throws {
     let live = liveRetryPlan(for: try settingsStatus(
         conversation: "openai", failed: true, warning: "live.timeout"))
@@ -256,6 +322,11 @@ private func settingsStatus(
         conversation: "openai", failed: true, warning: "the trained selector is not installed"))
     #expect(unrelated?.changes == Changes(\.conversation, Conversation.openai))
     #expect(unrelated?.dismissWarning == false)
+
+    let mention = liveRetryPlan(for: try settingsStatus(
+        conversation: "openai", failed: true, warning: "the live conversation history could not be saved"))
+    #expect(mention?.changes == Changes(\.conversation, Conversation.openai))
+    #expect(mention?.dismissWarning == false)
     #expect(liveRetryPlan(for: try settingsStatus(conversation: "openai", failed: false)) == nil)
 }
 
@@ -277,6 +348,10 @@ private func settingsStatus(
     #expect(english.liveHowToNotice.contains("Off"))
     #expect(spanish.liveHowToNotice.localizedCaseInsensitiveContains("empezar"))
     #expect(spanish.liveHowToNotice.contains("Apagada"))
+    #expect(english.liveHowToNotice.localizedCaseInsensitiveContains("normal activation"))
+    #expect(spanish.liveHowToNotice.localizedCaseInsensitiveContains("activación normal"))
+    #expect(!english.liveHowToNotice.localizedCaseInsensitiveContains("hold key"))
+    #expect(!spanish.liveHowToNotice.localizedCaseInsensitiveContains("tecla para hablar"))
     #expect(english.livePrivacyNotice.localizedCaseInsensitiveContains("provider"))
     #expect(english.livePrivacyNotice.localizedCaseInsensitiveContains("screen"))
     #expect(spanish.livePrivacyNotice.localizedCaseInsensitiveContains("proveedor"))
