@@ -155,7 +155,9 @@ def test_a_step_that_no_longer_matches_hands_the_rest_to_the_planner(tmp_path, m
     report = command.finish("run save note", "en")
 
     assert executor.ran == [NOTES]
-    assert cloud.calls == [("run save note", [NOTES])]
+    assert cloud.calls[0][1] == [NOTES]
+    assert "step" in cloud.calls[0][0].lower()
+    assert "press button save" in cloud.calls[0][0].lower()
     assert session.calls == []
 
 

@@ -26,7 +26,8 @@ def test_typed_text_that_is_a_word_of_the_request_is_stored_as_an_ordinal():
                                                   request="buy coffee online"))
 
     assert routine is not None
-    assert routine.steps == (RoutineStep("press", "textfield", "Search"), RoutineStep("type", ordinal=2))
+    assert routine.steps == (RoutineStep("press", "textfield", "Search"),
+                             RoutineStep("type", ordinal=2, target_role="textfield", target_label="Search"))
 
 
 def test_typed_text_absent_from_the_name_hands_back():

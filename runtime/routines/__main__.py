@@ -59,7 +59,8 @@ def _step_text(step: RoutineStep) -> str:
     if step.is_handback():
         return "planner"
     if step.verb == "type":
-        return f"type word {step.ordinal}"
+        field = f" {step.target_role} {step.target_label}".rstrip()
+        return f"type{field} word {step.ordinal}"
     if step.verb in ("key", "open_app", "open_url"):
         return f"{step.verb} {step.text}"
     return f"{step.verb} {step.role} {step.label}".rstrip()

@@ -2054,11 +2054,8 @@ class LiveCommand(ResultNavigation, ScreenNavigation, statusflags.StatusNotice):
         protected = AnswerRequest(text, lang).needs_planner()
         research, context = (not protected and researchnote.matches_request(text, lang),
                              not protected and contextanswer.matches_request(text, lang))
-        if (turn := routines.voice.turn(self, text, lang, rep)).report is not None:
-            return turn.report
-        steps = turn.steps if turn.steps is not None else (
-            [Step(0, "task" if research else "answer", BRAIN, None, text)] if protected or research or context
-            else again if again is not None else self.router.parse(text, lang, final=True, site=self.site))
+        steps = [Step(0, "task" if research else "answer", BRAIN, None, text)] if protected or research or context \
+            else again if again is not None else self.router.parse(text, lang, final=True, site=self.site)
 
         feedback = len(steps) == 1 and steps[0].intent == "recipe" and "@forget" in steps[0].recipe
         local_condition = (held.holds and not held.is_dangerous and not self.fired and self.cloud is None
@@ -2067,7 +2064,9 @@ class LiveCommand(ResultNavigation, ScreenNavigation, statusflags.StatusNotice):
         )
         if not feedback and not local_condition and self._negated(held, rep):
             return rep
-
+        if (turn := routines.voice.turn(self, text, lang, rep)).report is not None:
+            return turn.report
+        steps = list(turn.steps) if turn.steps is not None else steps
         if len(steps) != 1 or not steps[0].control or steps[0].control.target is not Target.PREVIOUS:
             self.activity.clear()
             self._button_document = None
