@@ -44,11 +44,17 @@ struct AccountSelect<Value: Hashable>: View {
     }
 
     private var groups: [(title: String?, options: [Option])] {
+        Self.grouped(options)
+    }
+
+    /// Consecutive options that share a section, in order. An option with no section starts or joins an
+    /// untitled group; the first option always opens a group.
+    static func grouped(_ options: [Option]) -> [(title: String?, options: [Option])] {
         var groups: [(title: String?, options: [Option])] = []
 
         for option in options {
-            if groups.last?.title == option.section {
-                groups[groups.count - 1].options.append(option)
+            if let last = groups.indices.last, groups[last].title == option.section {
+                groups[last].options.append(option)
             } else {
                 groups.append((option.section, [option]))
             }

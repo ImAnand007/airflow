@@ -11,7 +11,9 @@ import SwiftUI
         .appending(path: "../../build/snapshots").standardizedFileURL
     static let strings = Strings(language: "es")
     /// Renders only the plates whose name starts with the first argument, or all of them.
-    static let wanted = CommandLine.arguments.dropFirst().first
+    static let wanted = CommandLine.arguments.dropFirst().first { !$0.hasPrefix("--") }
+    /// `--live` draws each plate through the real controls in a window that is never shown.
+    static let live = CommandLine.arguments.contains("--live")
 
     static func main() throws {
         guard Design.registerFont() else { throw RenderError.font }
@@ -25,6 +27,7 @@ import SwiftUI
 
     static func render(_ view: some View, _ name: String, padding: CGFloat = 60) throws {
         if let wanted, !name.hasPrefix(wanted) { return }
+        if live { return try renderLive(view, name, padding: padding) }
 
         let plate = view.padding(padding).background(Design.desk)
             .environment(\.snapshot, true).environment(\.colorScheme, .light)
