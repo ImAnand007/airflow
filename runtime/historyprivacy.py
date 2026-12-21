@@ -17,6 +17,7 @@ _PROGRESS_HINTS = frozenset((
     tracker.UNKNOWN,
     tracker.REJECTED,
     "The requested effect is unverified. Inspect the result before declaring success.",
+    "Nothing has been done yet. Run the action the request needs, or answer why it cannot be done.",
     "A new document window appeared.",
     "The window or dialog changed.",
     "The window title changed. Inspect the latest window.",
