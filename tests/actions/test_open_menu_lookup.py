@@ -11,8 +11,8 @@ import pytest
 from runtime import axtree, copyguard, host
 from runtime.actions import parse_line
 from runtime.axtree import Element
-from runtime.executor import DONE, FAILED, Executor
-from runtime.safety import AllowAll
+from runtime.executor import DONE, FAILED, STOPPED, Executor
+from runtime.safety import AllowAll, StopFlag
 
 from tests.support.menufakes import FakeAX, FakeReader, Hands, menu_under, snap
 
@@ -141,6 +141,20 @@ def test_a_menu_the_app_hangs_from_a_late_holder_is_still_found():
     r = Executor(reader, AllowAll(), input_device=Hands()).run(parse_line("menu #1 150 10"), snap(row()), "es")
 
     assert r.status == DONE and axtree.context_menu_owners() == ["row", "box"]
+
+
+def test_a_stop_while_the_menu_of_a_choice_press_is_read_is_kept():
+    nodes = {"p": {"AXRole": "AXPopUpButton", "AXTitle": "Formato", "actions": ("AXPress",)},
+             "app7": {"AXRole": "AXApplication"}}
+    reader = FakeReader(nodes)
+    stop = StopFlag()
+    reader.ax.AS.on_action[("p", "AXPress")] = stop.set
+    el = Element(id=1, role="AXPopUpButton", kind="popup", label="Formato",
+                 frame=[100.0, 100.0, 80.0, 20.0], handle="p")
+
+    r = Executor(reader, AllowAll(), stop, input_device=Hands()).run(parse_line("press #1"), snap(el), "es")
+
+    assert r.status == STOPPED and not axtree.is_context_menu_noted()
 
 
 def test_a_menu_only_the_hit_test_finds_is_read_after_a_verified_click():

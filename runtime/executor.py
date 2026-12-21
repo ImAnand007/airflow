@@ -1204,7 +1204,9 @@ class Executor:
         err = err[0] if isinstance(err, tuple) else err
         if err == 0:
             if el.role in CHOICE_ROLES:
-                self._read_open_menu(a, self._ancestors(el.handle), snap, risk, None)
+                opened = self._read_open_menu(a, self._ancestors(el.handle), snap, risk, None)
+                if opened.status == STOPPED:
+                    return opened
             return Result(DONE, a.line(), risk=risk.kind if risk else None)
         if err == AX_CANNOT_COMPLETE:
             # The app did not answer in time, which is what a press that opens a sheet or starts a

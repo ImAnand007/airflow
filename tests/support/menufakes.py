@@ -26,12 +26,16 @@ class FakeAS:
     def __init__(self, ax: FakeAX) -> None:
         self.ax = ax
         self.performed: list = []
+        self.on_action: dict = {}
 
     def AXUIElementCopyActionNames(self, handle, _):
         return 0, list(self.ax.nodes.get(handle, {}).get("actions", ()))
 
     def AXUIElementPerformAction(self, handle, name):
         self.performed.append((handle, name))
+        hook = self.on_action.get((handle, name))
+        if hook is not None:
+            hook()
 
         return 0
 
