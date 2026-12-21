@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import sys
 import threading
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
@@ -278,10 +279,22 @@ def open_with_foundation(foundation: object, url: str, headers: Mapping[str, str
     return Socket(task, session, make_text_message)
 
 
+def _opener(platform: str) -> Callable[[str, Mapping[str, str]], Socket]:
+    """Return the transport opener for the platform, loading it only for that platform."""
+    if platform == "win32":
+        from .windows.socket import open_socket
+        return open_socket
+
+    def open_over_foundation(url: str, headers: Mapping[str, str]) -> Socket:
+        try:
+            import Foundation
+            return open_with_foundation(Foundation, url, headers)
+        except Exception:  # noqa: BLE001  native errors can carry the key or URL
+            raise OSError(OPEN_FAILED) from None
+
+    return open_over_foundation
+
+
 def open_socket(url: str, headers: Mapping[str, str]) -> Socket:
-    """Open a WebSocket over the system task without loading the framework until called."""
-    try:
-        import Foundation
-        return open_with_foundation(Foundation, url, headers)
-    except Exception:  # noqa: BLE001  native errors can carry the key or URL
-        raise OSError(OPEN_FAILED) from None
+    """Open a WebSocket over the platform client without loading it until called."""
+    return _opener(sys.platform)(url, headers)
