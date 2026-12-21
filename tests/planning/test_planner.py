@@ -47,3 +47,14 @@ def test_no_known_data_adds_no_line_and_changes_nothing():
 
     assert with_vault == plain
     assert "Known about the user" not in with_vault
+
+
+def test_the_prompt_carries_text_with_one_general_paragraph():
+    from runtime.prompt import system_prompt
+
+    text = system_prompt()
+
+    assert "open the app or page the user named" in text
+    assert "paste where the focus is" in text
+    assert "check on the next screen what arrived" in text
+    assert "a new document with key cmd+n" not in text
