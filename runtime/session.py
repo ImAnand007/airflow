@@ -19,6 +19,7 @@ from .answerrequest import AnswerRequest
 from .chain import ends_for_closed_window, repeat_key
 from .closing import Closing, close_report, nothing_came
 from .escalation import Escalation, can_escalate
+from .fast import config
 from .executor import DONE, REFUSED, STALE, STOPPED, Executor
 from .incremental.adapter import NativeOcrCache
 from .intelligence.catalog import FAST, THINKING
@@ -56,7 +57,6 @@ ANSWER_SIGHT_HINT = "Read the screen or look at it before answering from it."
 UNMASKED_SECRET_ERROR = "the request carried an unmasked secret"
 DETAIL_CHARS = 80            # how much of an action's detail the planner history keeps (a copy's first words)
 
-
 _WATCHES: list = []
 
 
@@ -75,7 +75,7 @@ def watches() -> object | None:
 
 
 def _elapsed_ms(start: float) -> float:
-    """Milliseconds since `start`, rounded to one decimal."""
+    """Return elapsed milliseconds."""
     return round((time.perf_counter() - start) * 1e3, 1)
 
 
@@ -156,7 +156,6 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
             self.brain.tier = THINKING if automatic else FAST
         budget = self._budget((max_rounds.initial if automatic else max_rounds) if max_rounds is not None else self.max_rounds)
         budget.automatic = automatic
-        from .fast import config
         chain_limit = int(config()["chain_lines"])
         pictures = self.picture_request
         replay_picture = None
@@ -469,11 +468,11 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
                     elif pictures is not None:
                         pictures.remember_click(None, None, None)
                     ran += 1
-                    is_browser = cloud and self._is_browser((snap.app or {}).get("bundle_id"))
+                    is_browser = self._is_browser((snap.app or {}).get("bundle_id"))
                     direct = res.status == DONE and not (is_dry_run or res.fallback or res.risk)
                     round_wait.record_action(action, heard if cloud else None, is_browser=is_browser,
                                              snapshot=snap if direct else None,
-                                             read_back=settling.effect_was_read_back(res.detail))
+                                             read_back=settling.verified_success(res))
                     now = time.perf_counter()
                     touched = snap.get(action.target) if action.target is not None and snap is not None else None
                     rep.actions.append({"line": res.action, "status": res.status, "detail": res.detail,
@@ -523,9 +522,9 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
                             action=action, plan=plan, progress=progress, picture=picture,
                             pictures=pictures, snapshot=snap, reply=reply, heard=heard, pressed=pressed,
                             ran=ran, chain_limit=chain_limit, result=res, report=rep, history=history,
-                            cloud=cloud, started=t0))
-                        if step.snapshot is not None:
-                            snap = step.snapshot
+                            cloud=cloud, started=t0, is_browser=is_browser))
+                        snap = step.snapshot if step.snapshot is not None else snap
+                        self._settle_seconds.extend((step.spent,) if step.spent else ())
                         replan = replan if step.replan is None else step.replan
                         if step.action is None:
                             break
@@ -619,7 +618,6 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
 
     def _conversation(self, cloud: bool):
         """Create the optional task-scoped exchange."""
-        from .fast import config
         factory = getattr(self.brain, "new_conversation", None)
         if cloud and callable(factory):
             return factory()
@@ -633,22 +631,23 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
         """The read the next turn is planned on, waiting while a just-pressed control is shown as busy."""
         if pressed is None or getattr(self.ex, "dry_run", False):
             return snap
-        from .fast import config
         deadline = self.monotonic() + float(config().get("busy_wait_s", 3.0))
         while self.monotonic() < deadline and not self.ex.stop.is_set():
             there = next((e for e in snap.elements if e.handle is not None and e.handle == pressed), None)
             if there is None or there.enabled:
                 break
             self.reader.pump(0.25)
+            if self.ex.stop.is_set():
+                break
             snap = self._read_front(None)
             self.generation += 1
         return snap
 
     def _settled(self, snap, heard, read_back: bool = False):
         """Wait for the current window to settle before sending an element-free action."""
-        settle = settling.Settle(settling.waits_for(_waits(), self.chain_settle_s + self.chain_confirm_s),
-                                 self._window_only, self.reader.pump, self.ex.stop.is_set, self.monotonic,
-                                 self.chain_settle_s, self.chain_confirm_s, self.chain_poll_s)
+        waits = settling.waits_for(_waits(), self.chain_settle_s + self.chain_confirm_s)
+        settle = settling.Settle(waits, self._window_only, self.reader.pump, self.ex.stop.is_set,
+                                 self.monotonic, self.chain_settle_s, self.chain_confirm_s, self.chain_poll_s)
         fresh, spent = settle.before_next(snap, heard, read_back)
         self._settle_seconds.append(spent)
 

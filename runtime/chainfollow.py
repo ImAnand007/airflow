@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import time
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from typing import Protocol
 
@@ -15,7 +15,10 @@ from .pointfresh import PointLine, revive_point_line
 from .progress.goals import Outcome
 from .progress.tracker import Progress
 from .result import Result
+from .replanwait import is_same_app_change
 from .revision import STALE_READ, Reply, is_same_element
+from .safety import StopFlag
+from .screencache import QUIET
 from .session_types import Report
 from .taskends import drop_chain
 
@@ -28,6 +31,7 @@ class ChainReader(Protocol):
 
 class ChainExecutor(Protocol):
     dry_run: bool
+    stop: StopFlag
 
 
 class ChainHost(Protocol):
@@ -35,6 +39,7 @@ class ChainHost(Protocol):
     ex: ChainExecutor
     chain_settle_s: float
     generation: int
+    monotonic: Callable[[], float]
 
     def _settled(self, snap: Snapshot, heard: object, read_back: bool = False) -> Snapshot: ...
 
@@ -64,6 +69,7 @@ class ChainState:
     history: list[str]
     cloud: bool
     started: float
+    is_browser: bool = False
 
 
 @dataclass(frozen=True)
@@ -71,6 +77,7 @@ class ChainStep:
     action: Action | None = None
     snapshot: Snapshot | None = None
     replan: bool | None = None
+    spent: float = 0.0
 
 
 def follow_chain(host: ChainHost, state: ChainState) -> ChainStep:
@@ -83,12 +90,12 @@ def follow_chain(host: ChainHost, state: ChainState) -> ChainStep:
     if next_action is None or state.action.verb == "menu" or state.ran >= state.chain_limit or host.ex.dry_run:
         return ChainStep(replan=True)
 
-    fresh = _read_after_action(host, state, next_action)
+    fresh, spent = _read_after_action(host, state, next_action)
     next_action, keeps = _kept_action(state, fresh, next_action)
     if keeps:
-        return _continued(host, state, fresh, next_action)
+        return _continued(host, state, fresh, next_action, spent)
 
-    return _dropped(state, next_action)
+    return _dropped(state, next_action, spent)
 
 
 def _done_step(host: ChainHost, state: ChainState) -> ChainStep:
@@ -102,15 +109,66 @@ def _done_step(host: ChainHost, state: ChainState) -> ChainStep:
     return ChainStep()
 
 
-def _read_after_action(host: ChainHost, state: ChainState, next_action: Action) -> Snapshot:
+def _read_after_action(host: ChainHost, state: ChainState, next_action: Action) -> tuple[Snapshot, float]:
+    if host.ex.stop.is_set():
+        host.generation += 1
+        return state.snapshot, 0.0
+
     if next_action.target is None and next_action.target2 is None:
-        fresh = host._settled(state.snapshot, state.heard, settling.effect_was_read_back(state.result.detail))
+        heard = state.heard if _safe_for_watch(state) else None
+        fresh = host._settled(state.snapshot, heard, _verified_interval(state))
+        spent = 0.0
     else:
-        host.reader.pump(host.chain_settle_s)
-        fresh = host._once_it_answers(host._read_front(None), state.pressed)
+        started = host.monotonic()
+        fresh = _targeted_fresh(host, state)
+        spent = max(0.0, host.monotonic() - started)
     host.generation += 1
 
-    return fresh
+    return fresh, spent
+
+
+def _targeted_fresh(host: ChainHost, state: ChainState) -> Snapshot:
+    if _verified_interval(state):
+        return host._once_it_answers(host._read_front(None), state.pressed)
+
+    maximum_s = max(0.0, host.chain_settle_s)
+    deadline = host.monotonic() + maximum_s
+    quiet = _awaits_targeted_change(host, state, maximum_s)
+    if host.ex.stop.is_set():
+        return state.snapshot
+    remaining = max(0.0, deadline - host.monotonic())
+    if remaining > 0 and (not quiet or state.action.verb == "press"):
+        host.reader.pump(remaining)
+    if host.ex.stop.is_set():
+        return state.snapshot
+
+    return host._once_it_answers(host._read_front(None), state.pressed)
+
+
+def _awaits_targeted_change(host: ChainHost, state: ChainState, maximum_s: float) -> bool:
+    heard = state.heard
+    if maximum_s <= 0 or not _safe_for_watch(state) or not _is_heard(heard):
+        return False
+    waits = settling.waits_for({}, maximum_s)
+    said, _ = settling.wait_for_quiet(heard, waits, host.reader.pump, host.ex.stop.is_set, host.monotonic)
+
+    return said == QUIET
+
+
+def _is_heard(heard: object) -> bool:
+    return (isinstance(heard, tuple) and len(heard) == 2
+            and callable(getattr(heard[0], "settle", None)))
+
+
+def _safe_for_watch(state: ChainState) -> bool:
+    if state.result.fallback or state.result.risk:
+        return False
+
+    return is_same_app_change(state.action, state.snapshot, is_browser=state.is_browser)
+
+
+def _verified_interval(state: ChainState) -> bool:
+    return settling.verified_success(state.result) and _safe_for_watch(state)
 
 
 def _kept_action(state: ChainState, fresh: Snapshot, next_action: Action) -> tuple[Action, bool]:
@@ -136,26 +194,27 @@ def _kept_action(state: ChainState, fresh: Snapshot, next_action: Action) -> tup
     return next_action, keeps
 
 
-def _continued(host: ChainHost, state: ChainState, fresh: Snapshot, next_action: Action) -> ChainStep:
+def _continued(host: ChainHost, state: ChainState, fresh: Snapshot, next_action: Action,
+               spent: float) -> ChainStep:
     goal = state.progress.goal if state.progress else None
     waits_for_picture = bool(goal and goal.readings and goal.inspect(fresh) == Outcome.UNKNOWN)
     if state.progress and not waits_for_picture and not state.progress.observe(fresh):
-        return ChainStep(snapshot=fresh)
+        return ChainStep(snapshot=fresh, spent=spent)
 
-    return ChainStep(action=next_action, snapshot=fresh)
+    return ChainStep(action=next_action, snapshot=fresh, spent=spent)
 
 
-def _dropped(state: ChainState, next_action: Action) -> ChainStep:
+def _dropped(state: ChainState, next_action: Action, spent: float) -> ChainStep:
     elapsed = round((time.perf_counter() - state.started) * 1e3, 1)
     if next_action.target is None and next_action.target2 is None:
         state.report.not_run(next_action.line(), (STALE, STALE_CHAIN), elapsed)
         stopped, replan = drop_chain(state.history, next_action, state.cloud)
         state.report.stopped = stopped
 
-        return ChainStep(replan=replan)
+        return ChainStep(replan=replan, spent=spent)
 
     state.report.stale_dropped += 1
     state.report.not_run(next_action.line(), STALE_LINE, elapsed)
     state.history.append(f"{next_action.line()}   -> {STALE}: {STALE_READ}")
 
-    return ChainStep(replan=not state.progress or state.progress.missed(next_action))
+    return ChainStep(replan=not state.progress or state.progress.missed(next_action), spent=spent)

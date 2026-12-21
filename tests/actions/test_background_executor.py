@@ -2,7 +2,6 @@ import pytest
 
 from runtime.effects import Effect
 from runtime import executor
-from runtime import settling
 from runtime import target as command_target
 from runtime.actions import parse_line
 from runtime.axtree import Element, Snapshot
@@ -246,8 +245,8 @@ def test_a_delivery_read_back_is_marked_so_the_settle_can_skip_it():
     read_back = as_result(Delivery("ax-press", True, effect=Effect.VERIFIED), "press #1")
     accepted = as_result(Delivery("ax-press", True, ACCEPTED), "press #1")
 
-    assert read_back.status == DONE and settling.effect_was_read_back(read_back.detail)
-    assert accepted.status == DONE and not settling.effect_was_read_back(accepted.detail)
+    assert read_back.status == DONE and read_back.verified
+    assert accepted.status == DONE and not accepted.verified
 
 
 class StoppingReader(FakeReader):

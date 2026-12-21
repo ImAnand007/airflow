@@ -4,9 +4,10 @@ import pytest
 
 from runtime.actions import Action
 from runtime.binding import Binding
+from runtime.effects import Effect
 from runtime.replanwait import ReplanWait, RoundState
 from runtime.snapshot import Element, Snapshot
-from tests.planning.test_cloud_replan_wait import APP, Brain, Hands, Reader, ReplanSession
+from tests.support.settling import APP, Brain, Hands, Reader, ReplanSession, Watch, snapshot
 
 
 class ToggleReader(Reader):
@@ -132,3 +133,66 @@ def test_stop_during_the_first_pause_prevents_another_read() -> None:
     ReplanWait(0.35, {}).finish_round(reader, state, cloud=True,
                                      stopped=lambda: bool(reader.pumps))
     assert reader.pumps == [0.08] and reader.values == [1, 1]
+
+
+def test_a_shortened_selection_readback_reports_the_time_it_really_waited() -> None:
+    reader, state = ToggleReader(), RoundState()
+    state.record_action(Action("press", target=1), None, is_browser=False,
+                        snapshot=toggle(False))
+
+    spent = ReplanWait(0.35, {}, clock=lambda: reader.seconds).finish_round(
+        reader, state, cloud=True, stopped=lambda: False)
+
+    assert reader.pumps == [0.08, 0.08] and spent == pytest.approx(sum(reader.pumps))
+
+
+def test_a_verified_toggle_change_does_not_run_the_selection_wait() -> None:
+    reader, hands = ToggleReader(), Hands(effect=Effect.VERIFIED)
+    session = ReplanSession(Brain(["press #1", "done"]), hands, reader,
+                            snapshots=[toggle(False), toggle(True)])
+    report = session.handle("do the thing", "en")
+
+    assert report.finished and hands.ran == ["press #1"] and session.snapshot_reads == 2
+    assert reader.pumps == [] and reader.values == [1, 1]
+
+
+def test_a_quiet_watch_that_bypasses_sleep_reports_the_clock_time_it_spent() -> None:
+    reader, state = Reader(), RoundState()
+    watch = Watch("quiet", cost=0.03, clock=reader.advance)
+    state.record_action(Action("press", target=1), (watch, 11), is_browser=False, snapshot=snapshot())
+
+    spent = ReplanWait(0.35, {}, clock=lambda: reader.seconds).finish_round(
+        reader, state, cloud=True, stopped=lambda: False)
+
+    assert spent == pytest.approx(0.03) and reader.pumps == []
+
+
+class OverrunReader(Reader):
+    def __init__(self, extra: float) -> None:
+        super().__init__()
+        self.extra = extra
+
+    def pump(self, seconds: float) -> None:
+        super().pump(seconds)
+        self.seconds += self.extra
+        self.extra = 0.0
+
+
+def test_an_overrunning_event_pump_is_subtracted_from_the_settle_budget() -> None:
+    reader, state = OverrunReader(extra=0.15), RoundState()
+    watch = Watch("moving", sleeps=(0.05,))
+    state.record_action(Action("press", target=1), (watch, 11), is_browser=False, snapshot=snapshot())
+
+    spent = ReplanWait(0.35, {}, clock=lambda: reader.seconds).finish_round(
+        reader, state, cloud=True, stopped=lambda: False, read_window=snapshot)
+
+    assert reader.seconds == pytest.approx(0.35) and spent == pytest.approx(0.35)
+
+
+@pytest.mark.parametrize("ran", [False, True])
+def test_pump_overrun_is_part_of_the_report_without_a_signature(ran: bool) -> None:
+    reader, state = OverrunReader(extra=0.15), RoundState()
+    state.host_action_ran = ran
+    spent = ReplanWait(0.35, {}, clock=lambda: reader.seconds).finish_round(reader, state, cloud=True)
+
+    assert spent == pytest.approx(0.50)
