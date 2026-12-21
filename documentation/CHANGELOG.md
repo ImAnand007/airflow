@@ -24,6 +24,19 @@ All notable changes to Freefall are documented in this file. The format is based
   does not list it.
 - **A window that replaces another is followed**, so a chooser that opens a document no longer ends
   the command.
+- **A list is scrolled to the row a skill names**, by its page action or, when it refuses it, by its
+  scroll bar.
+- **`again` repeats the last item with other values** in the same reply, for a list of similar things.
+- **A skill that breaks is repaired** with the steps that worked in its place, or retired after a few
+  failures. Saying that the result was wrong takes back what the task taught.
+- **A reply goes on past a screen change** when the next control is predictable, and names it by kind
+  and name instead of waiting for another turn.
+- **Games and boards.** The squares of a grid with repeated names carry their position, a move and the
+  wait for the other side go in one reply, and a page that draws without telling the browser is
+  pictured again.
+- **Clearer refusals.** Text for an app with no window is refused with the way to open one, a key combo
+  whose command is disabled says so, and a planner that only goes between open apps is told what is
+  left.
 
 ### Looking on every turn, frames, judge and providers (2026-12-20)
 
