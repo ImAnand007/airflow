@@ -149,9 +149,9 @@ def text_area(nodes=None):
 
 def test_the_menu_is_asked_for_through_accessibility_and_nothing_is_clicked(hands):
     nodes, el = text_area()
+    nodes.update(m={"AXRole": "AXMenu", "AXChildren": ["mi"]}, mi=item("Cortar"))
     reader = FakeReader(nodes)
     reader.ax.on_action[("ta", "AXShowMenu")] = lambda: nodes["ta"].update(AXChildren=["m"])
-    nodes["m"] = {"AXRole": "AXMenu", "AXChildren": []}
     r = Executor(reader, AllowAll(), input_device=hands).run(parse_line("menu #1"), snap(el), "es")
     assert r.status == DONE and r.fallback is None
     assert reader.ax.AS.performed == [("ta", "AXShowMenu")]
@@ -162,7 +162,7 @@ def test_the_menu_is_asked_for_through_accessibility_and_nothing_is_clicked(hand
 def test_a_row_is_selected_and_its_list_shows_the_menu(hands):
     nodes = {"row": {"AXRole": "AXRow", "AXTitle": "dos.txt", "AXParent": "list", "actions": ("AXShowDefaultUI",)},
              "list": {"AXRole": "AXOutline", "AXParent": "win", "actions": ("AXShowMenu",)},
-             "win": {"AXRole": "AXWindow"}, "m": {"AXRole": "AXMenu", "AXChildren": []}}
+             "win": {"AXRole": "AXWindow"}, "m": {"AXRole": "AXMenu", "AXChildren": ["mi"]}, "mi": item("Cortar")}
     reader = FakeReader(nodes)
     reader.ax.on_action[("list", "AXShowMenu")] = lambda: nodes["list"].update(AXChildren=["m"])
     el = Element(id=1, role="AXRow", kind="row", label="dos.txt", frame=[10.0, 10.0, 300.0, 20.0], handle="row")
@@ -181,7 +181,7 @@ def button(nodes, actions=("AXPress",)):
 
 
 def test_without_a_menu_action_it_is_a_secondary_click_where_the_element_still_is(hands):
-    nodes = {"m": {"AXRole": "AXMenu", "AXChildren": []}}
+    nodes = {"m": {"AXRole": "AXMenu", "AXChildren": ["mi"]}, "mi": item("Cortar")}
     el = button(nodes)
     reader = FakeReader(nodes)
     reader.ax.hit = "b"

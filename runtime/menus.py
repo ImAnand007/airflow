@@ -107,6 +107,17 @@ def _present(handles: list[object]) -> list[object]:
 
 def _holds_open_menu(reader: object, handle: object) -> bool:
     try:
-        return open_menu(reader.ax, handle) is not None
+        menu = open_menu(reader.ax, handle)
+        return menu is not None and _lists_items(reader.ax, menu)
     except Exception:  # noqa: BLE001  the element went with its app
         return False
+
+
+def _lists_items(ax: object, menu: object) -> bool:
+    """Whether the menu lists an item that can be read and chosen; a menu still filling is not open yet."""
+    for item in ax.attr_raw(menu, "AXChildren") or ():
+        raw = ax.attrs(item, ("AXRole", "AXTitle")) or {}
+        if raw.get("AXRole") == "AXMenuItem" and str(raw.get("AXTitle") or "").strip():
+            return True
+
+    return False

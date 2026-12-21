@@ -191,7 +191,8 @@ def test_copy_menu_without_axshowmenu_is_not_clicked(label: str) -> None:
 
 def test_accessible_copy_menu_still_opens_through_axshowmenu() -> None:
     nodes = menu_nodes(actions=("AXShowMenu",))
-    nodes["menu"] = {"AXRole": "AXMenu", "AXChildren": []}
+    nodes["menu"] = {"AXRole": "AXMenu", "AXChildren": ["item"]}
+    nodes["item"] = {"AXRole": "AXMenuItem", "AXTitle": "Cortar"}
     reader = FakeReader(FakeAX(nodes))
     reader.ax.AS.on_action[("copy", "AXShowMenu")] = lambda: nodes["copy"].update(AXChildren=["menu"])
     executor = ProbeExecutor(reader)
@@ -205,7 +206,8 @@ def test_accessible_copy_menu_still_opens_through_axshowmenu() -> None:
 
 def test_accessible_other_menu_still_opens_through_axshowmenu() -> None:
     nodes = menu_nodes("Archivo", actions=("AXShowMenu",))
-    nodes["menu"] = {"AXRole": "AXMenu", "AXChildren": []}
+    nodes["menu"] = {"AXRole": "AXMenu", "AXChildren": ["item"]}
+    nodes["item"] = {"AXRole": "AXMenuItem", "AXTitle": "Cortar"}
     reader = FakeReader(FakeAX(nodes))
     reader.ax.AS.on_action[("copy", "AXShowMenu")] = lambda: nodes["copy"].update(AXChildren=["menu"])
     executor = ProbeExecutor(reader)

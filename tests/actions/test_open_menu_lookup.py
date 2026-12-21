@@ -19,25 +19,24 @@ from tests.support.menufakes import FakeAX, FakeReader, Hands, menu_under, snap
 ROW_FRAME = [100.0, 100.0, 300.0, 20.0]
 
 
-class MovesTheHolder(FakeAX):
-    """An app that hangs its menu from another holder once it has been asked for the app twice."""
+class LateApp(FakeAX):
+    """An app that changes its tree the second time it is asked for the app element."""
 
-    def __init__(self, nodes: dict, holder: str) -> None:
+    def __init__(self, nodes: dict, on_second_look) -> None:
         super().__init__(nodes)
-        self.holder, self.looks = holder, 0
+        self.on_second_look, self.looks = on_second_look, 0
 
     def app_element(self, pid: int) -> str:
         self.looks += 1
         if self.looks > 1:
-            menu_under(self.nodes, self.holder, ["Cortar"])
-            self.nodes["app7"]["AXFocusedUIElement"] = "field"
+            self.on_second_look()
 
         return super().app_element(pid)
 
 
-class LateMenuReader(FakeReader):
-    def __init__(self, nodes: dict, holder: str) -> None:
-        self.ax = MovesTheHolder(nodes, holder)
+class LateAppReader(FakeReader):
+    def __init__(self, nodes: dict, on_second_look) -> None:
+        self.ax = LateApp(nodes, on_second_look)
 
 
 @pytest.fixture(autouse=True)
@@ -118,11 +117,30 @@ def test_a_menu_the_app_hangs_from_a_late_holder_is_still_found():
              "app7": {"AXRole": "AXApplication"},
              "field": {"AXRole": "AXTextField", "AXParent": "box"},
              "box": {"AXRole": "AXGroup"}}
-    reader = LateMenuReader(nodes, "box")
+
+    def moves_the_menu() -> None:
+        menu_under(nodes, "box", ["Cortar"])
+        nodes["app7"]["AXFocusedUIElement"] = "field"
+
+    reader = LateAppReader(nodes, moves_the_menu)
 
     r = Executor(reader, AllowAll(), input_device=Hands()).run(parse_line("menu #1 150 10"), snap(row()), "es")
 
     assert r.status == DONE and axtree.context_menu_owners() == ["row", "box"]
+
+
+def test_a_menu_that_lists_nothing_yet_is_looked_at_until_it_does():
+    nodes = {"row": {"AXRole": "AXRow", "AXTitle": "informe.txt"},
+             "app7": {"AXRole": "AXApplication", "AXFocusedWindow": "win"},
+             "win": {"AXRole": "AXWindow"}}
+    menu_under(nodes, "win", [])
+    reader = LateAppReader(nodes, lambda: menu_under(nodes, "win", ["Cortar"]))
+    reader.ax.hit = "row"
+
+    r = Executor(reader, AllowAll(), input_device=Hands()).run(parse_line("menu #1"), snap(row()), "es")
+
+    assert r.status == DONE and axtree.context_menu_owners() == ["row", "win"]
+    assert [path[0] for path, *_ in axtree._context_items(reader)] == ["Cortar"]
 
 
 def test_a_copy_on_a_menu_a_window_shows_keeps_the_field_it_was_asked_of(quiet_host):
