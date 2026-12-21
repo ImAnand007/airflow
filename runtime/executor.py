@@ -1430,7 +1430,8 @@ class Executor:
 
     def _do_copy(self, a, el, snap, risk) -> Result:
         """Put text on the clipboard: #N's label, a quoted text, or, for plain `copy`, what the app
-        copies with the shortcut. A bare copy is read back: the caller tells the brain what is there."""
+        copies with the shortcut. A bare copy is read back: an unchanged clipboard fails, so the
+        brain knows nothing was taken and can replan."""
         if self.stop.is_set():
             return Result(STOPPED, a.line())
         if a.text is not None:
@@ -1471,7 +1472,7 @@ class Executor:
         if self.stop.is_set():
             return Result(STOPPED, a.line())        # the user took the Mac back while it waited
         if now is None:
-            return Result(DONE, a.line(), clipboard.NOTHING_SELECTED, risk=risk.kind if risk else None)
+            return Result(FAILED, a.line(), clipboard.NOTHING_SELECTED, risk=risk.kind if risk else None)
         return Result(DONE, a.line(), clipboard.summarize(now, COPY_DETAIL_CHARS),
                       risk=risk.kind if risk else None)
 

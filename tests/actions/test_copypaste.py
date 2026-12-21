@@ -115,13 +115,13 @@ def test_a_copy_with_a_selection_reports_the_length_and_the_first_words(board: F
     assert executor.presses == ["cmd+c"]
 
 
-def test_a_copy_with_nothing_selected_names_the_ways_to_take_the_text(board: FakeClipboard) -> None:
+def test_a_copy_with_nothing_selected_fails_and_names_the_ways_to_take_the_text(board: FakeClipboard) -> None:
     board.text = "before"
     executor = PressingExecutor(FakeReader())
 
     result = executor.run(parse_line("copy"), screen(), "en")
 
-    assert result.status == DONE
+    assert result.status == FAILED
     assert "nothing was selected" in result.detail
     assert 'copy "the text"' in result.detail
     assert "select_text" in result.detail and "copy_page" in result.detail
