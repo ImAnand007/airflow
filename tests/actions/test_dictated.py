@@ -43,9 +43,11 @@ def test_a_window_with_no_number_of_its_own_is_numbered_by_its_place_when_only_o
                 "kCGWindowBounds": {"X": x, "Y": y, "Width": w, "Height": h}}
 
     here = [window(5, 9, 0, 33, 1200, 800), window(6, 9, 100, 100, 600, 400), window(7, 4, 0, 33, 1200, 800), window(8, 9, 0, 33, 1200, 800, layer=3)]
+    tied = here + [window(11, 9, 0, 33, 1200, 800)]
 
     assert target.the_one_at((0, 33, 1200, 800), 9, here) == 5
-    assert target.the_one_at((0, 33, 1200, 800), 9, here + [window(11, 9, 0, 33, 1200, 800)]) is None
+    assert target.the_one_at((0, 33, 1200, 800), 9, tied) is None
+    assert target.the_one_at((0, 33, 1200, 800), 9, tied, True) == 5
     assert target.the_one_at((1, 1, 1, 1), 9, here) is None
 
     class Reader:
