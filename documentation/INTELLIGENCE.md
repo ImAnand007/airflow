@@ -11,7 +11,10 @@ To use a local planner, start the server and load a model. Click its name in **P
 pick one of the models it reports. If the list is empty, check the server and retry. The server
 must expose the OpenAI-compatible `/v1/models` and `/v1/chat/completions` paths on `127.0.0.1`.
 The default ports are 8177 for llama.cpp, 11434 for Ollama, 1234 for LM Studio and 8000 for vLLM.
-Choosing a local planner leaves the separate live conversation setting unchanged.
+Choosing a local planner leaves the separate live conversation setting unchanged. To try the
+local planner with normal voice commands, turn **Live conversation** off. A verified local
+server on this Mac can still handle requests when the monthly API budget is exhausted. Your
+saved limit applies again when you switch back to a metered API.
 
 `data/providers.yaml` is the single list of model vendors: adding a vendor is one entry there and
 no code. The settings menu offers every vendor the file lists, plus the two subscription programs:
