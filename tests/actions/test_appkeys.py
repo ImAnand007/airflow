@@ -7,10 +7,11 @@ from __future__ import annotations
 
 import pytest
 
+from runtime import binding
 from runtime import target as command_target
 from runtime.actions import parse_line
 from runtime.axtree import Element, Snapshot
-from runtime.executor import DONE, FAILED, Executor
+from runtime.executor import DONE, FAILED, STOPPED, Executor
 from runtime.safety import AllowAll
 
 from .test_target_real_host import MUSIC, wrapped
@@ -51,6 +52,43 @@ def close_its_window(reader) -> None:
     reader.ax.ax.errors["win"] = GONE
 
 
+def app_that_names_no_window_after_its_window_closed() -> object:
+    reader = app_with_a_way_to_reopen_in_front()
+    close_its_window(reader)
+    reader.ax.ax.nodes["app71"] = {"AXFocusedWindow": None, "AXMainWindow": None}
+
+    return reader
+
+
+def reader_that_loses_the_front(after_calls: int) -> object:
+    """The app answers as the one in front for `after_calls` asks and another app is in front after
+    that: the moment its window is gone but it has not yet left the keyboard."""
+    reader = app_with_a_way_to_reopen_in_front()
+    close_its_window(reader)
+    assert command_target.pinned_front(reader) is None       # the read that notices the closure
+
+    class LosesTheFront:
+        ax = reader.ax
+
+        def __init__(self) -> None:
+            self.calls = 0
+
+        def actual_front(self) -> dict:
+            self.calls += 1
+            return dict(APP if self.calls <= after_calls else MUSIC)
+
+        def front(self) -> dict:
+            return command_target.pinned_front(self) or self.actual_front()
+
+        def running_apps(self) -> list:
+            return reader.running_apps()
+
+        def pump(self, seconds: float) -> None:
+            return None
+
+    return LosesTheFront()
+
+
 def windowless(kind: str = "sheet", window: str = "Untitled", texts=(), elements=()) -> Snapshot:
     return Snapshot(app=dict(APP), window=window, dialog=kind, texts=list(texts),
                     elements=list(elements), scope=kind)
@@ -65,11 +103,6 @@ def clean_target():
     command_target.clear()
     yield
     command_target.clear()
-
-
-@pytest.fixture(autouse=True)
-def enabled(monkeypatch):
-    monkeypatch.setattr(command_target, "is_enabled", lambda: True)
 
 
 def test_a_key_with_no_element_still_goes_to_the_app_in_front_after_its_window_closed():
@@ -131,3 +164,70 @@ def test_a_line_that_names_an_element_of_the_closed_window_is_still_refused():
     result = keys.run(parse_line("press #1"), windowless("", "", elements=[button()]), "en")
 
     assert result.status == FAILED and result.detail == command_target.WINDOW_CLOSED
+
+
+def test_a_key_is_not_pressed_when_the_app_leaves_the_front_before_dispatch():
+    reader = reader_that_loses_the_front(after_calls=2)
+    keys = Quiet(reader)
+
+    result = keys.run(parse_line("key cmd+n"), None, "en")
+
+    assert result.status == FAILED and result.detail == command_target.WINDOW_CLOSED
+    assert keys.pressed == [] and command_target.window_closed()
+
+
+def test_a_key_planned_on_the_window_that_closed_still_reaches_the_app():
+    reader = app_that_names_no_window_after_its_window_closed()
+    assert command_target.pinned_front(reader) is None       # a read notices the closure
+    keys = Quiet(reader)
+    planned = Snapshot(app=dict(APP), window="Untitled", binding=binding.Binding("win"))
+
+    result = keys.run(parse_line("key cmd+n"), planned, "en")
+
+    assert result.status == DONE and keys.pressed == ["cmd+n"]
+
+
+def test_an_element_line_is_refused_again_after_the_recovery_key_unpinned_by_a_read():
+    reader = app_with_a_way_to_reopen_in_front()
+    close_its_window(reader)
+
+    assert command_target.pinned_front(reader) is None
+    keys = Quiet(reader)
+
+    result = keys.run(parse_line("key cmd+n"), windowless("", ""), "en")
+
+    assert result.status == DONE and not command_target.window_closed()
+    refused = keys.run(parse_line("press #1"), windowless("", "", elements=[button()]), "en")
+
+    assert refused.status == FAILED and refused.detail == command_target.WINDOW_CLOSED
+
+
+class StopsWhilePressing(Quiet):
+    """An executor the user stops while its key is being sent: the press never lands."""
+
+    def _press(self, combo: str) -> bool:
+        self.stop.set()
+        return False
+
+
+def test_a_key_cancelled_while_pressing_keeps_the_app_the_command_is_about():
+    reader = app_with_a_way_to_reopen_in_front()
+    close_its_window(reader)
+
+    assert command_target.pinned_front(reader) is None
+    keys = StopsWhilePressing(reader)
+
+    result = keys.run(parse_line("key cmd+n"), windowless("", ""), "en")
+
+    assert result.status == STOPPED
+    assert command_target.window_closed() and command_target.current() is None
+
+
+def test_the_app_whose_window_closed_is_kept_when_the_closure_is_noticed_twice():
+    reader = app_with_a_way_to_reopen_in_front()
+    close_its_window(reader)
+
+    assert command_target.pinned_front(reader) is None       # a read unpins and records the app
+    command_target.mark_closed()                             # another caller notices the same closure
+
+    assert command_target.closed_app() is not None and command_target.closed_app().pid == APP["pid"]

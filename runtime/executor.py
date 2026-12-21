@@ -9,7 +9,7 @@ from dataclasses import replace
 
 from vendor.opendive.mac import tree as T
 
-from . import apps, capabilities, chain, clipboard, controlaction, copydispatch, copyguard, livefield, savepanel
+from . import apps, capabilities, chain, clipboard, controlaction, copydispatch, copyguard, draftprivacy, livefield, savepanel
 from . import clipboard_shortcuts, environment, handback, host, keys, liveapps
 from .background import Events, Ports, Request, as_result, deliver, key_request, press_request, scroll_request, typing_request, verify
 from . import lang as L, livecontrol, me, pasteguard, pointrules, seencheck, selection as text_selection, surface
@@ -298,45 +298,25 @@ class Executor:
             handback.give_back(self.reader, taken, self._background_pointer)
 
     # ---------------------------------------------------------------- internals
-    def _window_gone_refusal(self, a: Action, line: str) -> Result | None:
-        """The refusal when the command's window is gone, except a key the app itself can still take.
-
-        A `key` with no element is addressed to the target app, and pressing the app's own shortcut
-        is how a new window is made: it is sent while the app is in front. A line that names an
-        element of the closed window is still refused.
-        """
-        pinned = command_target.current()
-        if pinned is not None and pinned.is_alive(self.reader):
-            return None
-        if pinned is None and not command_target.window_closed():
-            return None
-        gone = pinned if pinned is not None else command_target.closed_app()
-        if gone is not None and self._key_reaches_the_app(a, gone):
-            return None
-        if pinned is not None:
-            command_target.mark_closed()
-        return Result(FAILED, line, command_target.WINDOW_CLOSED)
-
-    def _key_reaches_the_app(self, a: Action, app: command_target.Target) -> bool:
-        """Whether a key with no element is still sent to the target app: it is alive and in front."""
-        if a.verb != "key" or a.target is not None or liveapps.app_exited(self.reader, app.pid):
-            return False
-        return app.in_front(self.reader)
+    @staticmethod
+    def _app_key(action: Action) -> bool:
+        """Whether the line is a key with no element: it is addressed to the target app, not its window."""
+        return action.verb == "key" and action.target is None
 
     def _run(self, a: Action, snap: Snapshot | None, lang_code: str) -> Result:
         line = a.line()
         self.consent.clear()                         # no answer survives into another action
         if self.stop.is_set():
             return Result(STOPPED, line)
-        gone = self._window_gone_refusal(a, line)
-        if gone is not None:
-            return gone
+        stop = targetwindow.window_gone_stop(self.reader, self._app_key(a))
+        if stop is not None:
+            return Result(FAILED, line, stop)
         if self.review is not None and a.verb not in ("read", "look", "done", "wait", "answer", "confirm"):
             if not self.review.allows(a, snap):
                 return Result(FAILED, line, "the proposed action does not match the request or current screen")
             if self.stop.is_set():
                 return Result(STOPPED, line)
-        if not self.dry_run and snap is not None and snap.binding and not self._front_same(snap):
+        if not self.dry_run and snap is not None and snap.binding and not self._front_reaches(a, snap):
             return Result(STALE, line, "the window or tab changed since the screen was read")
         el = None
         if a.target is not None:
@@ -565,13 +545,13 @@ class Executor:
         line = action.line()
         if self.stop.is_set():
             return Result(STOPPED, line)
-        if not self._front_same(snapshot):
+        if not self._front_reaches(action, snapshot):
             return Result(STALE, line, "the destination changed before dispatch")
 
         if action.target is None and action.verb in ("key", "type", "paste", "select", "copy", "select_text",
                                                      "back", "forward", "tab"):
             moves_focus = action.verb == "key" and controlaction.key_only_dismisses_or_moves(action.text or "")
-            changed = self._verify_active_focus(snapshot, line, check_focus=not moves_focus)
+            changed = self._verify_active_focus(snapshot, line, check_focus=not moves_focus, action=action)
             if changed is not None:
                 return changed
         if action.verb in _ELEMENT_VERBS and snapshot is not None:
@@ -668,6 +648,12 @@ class Executor:
                 return False
         return True
 
+    def _front_reaches(self, action: Action, snap: Snapshot | None) -> bool:
+        """Whether the screen a read was taken from still reaches the action: a key with no element
+        is addressed to its app, so only the app has to match, not the window and page of the read."""
+        checked = replace(snap, binding=None) if snap is not None and self._app_key(action) else snap
+        return self._front_same(checked)
+
     def _verify_target(self, el, snap, line: str, require_focus: bool = False) -> Result | None:
         """Recheck identity, front app, enabled state, focus and secure status before input."""
         if self.stop.is_set():
@@ -692,13 +678,15 @@ class Executor:
             return Result(STALE, line, "the target is no longer a secure field")
         return None
 
-    def _verify_active_focus(self, snap: Snapshot | None, line: str, check_focus: bool = True) -> Result | None:
+    def _verify_active_focus(self, snap: Snapshot | None, line: str, check_focus: bool = True,
+                             action: Action | None = None) -> Result | None:
         """Check a targetless action's focused control, unless a key only dismisses or moves."""
         if self.stop.is_set():
             return Result(STOPPED, line)
         if snap is None:
             return None
-        if not self._front_same(snap) or command_target.key_window_changed(self.reader, snap):
+        reaches = self._front_same(snap) if action is None else self._front_reaches(action, snap)
+        if not reaches or targetwindow.key_window_changed(self.reader, snap):
             return Result(STALE, line, "the front app or window changed since the screen was read")
         if not check_focus:
             return None
@@ -1541,7 +1529,8 @@ class Executor:
         """Why a bare type or paste cannot land when the dialog in front holds no field for it."""
         if snap is None or controlaction.editable_text_fields(snap.elements):
             return None
-        detail = controlaction.dialog_refusal(snap.dialog, snap.window, snap.texts)
+        is_private = draftprivacy.is_private_snapshot(snap)
+        detail = controlaction.dialog_refusal(snap.dialog, snap.window, snap.texts, is_private)
 
         return None if detail is None else Result(FAILED, line, detail)
 
@@ -1902,7 +1891,7 @@ class Executor:
         if allowed is not None:
             return allowed
         moves_focus = a.target is None and controlaction.key_only_dismisses_or_moves(a.text or "")
-        changed = (self._verify_active_focus(snap, a.line(), check_focus=not moves_focus)
+        changed = (self._verify_active_focus(snap, a.line(), check_focus=not moves_focus, action=a)
                    or pasteguard.dispatch_refused(self, a, risk, el, snap))
         if changed is not None:
             return changed
@@ -1913,13 +1902,19 @@ class Executor:
         refused = self._copy_refused(a, el, snap)
         if refused is not None:
             return refused
+        if a.target is None:
+            # The app takes its own key: rechecked here at dispatch, once nothing else can change.
+            stop = targetwindow.window_gone_stop(self.reader, True)
+            if stop is not None:
+                return Result(FAILED, a.line(), stop)
         try:
             self._press(a.text or "")
         except keys.KeyError_ as e:
             return Result(FAILED, a.line(), str(e))
+        if self.stop.is_set():
+            return Result(STOPPED, a.line())
         if a.target is None:
-            # The app took its own key: its window being gone is no longer a reason to stop.
-            command_target.forget_closed()
+            command_target.keep_app_as_target()
         return Result(DONE, a.line(), risk=risk.kind if risk else None)
 
     def _do_player_key(self, a, snap, risk, combo: str) -> Result:

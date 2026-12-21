@@ -6,7 +6,7 @@ from dataclasses import dataclass, replace
 
 from . import pinning
 from . import targetwindow
-from .liveapps import app_exited, backend_of, running_app, window_is_live
+from .liveapps import app_exited, running_app, window_is_live
 
 WINDOW_CLOSED = "its window was closed"
 DEFAULT_WINDOW_GRACE_IN_SECONDS = 0.8
@@ -99,11 +99,12 @@ def closed_app() -> Target | None:
         return _CLOSED_APP
 
 
-def forget_closed() -> None:
-    """The command's window is gone but its app still takes the command's keys: drop the stop."""
-    global _CLOSED, _CLOSED_APP
+def keep_app_as_target() -> None:
+    """The command's window is gone but its app still takes the command's keys: make it the target
+    again, so what follows stays addressed to that app and a new window it opens is followed."""
+    global _PINNED, _CLOSED, _CLOSED_APP
     with _LOCK:
-        _CLOSED, _CLOSED_APP = False, None
+        _PINNED, _CLOSED, _CLOSED_APP = _PINNED or _CLOSED_APP, False, None
 
 
 def clear() -> None:
@@ -179,7 +180,7 @@ def mark_closed() -> None:
     """Unpin a target whose window is gone, remembering why the command has to stop."""
     global _PINNED, _READER, _CLOSED, _CLOSED_APP
     with _LOCK:
-        _CLOSED_APP, _PINNED, _READER = _PINNED, None, None
+        _CLOSED_APP, _PINNED, _READER = _PINNED or _CLOSED_APP, None, None
         _CLOSED = True
 
 
@@ -272,29 +273,3 @@ def _within_grace() -> bool:
 def _grace_in_seconds() -> float:
     from .fast import config
     return float((config().get("background") or {}).get("window_grace_s", DEFAULT_WINDOW_GRACE_IN_SECONDS))
-
-
-def key_window_changed(reader, snapshot) -> bool:
-    """Whether a key sent to the app in front would land in another window than the one a command
-    read: its app is in front, and the window it focuses now is not the window the read was on."""
-    pinned = current()
-    if pinned is None or not pinned.in_front(reader):
-        return False
-    binding = getattr(snapshot, "binding", None)
-    window = getattr(binding, "window", None) if binding is not None else None
-    verified = pinned.window if window is None else window
-    if verified is None:
-        return False
-    focused = _focused_window(reader, pinned.pid)
-    return focused is not None and focused != verified
-
-
-def _focused_window(reader, pid: int):
-    """The window an app itself says has the keyboard: a sheet resolves to its parent window, the
-    one a read shows; a browser's transient bubble is taken as it is, since a key would land there."""
-    try:
-        ax = backend_of(reader)
-        app = ax.app_element(pid)
-        return targetwindow.resolve_keyboard_window(reader, ax.attr_raw(app, "AXFocusedWindow"))
-    except Exception:  # noqa: BLE001  an app that cannot be asked names no window
-        return None

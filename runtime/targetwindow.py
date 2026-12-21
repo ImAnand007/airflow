@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import Protocol
 
-from .liveapps import backend_of, number_by_place, window_is_live
+from .liveapps import app_exited, backend_of, number_by_place, window_is_live
 
 
 class WindowReader(Protocol):
@@ -165,3 +165,60 @@ def window_now(reader: WindowReader, pid: int) -> tuple[object | None, int | Non
         return window, pinned.window_number
 
     return window, window_number(reader, window)
+
+
+def key_window_changed(reader: WindowReader, snapshot: object) -> bool:
+    """Whether a key sent to the app in front would land in another window than the one a command
+    read: its app is in front, and the window it focuses now is not the window the read was on."""
+    from . import target
+
+    pinned = target.current()
+    if pinned is None or not pinned.in_front(reader):
+        return False
+    binding = getattr(snapshot, "binding", None)
+    window = getattr(binding, "window", None) if binding is not None else None
+    verified = pinned.window if window is None else window
+    if verified is None:
+        return False
+    focused = _focused_window(reader, pinned.pid)
+    return focused is not None and focused != verified
+
+
+def _focused_window(reader: WindowReader, pid: int) -> object | None:
+    """The window an app itself says has the keyboard: a sheet resolves to its parent window, the
+    one a read shows; a browser's transient bubble is taken as it is, since a key would land there."""
+    try:
+        ax = backend_of(reader)
+        app = ax.app_element(pid)
+        return resolve_keyboard_window(reader, ax.attr_raw(app, "AXFocusedWindow"))
+    except Exception:  # noqa: BLE001  an app that cannot be asked names no window
+        return None
+
+
+def window_gone_stop(reader: WindowReader, is_app_key: bool) -> str | None:
+    """Why the command cannot act on its target, or None while the action may still run.
+
+    A key with no element is addressed to the target app, so it is still sent while that app is
+    alive and in front (that is how a new window is made); a line that names an element of the
+    closed window is refused.
+    """
+    from . import target
+
+    pinned = target.current()
+    if pinned is not None and pinned.is_alive(reader):
+        return None
+    if pinned is None and not target.window_closed():
+        return None
+    gone = pinned if pinned is not None else target.closed_app()
+    if is_app_key and _reaches_its_app(reader, gone):
+        return None
+    if pinned is not None:
+        target.mark_closed()
+    return target.WINDOW_CLOSED
+
+
+def _reaches_its_app(reader: WindowReader, app: object | None) -> bool:
+    """Whether a key with no element is still sent to the app: it is alive and in front."""
+    if app is None or app_exited(reader, app.pid):
+        return False
+    return app.in_front(reader)

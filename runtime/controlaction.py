@@ -3,7 +3,7 @@ from __future__ import annotations
 from collections.abc import Iterable, Mapping
 from typing import TYPE_CHECKING, Protocol, TypeVar
 
-from . import controls, widget
+from . import controls, scope, widget
 
 if TYPE_CHECKING:
     from .livecontrol import Accessibility, FocusAccessibility
@@ -99,22 +99,26 @@ def is_editable_text(element: ControlView) -> bool:
     return element.handle is not None and element.enabled and not element.secure and is_text_input(element)
 
 
-def dialog_refusal(kind: str, window: str, texts: Iterable[str]) -> str | None:
+def dialog_refusal(kind: str, window: str, texts: Iterable[str], is_private: bool = False) -> str | None:
     """The failure for a bare type or paste when the dialog in front holds no field to take it.
 
     Args:
         kind: The dialog a read marked the window with ("sheet" or "dialog"), or "" for none.
         window: The title a read gives the window that carries the dialog.
         texts: The visible static text, to name a dialog the read gives no title for.
+        is_private: Whether the place is private: none of its own text goes into the failure.
     """
     if not kind:
         return None
-    return DIALOG_TAKES_NO_TEXT.format(what=kind, name=_dialog_name(window, texts))
+    name = "" if is_private else _dialog_name(kind, window, texts)
+
+    return DIALOG_TAKES_NO_TEXT.format(what=kind, name=name)
 
 
-def _dialog_name(window: str, texts: Iterable[str]) -> str:
-    """A dialog's title for a failure, or the first words of its own text when it has none."""
-    title = str(window or "").strip()
+def _dialog_name(kind: str, window: str, texts: Iterable[str]) -> str:
+    """A dialog's title for a failure, or the first words of its own text when it has none. A sheet
+    is attached to a window: the title a read gives is its parent's, so its own text names it."""
+    title = "" if kind == scope.SHEET else str(window or "").strip()
     if title:
         return f' "{title}"'
     first = next((str(text).strip() for text in texts if str(text).strip()), "")
