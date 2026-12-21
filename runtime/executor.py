@@ -230,9 +230,7 @@ class Executor:
     def _key_process(self) -> int | None:
         """The process keys go to: the target's when its app is behind another one, else None for
         the session stream, which is whatever has the keyboard."""
-        if not command_target.is_target_behind(self.reader):
-            return None
-        pinned = command_target.current()
+        pinned = command_target.current() if command_target.is_target_behind(self.reader) else None
         return None if pinned is None else pinned.pid
 
     def _press(self, combo: str) -> bool:
@@ -285,10 +283,7 @@ class Executor:
     def _front_is_the_target_app(self) -> bool:
         """Whether the target app is already in front in another window, which cannot be given back."""
         pinned = command_target.current()
-        if pinned is None:
-            return False
-        front = command_target.actual_front(self.reader)
-        return bool(front) and int(front.get("pid") or 0) == pinned.pid
+        return pinned is not None and pinned.in_front(self.reader)
 
     _background_pointer: handback.Pointer = keys
     pid_events: Events | None = None            # the pid-routed events bridge; tests put a fake here
