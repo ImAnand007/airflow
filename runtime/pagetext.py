@@ -8,6 +8,7 @@ from vendor.opendive.mac.walk import Limits
 
 from . import ax_labels, celltext
 from . import lang as L
+from .backgroundedit import attribute_text
 
 MAX_CHARS = 12000
 TRUNCATED = "[... more below]"
@@ -234,10 +235,10 @@ def selected(reader, app: dict | None = None) -> str:
         focused = reader.ax.attr_raw(reader.ax.app_element(pid), "AXFocusedUIElement")
         if focused is None:
             return ""
-        text = reader.ax.attr(focused, "AXSelectedText")
+        text = attribute_text(reader.ax, focused, "AXSelectedText")
     except Exception:
         return ""
-    return text if isinstance(text, str) else ""
+    return text or ""
 
 
 def _folded(text: str) -> tuple[str, list[int]]:
