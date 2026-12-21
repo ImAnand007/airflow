@@ -90,7 +90,7 @@ def judge(action: Action, snapshot: Snapshot, element: Element, reader: object,
     judged = _classify(action, snapshot, found)
     if judged.risk or element.kind != surface.SURFACE_KIND or found[-1].label:
         return judged
-    if _hits_surface(reader, snapshot, element, found):
+    if _hits_surface(reader, snapshot, element, found, action):
         return judged
 
     return replace(judged, risk=Risk("send", "", ask=UNSEEN))
@@ -133,7 +133,8 @@ class Hit:
     point: tuple[float, float]
 
 
-def _hits_surface(reader: object, snapshot: Snapshot, element: Element, found: tuple[Evidence, ...]) -> bool:
+def _hits_surface(reader: object, snapshot: Snapshot, element: Element, found: tuple[Evidence, ...],
+                  action: Action) -> bool:
     pid = (snapshot.app or {}).get("pid")
     bridge = getattr(reader, "ax", None)
     if not pid or bridge is None or element.handle is None:
@@ -141,14 +142,14 @@ def _hits_surface(reader: object, snapshot: Snapshot, element: Element, found: t
 
     try:
         live = Live(reader, bridge, pid, element, surface.ancestors_of(element.handle, _parent_of(bridge)))
-        return all(_at_the_surface(live, place) for place in found)
+        return all(_at_the_surface(live, place, action) for place in found)
     except (AttributeError, TypeError, ValueError, OSError, RuntimeError):
         return False
 
 
-def _at_the_surface(live: Live, place: Evidence) -> bool:
+def _at_the_surface(live: Live, place: Evidence, action: Action) -> bool:
     """Whether what the live tree has at a point is the named surface, another one laid over it, or
-    content laid over it that is not a control."""
+    plain content a drag crosses."""
     handle = pointwords.element_at(live.reader, live.pid, *place.point)
     if surface.holds(handle, live.element.handle, _parent_of(live.bridge)):
         return True
@@ -156,6 +157,8 @@ def _at_the_surface(live: Live, place: Evidence) -> bool:
     hit = Hit(handle, _attributes(live.bridge, handle, LIVE_ATTRIBUTES), place.point)
     if _stacked_surface(live, hit):
         return True
+    if action.verb != "drag":
+        return False
 
     return _passive_over_surface(live, hit)
 

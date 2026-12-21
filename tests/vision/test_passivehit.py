@@ -81,12 +81,12 @@ class PassiveReader:
         return 0, HostArray((self.actions or {}).get(handle.name, []))
 
 
-def _surface() -> Element:
-    return Element(1, "AXImage", "canvas", "", frame=list(FRAME), handle=Handle(SURFACE_HANDLE), seen=True)
+def _surface(seen: bool = True) -> Element:
+    return Element(1, "AXImage", "canvas", "", frame=list(FRAME), handle=Handle(SURFACE_HANDLE), seen=seen)
 
 
-def _blank() -> Snapshot:
-    return Snapshot(app={"pid": 7}, elements=[_surface()])
+def _blank(seen: bool = True) -> Snapshot:
+    return Snapshot(app={"pid": 7}, elements=[_surface(seen)])
 
 
 def _tree(node: dict, parent: str) -> dict[str, dict]:
@@ -108,8 +108,8 @@ def _corridor(steps: int) -> dict[str, dict]:
             for step in range(1, steps + 1)}
 
 
-def _judge(reader: PassiveReader, line: str = DRAG) -> pointrules.Judged:
-    screen = _blank()
+def _judge(reader: PassiveReader, line: str = DRAG, seen: bool = True) -> pointrules.Judged:
+    screen = _blank(seen)
     return pointrules.judge(parse_line(line), screen, screen.get(1), reader, read=lambda *_: pointwords.Under())
 
 
@@ -145,6 +145,12 @@ def test_a_full_cover_group_that_advertises_a_press_is_still_the_surface() -> No
 
     assert _is_accepted(_judge(reader))
     assert reader.action_reads == 0
+
+
+def test_a_layer_over_the_surface_is_not_the_surface_for_a_click() -> None:
+    reader = PassiveReader(Handle("hint"), _tree({"AXRole": "AXGroup"}, "group"))
+
+    assert _is_refused(_judge(reader, "press #1 100 100", seen=False))
 
 
 def test_a_nameless_group_smaller_than_the_surface_is_not_the_surface() -> None:
