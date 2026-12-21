@@ -29,6 +29,8 @@ class DrawingReader(BoardAccessibility):
     def attr_raw(self, handle: object, name: str) -> object:
         if name == "AXFocusedUIElement":
             return self.focus
+        if name == "AXParent":
+            return BOARD.page if handle == "paper" else None
         return super().attr_raw(handle, name)
 
     def element_at(self, pid: int, x: float, y: float) -> object:

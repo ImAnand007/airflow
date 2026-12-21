@@ -109,3 +109,15 @@ def reaches(start: object, target: object, parent: Callable[[object], object | N
         node = parent(node)
 
     return False
+
+
+def holds(hit: object, handle: object, parent: Callable[[object], object | None]) -> bool:
+    """Whether what was found at a point is the element, something inside it, or what wraps it.
+
+    A hit test on a page's drawing surface answers with a group drawn inside it or a wrapper around
+    it rather than the surface itself, so either ancestor chain reaching the other counts as a hit.
+    """
+    if hit is None or handle is None:
+        return False
+
+    return reaches(hit, handle, parent) or reaches(handle, hit, parent)
