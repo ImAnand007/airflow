@@ -130,7 +130,10 @@ def test_an_invalid_policy_still_blocks_an_explicit_account(
 def test_a_preserved_limit_still_blocks_requests_after_a_provider_switch(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    live, warnings = connect(tmp_path, monkeypatch, stale_policy())
+    live, warnings = connect(
+        tmp_path, monkeypatch, stale_policy(),
+        "gemini:gemini-3.1-flash-lite", {"GEMINI_API_KEY": "fake-key"},
+    )
     dispatch = live.cloud.brain
     brain = dispatch.primary
     requests: list[httpx.Request] = []
@@ -153,6 +156,33 @@ def test_a_preserved_limit_still_blocks_requests_after_a_provider_switch(
     assert dispatch.controls.policy.limit_cents == 100
     assert dispatch.controls.policy.alert_percent == 75
     assert requests == []
+
+
+def test_an_exhausted_budget_still_allows_a_local_request_and_preserves_limits(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    live, warnings = connect(tmp_path, monkeypatch, stale_policy())
+    dispatch = live.cloud.brain
+    brain = dispatch.primary
+    requests: list[httpx.Request] = []
+
+    def respond(request: httpx.Request) -> httpx.Response:
+        requests.append(request)
+        return httpx.Response(200, text=STREAM)
+
+    month = dispatch.controls.allowance.reserve(dispatch.controls.policy)
+    dispatch.controls.allowance.settle(month, 1.01)
+    brain.http.close()
+    brain.http = httpx.Client(transport=httpx.MockTransport(respond))
+    try:
+        assert list(dispatch.plan("en", "press it", None, []))[0].verb == "done"
+    finally:
+        brain.http.close()
+
+    assert warnings == []
+    assert dispatch.controls.policy.limit_cents == 100
+    assert dispatch.controls.policy.alert_percent == 75
+    assert len(requests) == 1
 
 
 @pytest.mark.parametrize(("account", "provider", "model", "key_variable"), [

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+from pathlib import Path
 from types import SimpleNamespace
 
 import httpx
@@ -232,7 +233,7 @@ def test_a_failed_key_store_and_a_failed_reply_never_invalidate_the_connection()
     fake = FakeConnection()
     service = SimpleNamespace(connection=fake)
     sent: list[object] = []
-    send = vendors.wrap(sent.append, service)
+    send = vendors.invalidate_after_store(sent.append, service)
 
     vendors.store_key(wiretypes.KeySet("groq", "new-key"), send,
                       lambda variable, value: False,
@@ -248,7 +249,7 @@ def test_a_successful_key_reply_invalidates_the_connection_under_its_lock() -> N
     fake = FakeConnection()
     service = SimpleNamespace(connection=fake)
     sent: list[object] = []
-    send = vendors.wrap(sent.append, service)
+    send = vendors.invalidate_after_store(sent.append, service)
 
     send(wiretypes.AccountsChanged(wiretypes.Accounts(False, False, False)))
 

@@ -275,7 +275,7 @@ def test_storing_a_key_invalidates_and_rebuilds_the_connection_on_the_next_refre
     service = SimpleNamespace(connection=connection)
 
     sent: list[object] = []
-    vendors.store_key(wiretypes.KeySet("groq", "new-key"), vendors.wrap(sent.append, service),
+    vendors.store_key(wiretypes.KeySet("groq", "new-key"), vendors.invalidate_after_store(sent.append, service),
                       lambda variable, value: True,
                       lambda: wiretypes.Accounts(False, False, False))
     connection.refresh()

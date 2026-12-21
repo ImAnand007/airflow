@@ -126,7 +126,7 @@ class Dispatch:
         brain = copy(provider)
         brain.vault = self.vault
         has_guard = hasattr(brain, "guard")
-        local = _is_local_chat_brain(brain)
+        is_local = _is_local_chat_brain(brain)
         if hasattr(brain, "log_usage"):
             brain.log_usage = False
         if isinstance(brain, ChatBrain):
@@ -137,11 +137,12 @@ class Dispatch:
         if has_guard:
             brain.guard = lambda: self._check_current(ticket)
         stream = request.stream(brain)
-        month = self.controls.allowance.reserve(self.controls.policy) if has_guard and not local else None
+        reserves_allowance = has_guard and not is_local
+        month = self.controls.allowance.reserve(self.controls.policy) if reserves_allowance else None
         try:
             self._check_current(ticket)
         except BrainError:
-            if not local:
+            if not is_local:
                 self.controls.allowance.settle(month, 0.0)
             raise
         self.controls.measurement.sent()
@@ -170,7 +171,7 @@ class Dispatch:
             event = event_for(brain.last, outcome, request.picture is not None)
             self.controls.measurement.model(event)
             cost = 0.0 if outcome in ("auth", "quota") and event.cost_usd is None else event.cost_usd
-            if not local:
+            if not is_local:
                 self.controls.allowance.settle(month, cost)
 
         # A terminal line and budget-limited requests wait for the final usage chunk.

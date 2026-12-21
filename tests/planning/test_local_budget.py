@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import sqlite3
+from dataclasses import replace
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -21,12 +22,11 @@ def month() -> datetime:
 
 
 class Gateway:
-    def __init__(self, provider: str, model: str | None = None, status: int = 200,
-                 base_url: str | None = None) -> None:
-        self.brain = ChatBrain(provider, model=model, api_key="fake", base_url=base_url)
+    def __init__(self, provider: str, model: str | None = None) -> None:
+        self.brain = ChatBrain(provider, model=model, api_key="fake")
         self.brain.http.close()
         self.brain.http = httpx.Client(transport=httpx.MockTransport(self.respond))
-        self.status = status
+        self.status = 200
         self.calls = 0
 
     def respond(self, request: httpx.Request) -> httpx.Response:
@@ -36,11 +36,9 @@ class Gateway:
         return httpx.Response(self.status, text=text + usage + "data: [DONE]\n")
 
 
-def controls(path: Path, policy: Policy, gateway: Gateway | None = None,
-             current: bool = True) -> Controls:
+def controls(path: Path, policy: Policy, current: bool = True) -> Controls:
     measurement = Measurement(Store(path))
-    backup = (lambda: gateway.brain) if gateway is not None else None
-    return Controls(policy, Allowance(path, month), measurement, lambda: current, backup)
+    return Controls(policy, Allowance(path, month), measurement, lambda: current)
 
 
 def allowance_rows(path: Path) -> list[tuple[float, int, int]]:
@@ -99,7 +97,8 @@ def test_a_cloud_account_on_a_loopback_endpoint_is_still_limited(tmp_path: Path)
     path = tmp_path / "usage.sqlite3"
     policy = Policy(limit_cents=1)
     spend_to_limit(path, policy)
-    gateway = Gateway("openrouter", base_url="http://127.0.0.1:9999/v1")
+    gateway = Gateway("openrouter")
+    gateway.brain.base_url = "http://127.0.0.1:9999/v1"
     controlled = controls(path, policy)
     dispatch = Dispatch(gateway.brain, controlled)
 
@@ -130,9 +129,10 @@ def test_a_remote_backup_after_a_local_failure_is_still_limited(tmp_path: Path) 
     path = tmp_path / "usage.sqlite3"
     policy = Policy(limit_cents=1)
     spend_to_limit(path, policy)
-    primary = Gateway("local", status=429)
+    primary = Gateway("local")
+    primary.status = 429
     backup = Gateway("vercel")
-    controlled = controls(path, policy, backup)
+    controlled = replace(controls(path, policy), backup=lambda: backup.brain)
     dispatch = Dispatch(primary.brain, controlled)
 
     with pytest.raises(BrainError, match="Monthly API budget"):

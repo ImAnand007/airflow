@@ -186,7 +186,8 @@ class Server:
         elif isinstance(record, wire.SettingsSet):
             apply_settings(self, record.changes)
         elif isinstance(record, wire.KeySet):
-            vendors.store_key(record, vendors.wrap(self._send, self._service), self._store_key, self._refresh_accounts)
+            send = vendors.invalidate_after_store(self._send, self._service)
+            vendors.store_key(record, send, self._store_key, self._refresh_accounts)
         elif isinstance(record, wire.ModelsList):
             vendors.list_models(record, self._send, self._model_ids)
         elif isinstance(record, wire.HistoryClear):
