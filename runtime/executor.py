@@ -753,9 +753,9 @@ class Executor:
         if not getattr(self._ctx, "wait", True):
             return Result(DONE, a.line(), f"{name} ({how})")   # the main thread waits and moves the target
         if background:
-            deadline = time.monotonic() + APP_WAIT_S
-            while not self.stop.is_set() and time.monotonic() < deadline and command_target.move(self.reader, path) is None:
-                self.reader.pump(0.05)
+            moved = command_target.move_within(self.reader, path, APP_WAIT_S, self.stop.is_set)
+            if moved is None:
+                return Result(STOPPED if self.stop.is_set() else FAILED, a.line(), f"{name} did not appear")
             return Result(DONE, a.line(), f"{name} ({how})")
         if self.wait_front(path, FRONT_WAIT_S):
             self.reader.pump(0.25)

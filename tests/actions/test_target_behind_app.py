@@ -7,16 +7,20 @@ command go on working behind the user's app.
 """
 from __future__ import annotations
 
+import itertools
 import time
+from types import SimpleNamespace
 
 import pytest
 
+from runtime import executor
+from runtime import pinning
 from runtime import preferences
 from runtime import target as command_target
 from runtime.actions import parse_line
 from runtime.axtree import Element, Snapshot, _MainWindowBackend
 from runtime.binding import Binding
-from runtime.executor import DONE, Executor
+from runtime.executor import DONE, FAILED, Executor
 from runtime.fast import config
 from runtime.picturebudget import take_context
 from runtime.picturescreen import Captured, PictureScreen
@@ -220,3 +224,20 @@ def test_with_background_off_an_open_never_pins(monkeypatch):
 
     assert command_target.move(reader, NOTES["path"]) is None
     assert command_target.current() is None
+
+
+def test_a_background_open_that_never_appears_is_not_reported_done(monkeypatch):
+    reader = target_behind_another_app()
+    monkeypatch.setattr(executor.apps, "resolve", lambda name: ("/Applications/Ghost.app", "exact"))
+    monkeypatch.setattr(executor.apps, "is_browser", lambda path: False)
+    monkeypatch.setattr(executor.subprocess, "run", lambda argv, *args, **kwargs: SimpleNamespace(returncode=0))
+    ticks = itertools.count()
+    pinning.use_clock(lambda: float(next(ticks)) * 100.0)
+    try:
+        result = Executor(reader, AllowAll()).run(
+            parse_line('open_app "Ghost"'), Snapshot(app=dict(NOTES)), "en")
+    finally:
+        pinning.use_clock(time.monotonic)
+
+    assert result.status == FAILED and result.detail == "Ghost did not appear"
+    assert command_target.current() is not None and command_target.current().pid == NOTES["pid"]
