@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import inspect
+from collections.abc import Callable
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
@@ -118,6 +119,12 @@ class Closing:
     history: list[str]
     snapshot: Snapshot | None
     budget: Budget
+
+
+def close_report(closing: Closing, write: Callable[[Report], None]) -> None:
+    """Let the planner close an unfinished task, then write the report out."""
+    closing_answer(closing)
+    write(closing.report)
 
 
 def closing_answer(closing: Closing) -> None:
