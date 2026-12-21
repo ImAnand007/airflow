@@ -18,11 +18,11 @@ NormalizedBox = tuple[float, float, float, float]
 def _tile_box_for_pixels(pixel_box: PixelBox, size: tuple[int, int]) -> PixelBox:
     left, top, right, bottom = pixel_box
     width, height = size
-    tile = TILE_SIZE_PIXELS
-    tile_left = left // tile * tile
-    tile_top = top // tile * tile
-    tile_right = min((right + tile - 1) // tile * tile, width)
-    tile_bottom = min((bottom + tile - 1) // tile * tile, height)
+    tile_size = TILE_SIZE_PIXELS
+    tile_left = left // tile_size * tile_size
+    tile_top = top // tile_size * tile_size
+    tile_right = min((right + tile_size - 1) // tile_size * tile_size, width)
+    tile_bottom = min((bottom + tile_size - 1) // tile_size * tile_size, height)
 
     return (tile_left, tile_top, tile_right, tile_bottom)
 
@@ -71,17 +71,25 @@ def normalized_box(box: PixelBox, size: tuple[int, int]) -> NormalizedBox:
 
 def boxes_intersect(first: NormalizedBox | list[float], second: NormalizedBox) -> bool:
     """Whether two normalized boxes overlap."""
-    return (first[0] < second[0] + second[2] and second[0] < first[0] + first[2]
-            and first[1] < second[1] + second[3] and second[1] < first[1] + first[3])
+    horizontal_overlap = first[0] < second[0] + second[2] and second[0] < first[0] + first[2]
+    vertical_overlap = first[1] < second[1] + second[3] and second[1] < first[1] + first[3]
+
+    return horizontal_overlap and vertical_overlap
 
 
 def is_inside(box: NormalizedBox | list[float], container: NormalizedBox) -> bool:
     """Whether a normalized box lies fully inside another, allowing float rounding."""
     tolerance = BOUNDARY_TOLERANCE
+    inside_horizontally = (
+        box[0] >= container[0] - tolerance
+        and box[0] + box[2] <= container[0] + container[2] + tolerance
+    )
+    inside_vertically = (
+        box[1] >= container[1] - tolerance
+        and box[1] + box[3] <= container[1] + container[3] + tolerance
+    )
 
-    return (box[0] >= container[0] - tolerance and box[1] >= container[1] - tolerance
-            and box[0] + box[2] <= container[0] + container[2] + tolerance
-            and box[1] + box[3] <= container[1] + container[3] + tolerance)
+    return inside_horizontally and inside_vertically
 
 
 def map_crop_label(label: Label, crop: PixelBox, size: tuple[int, int]) -> Label:
@@ -101,19 +109,22 @@ def map_crop_label(label: Label, crop: PixelBox, size: tuple[int, int]) -> Label
     return text, mapped
 
 
-def touches_interior_crop_edge(box: NormalizedBox | list[float], crop: PixelBox,
-                               crop_norm: NormalizedBox, size: tuple[int, int]) -> bool:
+def touches_interior_crop_edge(
+        normalized_box: NormalizedBox | list[float], crop_box: PixelBox,
+        normalized_crop: NormalizedBox, image_size: tuple[int, int]) -> bool:
     """Whether a crop label touches a crop edge that is not an image edge."""
     tolerance = BOUNDARY_TOLERANCE
-    full_width, full_height = size
+    full_width, full_height = image_size
+    crop_right_edge = normalized_crop[0] + normalized_crop[2]
+    crop_bottom_edge = normalized_crop[1] + normalized_crop[3]
 
-    if crop[0] > 0 and box[0] <= crop_norm[0] + tolerance:
+    if crop_box[0] > 0 and normalized_box[0] <= normalized_crop[0] + tolerance:
         return True
-    if crop[1] > 0 and box[1] <= crop_norm[1] + tolerance:
+    if crop_box[1] > 0 and normalized_box[1] <= normalized_crop[1] + tolerance:
         return True
-    if crop[2] < full_width and box[0] + box[2] >= crop_norm[0] + crop_norm[2] - tolerance:
+    if crop_box[2] < full_width and normalized_box[0] + normalized_box[2] >= crop_right_edge - tolerance:
         return True
-    if crop[3] < full_height and box[1] + box[3] >= crop_norm[1] + crop_norm[3] - tolerance:
+    if crop_box[3] < full_height and normalized_box[1] + normalized_box[3] >= crop_bottom_edge - tolerance:
         return True
 
     return False

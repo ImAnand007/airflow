@@ -27,12 +27,12 @@ class Crop(Protocol):
         ...
 
 
-def _finite_float(value: object) -> float | None:
-    if isinstance(value, bool) or not isinstance(value, (int, float)):
+def _finite_float(candidate: object) -> float | None:
+    if isinstance(candidate, bool) or not isinstance(candidate, (int, float)):
         return None
 
     try:
-        number = float(value)
+        number = float(candidate)
     except OverflowError:
         return None
 
@@ -44,17 +44,17 @@ def _validated_box(box: object) -> list[float] | None:
         return None
 
     coordinates: list[float] = []
-    for value in box:
-        number = _finite_float(value)
+    for coordinate in box:
+        number = _finite_float(coordinate)
         if number is None:
             return None
         coordinates.append(number)
 
     left, top, width, height = coordinates
-    if (width <= 0 or height <= 0
-            or left < -NORMALIZED_BOUNDS_SLACK or top < -NORMALIZED_BOUNDS_SLACK
-            or left + width > 1.0 + NORMALIZED_BOUNDS_SLACK
-            or top + height > 1.0 + NORMALIZED_BOUNDS_SLACK):
+    is_outside_bounds = (
+        left < -NORMALIZED_BOUNDS_SLACK or top < -NORMALIZED_BOUNDS_SLACK
+        or left + width > 1.0 + NORMALIZED_BOUNDS_SLACK or top + height > 1.0 + NORMALIZED_BOUNDS_SLACK)
+    if width <= 0 or height <= 0 or is_outside_bounds:
         return None
 
     return coordinates
@@ -107,7 +107,7 @@ class Identity:
 
         frame = self.frame
         if (not isinstance(frame, tuple) or len(frame) != 4
-                or any(_finite_float(value) is None for value in frame)):
+                or any(_finite_float(coordinate) is None for coordinate in frame)):
             raise ValueError("frame must be a tuple of four finite numbers")
 
         if frame[2] <= 0 or frame[3] <= 0:
@@ -115,7 +115,7 @@ class Identity:
 
         size = self.image_size
         if (not isinstance(size, tuple) or len(size) != 2
-                or not all(type(value) is int and value > 0 for value in size)):
+                or not all(type(side) is int and side > 0 for side in size)):
             raise ValueError("image_size must be a tuple of two positive integers")
 
         if not isinstance(self.settings, RecognitionSettings):

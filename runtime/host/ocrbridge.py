@@ -2,6 +2,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Protocol
 
+from . import crop
+
 if TYPE_CHECKING:
     from PIL import Image
 
@@ -28,6 +30,7 @@ class QuartzOcrGraphics:
         self._quartz = quartz
 
     def size(self, image: object) -> tuple[int, int] | None:
+        """The pixel width and height of a native image."""
         try:
             quartz = self._module()
             width = int(quartz.CGImageGetWidth(image))
@@ -41,23 +44,23 @@ class QuartzOcrGraphics:
         return width, height
 
     def to_picture(self, image: object) -> Image.Image | None:
+        """Draw a native image as an RGB Pillow picture without encoding it."""
         size = self.size(image)
         if size is None:
             return None
 
         try:
             from .. import pixels
-            picture = pixels.draw_window_picture(image, size, self._module())
+            return pixels.draw_window_picture(image, size, self._module())
         except _FAILURES:
             return None
 
-        return picture if picture.mode == "RGB" else picture.convert("RGB")
-
     def crop(self, image: object, box: PixelBox) -> object | None:
-        from . import crop
+        """Crop a native image handle to a pixel rectangle."""
         return crop.crop_pixels(image, box, self)
 
     def image_width(self, image: object) -> int:
+        """The width of a native image in pixels."""
         size = self.size(image)
         if size is None:
             raise ValueError("the native image size is unknown")
@@ -65,6 +68,7 @@ class QuartzOcrGraphics:
         return size[0]
 
     def crop_image(self, image: object, region: tuple[float, float, float, float]) -> object | None:
+        """Crop a native image to a rectangle in its pixel coordinates."""
         try:
             quartz = self._module()
             return quartz.CGImageCreateWithImageInRect(image, quartz.CGRectMake(*region))
