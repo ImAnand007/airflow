@@ -22,11 +22,11 @@ def repeated_cycle(attempts: list[tuple[int, int]], fingerprint: int, repeated_w
         repeated_without_effect: Whether the same operation ran with no change on screen.
 
     Returns:
-        Whether the loop must stop, and the cycle width to warn about otherwise.
+        Whether the loop must stop, and the width of the cycle, None when there is none.
     """
     if repeated_without_effect and len(attempts) >= MAX_REPEATS:
         if all(operation == attempts[-1][0] for operation, _ in attempts[-MAX_REPEATS:]):
-            return Cycle(halts=True, width=None)
+            return Cycle(halts=True, width=1)
 
     shortest = None
     for width in range(1, len(attempts) // 2 + 1):
@@ -37,7 +37,7 @@ def repeated_cycle(attempts: list[tuple[int, int]], fingerprint: int, repeated_w
         if attempts[-width * 2:] != period * 2:
             continue
         if attempts[-width * MAX_REPEATS:] == period * MAX_REPEATS:
-            return Cycle(halts=True, width=None)
+            return Cycle(halts=True, width=width)
 
         shortest = shortest or width
 

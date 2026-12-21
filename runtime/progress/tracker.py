@@ -49,7 +49,7 @@ class Progress:
         self._readouts: readouts.Readouts | None = None
         self.has_new_effect = self.needs_final_scroll = self.asked_to_act = self.saw_effect = False
         self._attempts: deque[tuple[int, int]] = deque(maxlen=MOST_STEPS)
-        self._feedback, self._challenged = "", False
+        self._feedback, self._challenged, self._follows_unseen = "", False, False
         self.cycle_steps = self._goal_reminders = 0
         self.judge_objection_standing = False
         self._no_effect_run = 0
@@ -208,8 +208,8 @@ class Progress:
                 self.report.answer = readouts.question(self.report.lang)
                 return False
 
-        if is_looping(list(self._attempts), operation, self._fingerprint(), action, self.history,
-                      self.report):
+        if self._last is None and is_looping(list(self._attempts), operation, self._fingerprint(), action,
+                                             self.history, self.report):
             return self._halt(action)
         return True
 
@@ -232,6 +232,7 @@ class Progress:
         detail = self.current.detail
         self._gesture = detail.surface.gesture(action) if detail else None
         self._origin = self.current if self._gesture else None
+        self._follows_unseen = self._last is not None       # the step before waits for a picture to be judged
         self._last, self._entry = action, entry
         self._marked, self._goal_reminders = None, 0
         self._attempts.append((self._identities.action(action, snapshot), self._fingerprint()))
@@ -259,7 +260,7 @@ class Progress:
         repeated_without_effect = bool((self._pending_edits or self._gesture)
                                        and self._no_effect_run >= MAX_REPEATS)
         cycle = repeated_cycle(attempts, self._fingerprint(), repeated_without_effect)
-        if cycle.halts and not requested:
+        if cycle.halts and not requested and (self._challenged or not self._follows_unseen):
             return self._halt(action)
 
         if cycle.width is not None and not requested:

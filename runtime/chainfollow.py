@@ -14,6 +14,8 @@ from .executor import STALE
 from .look import Picture, PictureRequest
 from .pointfresh import PointLine, revive_point_line
 from .progress.goals import Outcome
+from .progress.screen import Screen
+from .progress.stagnation import calm
 from .progress.tracker import Progress
 from .result import Result
 from .replanwait import is_same_app_change
@@ -234,13 +236,24 @@ def _continued(host: ChainHost, state: ChainState, fresh: Snapshot, next_action:
                spent: float) -> ChainStep:
     goal = state.progress.goal if state.progress else None
     waits_for_picture = bool(goal and goal.readings and goal.inspect(fresh) == Outcome.UNKNOWN)
-    if state.progress and not waits_for_picture and not state.progress.observe(fresh):
+    if state.progress is None or waits_for_picture or _shows_only_in_a_picture(state.progress, fresh):
+        return ChainStep(action=next_action, snapshot=fresh, spent=spent)
+    if not state.progress.observe(fresh):
         return ChainStep(snapshot=fresh, spent=spent)
-    if state.progress and 0 < state.progress.cycle_steps <= state.ran:
+    if 0 < state.progress.cycle_steps <= state.ran:
         state.report.not_run(next_action.line(), CYCLE_LINE, 0.0, "cycle")
         return ChainStep(snapshot=fresh, replan=True, spent=spent)
 
     return ChainStep(action=next_action, snapshot=fresh, spent=spent)
+
+
+def _shows_only_in_a_picture(progress: Progress, fresh: Snapshot) -> bool:
+    """Whether a step on a pictured screen left the read as it was: the next picture says what it did."""
+    pictured = progress.current
+    if progress.goal is not None or progress.has_pending_edits or pictured is None or not pictured.pixels:
+        return False
+
+    return not pictured.change(Screen.read(calm(fresh), None))
 
 
 def _dropped(state: ChainState, next_action: Action, spent: float) -> ChainStep:
