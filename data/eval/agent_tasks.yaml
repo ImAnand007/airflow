@@ -765,4 +765,43 @@
   max_seconds: 120
   tags: [turns, web, game]
 
+# --- Drawing on a canvas: several strokes ------------------------------------------------------
+# Checked from what does not depend on the canvas rendering: at least one stroke line was carried
+# out, the app or page is still in front, and the answer names how many strokes were made.
+
+- id: draw-freeform-strokes
+  say:
+    es: 'abrí Freeform, creá un tablero nuevo y hacé tres trazos en el lienzo; decime cuántos
+      trazos hiciste'
+    en: 'open Freeform, create a new board and make three strokes on the canvas; tell me how many
+      strokes you made'
+  start:
+    - 'open_app "Freeform"'
+    - 'key cmd+n'
+  expect:
+    - front_app: "Freeform"
+    - action_matches: '^(?:drag |press )'
+    - any_of:
+        - answer_contains: "tres"
+        - answer_contains: "three"
+        - answer_contains: "3"
+  max_seconds: 120
+  tags: [draw, freeform]
+
+- id: draw-excalidraw-strokes
+  say:
+    es: 'abrí Excalidraw y hacé tres trazos en el lienzo; decime cuántos trazos hiciste'
+    en: 'open Excalidraw and make three strokes on the canvas; tell me how many strokes you made'
+  start:
+    - 'open_url "https://excalidraw.com"'
+  expect:
+    - url_contains: "excalidraw.com"
+    - action_matches: '^(?:drag |press )'
+    - any_of:
+        - answer_contains: "tres"
+        - answer_contains: "three"
+        - answer_contains: "3"
+  max_seconds: 120
+  tags: [draw, web]
+
 
