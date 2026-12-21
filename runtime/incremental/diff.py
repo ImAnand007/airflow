@@ -12,53 +12,34 @@ TILE_SIZE_PIXELS = 32
 CROP_PADDING_PIXELS = 24
 MAX_CHANGED_FRACTION = 0.35
 BOUNDARY_TOLERANCE = 1e-9
-BYTES_PER_RGB_PIXEL = 3
 NormalizedBox = tuple[float, float, float, float]
 
 
-def _rows_differ(previous: bytes, current: bytes, stride: int, tile: PixelBox) -> bool:
-    left, top, right, bottom = tile
-    start_column = left * BYTES_PER_RGB_PIXEL
-    end_column = right * BYTES_PER_RGB_PIXEL
-    for row in range(top, bottom):
-        start = row * stride + start_column
-        end = row * stride + end_column
-        if previous[start:end] != current[start:end]:
-            return True
+def _tile_box_for_pixels(pixel_box: PixelBox, size: tuple[int, int]) -> PixelBox:
+    left, top, right, bottom = pixel_box
+    width, height = size
+    tile = TILE_SIZE_PIXELS
+    tile_left = left // tile * tile
+    tile_top = top // tile * tile
+    tile_right = min((right + tile - 1) // tile * tile, width)
+    tile_bottom = min((bottom + tile - 1) // tile * tile, height)
 
-    return False
+    return (tile_left, tile_top, tile_right, tile_bottom)
 
 
 def changed_tiles(previous: Image.Image, current: Image.Image) -> PixelBox | None:
     """Bounding box of tiles whose exact RGB bytes differ, or None when the images are equal."""
+    from PIL import ImageChops
+
     width, height = current.size
     if previous.size != current.size:
         return (0, 0, width, height)
 
-    previous_bytes = previous.tobytes()
-    current_bytes = current.tobytes()
-    if previous_bytes == current_bytes:
+    pixel_box = ImageChops.difference(previous, current).getbbox()
+    if pixel_box is None:
         return None
 
-    changed_left, changed_top = width, height
-    changed_right = changed_bottom = 0
-    stride = width * BYTES_PER_RGB_PIXEL
-    for top in range(0, height, TILE_SIZE_PIXELS):
-        bottom = min(top + TILE_SIZE_PIXELS, height)
-        for left in range(0, width, TILE_SIZE_PIXELS):
-            right = min(left + TILE_SIZE_PIXELS, width)
-            if not _rows_differ(previous_bytes, current_bytes, stride, (left, top, right, bottom)):
-                continue
-
-            changed_left = min(changed_left, left)
-            changed_top = min(changed_top, top)
-            changed_right = max(changed_right, right)
-            changed_bottom = max(changed_bottom, bottom)
-
-    if changed_right == 0:
-        return None
-
-    return (changed_left, changed_top, changed_right, changed_bottom)
+    return _tile_box_for_pixels(pixel_box, current.size)
 
 
 def is_localized(changed: PixelBox, size: tuple[int, int]) -> bool:
