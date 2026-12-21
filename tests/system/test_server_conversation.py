@@ -6,6 +6,8 @@ the same backend again changes nothing (AGENTS.md rules 1 and 2).
 """
 from __future__ import annotations
 
+import threading
+
 from runtime import wire
 from tests.support.server_fakes import FakeService, FakeSettings, factory_for
 from tests.support.server_harness import Harness
@@ -71,3 +73,26 @@ def test_a_settings_change_that_is_not_the_conversation_restarts_nothing():
         harness.records.wait_for(lambda r: isinstance(r, wire.SettingsChanged))
 
     assert service.restarts == 0
+
+
+def test_setting_acknowledgment_waits_until_the_old_listener_is_signaled() -> None:
+    class BlockingService(FakeService):
+        def __init__(self) -> None:
+            super().__init__()
+            self.entered = threading.Event()
+            self.release = threading.Event()
+
+        def restart(self) -> None:
+            self.entered.set()
+            self.release.wait(2)
+
+    service = BlockingService()
+    with Harness(factory_for(service)) as harness:
+        start_listening(harness)
+        harness.pipe.feed({"v": 1, "type": "settings_set", "changes": {"conversation": "gemini"}})
+        assert service.entered.wait(2)
+        try:
+            assert not any(isinstance(record, wire.SettingsChanged) for record in harness.records.records())
+        finally:
+            service.release.set()
+        harness.records.wait_for(lambda record: isinstance(record, wire.SettingsChanged))

@@ -199,10 +199,10 @@ class Server:
                     settings = self._settings.apply(record.changes)
             else:
                 settings = self._settings.apply(record.changes)
-            self._send(wire.SettingsChanged(settings))
             restart = getattr(self._service, "restart", None)
             if restart is not None and settings.conversation != previous:
                 restart()
+            self._send(wire.SettingsChanged(settings))
         elif isinstance(record, wire.KeySet):
             vendors.store_key(record, self._send, self._store_key, self._refresh_accounts)
         elif isinstance(record, wire.ModelsList):
