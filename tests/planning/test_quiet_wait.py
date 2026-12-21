@@ -32,18 +32,7 @@ def test_a_one_shot_task_does_not_wait_the_long_backoff_after_a_stale_line() -> 
 
     assert report.error == longtask.NOTHING_CAME
     assert report.answer == DEFAULT_UNFINISHED
-    assert sum(session.reader.pumped) == 0.0
-
-
-def test_an_activity_does_not_wait_the_long_backoff_after_a_stale_line() -> None:
-    planner = Planner(["long\npress #1"] + ["wait"] * 20)
-    session = BoardSession(planner)
-    session.ex = StaleFirst()
-
-    report = session.handle("play a game", "en", max_rounds=AutomaticTurns(16))
-
-    assert report.error == longtask.NOTHING_CAME
-    assert sum(session.reader.pumped) == 0.0
+    assert sum(session.reader.pumped) < longtask.WAIT_CEILING_SECONDS
 
 
 def test_a_long_task_waiting_for_the_other_side_still_backs_off() -> None:

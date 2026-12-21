@@ -30,7 +30,7 @@ WAIT_SECONDS = 1.0
 MOST_WAITS = 30
 WAIT_BACKOFF = 2.0
 WAIT_CEILING_SECONDS = 16.0
-WAIT_BUDGET_SECONDS = 4.0
+WAIT_BUDGET_SECONDS = 8.0
 DEFAULT_IDLE_ROUNDS = 3
 
 
@@ -70,7 +70,6 @@ class Budget:
     idle_waits: int = field(default=0, init=False)
     wait_saw_change: bool = field(default=False, init=False)
     no_change_wait_s: float = field(default=0.0, init=False)
-    dropped_stale: bool = field(default=False, init=False)
 
     def __post_init__(self) -> None:
         limits = self.limits
@@ -146,7 +145,7 @@ class Budget:
 
     def begin_wait(self) -> float | None:
         """Start a planner's wait: the long backoff for an open-ended task, a short bounded one otherwise."""
-        if self.dropped_stale or self.no_change_waits_spent():
+        if self.no_change_waits_spent():
             return None
 
         return self._task_wait() if self.long else self._short_wait()
@@ -167,8 +166,9 @@ class Budget:
         return self.no_change_wait_s >= float(self.limits.get("wait_budget_s", WAIT_BUDGET_SECONDS))
 
     def reset_waits(self) -> None:
-        """Forget the waits before a round that acted, and the stale round that came before it."""
-        self.waits, self.no_change_wait_s, self.dropped_stale = 0, 0.0, False
+        """Forget the waits before a round that acted."""
+        self.waits = 0
+        self.no_change_wait_s = 0.0
 
     def _task_wait(self) -> float | None:
         """Count a wait that spent its ceiling with nothing new; end the task once they add up."""

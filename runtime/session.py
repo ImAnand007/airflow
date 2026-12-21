@@ -469,7 +469,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
                     if is_stale(action, bound, self.generation) and not is_same_element(reply.snapshot, snap, action):
                         revived = revive_point_line(PointLine(action, reply.snapshot, snap, picture, pictures))
                         if revived is None:
-                            rep.stale_dropped, budget.dropped_stale = rep.stale_dropped + 1, True
+                            rep.stale_dropped += 1
                             rep.not_run(action.line(), STALE_LINE, round((time.perf_counter() - t0) * 1e3, 1))
                             history.append(f"{action.line()}   -> {STALE}: {STALE_READ}")
                             replan = not progress or progress.missed(action)
@@ -528,7 +528,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
                         break
                     if not res.ok:
                         history.append(f"{res.action}   -> {res.status}: {res.detail}")
-                        budget.dropped_stale, replan = res.status == STALE, not progress or progress.missed(action)
+                        replan = not progress or progress.missed(action)
                         break
                     copy_line = f"{res.action}   -> {res.status}" if action.verb == "copy" and not cloud else ""
                     shown = not cloud or getattr(self.brain, "sees_content", True)       # a file's name is content

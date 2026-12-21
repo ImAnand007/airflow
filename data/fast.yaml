@@ -326,7 +326,7 @@ long_task:
   most_waits: 30
   wait_backoff: 2.0
   wait_ceiling_s: 16.0
-  wait_budget_s: 4.0
+  wait_budget_s: 8.0
 
 # What a cloud planner is shown of the window in front: "content" (texts and rows too) or
 # "controls" (only the names of buttons, links and fields). Banks, government sites, mail,
