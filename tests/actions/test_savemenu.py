@@ -43,6 +43,22 @@ def test_the_save_entry_is_the_plain_shift_command_when_the_menu_has_no_option_v
     assert entry is not None and entry.label == "File > Save As"
 
 
+def test_an_item_named_for_another_command_is_never_taken_as_save_as():
+    elements = [menu("File > Save", SAVE_SHORTCUT, handle="save"),
+                menu("File > Duplicate", SAVE_AS_SHORTCUT, handle="duplicate")]
+
+    assert save_entry(elements) is None
+
+
+def test_the_apps_own_word_for_save_names_the_save_as_entry():
+    elements = [menu("Archivo > Guardar", SAVE_SHORTCUT, handle="guardar"),
+                menu("Archivo > Guardar como", SAVE_AS_SHORTCUT, handle="guardar como")]
+
+    entry = save_entry(elements)
+
+    assert entry is not None and entry.handle == "guardar como"
+
+
 def test_the_duplicate_shortcut_is_never_chosen_when_the_menu_also_reports_the_option_variant():
     elements = [menu("File > Duplicate", SAVE_AS_SHORTCUT, handle="duplicate"),
                 menu("File > Save As", SAVE_AS_WITH_OPTION_SHORTCUT, handle="save as")]
