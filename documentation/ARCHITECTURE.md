@@ -521,8 +521,9 @@ point to be planned again (`runtime/pointfresh.py`).
 A turn that can only be seen (one clause about a surface with no names, not a task) receives the
 short instructions in `data/prompts/sight.txt` and, from the tree, only what the picture shows.
 Any other turn with a picture receives the planner's full instructions and the element list
-(`runtime/session.py`, `runtime/planner.py`). A click or drag on a point has no control name to judge it by, so the safety
-rules judge it with what is read on this Mac at that point (`runtime/pointrules.py`, using
+(`runtime/session.py`, `runtime/planner.py`). A click or drag on a point has no control name to
+judge it by, so the safety rules judge it with what is read on this Mac at that point
+(`runtime/pointrules.py`, using
 `runtime/pointwords.py` and `runtime/surfacewords.py`): a fresh capture of the window is read in a
 region of 240 x 84 points around the point at the accurate recognition level, using every text
 found or the accessibility name when there are no words; a drag is judged at its destination (and a
