@@ -5,14 +5,17 @@ a non-list, a frame comes back opaque, and a failed read leaves its AX error beh
 """
 from __future__ import annotations
 
+import time
+
 import pytest
 
-from runtime import binding
+from runtime import binding, pinning
 from runtime import target as command_target
 from runtime.actions import parse_line
 from runtime.axtree import Element, Snapshot
 from runtime.executor import DONE, FAILED, STOPPED, Executor
 from runtime.safety import AllowAll
+from tests.support.savefakes import Clock
 
 from .test_target_real_host import MUSIC, wrapped
 
@@ -48,6 +51,10 @@ def app_with_a_way_to_reopen_in_front() -> object:
 
 
 def close_its_window(reader) -> None:
+    """Close the pinned window; the wait for the app's next one runs on a clock only the pump moves."""
+    clock = Clock()
+    reader.pump = clock.sleep
+    pinning.use_clock(clock.now)
     del reader.ax.ax.nodes["win"]
     reader.ax.ax.errors["win"] = GONE
 
@@ -84,7 +91,7 @@ def reader_that_loses_the_front(after_calls: int) -> object:
             return reader.running_apps()
 
         def pump(self, seconds: float) -> None:
-            return None
+            reader.pump(seconds)
 
     return LosesTheFront()
 
@@ -103,6 +110,7 @@ def clean_target():
     command_target.clear()
     yield
     command_target.clear()
+    pinning.use_clock(time.monotonic)
 
 
 def test_a_key_with_no_element_still_goes_to_the_app_in_front_after_its_window_closed():
