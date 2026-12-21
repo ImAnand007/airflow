@@ -951,8 +951,10 @@ world:
 rules:
   always: [siempre]
   from_now: ["de ahora en adelante", "de ahora en más", "a partir de ahora", "desde ahora",
-             "de acá en adelante", "de acá en más"]
+             "de acá en adelante", "de acá en más", "de aquí en adelante", "de aquí en más",
+             "desde ahora en adelante", "desde ahora en más"]
   never: [nunca, "nunca más", jamás]
+  corrections: ["tenés que", "tienes que"]
   dont_or_no: ["no"]                         # "no" opens a correction and also means "don't"
   once: [ahora, "esta vez"]                  # a preference that says one of these also asks for something now
   places: [acá, aquí, "en esta app", "en esta aplicación"]

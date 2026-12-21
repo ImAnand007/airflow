@@ -22,6 +22,13 @@ from runtime.appnotes import spoken
      "a partir de ahora abrí los links en una pestaña nueva"),
     ("en", "no, always save it in Downloads", "always save it in Downloads"),
     ("en", "never use dark mode here", "never use dark mode here"),
+    ("en", "always respond in English", "always respond in English"),
+    ("en", "make sure to always use the list view", "always use the list view"),
+    ("es", "siempre tenés que usar la vista de lista", "siempre tenés que usar la vista de lista"),
+    ("es", "desde ahora en adelante usá la vista de lista", "desde ahora en adelante usá la vista de lista"),
+    ("es", "de acá en más, no uses el modo oscuro", "de acá en más, no uses el modo oscuro"),
+    ("es", "no uses el modo oscuro nunca más", "no uses el modo oscuro nunca más"),
+    ("en", "don't use dark mode from now on", "don't use dark mode from now on"),
     ("en", "I want you to always use the list view", "always use the list view"),
     ("en", "from now on don’t use dark mode", "from now on don’t use dark mode"),
     ("en", "don't ever use dark mode", "don't ever use dark mode"),
@@ -32,6 +39,7 @@ def test_a_general_preference_is_kept_in_the_words_of_the_user(lang: str, text: 
 
 @pytest.mark.parametrize(("lang", "text"), [
     ("es", "guardalo en Descargas"),
+    ("es", "mostrame los eventos a partir de ahora"),
     ("es", "no, guardalo en Descargas"),
     ("es", "siempre hace lo mismo"),
     ("es", "siempre anda lento"),

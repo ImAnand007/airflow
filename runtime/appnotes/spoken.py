@@ -21,6 +21,7 @@ _RULE = re.compile(rf"""[fkot]*?(?P<rule>(?:
     {_OPENING}[as][fkps]*[di]                # always save, from now on save
     | {_OPENING}v[fp]*c*[xi]                 # never use
     | {_OPENING}s[fp]*{_FORBIDDEN}           # from now on don't use
+    | (?:[ps]f*)*{_FORBIDDEN}(?=.+[sv]f*$)   # "no uses eso nunca más", "don't use that from now on"
     | (?P<verb_first>(?:[ps]f*)*{_FORBIDDEN}v  # "no uses nunca"
         | (?:(?:[ps][fko]*)+|(?<=[ko])f*)[di]a)  # "acá usá siempre", but not "play always on my mind"
     )(?P<object>[^t]+))""", re.VERBOSE)

@@ -826,10 +826,11 @@ world:
 # preference ("no, always save it in Downloads", "never use dark mode here") and not one more command.
 rules:
   always: [always]
-  from_now: ["from now on", "from here on", "going forward"]
+  from_now: ["from now on", "from here on", "from this point on", "going forward", "moving forward", "starting now"]
   never: [never, "don't ever", "do not ever"]
   dont: ["don't", dont, "do not"]
-  corrections: ["no", nope, "i want you to", "you should", "you must"]
+  corrections: ["no", nope, "i want you to", "i'd like you to", "you should", "you must", "you have to", "make sure to",
+                "make sure you"]
   once: [now, "this time"]                   # a preference that says one of these also asks for something now
   places: [here, "in this app", "in this application"]
   # A closed list, so a remark ("it never works") is not a rule. Verbs that ask, warn or confirm stay out:
@@ -837,7 +838,7 @@ rules:
   verbs: &verbs
          [use, open, close, save, put, keep, show, hide, sort, name, sign, write, start, play, search,
           select, choose, pick, set, change, turn, switch, move, copy, paste, create, make, add, export, import,
-          print, download, go, scroll, zoom, read, answer, leave, group]
+          print, download, go, scroll, zoom, read, answer, respond, speak, type, click, leave, group]
   # After any of them the adverb begins a title or the name of an option: "no, play Always on My Mind".
   titled: *verbs
   forbidding: [delete, remove, erase, discard, send, post, publish, submit, share, reply, buy, purchase, pay,
