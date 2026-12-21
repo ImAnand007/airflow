@@ -543,7 +543,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
                     budget.waits = 0
                     pressed = touched.handle if action.verb == "press" and touched is not None and action.start is None else None
                     if progress:
-                        progress.applied(action, snap)
+                        progress.applied(action, snap, entry=len(history) - 1)
                     by_sight = picture is not None and action.start is not None
                     if blind and action.verb in ("open_app", "open_url"):
                         navigated = replan = True
