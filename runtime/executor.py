@@ -867,6 +867,8 @@ class Executor:
 
         r = subprocess.run(argv, capture_output=True, text=True, timeout=30)
         self.last_opened = browser or self.last_opened
+        if r.returncode == 0 and browser:
+            command_target.move(self.reader, browser)
         detail = (r.stderr or "").strip() or "opened without the front"
 
         return Result(DONE if r.returncode == 0 else FAILED, action.line(), detail)

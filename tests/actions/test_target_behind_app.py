@@ -241,3 +241,15 @@ def test_a_background_open_that_never_appears_is_not_reported_done(monkeypatch):
 
     assert result.status == FAILED and result.detail == "Ghost did not appear"
     assert command_target.current() is not None and command_target.current().pid == NOTES["pid"]
+
+
+def test_a_background_page_opened_in_another_browser_moves_the_target(monkeypatch):
+    reader = target_behind_another_app()
+    monkeypatch.setattr(executor.subprocess, "run", lambda argv, *args, **kwargs: SimpleNamespace(returncode=0, stderr=""))
+    executor_under_test = Executor(reader, AllowAll())
+    executor_under_test.browser = MUSIC["path"]
+
+    result = executor_under_test.run(parse_line('open_url "https://example.com"'), Snapshot(app=dict(NOTES)), "en")
+
+    assert result.status == DONE
+    assert command_target.current() is not None and command_target.current().pid == MUSIC["pid"]
