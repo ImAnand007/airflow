@@ -50,7 +50,6 @@ SUPERSEDED_LINE = ("skipped", SUPERSEDED)
 STALE_LINE = (STALE, STALE_READ)
 ANSWER_SIGHT_HINT = "Read the screen or look at it before answering from it."
 UNMASKED_SECRET_ERROR = "the request carried an unmasked secret"
-DEFAULT_CHAIN_LINES = 6
 DETAIL_CHARS = 120
 
 
@@ -163,7 +162,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
         budget = self._budget((max_rounds.initial if automatic else max_rounds) if max_rounds is not None else self.max_rounds)
         budget.automatic = automatic
         from .fast import config
-        chain_limit = int(config().get("chain_lines") or DEFAULT_CHAIN_LINES)
+        chain_limit = int(config()["chain_lines"])
         pictures = self.picture_request
         replay_picture = None
         if cloud and takes_picture and sees and not self.ex.dry_run and pictures is None:
