@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING
 
 from ..actions import Action
@@ -27,7 +27,7 @@ class Recheck:
     reads: StructuralReads | None
     read: Callable[[], Snapshot]
     stopped: Callable[[], bool]
-    follows_a_step: bool      # the last step of this same reply may still be moving the keyboard
+    last_verb: str = ""       # the step of this same reply that ran just before, whose effect may still be arriving
 
     def settled(self, action: Action, snapshot: Snapshot) -> Snapshot | None:
         """Read again until the action means the same on two reads in a row, or None when it no longer does."""
@@ -37,23 +37,33 @@ class Recheck:
                 fresh = self.read()
             except READ_ERRORS:
                 return None
-            if self.stopped() or not _still_applies(action, snapshot, fresh, self.follows_a_step):
+            if self.stopped() or not _still_applies(action, snapshot, fresh, self.last_verb):
                 return None
 
             self.guard.arm(fresh, self.reads)
-            is_quiet = not self.follows_a_step and self.guard.rejection() in ("", "content")
-            if (number or is_quiet) and _still_applies(action, previous, fresh, False):
+            is_quiet = not self.last_verb and self.guard.rejection() in ("", "content")
+            if (number or is_quiet) and _still_applies(action, previous, fresh, ""):
                 return fresh
             previous = fresh
 
         return None
 
 
-def _still_applies(action: Action, before: Snapshot, after: Snapshot, follows_a_step: bool) -> bool:
-    if not _is_plain(action, before) or not _is_plain(action, after) or not _has_app(before, after):
+def located(action: Action, before: Snapshot, after: Snapshot) -> Action:
+    """The action on the number its control has in a newer read, where what came before it may have changed."""
+    planned = before.get(action.target)
+    if planned is None or planned.handle is None:
+        return action
+    found = [element.id for element in after.elements if is_same_one(planned, element)]
+
+    return replace(action, target=found[0]) if len(found) == 1 else action
+
+
+def _still_applies(action: Action, before: Snapshot, after: Snapshot, last_verb: str) -> bool:
+    if not _is_plain(action, before) or not _is_plain(located(action, before, after), after) or not _has_app(before, after):
         return False
-    if action.target is None and follows_a_step:
-        return not _presses_enter(action) or before.dialog == after.dialog
+    if action.target is None and last_verb:
+        return _is_same_field(before, after) if last_verb == "type" or _presses_enter(action) else True
 
     return _is_same_place(before, after) and (
         _is_same_keyboard(before, after) if action.target is None else _is_same_control(action, before, after))
@@ -91,15 +101,24 @@ def _is_same_place(before: Snapshot, after: Snapshot) -> bool:
             and _are_same(selected_rows(before), selected_rows(after)))
 
 
+def _is_same_field(before: Snapshot, after: Snapshot) -> bool:
+    """Whether the keyboard stayed where the last step left it; the text it typed may still be arriving."""
+    return (is_same_window(before, after) and before.dialog == after.dialog
+            and _are_same(_focused(before), _focused(after)))
+
+
 def _is_same_keyboard(before: Snapshot, after: Snapshot) -> bool:
-    planned = [element for element in before.elements if element.focused]
-    current = [element for element in after.elements if element.focused]
+    planned, current = _focused(before), _focused(after)
 
     return _are_same(planned, current) and [field.value for field in planned] == [field.value for field in current]
 
 
+def _focused(snapshot: Snapshot) -> list[Element]:
+    return [element for element in snapshot.elements if element.focused]
+
+
 def _is_same_control(action: Action, before: Snapshot, after: Snapshot) -> bool:
-    planned, current = before.get(action.target), after.get(action.target)
+    planned, current = before.get(action.target), after.get(located(action, before, after).target)
     if planned is None or current is None or planned.handle is None or planned.secure or not current.enabled:
         return False
 

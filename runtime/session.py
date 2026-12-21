@@ -10,6 +10,7 @@ from . import axtree, chainfollow, clickmark, dictated, historyprivacy, longtask
 from . import planhints, plandispatch, replanwait, roundpicture, settling, surface, vision
 from . import callrecord, diagnostics, environment, fast, otherside
 from .appnotes import select
+from .perception.meaning import located
 from .perception.turn import VisualTurn
 from . import target as command_target
 from .privatelog import MAX_LOG_BYTES as MAX_LOG_BYTES, append_jsonl as append_jsonl
@@ -467,7 +468,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
                         replan = not progress or progress.missed(action)
                         break
                     rep.stale_kept += int(checked is not snap)
-                    snap = checked
+                    action, snap = located(action, snap, checked), checked
                     res = self.ex.run(action, snap, lang)
                     self._keep_step(action, snap, res)
                     if pictures is not None and picture is not None and replay_picture is None:

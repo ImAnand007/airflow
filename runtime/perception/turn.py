@@ -48,14 +48,14 @@ class VisualTurn:
         self._bound: _Bound | None = None
         self._row: Element | None = None
         self._edit_matches: bool | None = None
-        self._follows_a_step = False
+        self._last_verb = ""
         self.reason = ""
 
     def arm(self, snapshot: Snapshot, reads: StructuralReads | None = None) -> None:
         """Capture the structural revisions of a fresh read for this turn."""
         self._row = None
         self._edit_matches = None
-        self._follows_a_step = False
+        self._last_verb = ""
         if reads is not None:
             self._reads = reads
         self._structural.arm(snapshot, self._reads)
@@ -63,7 +63,7 @@ class VisualTurn:
     def after_step(self, action: Action, previous: Snapshot, fresh: Snapshot) -> None:
         """Bind one following key to the row or query that the last step touched."""
         self.arm(fresh)
-        self._follows_a_step = True
+        self._last_verb = action.verb
         self._row = targets.pressed_row(action, previous)
         self._edit_matches = submit.edit_matches(action, previous, fresh)
         if self._edit_matches is None:
@@ -128,7 +128,7 @@ class VisualTurn:
             return checked
 
         return Recheck(self._structural, self._reads, read, self._is_stopped,
-                       self._follows_a_step).settled(action, snapshot)
+                       self._last_verb).settled(action, snapshot)
 
     def _confirmed(self, action: Action, snapshot: Snapshot, origin: list[float] | None,
                    read: Callable[[], Snapshot]) -> Snapshot | None:

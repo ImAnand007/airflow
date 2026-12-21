@@ -7,7 +7,7 @@ import pytest
 
 from runtime.actions import Action
 from runtime.binding import Binding
-from runtime.perception.meaning import MAX_READS, Recheck
+from runtime.perception.meaning import MAX_READS, Recheck, located
 from runtime.snapshot import Element, Snapshot
 
 APP = {"name": "Board", "bundle_id": "org.example.board", "pid": 7}
@@ -37,10 +37,10 @@ def screen(*elements: Element, **changes: object) -> Snapshot:
 
 
 def settled(action: Action, reads: list[Snapshot], *, before: Snapshot | None = None, reasons: tuple[str, ...] = (),
-            follows_a_step: bool = False, stopped: Callable[[], bool] = lambda: False) -> Snapshot | None:
+            last_verb: str = "", stopped: Callable[[], bool] = lambda: False) -> Snapshot | None:
     left = list(reads)
     recheck = Recheck(Guard(list(reasons)), None, lambda: left.pop(0) if len(left) > 1 else left[0], stopped,
-                      follows_a_step)
+                      last_verb)
 
     return recheck.settled(action, before or screen())
 
@@ -87,12 +87,35 @@ def test_text_waits_for_the_field_the_last_step_opened() -> None:
     editing = screen(replace(LIST, focused=False), ROW, FIELD)
     reads = [screen(), editing, screen(replace(LIST, focused=False), ROW, FIELD)]
 
-    assert settled(TYPE, reads, reasons=("changed_during_read",) * MAX_READS, follows_a_step=True) is not None
-    assert settled(TYPE, [editing, reads[2]], follows_a_step=True) is reads[2]
+    assert settled(TYPE, reads, reasons=("changed_during_read",) * MAX_READS, last_verb="key") is not None
+    assert settled(TYPE, [editing, reads[2]], last_verb="press") is reads[2]
 
 
 def test_enter_does_not_answer_a_dialog_the_last_step_did_not_show() -> None:
-    assert settled(Action("key", text="enter"), [screen(dialog="sheet")], follows_a_step=True) is None
+    assert settled(Action("key", text="enter"), [screen(dialog="sheet")], last_verb="press") is None
+
+
+@pytest.mark.parametrize("changes", [
+    {"binding": Binding("other")}, {"dialog": "sheet"}, {"elements": [replace(FIELD, handle="another field")]},
+])
+@pytest.mark.parametrize("action", [Action("key", text="enter"), Action("key", text="cmd+w"), TYPE])
+def test_what_follows_text_stays_where_the_text_was_typed(action: Action, changes: dict) -> None:
+    assert settled(action, [screen(FIELD), screen(FIELD)], before=screen(FIELD), last_verb="type") is not None
+    assert settled(action, [screen(**{"elements": [FIELD], **changes})], before=screen(FIELD), last_verb="type") is None
+
+
+def test_enter_runs_when_the_text_typed_before_it_arrives_late() -> None:
+    reads = [screen(replace(FIELD, value="beta")), screen(replace(FIELD, value="beta"))]
+
+    assert settled(Action("key", text="enter"), reads, before=screen(FIELD), last_verb="type") is reads[1]
+
+
+def test_a_control_is_followed_to_its_new_number() -> None:
+    added = Element(3, "AXRow", "row", "beta", handle="beta", frame=[0, 20, 100, 20])
+    fresh = screen(LIST, ROW, added, replace(SAVE, id=4))
+
+    assert settled(PRESS, [fresh], reasons=("content",)) is fresh
+    assert located(PRESS, screen(), fresh) == replace(PRESS, target=4)
 
 
 @pytest.mark.parametrize("action", [
@@ -122,4 +145,4 @@ def test_a_read_that_fails_ends_it() -> None:
     def broken() -> Snapshot:
         raise OSError("the app went away")
 
-    assert Recheck(Guard([]), None, broken, lambda: False, False).settled(PRESS, screen()) is None
+    assert Recheck(Guard([]), None, broken, lambda: False).settled(PRESS, screen()) is None
