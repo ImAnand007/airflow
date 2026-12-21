@@ -53,8 +53,9 @@ mkdir -p "$PAYLOAD"
 ```
 
 Place the trusted `models/selector`, `models/prefilter` and `models/stt` folders under `models/`
-before the manifest command. `build_manifest.py --models models --local-models` archives every
-model folder into the payload and records relative URLs, sizes and SHA-256 digests.
+before the manifest command. `build_manifest.py --models models --local-models` archives the
+folders of the models the release lists into the payload and records relative URLs, sizes and
+SHA-256 digests. Any other folder under `models/` is left out and never read.
 
 `--local-models` is opt-in and intended for a trusted offline build. It makes `build_manifest.py`
 ignore `data/models.release.json` even when that file exists in the checkout and match the local
@@ -79,6 +80,18 @@ archives are refused with both names in the error, while overlapping slugs such 
 SHA-256>.tar.xz` and leaves any older archive in place, so remove a stale archive before rebuilding
 the manifest for that model. A required model with no archive fails the manifest step; an optional
 model with no archive is left out.
+
+### Rebuilding from another commit
+
+The model archives do not change with the code, so a rebuild can keep them. Remove the older
+runtime archive when `build_runtime.py --key` prints a different key, build the runtime and the core
+again, and write the manifest without `--models`, which lists the archives already in the folder.
+With `UV_OFFLINE=1` every `uv` step uses the local cache or fails, and nothing is downloaded.
+
+```sh
+.venv/bin/python tools/packaging/build_manifest.py \
+    --folder "$PAYLOAD" --release "$RELEASE" --local-models
+```
 
 ## Building and limits
 
