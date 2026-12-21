@@ -7,7 +7,7 @@ from dataclasses import dataclass, field
 from vendor.opendive.mac import tree as T
 from vendor.opendive.mac.walk import Limits
 
-from . import ax_labels, controlaction, keyboardfield, scope, surface
+from . import ax_labels, controlaction, keyboardfield, placed, scope, surface
 from . import target as command_target, targetwindow
 from . import widgetstate
 from .ax_labels import label as _label, plain as plain, shortcut as _shortcut, with_regions as _with_regions
@@ -229,6 +229,7 @@ def capture(reader, app: dict | None = None, menus: bool = True, max_nodes: int 
     return Snapshot(app=app, window=info.get("title") or "", elements=elements, texts=window.static.labels,
                     excluded_texts=frozenset(window.static.excluded), taken=time.time(),
                     dialog=window.dialog, context_menu=bool(context), scope=on_top,
+                    placed=() if window.surface else placed.marks(info.get("tree") or {}, secure_roles()),
                     binding=Binding.capture(info.get("tree") or {}, getattr(reader, "ax", None)),
                     stats={"window": wstats, "menu": mstats, "ms": round((time.perf_counter() - t0) * 1e3, 1)})
 

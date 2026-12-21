@@ -4,6 +4,7 @@ from collections import Counter
 from collections.abc import Callable
 from dataclasses import dataclass
 
+from runtime.placed import Mark, mark_lines
 from runtime.snapshot import Element, Projection, Snapshot, projected_line, quote_field
 
 Identity = tuple[str, str, str, bool]
@@ -28,6 +29,8 @@ _RENUMBERED = ("Everything else is as before, but renumbered: "
 _DIALOG_OPENED = "A dialog opened."
 _DIALOG_CLOSED = "The dialog closed."
 _DIALOG_CHANGED = "The dialog changed."
+_MARKS_MOVED = "These changed, and this is all of them now:"
+_NO_MARKS = "The page has no short texts or tiles at a place any more."
 _NOTE_GAP = " " * 12
 
 
@@ -43,6 +46,7 @@ class Diff:
     dialog: tuple[str, str]
     projection: Projection
     selected_window: list[Element] | None = None
+    placed: tuple[Mark, ...] | None = None      # every mark of the page, when any of them moved
 
 
 def identity(element: Element) -> Identity:
@@ -89,6 +93,7 @@ def diff(before: Snapshot, after: Snapshot, private: bool = False, values: bool 
         dialog=(before.dialog, after.dialog),
         projection=after_projection,
         selected_window=selected_window,
+        placed=after.placed if before.placed != after.placed else None,
     )
 
 
@@ -188,6 +193,7 @@ def _change_lines(d: Diff) -> list[str]:
     if d.texts_added or d.texts_removed:
         lines.append(_texts_line(d.texts_added, d.texts_removed))
 
+    lines += _placed_lines(d)
     dialog_line = _dialog_line(d.dialog)
     if dialog_line:
         lines.append(dialog_line)
@@ -223,6 +229,15 @@ def _texts_line(texts_added: list[str], texts_removed: list[str]) -> str:
     parts = [f'+ "{quote_field(text)}"' for text in texts_added]
     parts += [f'- "{quote_field(text)}"' for text in texts_removed]
     return "texts: " + " | ".join(parts)
+
+
+def _placed_lines(d: Diff) -> list[str]:
+    if d.placed is None or not d.projection.shows_values:
+        return []
+    if not d.placed:
+        return [_NO_MARKS]
+
+    return [_MARKS_MOVED, *mark_lines(d.placed, quote_field)]
 
 
 def _dialog_line(dialog: tuple[str, str]) -> str:

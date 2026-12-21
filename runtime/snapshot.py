@@ -6,6 +6,7 @@ from itertools import islice
 
 from .binding import Binding
 from .controls import STATE_WORDS, TEXT_ROLES
+from .placed import Mark, mark_lines
 from .widget import is_pick_only
 
 # How much of what a control holds the planner is shown: enough to tell one value from another.
@@ -221,6 +222,7 @@ class Snapshot:
     scope: str = ""                            # what alone was read because it is on top: "sheet" or "context menu"
     binding: Binding | None = field(default=None, repr=False)
     excluded_texts: frozenset[int] = field(default_factory=frozenset, repr=False)
+    placed: tuple[Mark, ...] = ()              # the short texts and tiles of a page, each at its place
 
     @property
     def is_windowless(self) -> bool:
@@ -278,5 +280,7 @@ class Snapshot:
             yield projected_line(element, projection)
         if texts:
             yield "text: " + " | ".join(quote_field(text) for text in texts)
+        if projection.shows_values:
+            yield from mark_lines(self.placed, quote_field)
         for element in menu:
             yield element.line()

@@ -132,8 +132,8 @@ class Screen:
         numbers, menus = controlaction.control_fingerprints(snapshot.elements)
         pixels, detail = _previews(snapshot, picture)
         tree = signature(replace(snapshot, window=""))
-        controls = signature(replace(snapshot, window="", texts=[])) if detail and snapshot.texts else tree
-        return cls(tree, window, hash(tuple(snapshot.texts)), observable, pixels, named_native,
+        controls = signature(replace(snapshot, window="", texts=[], placed=())) if detail and snapshot.texts else tree
+        return cls(tree, window, hash((tuple(snapshot.texts), snapshot.placed)), observable, pixels, named_native,
                    window_handle, _document_title(snapshot), numbers, menus, detail,
                    hash(detail.pixels) if detail else 0, controls)
 

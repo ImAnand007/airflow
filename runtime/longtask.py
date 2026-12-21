@@ -276,7 +276,7 @@ def signature(snap: Snapshot | None) -> int:
         for e in snap.elements if not e.offscreen and e.kind != "menu" and not e.seen
     )
     app = snap.app or {}
-    return hash((app.get("pid"), app.get("bundle_id"), snap.window, snap.dialog, parts, tuple(snap.texts)))
+    return hash((app.get("pid"), app.get("bundle_id"), snap.window, snap.dialog, parts, tuple(snap.texts), snap.placed))
 
 
 def shown(history: list[str], keep: int = 80, *, completed: Mapping[int, str] | None = None) -> list[str]:
