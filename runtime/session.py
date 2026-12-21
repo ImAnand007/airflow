@@ -372,7 +372,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
                     plan = iter(self.brain.plan(lang, transcript, snap, told, given))
                 else:
                     plan = iter(self.brain.plan(lang, transcript, snap, told))
-                reply, shared = Reply(self.generation, snap), snap
+                reply = Reply(self.generation, snap)
                 picture_available = picture is not None
                 plan = reply.once(plan)
                 held = []                           # (a line read ahead, the screen read it was checked on)
@@ -503,7 +503,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
                     now = time.perf_counter()
                     touched = snap.get(action.target) if action.target is not None and snap is not None else None
                     rep.actions.append({"line": res.action, "status": res.status, "detail": res.detail,
-                                        "kind": touched.kind if touched is not None else "",
+                                        "kind": touched.kind if touched is not None else "", "verb": action.verb,
                                         "fallback": res.fallback, "risk": res.risk, "ms": res.ms,
                                         "label": res.label, "app": res.app, "drafted": drafted,
                                         "t": round((now - t0) * 1e3 - res.ms, 1)})
@@ -600,8 +600,8 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
                 rep.sent_again += len(reply.sent_again)
                 if not traversal:
                     self._account(rep)
-                replan = ends.round_ended(Ending(rep, history, round_wait, cloud, got_any, acted,
-                                                 getattr(self.brain, "origin", None))) or replan
+                shared = snap
+                replan = ends.round_ended(Ending(rep, history, round_wait, cloud, got_any, acted)) or replan
                 if private_round:
                     private_history_before = len(history)
                 previous_was_private = private_round
@@ -637,7 +637,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
         rep.settle_ms = list(self._settle_seconds)
         rep.picture_ms = roundpicture.timing_ms(pictures)
         close_report(Closing(self.brain, rep, projection, private_round, shared, budget, self.ex.stop,
-                             self.revision, ticket, self._account), self._write)
+                             self.revision, ticket, self._account, private_history_before, notes), self._write)
         return rep
 
     def _picture_enabled(self) -> bool:

@@ -1,8 +1,6 @@
 from __future__ import annotations
 
-from runtime.actions import parse
-from runtime.axtree import Snapshot
-from runtime.closing import CLOSE, DEFAULT_UNFINISHED, Closing, closing_answer
+from runtime.closing import CLOSE, DEFAULT_UNFINISHED, closing_answer
 from runtime.executor import Result
 from runtime.historyprivacy import PlannerHistory
 from runtime.longtask import AutomaticTurns, Budget
@@ -10,35 +8,8 @@ from runtime.planner import BrainError, Call
 from runtime.revision import Revision
 from runtime.session_types import FrontContext, Report
 from runtime.safety import StopFlag
+from tests.support.closing_fakes import Closed, closing
 from tests.support.longtask_fakes import BoardSession, BusyReader, Hands, Planner
-
-
-class Closed:
-    cloud = True
-    sees_content = True
-
-    def __init__(self, reply: str = 'answer "closed."', cost: float = 0.25, ms: float = 42.0,
-                 fails: bool = False) -> None:
-        self.reply, self.cost, self.ms, self.fails = reply, cost, ms, fails
-        self.turns: list[dict[str, object]] = []
-        self.last = Call(provider="fake", model="fake")
-
-    def plan(self, lang, transcript, snap, history, notes=None):
-        self.turns.append({"transcript": transcript, "history": list(history), "snap": snap})
-        self.last = Call(provider="fake", model="fake", cost_usd=self.cost, ms_total=self.ms)
-        if self.fails:
-            raise BrainError("the stream failed")
-        yield from parse(self.reply)
-
-
-def closing(brain: Closed, report: Report | None = None, projection: PlannerHistory | None = None,
-            is_private: bool = False, snapshot: Snapshot | None = None, budget: Budget | None = None,
-            stop: StopFlag | None = None, revision: Revision | None = None, ticket: object = None,
-            account=None) -> Closing:
-    return Closing(brain=brain, report=report or Report(lang="en", transcript="do it", error="boom"),
-                   projection=projection or PlannerHistory([], controls=False), is_private=is_private,
-                   snapshot=snapshot, budget=budget or Budget(4, 4, long=True), stop=stop or StopFlag(),
-                   revision=revision, ticket=ticket, account=account or (lambda report: None))
 
 
 def test_a_task_that_ends_with_an_error_is_closed_with_the_planners_own_words() -> None:
