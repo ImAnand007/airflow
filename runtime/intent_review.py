@@ -8,6 +8,7 @@ from urllib.parse import urlsplit
 from . import lang, references, risklabels, turncontext, visible
 from .actions import Action
 from .topic_history import TopicHistory
+from .consent import SELECTABLE_KINDS
 from .deixis.clauses import deictic_clauses
 from .deixis.enums import Deed
 from .deixis.lines import lines_for
@@ -44,7 +45,7 @@ def _holds(control: Element, part: Element) -> bool:
     """Whether a named control is only a part of another one: the cell a row takes its name from."""
     is_drawn_inside = bool(control.frame and part.frame) and is_inside(part.frame, control.frame)
 
-    return is_drawn_inside and _named(control.label, part.label)
+    return part.kind in SELECTABLE_KINDS and is_drawn_inside and _named(control.label, part.label)
 
 
 def _proposal(action: Action) -> str:

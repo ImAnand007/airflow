@@ -65,18 +65,26 @@ def test_a_line_the_rules_issued_is_not_vetoed_by_the_review() -> None:
 
 
 class NamingBrain(Brain):
+    def __init__(self, name: str) -> None:
+        self.name = name
+
     def similarities(self, text: str, labels: list[str]) -> list[float]:
-        return [0.9 if label == "alpha.txt" else 0.4 for label in labels]
+        return [0.9 if label == self.name else 0.4 for label in labels]
 
 
 def _allows_pressing_the_row(cell_frame: list[float]) -> bool:
     row = Element(1, "AXRow", "row", "alpha.txt | 7 bytes | Text", handle="row", frame=[0, 40, 400, 20])
     cell = Element(2, "AXCell", "cell", "alpha.txt", handle="cell", frame=cell_frame)
-    listed = Snapshot(app={"pid": 7, "name": "Files"}, window="Files", elements=[row, cell],
+
+    return _allows_pressing_the_first([row, cell], "rename the file alpha.txt", "alpha.txt")
+
+
+def _allows_pressing_the_first(elements: list[Element], request: str, name: str) -> bool:
+    listed = Snapshot(app={"pid": 7, "name": "Files"}, window="Files", elements=elements,
                       binding=Binding(window="a window"))
     review = IntentReview(lambda: listed)
-    review.begin(NamingBrain(), Reader(), "rename the file alpha.txt", "en")
-    review.prepare([Step(0, "press", BRAIN, None, "rename the file alpha.txt")], router())
+    review.begin(NamingBrain(name), Reader(), request, "en")
+    review.prepare([Step(0, "press", BRAIN, None, request)], router())
 
     return review.allows(Action("press", target=1), listed)
 
@@ -87,3 +95,10 @@ def test_a_row_is_the_same_control_as_the_cell_that_names_it() -> None:
 
 def test_a_row_is_vetoed_when_the_named_control_is_somewhere_else() -> None:
     assert not _allows_pressing_the_row([0, 80, 100, 20])
+
+
+def test_a_row_is_vetoed_when_the_request_names_a_button_inside_it() -> None:
+    row = Element(1, "AXRow", "row", "alpha.txt | Share", handle="row", frame=[0, 40, 400, 20])
+    button = Element(2, "AXButton", "button", "Share", handle="share", frame=[340, 40, 40, 20])
+
+    assert not _allows_pressing_the_first([row, button], "press share", "Share")
