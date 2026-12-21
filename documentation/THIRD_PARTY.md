@@ -80,3 +80,7 @@ when looking is enabled, a screenshot. See [PRIVACY.md](PRIVACY.md) for details.
 - Provider logos, from LobeHub icons, MIT, © 2023 LobeHub:
   `clients/macos/Resources/Providers/`, notice at `clients/macos/Resources/Providers/LICENSE`.
   <https://github.com/lobehub/lobe-icons>
+- The llama.cpp app icon, MIT, © 2023-2026 The ggml authors, is bundled unchanged as
+  `clients/macos/Resources/Providers/llamacpp-color.png`. The license is in
+  `clients/macos/Resources/Providers/LICENSE-llamacpp`.
+  <https://github.com/ggml-org/llama.cpp/tree/50283ac0e2d0eb3ff3b7b12cbf24cb46ffad9abb/ui/apps/chat/tests/stories/brand/assets/files/native/windows>
