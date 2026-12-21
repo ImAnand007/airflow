@@ -53,14 +53,23 @@ def build(planner: object | None) -> Judge | None:
 class ConnectedJudge:
     name = "connected"
 
-    def __init__(self, connection: Connection, factory: Callable[[object | None], Judge | None]) -> None:
+    def __init__(self, connection: Connection, factory: Callable[[object | None], Judge | None],
+                 selection: Callable[[], tuple[bool, str]]) -> None:
         self._connection = connection
         self._factory = factory
-        self._generation = connection._generation
+        self._selection = selection
+        with connection.lock:
+            connection.invalidate()
+            self._generation = connection._generation
+            self._selected = selection()
 
     def is_addressed(self, transcript: str, recent: deque[str], limits: Limits) -> bool:
         """Keep context within the account and consent generation that heard it."""
         with self._connection.lock:
+            selected = self._selection()
+            if selected != self._selected:
+                self._connection.invalidate()
+                self._selected = selected
             if self._generation != self._connection._generation:
                 recent.clear()
                 self._generation = self._connection._generation
@@ -80,9 +89,16 @@ class ConnectedJudge:
             return judge.decide(questions, evidence, timeout_in_seconds)
 
 
-def connected_judge(connection: Connection, factory: Callable[[object | None], Judge | None] = build) -> Judge:
+def _selected_account() -> tuple[bool, str]:
+    from . import cloud
+
+    return cloud.allowed(), cloud.planner_name()
+
+
+def connected_judge(connection: Connection, factory: Callable[[object | None], Judge | None] = build,
+                    selection: Callable[[], tuple[bool, str]] = _selected_account) -> Judge:
     """Bind addressing to the current authorized planner."""
-    return ConnectedJudge(connection, factory)
+    return ConnectedJudge(connection, factory, selection)
 
 
 class Addressing:
