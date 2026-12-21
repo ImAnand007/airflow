@@ -5,8 +5,6 @@ import unicodedata
 
 from .lang import fold
 
-FIELD_HINT_CHARS = 40
-
 # Characters that continue the character before them: an accent, a variation selector or the
 # zero-width joiner of a composed emoji. A match must never stop in the middle of one.
 CLUSTER_MARKS = frozenset({"\ufe0e", "\ufe0f"})
@@ -33,10 +31,8 @@ def find_text(value: str, text: str) -> tuple[int, int]:
 
 
 def absent_detail(value: str) -> str:
-    """Why a selection failed, with the first words of the field so the caller can correct itself."""
-    opening = " ".join(value.split())[:FIELD_HINT_CHARS].replace('"', "'")
-
-    return f'that text is not in it; the field begins "{opening}"'
+    """Why a selection failed: how much the field holds, never any of the text in it."""
+    return f"that text is not in it; the field holds {len(value)} characters"
 
 
 def _find_words(value: str, text: str) -> tuple[int, int]:

@@ -94,6 +94,13 @@ def test_a_match_covers_a_character_joined_to_the_one_before_it():
     assert find_text("a\u200db", "a") == (0, 3)
 
 
+def test_a_failed_selection_reports_the_size_of_the_field_and_no_text():
+    detail = absent_detail("Primera línea. La palabra importante.")
+
+    assert "not in it" in detail and "characters" in detail
+    assert "Primera" not in detail and "importante" not in detail
+
+
 def test_a_selection_that_reads_back_the_same_text_matches():
     value = "Primera línea. La palabra importante."
 

@@ -201,3 +201,14 @@ def test_enter_is_not_pressed_when_the_keyboard_moves_while_the_question_is_aske
     assert result.status == STALE and keys.pressed == []
 
 
+def test_a_selection_that_fails_names_no_text_of_the_field():
+    reader = LiveReader()
+    reader.ax.focus = "field"
+    reader.ax.says("field", AXRole="AXTextField", AXTitle="Buscar", AXValue="Primera línea. La palabra importante.")
+    keys = Keyboard(reader)
+
+    result = keys.run(parse_line('select_text "no está"'), snapshot(field(handle="field", focused=True)), "es")
+
+    assert result.status == FAILED
+    assert "not in it" in result.detail and "characters" in result.detail
+    assert "Primera" not in result.detail and "importante" not in result.detail
