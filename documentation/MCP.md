@@ -172,3 +172,7 @@ and the recheck before sending run in both modes. A picture that does not pass i
 
 Nothing the agent sends is written anywhere; the server keeps only the short result of each task
 in memory, bounded to the most recent hundred.
+
+A task, a judge call or a mode change invalidates a prior observation. Observe again before
+using element ids. Point actions require a fresh pixel check that the server cannot perform,
+so the server refuses those actions as stale.

@@ -237,30 +237,6 @@ def test_an_action_without_a_post_act_observation_does_not_reuse_the_old_referen
     assert executor.ran == [f"press #{go}"]
 
 
-def test_a_mode_transition_clears_the_observed_reference() -> None:
-    facade, executor, _, nodes = make_facade()
-    go = element_id(facade.observe(False).text, "Go")
-    nodes["go"]["AXTitle"] = "Changed"
-    facade.set_mode("dry-run")
-    facade.set_mode("act")
-
-    outcome = facade.act(parse_line(f"press #{go}"), "en")
-
-    assert outcome.is_ok is True
-
-
-def test_a_task_transition_clears_the_observed_reference() -> None:
-    facade, executor, _, nodes = make_facade()
-    go = element_id(facade.observe(False).text, "Go")
-    nodes["go"]["AXTitle"] = "Changed"
-
-    identifier = facade.run_task("open the notes", "en")
-
-    assert wait_for_status(facade, identifier) == TaskStatus.DONE
-    outcome = facade.act(parse_line(f"press #{go}"), "en")
-    assert outcome.is_ok is True
-
-
 def test_guide_mode_and_dry_run_do_not_stop_the_batch() -> None:
     facade, executor, _, _ = make_facade()
     facade.set_mode("guide")
