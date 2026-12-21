@@ -152,8 +152,7 @@ def closing_answer(closing: Closing) -> None:
 
 
 def _may_ask(closing: Closing) -> bool:
-    """Whether one more planner turn is allowed: the task is live, the words are still the request,
-    and a turn is left."""
+    """Whether one more planner turn is allowed: live task, current words, a turn left."""
     if closing.stop.is_set() or _is_superseded(closing):
         return False
     if closing.budget.planner_turn >= closing.budget.rounds:
@@ -200,11 +199,11 @@ def _notes_of(brain: Brain) -> dict[str, list]:
 def _count_call(closing: Closing, before: Call | None) -> None:
     """Record the closing call's cost, turn and time like any other planner call."""
     call = closing.brain.last
-    closing.budget.planner_turn += 1
-    closing.account(closing.report)
     if call is None or call is before:
         return
 
+    closing.account(closing.report)
+    closing.budget.planner_turn += 1
     closing.report.ms_total = round(closing.report.ms_total + (call.ms_total or 0.0), 1)
 
 
