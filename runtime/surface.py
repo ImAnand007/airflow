@@ -14,6 +14,8 @@ if TYPE_CHECKING:
 # nothing in it can be pressed, but shapes are made by dragging from one point to another inside it.
 SURFACE_KIND = "canvas"
 SURFACE_ROLES = ("AXImage",)
+# What a page is inside: a picture is a surface only when it is drawn on a page and not on a window.
+WEB_AREA_ROLE = "AXWebArea"
 # Smaller than this it is a picture on a page, not something to draw on.
 MINIMUM_WIDTH_IN_POINTS = 480
 MINIMUM_HEIGHT_IN_POINTS = 320
@@ -35,6 +37,31 @@ def fills_its_page(frame: list, page_area: float) -> bool:
     """Whether a nameless picture is the page's own working surface and not an illustration on it.
     A page whose size is not known (0) is given the benefit: the size limits already hold."""
     return page_area <= 0 or frame[2] * frame[3] >= SHARE_OF_ITS_PAGE * page_area
+
+
+# A page sometimes stacks two nameless page-filling drawing surfaces: the read keeps the first as the
+# surface and the hit test answers with the other, and being siblings no ancestor chain links them.
+# They are one surface to a person while the second covers this much of the one that was read.
+SAME_SURFACE_SHARE = 0.9
+
+
+def covers(frame: object, other: object) -> bool:
+    """Whether one frame covers almost all of another, over the same place on the screen."""
+    if not ground.is_frame(frame) or not ground.is_frame(other):
+        return False
+    area = other[2] * other[3]
+
+    return area > 0 and shared_area(frame, other) >= SAME_SURFACE_SHARE * area
+
+
+def shared_area(frame: list, other: list) -> float:
+    """The area two frames have in common, 0 when they do not touch."""
+    width = min(frame[0] + frame[2], other[0] + other[2]) - max(frame[0], other[0])
+    height = min(frame[1] + frame[3], other[1] + other[3]) - max(frame[1], other[1])
+    if width <= 0 or height <= 0:
+        return 0.0
+
+    return width * height
 
 
 def surface_label(frame: list) -> str:
