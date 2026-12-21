@@ -3,7 +3,7 @@ from __future__ import annotations
 from ..capabilities import BackgroundOperation
 from . import refusals, verify
 from .press import ACCEPTED, TARGET_GONE
-from .schema import Delivery, Ports, Request
+from .schema import Delivery, Ports, Request, stopped_delivery
 from .scroll import deliver_wheel, wheel_in_steps
 
 
@@ -35,12 +35,16 @@ def _send_keys(request: Request, ports: Ports) -> Delivery | None:
     before = None if request.handle is None else verify.signature(ports.accessibility, request.handle)
     if not ports.events.press(combo, request.pid):
         return Delivery(PidEvents.name, False, "the keys were not sent")
+    if ports.should_stop():
+        return stopped_delivery(PidEvents.name)
     if before is None:
         return Delivery(PidEvents.name, True, ACCEPTED)
 
     changed = verify.until(ports, lambda: verify.signature(ports.accessibility, request.handle) != before)
     if changed:
         return Delivery(PidEvents.name, True)
+    if ports.should_stop():
+        return stopped_delivery(PidEvents.name)
 
     return Delivery(PidEvents.name, True, ACCEPTED, is_final=True)
 
@@ -57,9 +61,13 @@ def _click(request: Request, ports: Ports) -> Delivery | None:
     x, y = frame[0] + frame[2] / 2, frame[1] + frame[3] / 2
     if not ports.events.click(x, y, request.pid):
         return Delivery(PidEvents.name, False, "the click was not sent")
+    if ports.should_stop():
+        return stopped_delivery(PidEvents.name)
 
     if verify.until(ports, lambda: _clicked(ports, request, before, window_before)):
         return Delivery(PidEvents.name, True)
+    if ports.should_stop():
+        return stopped_delivery(PidEvents.name)
 
     return Delivery(PidEvents.name, True, ACCEPTED, is_final=True)
 
@@ -81,12 +89,16 @@ def _type(request: Request, ports: Ports) -> Delivery | None:
         return _gone()
     if not ports.events.type_text(text, request.pid):
         return Delivery(PidEvents.name, False, "the text was not typed")
+    if ports.should_stop():
+        return stopped_delivery(PidEvents.name)
     if request.handle is None:
         return Delivery(PidEvents.name, True, ACCEPTED)
 
     arrived = verify.until(ports, lambda: verify.contains_text(ports.accessibility, request.handle, text))
     if arrived:
         return Delivery(PidEvents.name, True)
+    if ports.should_stop():
+        return stopped_delivery(PidEvents.name)
 
     return Delivery(PidEvents.name, True, ACCEPTED, is_final=True)
 

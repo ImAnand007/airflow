@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from ..backgroundedit import action_names
 from . import verify
-from .schema import Delivery, Ports, Request
+from .schema import Delivery, Ports, Request, stopped_delivery
 
 CANNOT_COMPLETE = -25204
 INVALID_ELEMENT = -25202
@@ -40,6 +40,8 @@ class Press:
             return Delivery(self.name, False, f"the press failed ({error})")
         if not verify.until(ports, lambda: _changed(accessibility, request, before, window_before),
                             READ_BACK_IN_SECONDS):
+            if ports.should_stop():
+                return stopped_delivery(self.name)
             # A second strategy here would press again: a selection made by this press would be undone.
             return Delivery(self.name, True, ACCEPTED)
 

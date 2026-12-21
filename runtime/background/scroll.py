@@ -4,7 +4,7 @@ from collections.abc import Callable
 
 from ..scroll import WHEEL_STEP_PX, direction_delta
 from . import verify
-from .schema import Delivery, Ports, Request
+from .schema import Delivery, Ports, Request, stopped_delivery
 
 SCROLL_TO_VISIBLE = "AXScrollToVisible"
 PLACE_ATTRIBUTES = ("AXPosition", "AXSize")
@@ -36,6 +36,8 @@ class Scroll:
         if error != 0:
             return None
         if not verify.until(ports, lambda: _place(accessibility, handle) != before):
+            if ports.should_stop():
+                return stopped_delivery(self.name)
             return Delivery(self.name, False, "the element did not move into view")
 
         return Delivery(self.name, True, "scrolled into view")
@@ -51,10 +53,14 @@ class Paging:
             return None
 
         before = _page_before(request, ports)
+        if ports.should_stop():
+            return stopped_delivery(self.name)
         if not before.is_readable:
             return Delivery(self.name, False, SCROLL_UNCONFIRMED, is_final=True)
         if not ports.events.press(combo, request.pid):
             return Delivery(self.name, False, KEYS_NOT_SENT, is_final=True)
+        if ports.should_stop():
+            return stopped_delivery(self.name, SCROLL_UNCONFIRMED)
 
         return _page_delivery(self.name, request, ports, before)
 
@@ -66,11 +72,15 @@ def deliver_wheel(request: Request, ports: Ports) -> Delivery | None:
         return None
 
     before = _page_before(request, ports)
+    if ports.should_stop():
+        return stopped_delivery(WHEEL)
     if not before.is_readable:
         return Delivery(WHEEL, False, SCROLL_UNCONFIRMED, is_final=True)
     delta = direction_delta(request.direction, events.screen_height())
     if not events.wheel(delta, request.pid):
         return Delivery(WHEEL, False, WHEEL_NOT_SENT, is_final=True)
+    if ports.should_stop():
+        return stopped_delivery(WHEEL, SCROLL_UNCONFIRMED)
 
     return _page_delivery(WHEEL, request, ports, before)
 
@@ -102,6 +112,8 @@ def _page_delivery(via: str, request: Request, ports: Ports, before: verify.Page
         return Delivery(via, False, SCROLL_UNCONFIRMED, is_final=True)
 
     after = _settled_page(ports, request, before)
+    if ports.should_stop():
+        return stopped_delivery(via, SCROLL_UNCONFIRMED)
     if after is None or not after.is_readable:
         return Delivery(via, False, SCROLL_UNCONFIRMED, is_final=True)
     if verify.page_moved(before, after):
@@ -116,6 +128,8 @@ def _settled_page(ports: Ports, request: Request, before: verify.Page) -> verify
     window = request.target.window
     has_moved = lambda: verify.page_moved(before, verify.page_position(ports.accessibility, window))
     verify.until(ports, has_moved, READ_BACK_IN_SECONDS)
+    if ports.should_stop():
+        return None
 
     return verify.page_position(ports.accessibility, window)
 
