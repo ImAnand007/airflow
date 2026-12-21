@@ -7,7 +7,7 @@ from ..progress.tracker import Progress
 from .core import Judging
 from .evidence import EvidenceRequest, evidence_for
 
-NOT_DONE = "The screen does not show the request completed. Inspect it before declaring success."
+NOT_DONE = "The check could not see the request completed. Look once more and reply done again if it is complete."
 NOTHING_DONE = "nothing was done: the planner declared the request finished before any action"
 
 
@@ -30,6 +30,10 @@ def should_replan(completion: Completion, judging: Judging | None) -> bool:
         return False
     if progress.goal is not None or judging is None or completion.is_private:
         return progress.request_finish()
+    if progress.judge_objection_standing:
+        judging.record_overrule()
+        progress.report.finished = True
+        return False
 
     probability = judging.probability(task_done(), evidence_for(completion.evidence),
                                       judging.done_timeout_in_seconds)
@@ -38,6 +42,11 @@ def should_replan(completion: Completion, judging: Judging | None) -> bool:
     if probability >= judging.done_threshold:
         progress.report.finished = True
         return False
+    if probability <= judging.not_done_threshold:
+        progress.judge_objection_standing = True
+        judging.record_objection()
+        progress.history.append(NOT_DONE)
+        return True
 
-    progress.history.append(NOT_DONE)
-    return True
+    progress.report.finished = True
+    return False

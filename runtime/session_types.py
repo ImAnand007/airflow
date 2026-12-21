@@ -36,6 +36,8 @@ class Report:
     judge_calls: int = 0                              # questions put to the judge this task
     judge_ms: float = 0.0                             # what those questions cost in time
     judge_fallbacks: int = 0                          # questions the model judge could not answer
+    judge_objections: int = 0                         # declared dones the judge sent back for another look
+    judge_overruled: int = 0                          # second dones accepted after that objection
     early_done: bool = False                          # the judge finished the task before the next reply ran
     stale_kept: int = 0                               # lines kept on a fresh read because their picture did not change
     stale_dropped: int = 0                            # lines of the same check that were stale and replanned

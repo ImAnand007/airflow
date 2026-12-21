@@ -54,6 +54,7 @@ class Progress:
         self._attempts: deque[tuple[int, int]] = deque(maxlen=MOST_STEPS)
         self._feedback = ""
         self._challenged = False
+        self.judge_objection_standing = False
         self._no_effect_run = 0
         self._missed_line = ""
         self._missed_run = 0
@@ -206,6 +207,7 @@ class Progress:
 
     def applied(self, action: Action, snapshot: Snapshot | None = None) -> None:
         """Record the initial state until the action's result can be observed."""
+        self.judge_objection_standing = False
         if action.line() == self._missed_line:
             self._missed_line, self._missed_run = "", 0
         if not self.current or action.verb not in CHANGES_SCREEN:

@@ -34,6 +34,8 @@ class Counters:
         self.milliseconds = 0.0
         self.fallbacks = 0
         self.last_fallback_reason = ""
+        self.objections = 0
+        self.overrules = 0
         self.lock = Lock()
 
 
@@ -46,6 +48,7 @@ class Judging:
         self.timeout_in_seconds = settings.timeout_ms / MILLISECONDS_IN_A_SECOND
         self.done_timeout_in_seconds = done_wait_in_seconds
         self.done_threshold = settings.done_threshold
+        self.not_done_threshold = settings.not_done_threshold
         self.early_done_threshold = settings.early_done_threshold
         self.replan_threshold = settings.replan_threshold
         self.counters = Counters()
@@ -91,6 +94,16 @@ class Judging:
             self._end_request()
 
         return model_probability(answers, question.name)
+
+    def record_objection(self) -> None:
+        """Count a declared done the judge sent back for another look."""
+        with self.counters.lock:
+            self.counters.objections += 1
+
+    def record_overrule(self) -> None:
+        """Count a second declared done accepted after the judge asked for another look."""
+        with self.counters.lock:
+            self.counters.overrules += 1
 
     def _begin_request(self) -> None:
         with self._lock:

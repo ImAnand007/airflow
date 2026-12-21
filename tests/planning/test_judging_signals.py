@@ -134,7 +134,7 @@ def test_a_completion_check_that_needs_another_turn_is_told_like_any_other() -> 
 
     session.handle(NO_VISIBLE_GOAL, "en")
 
-    assert session.checking == [True, False, True, False]
+    assert session.checking == [True, False]
 
 
 def test_a_replan_check_is_told_when_it_starts_and_when_it_ends() -> None:

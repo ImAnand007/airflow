@@ -23,14 +23,15 @@ def test_an_absent_block_gives_the_defaults() -> None:
 
 def test_the_block_values_are_read_and_typed() -> None:
     block = {"enabled": False, "timeout_ms": 250, "done_timeout_ms": 3000, "done_threshold": 0.6,
-             "early_done_threshold": 0.8, "replan_threshold": 0.4, "addressed_threshold": 0.3,
-             "outcome_threshold": 0.2, "model": "fast"}
+             "not_done_threshold": 0.2, "early_done_threshold": 0.8, "replan_threshold": 0.4,
+             "addressed_threshold": 0.3, "outcome_threshold": 0.2, "model": "fast"}
 
     assert load(block) == JudgeSettings(
         enabled=False,
         timeout_ms=250.0,
         done_timeout_ms=3000.0,
         done_threshold=0.6,
+        not_done_threshold=0.2,
         early_done_threshold=0.8,
         replan_threshold=0.4,
         addressed_threshold=0.3,
@@ -45,6 +46,7 @@ def test_the_shipped_block_is_valid() -> None:
     assert shipped.enabled is True
     assert shipped.timeout_ms == 1500.0
     assert shipped.done_timeout_ms == 4000.0
+    assert shipped.not_done_threshold == 0.3
     assert shipped.addressed_threshold == 0.5
     assert shipped.outcome_threshold == 0.5
     assert shipped.model == ""
@@ -92,6 +94,7 @@ def test_build_takes_the_done_timeout_from_the_settings() -> None:
     {"done_timeout_ms": 10},
     {"done_timeout_ms": "soon"},
     {"done_threshold": 1.5},
+    {"not_done_threshold": -0.1},
     {"early_done_threshold": -0.1},
     {"replan_threshold": "high"},
     {"addressed_threshold": 1.5},

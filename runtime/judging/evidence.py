@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from ..judge.schema import Evidence
+from ..snapshot import quote_field
 
 if TYPE_CHECKING:
     from ..look import Picture
@@ -24,8 +25,7 @@ def evidence_for(request: EvidenceRequest) -> Evidence:
     """The task, the recent action lines, the screen as text and its picture when there is one."""
     from ..planner import screen_text
 
-    executed = [f'{action.get("line", "")} -> {action.get("status", "")}'
-                for action in request.report.actions[-RECENT_ACTIONS:]]
+    executed = [_describe(action) for action in request.report.actions[-RECENT_ACTIONS:]]
     text = "\n".join([
         f"Task: {request.report.transcript}",
         "Recent actions:",
@@ -35,3 +35,14 @@ def evidence_for(request: EvidenceRequest) -> Evidence:
     ])
 
     return Evidence(text=text, picture=request.picture.data_url if request.picture is not None else None)
+
+
+def _describe(action: dict) -> str:
+    """What one recorded action did, naming the element it acted on when the report has it."""
+    described = f'{action.get("line", "")} -> {action.get("status", "")}'
+    label = " ".join(str(action.get("label") or "").split())
+    kind = str(action.get("kind") or "").strip()
+    if not label or not kind:
+        return described
+
+    return f'{described} ({kind} "{quote_field(label)}")'
