@@ -1,8 +1,11 @@
 from __future__ import annotations
 
+from functools import partial
+
 from ..controls import TEXT_ROLES
 from ..snapshot import Element, Projection, Snapshot
 from .choice import ElementChoice, choose_elements, choose_texts
+from .grid import cells
 from .tokens import command_words
 
 _EDITABLE_KINDS = frozenset({"textfield", "textarea", "searchfield", "combobox", "datefield", "securefield"})
@@ -46,7 +49,7 @@ def select_window_elements(snapshot: Snapshot, projection: Projection, transcrip
         return open_menu[:limit]
 
     capacity = _remaining_capacity(limit, len(open_menu))
-    choice = ElementChoice(_is_window_protected, command_words(transcript), capacity,
+    choice = ElementChoice(partial(_is_window_protected, cells(rest)), command_words(transcript), capacity,
                            _can_rank)
     return open_menu + choose_elements(rest, choice)
 
@@ -84,8 +87,8 @@ def _is_editable(element: Element) -> bool:
     return element.role in TEXT_ROLES or element.kind in _EDITABLE_KINDS
 
 
-def _is_window_protected(element: Element) -> bool:
-    return element.focused or element.selected or _is_editable(element)
+def _is_window_protected(grid: frozenset[int], element: Element) -> bool:
+    return element.id in grid or element.focused or element.selected or _is_editable(element)
 
 
 def _is_menu_protected(element: Element) -> bool:

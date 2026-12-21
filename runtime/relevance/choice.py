@@ -76,7 +76,7 @@ def _pool(candidates: list[Element], protected: set[int], choice: ElementChoice)
 def _identity(element: Element, position: int, can_rank: bool) -> tuple[str, str]:
     if not can_rank:
         return element.kind, f"unranked:{position}"
-    return element.kind, " ".join(words(element.label))
+    return element.kind, " ".join(words(element.label)) or element.label.strip()
 
 
 def _relevant_positions(candidates: list[Element], pool: Pool, choice: ElementChoice) -> set[int]:
