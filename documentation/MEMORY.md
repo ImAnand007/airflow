@@ -141,6 +141,13 @@ and unsafe paths, and stores one cleaned plain line without prompt markers. Limi
 notes each and 200 characters; duplicates are kept once, and a missing or other-version file
 reads as empty.
 
+Say a general preference while the app is in front and it is kept as a rule there: "no, always save
+it in Downloads", "here always use the Compact tab", "never use dark mode here", "acá usá siempre la
+pestaña Compacto". The answer repeats what was kept, and "forget that rule" ("olvidá esa regla")
+drops the last one of that app. A rule can forbid a risky step and never order one, and a sentence
+with a secret is refused. Changing a rule also forgets the [learned skills](#learned-skills) of that
+app, so the next request is planned with the rule. The live conversation does not keep rules.
+
 ```sh
 python -m runtime.appnotes add "Mail" "sign with 'Best, Sam'"
 python -m runtime.appnotes list
@@ -153,8 +160,8 @@ bundle id or folded name and exits 1 when none matched; errors exit 2. CLI notes
 name only, while the stored model also accepts a bundle id. A planner that takes notes receives
 only the front app's notes, matching bundle id exactly first and folded name after, under the
 fixed line in `data/prompts/appnotes.txt`: preferences in the user's own words, never permission
-to send, delete, pay, install or skip a confirmation. They are not key/value facts or voice
-commands and are never uploaded on their own. App-scoped facts use `python -m runtime.recall ... --app`.
+to send, delete, pay, install or skip a confirmation. They are not key/value facts and
+are never uploaded on their own. App-scoped facts use `python -m runtime.recall ... --app`.
 
 ## Task scratchpad
 

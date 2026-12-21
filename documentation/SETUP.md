@@ -205,7 +205,7 @@ against the services is pending.
 
 ### App notes
 
-A standing preference for one app, in the person's own words, is kept with:
+A standing preference for one app is kept by saying it there ("always save it in Downloads") or with:
 
 ```sh
 .venv/bin/python -m runtime.appnotes add "Notes" "write the date first"

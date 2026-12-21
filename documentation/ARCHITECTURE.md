@@ -61,7 +61,7 @@ stuck-task recovery only (`runtime/intelligence/`).
 | `runtime/background/` | Delivery inside the target process: accessibility action first, then events posted to that process, each with a read-back | Operations are `press`, type, scroll and key combo; system shortcuts are refused. |
 | `runtime/realtime/` | Live conversation: agent with tools, target resolver, barge-in, pacing, Gemini Live and OpenAI Realtime backends | Uses `runtime/host/websocket.py`; pictures come from `runtime/realtime/pictures.py`. |
 | `runtime/guide/` | Guide mode: request detection, the verbs that only show something, numbered steps | Prompt in `data/prompts/guide.txt`, verbs in `data/guide.yaml`. |
-| `runtime/appnotes/` | The user's standing preferences per app, stored in `app-notes.json` and given to a planner that reads notes | Managed with `python -m runtime.appnotes`. |
+| `runtime/appnotes/` | The user's standing preferences per app, stored in `app-notes.json` and given to a planner that reads notes | Kept by voice ("no, always save it in Downloads") or with `python -m runtime.appnotes`. |
 | `runtime/mcp/` | Model Context Protocol server over JSON-RPC on standard input and output | See [MCP.md](MCP.md). |
 | `action/` | Local selector: multilingual prefilter, prompt, output validation, MLX selector and trigger | The trigger reads `action/weights/trigger.npz` when present; trained weights are not committed. |
 | `transcription/` | Streaming speech recognition via `transcription/base.py`, language identification and second pass. Answers are text only. | Packed model folders live under `models/` in a checkout or in Freefall's app-support folder. The runtime trusts a non-empty packed `models/<name>` folder as is; fetched packs must match the file sizes in `data/models.lock.json`, and each download is checked for size and SHA-256 before being kept. `transcription/local.py` `cached_model` resolves optional speech models from a complete `models/<slug>` folder in Freefall's models root (`~/Library/Application Support/Freefall/models`, or `FREEFALL_MODELS`) before falling back to the existing local-only Hugging Face cache; public speech weights are not shipped. The release manifest (`data/models.release.json`) is separate. |
@@ -436,7 +436,12 @@ _guide_reply`). The activation (`hold`, `wake` or `always`) keeps the `mode` key
 `python -m runtime.appnotes add|list|remove|clear` writes `app-notes.json` under the support
 folder, bounded to ten apps, five notes each and 200 characters. `select.for_app` gives the notes
 of the app in front to a planner whose `plan` takes notes, under `data/prompts/appnotes.txt`;
-they are preferences, never permission to send, delete, pay or install.
+they are preferences, never permission to send, delete, pay or install. `spoken.py` recognizes a
+whole sentence that states a general preference (words in `data/lang/*.yaml: rules`) and `voice.py`
+keeps it for the app in front with no model, before the negation guard and the router see it; the
+answer says what was kept and that "forget that rule" takes it back. Only the user's own transcript
+can become a rule. A risky order, a secret, guide mode, a dry run and a model or external caller are
+refused. A changed rule also drops the learned skills of that app, which would run without it.
 
 ### MCP server and self-checks
 
@@ -527,8 +532,7 @@ README carries the measured table and its conditions.
   a sidebar only when it divides the app, never next to a list or a text, where its rows are the
   user's. The note for the planner puts the tab that leads to another before it. `commands.py` keeps
   the menu items that have a shortcut, from the same accessibility read as any other, which opens no
-  menu; the planner gets the few that match a request that names an app not in front.
-  "That was wrong"
+  menu; the planner gets the few that match a request that names an app not in front. "That was wrong"
   (`forget.py`, from `runtime/livememory.py: _forget_last`) takes back what the last command taught,
   also when its learning is not written yet, and drops the request that ran for it; a skill that was
   known before gets a loss instead.

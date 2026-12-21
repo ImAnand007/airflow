@@ -350,8 +350,8 @@ and `models/`. Local stores that hold anything derived from requests are:
   to the planner account you already use, to give it a readable name; with a local planner nothing
   leaves. The skills that match a request go to that same planner with it. Clear the history to
   delete the file, or set `world.enabled: false` in `data/fast.yaml`. See [MEMORY.md](MEMORY.md).
-- `app-notes.json` (`runtime/appnotes/`): short notes the user writes about an app (at most 10
-  apps, 5 notes each, 200 characters), owner-only, given to the planner when that app is in front.
+- `app-notes.json` (`runtime/appnotes/`): short notes the user writes or says about an app (at
+  most 10 apps, 5 notes each, 200 characters), owner-only, given to the planner when that app is in front.
   They are read locally and are never uploaded on their own.
 - Task page reads (`runtime/notebook/`): successful `read` results live in memory only for the
   current task and reset when the task ends. Identical source and body reads are deduplicated,
