@@ -70,8 +70,7 @@ activity:
   # write one thing a pronoun or pointing word names. It is a task, never an open-ended activity.
   lookups: [find, finds, finding, search, searches, searching, look, looking, read, reads, reading,
             copy, copies, copying, google]
-  puts: [write, writes, writing, written, type, types, typing, paste, pastes, pasting, put, puts,
-         putting, save, saves, saving, add, adds, enter, enters, note, notes]
+  puts: [write, type, paste, put, save, add, enter, note]
   needs_planner: "This needs the cloud planner: it is a task of several steps."
 # Fast path without a model (runtime/fast.py): verbs, connectors and closed-set targets.
 fast:

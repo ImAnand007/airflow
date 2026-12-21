@@ -74,7 +74,8 @@ def _is_bounded_write(text: str, code: str) -> bool:
     """
     words = _tokens(text)
     spoken = phrases(code)
-    if not spoken.activity_puts.intersection(words):
+    clauses = [text, *(clause for _, clause in _split_after_joiners(text, code))]
+    if not any(_starts_with_put(clause, code, spoken.activity_puts) for clause in clauses):
         return False
     if spoken.activity_references.intersection(words):
         return True
@@ -82,6 +83,13 @@ def _is_bounded_write(text: str, code: str) -> bool:
     start = _skip_fillers(words, code)
 
     return start < len(words) and words[start] in spoken.activity_lookups
+
+
+def _starts_with_put(text: str, code: str, puts: frozenset[str]) -> bool:
+    words = _tokens(text)
+    start = _skip_fillers(words, code)
+
+    return start < len(words) and words[start] in puts
 
 
 def _activity_after_opening(text: str, code: str) -> bool:

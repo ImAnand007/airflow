@@ -23,6 +23,11 @@ NOT_PUTS = [
     ("en", "write an essay"),
     ("en", "what year was Ada Lovelace born"),
     ("en", "read the article and tell me"),
+    ("en", "find out whether this article was written by X"),
+    ("en", "find this type of article"),
+    ("en", "find the note about this article"),
+    ("en", "find out who was writing this article"),
+    ("es", "averiguá si este artículo fue escrito por X"),
 ]
 
 
