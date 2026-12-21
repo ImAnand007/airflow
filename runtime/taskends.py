@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import inspect
+import re
 from collections.abc import Callable
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
@@ -25,9 +26,11 @@ DEFAULT_IDLE_ROUNDS = 3
 IDLE = "no action in {n} rounds"
 NO_ACTION = "the planner gave no action"
 NO_ACTION_REPLY = "reply   -> no action line: reply only with action lines, one per line, no prose"
+ASK_INTENT = "ask"
 CLOSE = ("The task has ended. Reply with one answer line only: what was done and what was not, in the "
          "user's language. No other line is accepted.")
 DEFAULT_UNFINISHED = "I could not finish the task."
+DEFAULT_UNTOLD = "I could not say what was done."
 
 
 def idle_rounds_limit() -> int:
@@ -133,23 +136,73 @@ class Closing:
 
 
 def close_report(closing: Closing, write: Callable[[Report], None]) -> None:
-    """Let the planner close an unfinished task, then write the report out."""
+    """Let the planner close a task that ended without an answer, then write the report out."""
     closing_answer(closing)
     write(closing.report)
 
 
 def closing_answer(closing: Closing) -> None:
     """Give the user the planner's own closing words, or the local reason when it may not ask."""
-    report, budget = closing.report, closing.budget
-    if not report.error or report.answer or report.refused:
+    report = closing.report
+    if report.answer or report.refused:
         return
-    if not (budget.long or budget.automatic) or not closing.brain.cloud:
-        return
-    if not _may_ask(closing):
-        report.answer = unfinished_reason(report.lang)
-        return
+    if _needs_words(closing):
+        report.answer = _reason_or_closing(closing)
 
-    report.answer = _planned_answer(closing) or unfinished_reason(report.lang)
+
+def _needs_words(closing: Closing) -> bool:
+    """Whether a task that ended without an answer still owes the user words.
+
+    A task owes words when it gave up, when it finished but was asked to be told and did not
+    answer, or when it simply ended without a done and without a reason of its own.
+    """
+    report = closing.report
+    if report.error:
+        return True
+    if report.finished:
+        return _can_ask(closing) and asks_to_be_told(report.transcript, report.lang)
+
+    return bool(closing.brain.cloud and not report.stopped)
+
+
+def _reason_or_closing(closing: Closing) -> str:
+    """The planner's own closing words for a task that ended without one, or the localized reason."""
+    if not _can_ask(closing) or not _may_ask(closing):
+        return _local_reason(closing.report)
+
+    return _planned_answer(closing) or _local_reason(closing.report)
+
+
+def _local_reason(report: Report) -> str:
+    """The localized reason for a task that ended without an answer: gave up, or did not tell."""
+    return untold_reason(report.lang) if report.finished else unfinished_reason(report.lang)
+
+
+def _can_ask(closing: Closing) -> bool:
+    """Whether the task is one the closing request is allowed on: a live cloud task of its own."""
+    return bool(closing.brain.cloud and (closing.budget.long or closing.budget.automatic))
+
+
+def asks_to_be_told(transcript: str, lang: str) -> bool:
+    """Whether the request asks for something to be said back (data/lang/<code>.yaml: fast.verbs.ask)."""
+    from .lang import document, fold
+    try:
+        fast = document(lang).get("fast") or {}
+        verbs = fast.get("verbs") or {}
+        said = " ".join(fold(transcript).split())
+
+        return any(_says(said, fold(str(verb))) for verb in verbs.get(ASK_INTENT) or [])
+    except (KeyError, OSError, ValueError):
+        return False
+
+
+def _says(said: str, phrase: str) -> bool:
+    """Whether the folded request contains the folded phrase as whole words."""
+    phrase = phrase.strip()
+    if not phrase:
+        return False
+
+    return re.search(rf"(?<!\w){re.escape(phrase)}(?!\w)", said) is not None
 
 
 def _may_ask(closing: Closing) -> bool:
@@ -212,21 +265,24 @@ def _count_call(closing: Closing, before: Call | None) -> None:
 
 def unfinished_reason(lang: str) -> str:
     """The localized reason a task could not be finished, from the language pack."""
+    return _answer_phrase(lang, "unfinished", DEFAULT_UNFINISHED)
+
+
+def untold_reason(lang: str) -> str:
+    """The localized reason a finished task could not say what it did, from the language pack."""
+    return _answer_phrase(lang, "untold", DEFAULT_UNTOLD)
+
+
+def _answer_phrase(lang: str, key: str, fallback: str) -> str:
     from .lang import document
     try:
         answers = document(lang).get("answers") or {}
     except (KeyError, OSError, ValueError):
-        return DEFAULT_UNFINISHED
+        return fallback
 
-    return str(answers.get("unfinished") or DEFAULT_UNFINISHED)
+    return str(answers.get(key) or fallback)
 
 
 def nothing_came(lang: str) -> str:
     """The localized reason a task ended because a wait brought no change."""
-    from .lang import document
-    try:
-        answers = document(lang).get("answers") or {}
-    except (KeyError, OSError, ValueError):
-        return NOTHING_CAME
-
-    return str(answers.get("nothing_changed") or NOTHING_CAME)
+    return _answer_phrase(lang, "nothing_changed", NOTHING_CAME)
