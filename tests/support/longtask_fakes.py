@@ -52,6 +52,32 @@ class Quiet:
         self.pumped.append(seconds)
 
 
+class BusyReader:
+    """A reader whose window read fails, with the `ax` backend every real reader carries."""
+
+    def __init__(self) -> None:
+        self.pumped: list[float] = []
+        self.ax = self
+
+    def pump(self, seconds: float) -> None:
+        self.pumped.append(seconds)
+
+    def app_element(self, pid: int) -> object:
+        return None
+
+    def attr_raw(self, handle: object, name: str) -> object:
+        return None
+
+    def front(self) -> dict[str, object]:
+        return {"name": "Other", "bundle_id": "com.example.other", "pid": 99}
+
+    def window(self, pid: int, limits: object) -> tuple[dict, dict]:
+        return {"title": "A private note"}, {"error": "cannot complete"}
+
+    def menu_tree(self, pid: int, limits: object) -> tuple[dict, dict]:
+        return {}, {}
+
+
 def board() -> Snapshot:
     return Snapshot(app={"name": "Chrome", "bundle_id": "com.google.Chrome", "pid": 3}, window="Chess", elements=[
         Element(i, "AXButton", "button", f"Control {i}", frame=[10.0 * i, 10.0, 30.0, 30.0], handle=f"b{i}") for i in range(1, 12)])

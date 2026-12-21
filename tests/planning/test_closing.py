@@ -10,7 +10,7 @@ from runtime.revision import Revision
 from runtime.session_types import FrontContext, Report
 from runtime.safety import StopFlag
 from runtime.taskends import CLOSE, DEFAULT_UNFINISHED, Closing, closing_answer
-from tests.support.longtask_fakes import BoardSession, Hands, Planner
+from tests.support.longtask_fakes import BoardSession, BusyReader, Hands, Planner
 
 
 class Closed:
@@ -256,23 +256,6 @@ def test_a_private_window_closes_without_its_screen_or_its_withheld_lines() -> N
     assert report.answer == "closed."
     assert closed["snap"].elements == [] and closed["snap"].texts == []
     assert all("press #1" not in line for line in closed["history"])
-
-
-class BusyReader:
-    def __init__(self) -> None:
-        self.pumped: list[float] = []
-
-    def pump(self, seconds: float) -> None:
-        self.pumped.append(seconds)
-
-    def front(self) -> dict[str, object]:
-        return {"name": "Other", "bundle_id": "com.example.other", "pid": 99}
-
-    def window(self, pid: int, limits: object) -> tuple[dict, dict]:
-        return {"title": "A private note"}, {"error": "cannot complete"}
-
-    def menu_tree(self, pid: int, limits: object) -> tuple[dict, dict]:
-        return {}, {}
 
 
 class BusySession(BoardSession):
