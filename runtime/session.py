@@ -174,8 +174,8 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
         automatic = isinstance(max_rounds, longtask.AutomaticTurns)
         if hasattr(self.brain, "tier"):
             self.brain.tier = THINKING if automatic else FAST
-        turns = max_rounds.initial if automatic else max_rounds
-        budget = self._budget(self.max_rounds if turns is None else turns)
+        budget = self._budget((max_rounds.initial if automatic else max_rounds) if max_rounds is not None else self.max_rounds)
+        budget.automatic = automatic
         pictures = self.picture_request
         replay_picture = None
         if cloud and takes_picture and sees and not self.ex.dry_run and pictures is None:
@@ -333,8 +333,8 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
                     escalation.apply(progress)
                 first_picture = None
                 verify_list_end = False
-                if progress and (not private_round or budget.long) and (automatic or budget.long):
-                    budget.advance(rounds, progress.has_new_effect)
+                if progress and (not private_round or budget.long or budget.is_waiting_for_other_side()) and (automatic or budget.long):
+                    budget.advance(rounds, progress.has_new_effect and (not private_round or budget.long))
                     if automatic and not private_round and picture is None and replan_wait.confirm(
                         self.reader, progress, snap, self.chain_confirm_s, self.ex.stop.is_set, budget,
                     ):
@@ -343,7 +343,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
                     if automatic and not private_round and budget.can_recheck(rounds) and progress.needs_final_scroll:
                         verify_list_end = True
                         budget.rounds = rounds
-                    elif budget.can_recheck(rounds) and other_side.should_recheck(progress):
+                    elif budget.can_recheck(rounds) and other_side.should_recheck(progress, picture):
                         if other_side.recheck(budget.recheck_wait(otherside.SLICE_SECONDS), time.perf_counter() - t_start):
                             rounds -= 1
                             continue
@@ -466,16 +466,16 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
                             history.append(longtask.LENGTHENED.format(rounds=budget.rounds))
                         continue
                     if action.verb == "wait" and cloud:
-                        seconds = budget.wait()
+                        seconds = budget.begin_wait()
                         if seconds is None:
                             rep.note = rep.error = longtask.NOTHING_CAME
                             break
                         budget.remember_private_wait(private_signature, self._read_front, acted)
-                        if progress and (not private_round or budget.long) and (automatic or budget.long):
-                            other_side.began(progress)
-                            budget.advance(rounds + 1, progress.has_new_effect)
+                        if progress and (automatic or budget.long):
+                            other_side.began(progress, picture)
+                            budget.advance(rounds + 1, progress.has_new_effect and (not private_round or budget.long))
                         longtask.waited(history, budget.waits)
-                        other_side.pause((budget.poll_wait(otherside.SLICE_SECONDS) or 0.0) if budget.long else seconds,
+                        other_side.pause((budget.poll_wait(otherside.SLICE_SECONDS) or 0.0) if budget.is_waiting_for_other_side() else seconds,
                                          time.perf_counter() - t_start)
                         replan = round_wait.idle_wait = True
                         break
