@@ -15,6 +15,9 @@ from .safety import Risk, classify
 # name judge that. The executor applies the active policy to unreadable points.
 UNSEEN = "unseen"                    # the pack's question for a place that could not be read
 CLICK_REACH_IN_POINTS = 8.0          # a drag that ends this close to where it began is a click
+# What the live tree is asked about an element at a point, and about each step up from it.
+HIT_ATTRIBUTES = ("AXRole", "AXTitle", "AXFrame", "AXParent")
+STEP_ATTRIBUTES = ("AXRole", "AXParent")
 
 
 ReadPoint = Callable[[object, int | None, float, float], pointwords.Under]
@@ -118,13 +121,56 @@ def _hits_surface(reader: object, snapshot: Snapshot, element: Element, found: t
     if not pid or bridge is None or element.handle is None:
         return False
 
-    parent = _parent_of(bridge)
-
     try:
-        return all(surface.holds(pointwords.element_at(reader, pid, *place.point), element.handle, parent)
-                   for place in found)
+        return all(_at_the_surface(reader, bridge, pid, element, place) for place in found)
     except (AttributeError, TypeError, ValueError, OSError, RuntimeError):
         return False
+
+
+def _at_the_surface(reader: object, bridge: object, pid: int, element: Element, place: Evidence) -> bool:
+    """Whether what the live tree has at a point is the named surface or another one laid over it."""
+    hit = pointwords.element_at(reader, pid, *place.point)
+    if surface.holds(hit, element.handle, _parent_of(bridge)):
+        return True
+
+    return _stacked_surface(bridge, hit, element, place.point)
+
+
+def _stacked_surface(bridge: object, hit: object, element: Element, point: tuple[float, float]) -> bool:
+    """Whether the hit is another drawing surface a page laid over the same place as the named one."""
+    raw = _attributes(bridge, hit, HIT_ATTRIBUTES)
+    frame = raw.get("AXFrame")
+    if not ground.is_frame(frame) or not ground.inside(frame, point):
+        return False
+    node = {"role": raw.get("AXRole"), "frame": frame, "in_web": _inside_a_page(bridge, raw.get("AXParent"))}
+    if not surface.is_surface(node, str(raw.get("AXTitle") or "").strip()):
+        return False
+
+    return surface.covers(frame, element.frame)
+
+
+def _inside_a_page(bridge: object, handle: object) -> bool:
+    """Whether a live element is inside a page, read up from it: what makes a picture a surface."""
+    node = handle
+    for _ in range(surface.MAX_ANCESTORS):
+        if node is None:
+            return False
+        raw = _attributes(bridge, node, STEP_ATTRIBUTES)
+        if raw.get("AXRole") == surface.WEB_AREA_ROLE:
+            return True
+
+        node = raw.get("AXParent")
+
+    return False
+
+
+def _attributes(bridge: object, handle: object, names: tuple[str, ...]) -> dict:
+    """The named accessibility attributes of a live element, in one round trip, {} when unreadable."""
+    attrs = getattr(bridge, "attrs", None)
+    if handle is None or not callable(attrs):
+        return {}
+
+    return attrs(handle, list(names)) or {}
 
 
 def _parent_of(bridge: object) -> Callable[[object], object | None]:

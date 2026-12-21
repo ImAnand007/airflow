@@ -35,6 +35,14 @@ def test_points_of_a_drag_are_counted_from_the_elements_corner_and_stay_inside_i
     assert surface.points_inside([0.0, 120.0, 1512.0, 784.0], (300, 800), (400, 320)) is None
 
 
+def test_a_surface_covers_another_when_it_holds_almost_all_of_it():
+    assert surface.covers([0.0, 0.0, 800.0, 600.0], [0.0, 0.0, 800.0, 600.0])
+    assert surface.covers([0.0, 0.0, 800.0, 600.0], [10.0, 10.0, 780.0, 580.0])
+    assert not surface.covers([80.0, 80.0, 120.0, 80.0], [0.0, 0.0, 800.0, 600.0])
+    assert not surface.covers([0.0, 0.0, 800.0, 400.0], [0.0, 0.0, 800.0, 600.0])
+    assert not surface.covers([900.0, 0.0, 800.0, 600.0], [0.0, 0.0, 800.0, 600.0])
+
+
 def test_a_large_picture_that_is_only_part_of_its_page_is_not_a_surface():
     article = {"role": "AXWindow", "children": [{"role": "AXWebArea", "in_web": True, "frame": [0.0, 120.0, 1512.0, 784.0], "children": [
         button("Subscribe"), {"role": "AXImage", "in_web": True, "frame": [200.0, 200.0, 640.0, 360.0]}]}]}

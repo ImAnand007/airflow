@@ -37,8 +37,9 @@ def _shortcuts() -> dict[str, str]:
 
 def _focused(snapshot: Snapshot | None) -> Element | None:
     controls = [element for element in snapshot.elements if element.focused] if snapshot else []
+    editable = [element for element in controls if _can_edit(element)]
 
-    return controls[0] if len(controls) == 1 else None
+    return editable[0] if len(editable) == 1 else (controls[0] if len(controls) == 1 else None)
 
 
 def _in_terminal(snapshot: Snapshot | None) -> bool:
@@ -101,7 +102,7 @@ def _paste_control_risk(element: Element, snapshot: Snapshot) -> Risk | None:
     field = _focused(snapshot)
     if field and is_protected(field):
         return Risk("credentials", field.label or field.kind)
-    if not field and any(is_protected(item) for item in snapshot.elements if item.focused):
+    if any(is_protected(item) for item in snapshot.elements if item.focused):
         return Risk("credentials", "")
     if _in_terminal(snapshot):
         return Risk("terminal", element.label or element.kind)
@@ -201,7 +202,7 @@ def _typing(action: Action, target: Element | None, snapshot: Snapshot | None) -
     field = target or _focused(snapshot)
     if field and is_protected(field):
         return Risk("credentials", field.label or field.kind)
-    if not field and snapshot and any(is_protected(element) for element in snapshot.elements if element.focused):
+    if target is None and snapshot and any(is_protected(element) for element in snapshot.elements if element.focused):
         return Risk("credentials", "")
     if _in_terminal(snapshot) or is_terminal(field):
         # The command names the effect (`ls` is not `rm -rf ~`); a vault placeholder in it is masked.

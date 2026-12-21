@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import pytest
 
+from runtime import preferences
 from runtime import target as command_target
 from runtime.axtree import Snapshot, _MainWindowBackend
 from runtime.binding import Binding
@@ -91,8 +92,11 @@ def clean_target():
 
 
 @pytest.fixture(autouse=True)
-def enabled(monkeypatch):
-    monkeypatch.setattr(command_target, "is_enabled", lambda: True)
+def background_work_enabled():
+    """The shipped settings keep a target pinned while another app is in front."""
+    preferences.reset()
+    yield
+    preferences.reset()
 
 
 def context(binding: Binding):
