@@ -22,6 +22,7 @@ confirm:
   questions:
     send: "Send this? ({what})"
     delete: "Delete this? ({what})"
+    overwrite: "Replace the file? ({what})"
     install: "Install software? ({what})"
     pay: "Confirm the payment? ({what})"
     credentials: "Type into a password field? ({what})"
@@ -156,6 +157,7 @@ fast:
     no_folder: "the folder does not exist"
     file_exists: "the file exists"
     no_panel: "the save panel did not appear"
+    no_panel_menu: "the save panel did not appear, from the shortcut or the app's save menu entry"
     no_name_field: "the save panel has no name field"
     panel_stuck: "the save panel did not close"
     not_written: "the file was not written"

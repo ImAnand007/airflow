@@ -1,8 +1,10 @@
 from __future__ import annotations
 
 import os
+from collections.abc import Callable
 
 import tests.support.axfakes as F
+from runtime import axtree
 from runtime.actions import parse_line
 from runtime.axtree import Element, Snapshot
 from runtime.result import Result
@@ -62,6 +64,21 @@ class RaceFiles(Files):
         return self.asked > 1 and path == self.path
 
 
+class MenuAX(F.CountingAX):
+    """A counting backend that also answers the one accessibility action the save flow uses."""
+
+    def __init__(self, nodes: dict, on_press: Callable[[object, str], None] | None = None) -> None:
+        super().__init__(nodes)
+        self.AS = self
+        self.on_press = on_press
+
+    def AXUIElementPerformAction(self, handle: object, action: str) -> int:
+        if self.on_press is not None:
+            self.on_press(handle, action)
+
+        return 0
+
+
 class Reader(F.FakeReader):
     def front(self) -> dict:
         return dict(APP)
@@ -74,7 +91,8 @@ class Scene:
     """A document window whose save-as panel opens on cmd+shift+s and whose folder sheet answers Enter."""
 
     def __init__(self, panel=True, closes=True, name_field=True, original=None, rewrite_name=None,
-                 reject_folder=False, steal_after=None, steal_to="password", stop_after=None) -> None:
+                 reject_folder=False, steal_after=None, steal_to="password", stop_after=None,
+                 open_panel=False, replace=False, shortcut_opens=True) -> None:
         self.panel_appears = panel
         self.panel_closes = closes
         self.name_field = name_field
@@ -84,10 +102,12 @@ class Scene:
         self.steal_after = steal_after
         self.steal_to = steal_to
         self.stop_after = stop_after
+        self.replace = replace
+        self.shortcut_opens = shortcut_opens
         self.stopped = False
         self.in_place: list[str] = []
         self.nodes = {
-            "app": {"AXFocusedWindow": "window", "AXMenuBar": None},
+            "app": {"AXFocusedWindow": "window", "AXMenuBar": "menu bar"},
             "window": {"AXRole": "AXWindow", "AXSubrole": "AXStandardWindow", "AXTitle": "nota",
                        "AXFrame": [0, 0, 800, 600], "AXChildren": ["editor"]},
             "editor": {"AXRole": "AXTextArea", "AXTitle": "nota", "AXValue": "hola",
@@ -103,13 +123,29 @@ class Scene:
             "path": {"AXRole": "AXTextField", "AXTitle": "Go to folder", "AXFocused": False,
                      "AXFrame": [320, 170, 300, 22]},
             "go": {"AXRole": "AXButton", "AXTitle": "Go", "AXFrame": [540, 240, 60, 22]},
+            "replace": {"AXRole": "AXSheet", "AXFrame": [300, 150, 400, 120],
+                        "AXChildren": ["cancel", "replace button"]},
+            "cancel": {"AXRole": "AXButton", "AXTitle": "Cancel", "AXFrame": [320, 240, 60, 22]},
+            "replace button": {"AXRole": "AXButton", "AXTitle": "Replace", "AXFrame": [400, 240, 80, 22]},
             "password": {"AXRole": "AXTextField", "AXSubrole": "AXSecureTextField", "AXTitle": "Password",
                          "AXFocused": False, "AXFrame": [320, 300, 200, 22]},
+            "menu bar": {"AXRole": "AXMenuBar", "AXChildren": ["app menu", "file menu"]},
+            "app menu": {"AXRole": "AXMenuBarItem", "AXTitle": "Notes", "AXChildren": ["app items"]},
+            "app items": {"AXRole": "AXMenu", "AXChildren": ["about"]},
+            "about": {"AXRole": "AXMenuItem", "AXTitle": "About Notes", "AXEnabled": True},
+            "file menu": {"AXRole": "AXMenuBarItem", "AXTitle": "File", "AXChildren": ["file items"]},
+            "file items": {"AXRole": "AXMenu", "AXChildren": ["save item", "save as item"]},
+            "save item": {"AXRole": "AXMenuItem", "AXTitle": "Save", "AXEnabled": True,
+                          "AXMenuItemCmdChar": "S", "AXMenuItemCmdModifiers": 0},
+            "save as item": {"AXRole": "AXMenuItem", "AXTitle": "Save As...", "AXEnabled": True,
+                             "AXMenuItemCmdChar": "S", "AXMenuItemCmdModifiers": 1},
         }
-        self.ax = F.CountingAX(self.nodes)
+        self.ax = MenuAX(self.nodes, on_press=self._menu_press)
         self.clock = Clock()
         self.pressed: list[str] = []
         self.typed: list[str] = []
+        if open_panel:
+            self._open_panel("open")
 
     def stop(self) -> bool:
         return self.stopped
@@ -117,7 +153,7 @@ class Scene:
     def press(self, combo: str) -> bool:
         self.pressed.append(combo)
         if combo == "cmd+shift+s":
-            self._open_panel()
+            self._open_panel("shortcut")
         elif combo == "cmd+s":
             self._save_in_place()
         elif combo == "cmd+shift+g":
@@ -143,14 +179,20 @@ class Scene:
         return SavePanel(Reader(self.ax), self.press, self.type_text, stop or self.stop,
                          language=language, files=files, sleep=self.clock.sleep, now=self.clock.now)
 
+    def _menu_press(self, handle: object, action: str) -> None:
+        if action == "AXPress" and handle in ("save item", "save as item"):
+            self._open_panel("menu")
+
     def _save_in_place(self) -> None:
         if self.original is None:
-            self._open_panel()
+            self._open_panel("shortcut")
             return
         self.in_place.append(self.original)
 
-    def _open_panel(self) -> None:
+    def _open_panel(self, via: str) -> None:
         if not self.panel_appears or "panel" in self.nodes["window"]["AXChildren"]:
+            return
+        if via == "shortcut" and not self.shortcut_opens:
             return
         self.nodes["window"]["AXChildren"].append("panel")
         self.nodes["where"]["AXValue"] = HOME if self.original is None else os.path.dirname(self.original)
@@ -172,7 +214,15 @@ class Scene:
                 self.nodes["where"]["AXValue"] = self.nodes["path"]["AXValue"]
             self._settle_after_folder()
             return
+        if "replace" in children:
+            children.remove("replace")
+            return
         if "panel" in children and self.panel_closes:
+            if self.replace:
+                children.remove("panel")
+                children.append("replace")
+                self._focus("replace button")
+                return
             children.remove("panel")
 
     def _settle_after_folder(self) -> None:
@@ -200,6 +250,17 @@ class Scene:
 def document_window() -> Snapshot:
     return Snapshot(app=dict(APP), window="nota",
                     elements=[Element(1, "AXTextArea", "textarea", "nota", value="hola")])
+
+
+def panel_window() -> Snapshot:
+    """The document window with the save panel already open and its name field focused."""
+    return Snapshot(app=dict(APP), window="nota", dialog="sheet",
+                    elements=[Element(1, "AXTextField", "textfield", "Save As", focused=True, handle="name")])
+
+
+def window_with_menus(scene: Scene) -> Snapshot:
+    """The document window and the app's menu bar, as the executor reads them before a save."""
+    return axtree.capture(Reader(scene.ax))
 
 
 def saved(scene: Scene, files: Files, path: str = "~/Documents/nota.txt", language: str = "en") -> Result:

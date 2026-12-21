@@ -8,7 +8,7 @@ from runtime.safety import AllowAll
 from runtime.savepanel import message
 from runtime.snapshot import Element, Snapshot
 from tests.support.savefakes import (APP, DOCUMENT, FOLDER, ORIGINAL, Files, RaceFiles, Reader, Scene,
-                                     document_window, saved)
+                                     document_window, panel_window, saved, window_with_menus)
 
 PANEL_KEYS = ["cmd+shift+s", "cmd+shift+g", "enter", "cmd+a", "enter"]
 
@@ -62,14 +62,62 @@ def test_a_panel_without_a_name_field_fails_with_what_blocked():
     assert scene.typed == []
 
 
-def test_an_existing_file_is_never_overwritten():
-    scene = Scene()
-    files = Files(folders={FOLDER}, files={DOCUMENT})
+def test_an_existing_file_at_the_named_path_is_replaced():
+    scene = Scene(replace=True)
+    files = Files(folders={FOLDER}, files={DOCUMENT}, written={DOCUMENT: 2000.0})
 
     result = saved(scene, files)
 
-    assert result.status == FAILED and result.detail == message("en", "file_exists")
-    assert scene.pressed == [] and scene.typed == []
+    assert result.status == DONE and result.detail == f"replaced {DOCUMENT}"
+    assert scene.pressed[-1] == "enter"
+
+
+def test_a_file_that_appears_while_the_panel_is_open_is_replaced():
+    scene = Scene(replace=True)
+    files = RaceFiles(DOCUMENT, folders={FOLDER}, written={DOCUMENT: 2000.0})
+
+    result = saved(scene, files)
+
+    assert result.status == DONE and result.detail == f"replaced {DOCUMENT}"
+
+
+def test_a_replace_prompt_for_a_path_that_does_not_exist_is_not_answered():
+    scene = Scene(replace=True)
+    files = Files(folders={FOLDER})
+
+    result = saved(scene, files)
+
+    assert result.status == FAILED and result.detail == message("en", "panel_stuck")
+    assert scene.pressed.count("enter") == 2
+
+
+def test_a_panel_already_open_is_used_instead_of_failing():
+    scene = Scene(open_panel=True)
+    files = Files(folders={FOLDER}, written={DOCUMENT: 2000.0})
+
+    result = scene.panel(files).save(parse_line('save "~/Documents/nota.txt"'), panel_window())
+
+    assert result.status == DONE and result.detail == DOCUMENT
+    assert "cmd+shift+s" not in scene.pressed
+
+
+def test_a_panel_the_shortcut_does_not_open_is_opened_from_the_apps_save_menu():
+    scene = Scene(shortcut_opens=False)
+    files = Files(folders={FOLDER}, written={DOCUMENT: 2000.0})
+
+    result = scene.panel(files).save(parse_line('save "~/Documents/nota.txt"'), window_with_menus(scene))
+
+    assert result.status == DONE and result.detail == DOCUMENT
+    assert "cmd+shift+s" in scene.pressed
+
+
+def test_a_panel_that_neither_the_shortcut_nor_the_menu_opens_says_what_was_tried():
+    scene = Scene(panel=False)
+
+    result = scene.panel(Files(folders={FOLDER})).save(parse_line('save "~/Documents/nota.txt"'),
+                                                       window_with_menus(scene))
+
+    assert result.status == FAILED and result.detail == message("en", "no_panel_menu")
 
 
 def test_a_path_outside_the_home_folder_is_refused_with_the_path_policy_wording():
@@ -105,16 +153,6 @@ def test_a_panel_that_does_not_close_fails_with_what_blocked():
     result = saved(scene, Files(folders={FOLDER}))
 
     assert result.status == FAILED and result.detail == message("en", "panel_stuck")
-    assert scene.pressed[-1] == "enter"
-
-
-def test_a_replace_prompt_is_answered_by_failing():
-    scene = Scene(closes=False)
-    files = RaceFiles(DOCUMENT, folders={FOLDER}, written={DOCUMENT: 2000.0})
-
-    result = saved(scene, files)
-
-    assert result.status == FAILED and result.detail == message("en", "file_exists")
     assert scene.pressed[-1] == "enter"
 
 

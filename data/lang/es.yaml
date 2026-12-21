@@ -25,6 +25,7 @@ confirm:
   questions:
     send: "¿Envío esto? ({what})"
     delete: "¿Borro esto? ({what})"
+    overwrite: "¿Reemplazo el archivo? ({what})"
     install: "¿Instalo software? ({what})"
     pay: "¿Confirmo el pago? ({what})"
     credentials: "¿Escribo en un campo de contraseña? ({what})"
@@ -180,6 +181,7 @@ fast:
     no_folder: "la carpeta no existe"
     file_exists: "el archivo ya existe"
     no_panel: "no apareció el panel de guardado"
+    no_panel_menu: "no apareció el panel de guardado, ni con el atajo ni con la opción de guardar del menú de la app"
     no_name_field: "el panel de guardado no tiene un campo de nombre"
     panel_stuck: "el panel de guardado no se cerró"
     not_written: "el archivo no se escribió"
