@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import pytest
+
 from runtime import loops
 from runtime.actions import parse_line
 from runtime.progress.tracker import STUCK
@@ -40,27 +42,37 @@ def test_a_shortcut_gets_its_own_warning_in_a_later_sequence() -> None:
     assert len(history) == 2
 
 
-def test_a_request_that_named_its_repetitions_is_not_ended_before_they_are_done() -> None:
+@pytest.mark.parametrize(("code", "transcript", "count"), [("en", "open five tabs", 5),
+                                                           ("es", "abrí cinco pestañas", 5),
+                                                           ("en", "open 4 tabs", 4)])
+def test_a_request_that_named_its_repetitions_is_not_ended_before_they_are_done(code: str, transcript: str,
+                                                                                 count: int) -> None:
     history: list[str] = []
     line = parse_line("key cmd+n")
-    request = Report(lang="en", transcript="open five tabs")
+    request = Report(lang=code, transcript=transcript)
     ran: list[tuple[str, int]] = []
 
-    for screen in range(5):
+    for screen in range(count):
         assert not loops.is_looping(ran, "key cmd+n", screen, line, history, request)
         ran.append(("key cmd+n", screen))
 
     assert history == []
+    assert loops.is_looping(ran, "key cmd+n", count, line, history, request)
+    assert history == []
 
 
-def test_a_count_does_not_keep_a_shortcut_that_went_past_it_from_ending() -> None:
+@pytest.mark.parametrize("transcript", ["open report 2026", "open the 2026 report", "open report 5",
+                                        "click tab 5", "open 12:00 tab"])
+def test_a_number_in_a_label_is_not_a_requested_repetition(transcript: str) -> None:
     history: list[str] = []
     line = parse_line("key cmd+n")
-    request = Report(lang="en", transcript="open three tabs")
+    request = Report(lang="en", transcript=transcript)
+    ran = [("key cmd+n", screen) for screen in range(3)]
 
-    assert not loops.is_looping([("key cmd+n", screen) for screen in range(6)], "key cmd+n", 5, line, history, request)
-    assert history == [loops.REPEATED.format(line="key cmd+n", n=6)]
-    assert loops.is_looping([("key cmd+n", screen) for screen in range(9)], "key cmd+n", 8, line, history, request)
+    assert not loops.is_looping(ran, "key cmd+n", 3, line, history, request)
+    assert history == [loops.REPEATED.format(line="key cmd+n", n=3)]
+    assert loops.is_looping([("key cmd+n", screen) for screen in range(6)], "key cmd+n", 5,
+                            line, history, request)
 
 
 def test_a_shortcut_is_recognized_whatever_modifier_comes_first() -> None:
