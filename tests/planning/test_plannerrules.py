@@ -1,5 +1,5 @@
-"""The planner is told to finish the writing before it answers, to stop after it opens a menu so
-the items can be read, to change route rather than repeat a line that failed twice, and to take the
+"""The planner is told to finish the writing before it answers, to write what is already decided and stop at
+what it has not seen, to change route rather than repeat a line that failed twice, and to take the
 words itself when a bare copy took nothing."""
 from __future__ import annotations
 
@@ -30,8 +30,19 @@ def test_an_answer_does_not_finish_a_request_that_also_asks_to_write() -> None:
     assert "do the writing in the place the request names" in text
 
 
-def test_the_planner_stops_after_a_menu_line_until_the_items_are_read() -> None:
-    assert "After a menu line, stop the reply" in _text()
+def test_after_a_menu_line_only_an_item_that_is_surely_in_it_is_named() -> None:
+    text = _text()
+
+    assert 'After a menu line, only press menuitem "Name" may follow, if surely there' in text
+    assert "Else stop: items appear next turn" in text
+
+
+def test_a_reply_holds_what_is_decided_and_ends_at_what_was_not_seen() -> None:
+    text = _text()
+
+    assert "First write each line already decided, up to six" in text
+    assert "giving controls that surely come up by kind and name" in text
+    assert "Then stop at the first needing something unseen" in text
 
 
 def test_a_line_that_failed_twice_is_not_sent_a_third_time() -> None:

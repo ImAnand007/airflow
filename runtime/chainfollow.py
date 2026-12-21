@@ -22,6 +22,7 @@ from .safety import StopFlag
 from .screencache import QUIET
 from .session_types import Report
 from .taskends import drop_chain
+from .world.controls import is_shown
 
 STALE_LINE = (STALE, STALE_READ)
 CYCLE_LINE = ("skipped", "the lines before it were repeating without an effect")
@@ -89,13 +90,20 @@ def follow_chain(host: ChainHost, state: ChainState) -> ChainStep:
     if next_action is not None and next_action.verb == "done":
         return _done_step(host, state)
 
-    if next_action is None or state.action.verb == "menu" or state.ran >= state.chain_limit or host.ex.dry_run:
+    if next_action is None or state.ran >= state.chain_limit or host.ex.dry_run:
+        return ChainStep(replan=True)
+
+    opens_menu = state.action.verb == "menu"
+    if opens_menu and next_action.kind != "menuitem":
         return ChainStep(replan=True)
 
     if _is_cloud_directional_scroll_chain(state, next_action):
         return ChainStep(replan=True)
 
     fresh, spent = _read_after_action(host, state, next_action)
+    if opens_menu and not is_shown(next_action, fresh):
+        return ChainStep(replan=True, spent=spent)
+
     next_action, keeps = _kept_action(state, fresh, next_action)
     if keeps:
         return _continued(host, state, fresh, next_action, spent)
