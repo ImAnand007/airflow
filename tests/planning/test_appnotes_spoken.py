@@ -13,6 +13,7 @@ from runtime.appnotes import spoken
     ("es", "nunca me la abras en otra ventana", "nunca me la abras en otra ventana"),
     ("es", "no uses nunca el modo oscuro", "no uses nunca el modo oscuro"),
     ("es", "no, ponelo siempre en negrita", "ponelo siempre en negrita"),
+    ("en", "from now on you should use the list view", "from now on you should use the list view"),
     ("es", "No. Ahora siempre usá la vista de lista.", "siempre usá la vista de lista"),
     ("es", "siempre guardalo en Descargas de ahora en más", "siempre guardalo en Descargas de ahora en más"),
     ("es", "de ahora en adelante no uses el modo oscuro", "de ahora en adelante no uses el modo oscuro"),
@@ -94,6 +95,14 @@ def test_a_risky_step_may_be_forbidden_and_not_ordered(lang: str, text: str, is_
     rule = spoken.rule(text, lang)
 
     assert rule is not None and rule.is_risky is is_risky
+
+
+@pytest.mark.parametrize("text", [
+    "from now on you should delete the read emails",
+    "from now on I want you to send it to John",
+])
+def test_an_order_to_do_something_risky_is_never_read_as_forbidding_it(text: str) -> None:
+    assert spoken.rule(text, "en") is None
 
 
 @pytest.mark.parametrize(("lang", "text", "expected"), [

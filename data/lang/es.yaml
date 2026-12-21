@@ -953,7 +953,7 @@ rules:
   from_now: ["de ahora en adelante", "de ahora en más", "a partir de ahora", "desde ahora",
              "de acá en adelante", "de acá en más"]
   never: [nunca, "nunca más", jamás]
-  corrections: ["no"]
+  dont_or_no: ["no"]                         # "no" opens a correction and also means "don't"
   once: [ahora, "esta vez"]                  # a preference that says one of these also asks for something now
   places: [acá, aquí, "en esta app", "en esta aplicación"]
   # After these the adverb begins a title or the name of an option: "no, poné siempre me quedará".

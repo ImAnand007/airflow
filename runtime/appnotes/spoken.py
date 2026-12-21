@@ -10,18 +10,18 @@ from ..world.phrasing import phrases, spoken
 OTHER = "w"
 # The letter each kind of word is read as, the first kind that fits, and the list of data/lang that holds it.
 KINDS = (("s", "rules", "from_now"), ("a", "rules", "always"), ("v", "rules", "never"), ("n", "rules", "dont"),
-         ("t", "rules", "once"), ("k", "rules", "corrections"), ("p", "rules", "places"),
+         ("o", "rules", "dont_or_no"), ("t", "rules", "once"), ("k", "rules", "corrections"), ("p", "rules", "places"),
          ("f", "fast", "fillers"), ("x", "rules", "forbidding"), ("d", "rules", "asking"), ("i", "rules", "verbs"),
          ("c", "rules", "clitics"))
 VERBS = "di"
-_OPENING = r"(?:[ps][fk]*)*"
-_FORBIDDEN = r"(?:nc*[xi]|kc*x)"             # "don't use"; "no" is also the word that opens a correction
-_RULE = re.compile(rf"""[fkt]*?(?P<rule>(?:
-    {_OPENING}[as][fps]*[di]                 # always save, from now on save
+_OPENING = r"(?:[ps][fko]*)*"
+_FORBIDDEN = r"(?:nc*[xi]|oc*x)"             # "don't use", "no uses"
+_RULE = re.compile(rf"""[fkot]*?(?P<rule>(?:
+    {_OPENING}[as][fkps]*[di]                # always save, from now on save
     | {_OPENING}v[fp]*c*[xi]                 # never use
     | {_OPENING}s[fp]*{_FORBIDDEN}           # from now on don't use
     | (?P<verb_first>(?:[ps]f*)*{_FORBIDDEN}v  # "no uses nunca"
-        | (?:(?:[ps][fk]*)+|(?<=k)f*)[di]a)  # "acá usá siempre", but not "play always on my mind"
+        | (?:(?:[ps][fko]*)+|(?<=[ko])f*)[di]a)  # "acá usá siempre", but not "play always on my mind"
     )(?P<object>[^t]+))""", re.VERBOSE)
 _CLOSING = " \t\n.,;:!"
 _SENTENCE_END = re.compile(r"[.;!]\s")
