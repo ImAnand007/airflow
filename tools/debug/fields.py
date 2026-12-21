@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import math
+import re
 from itertools import combinations
 
 from runtime.actions import VERBS
@@ -29,7 +30,7 @@ DEBUG_EVENTS = frozenset({"start", "plan", "dispatch", "result", "end"})
 TIERS = frozenset({"fast", "thinking"})
 USAGE_ROUTINGS = frozenset({"default", "latency", "nitro"})
 DECISION_ROUTES = frozenset({
-    "local", "cloud", "remembered", "surface", "pointer", "outcome",
+    "local", "cloud", "remembered", "surface", "pointer", "point", "outcome",
     "local+look", "cloud+look", "local+look+scroll", "cloud+look+scroll",
 })
 DECISION_INTENTS = frozenset({
@@ -75,12 +76,18 @@ ERROR_MESSAGES = {
     "its window was closed": "window_closed",
     "the scroll was interrupted": "interrupted",
 }
-_ERROR_PREFIXES = (
-    ("the request reached its time limit", "time_limit"),
-    ("the request reached its cost limit", "cost_limit"),
-    ("no action in ", "idle_rounds"),
-    ("nothing was done:", "nothing_done"),
-    ("the reply could not be shown", "reply_failed"),
+_ERROR_PATTERNS = (
+    (re.compile(r"the request reached its time limit of \d+ seconds"), "time_limit"),
+    (re.compile(r"the request reached its cost limit of \d+(?:\.\d+)? dollars"), "cost_limit"),
+    (re.compile(r"no action in \d+ rounds"), "idle_rounds"),
+    (
+        re.compile(r"nothing was done: the planner declared the request finished before any action"),
+        "nothing_done",
+    ),
+    (
+        re.compile(r"the reply could not be shown \((?:done|failed|stale|refused|stopped|dry_run|noop)\)"),
+        "reply_failed",
+    ),
 )
 _HEX_DIGITS = frozenset("0123456789abcdef")
 
@@ -156,8 +163,8 @@ def error_category(value: object) -> str | None:
             return None
         if value in ERROR_MESSAGES:
             return ERROR_MESSAGES[value]
-        for prefix, category in _ERROR_PREFIXES:
-            if value.startswith(prefix):
+        for pattern, category in _ERROR_PATTERNS:
+            if pattern.fullmatch(value):
                 return category
         return "unknown"
     if value:
@@ -175,9 +182,9 @@ def _line_verb(line: object) -> str | None:
 
 
 def _allowed_key(line: object, verb: str) -> str | None:
-    if verb != "key" or not isinstance(line, str):
+    if verb != "key" or not isinstance(line, str) or len(line) > MAX_LINE_CHARS:
         return None
-    parts = line[:MAX_LINE_CHARS].lstrip().split()
+    parts = line.lstrip().split()
     if len(parts) != 2 or parts[0] != "key":
         return None
     return parts[1] if parts[1] in KEY_CODES else None
@@ -199,12 +206,12 @@ def project_action(entry: object) -> dict[str, object] | None:
     kind = allowed_code(entry.get("kind"), ACTION_KINDS)
     if kind is not None:
         result["kind"] = kind
-    ms = bounded_timing(entry.get("ms"))
-    if ms is not None:
-        result["ms"] = ms
-    t = bounded_timing(entry.get("t"), allow_negative=True)
-    if t is not None:
-        result["t"] = t
+    duration_in_milliseconds = bounded_timing(entry.get("ms"))
+    if duration_in_milliseconds is not None:
+        result["ms"] = duration_in_milliseconds
+    offset_in_milliseconds = bounded_timing(entry.get("t"), allow_negative=True)
+    if offset_in_milliseconds is not None:
+        result["t"] = offset_in_milliseconds
     stale = allowed_code(entry.get("stale_reason"), STALE_REASONS)
     if stale is not None:
         result["stale_reason"] = stale

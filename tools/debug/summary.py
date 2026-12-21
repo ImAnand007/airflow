@@ -10,6 +10,7 @@ from .fields import (
     DEBUG_EVENTS,
     DEIXIS_TIMES,
     IGNORED_VALUES,
+    MAX_COUNTER,
     MAX_ITEMS,
     MAX_SAMPLES,
     PICTURE_FAILURES,
@@ -75,6 +76,16 @@ def _copy_actions(result: dict[str, object], row: dict[str, object]) -> None:
     result["actions"] = actions
 
 
+def _add_call_totals(totals: dict[str, int], call: dict[str, object]) -> None:
+    for name in ("picture_omitted", "cut"):
+        if call.get(name) is True:
+            totals[name] += 1
+    for name in ("elements_dropped", "elements_sent"):
+        value = call.get(name)
+        if isinstance(value, int):
+            totals[name] += value
+
+
 def _copy_calls(result: dict[str, object], row: dict[str, object]) -> None:
     raw = row.get("brain_calls")
     if not isinstance(raw, list):
@@ -89,14 +100,9 @@ def _copy_calls(result: dict[str, object], row: dict[str, object]) -> None:
         if call is None:
             continue
         calls.append(call)
-        for name in ("picture_omitted", "cut"):
-            if call.get(name) is True:
-                totals[name] += 1
-        for name in ("elements_dropped", "elements_sent"):
-            value = call.get(name)
-            if isinstance(value, int):
-                totals[name] += value
+        _add_call_totals(totals, call)
     result["brain_calls"] = calls
+    result["totals_partial"] = len(raw) > MAX_ITEMS or any(total > MAX_COUNTER for total in totals.values())
     for name, total in totals.items():
         result[name] = bounded_count(total)
 
