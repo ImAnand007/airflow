@@ -7,7 +7,8 @@ from contextlib import suppress
 from urllib.parse import quote
 
 from ..host.websocket import Socket
-from . import openaisetup, openaiwire, settings as tool_settings
+from . import causes, openaisetup, openaiwire, settings as tool_settings
+from .codes import LIVE_KEY, LIVE_SETUP
 from .enums import EventKind
 from .openaisetup import IMAGE_URL_PREFIX, MODEL_PARAMETER, Settings as _Settings, settings as _settings
 from .responses import Responses
@@ -62,8 +63,8 @@ class OpenAIRealtime:
 
         try:
             socket = self._open_socket(self._url(), self._headers())
-        except OSError:
-            raise RealtimeError(OPEN_FAILED_MESSAGE) from None
+        except OSError as error:
+            raise causes.sanitised_error(OPEN_FAILED_MESSAGE, error) from None
 
         with self._lock:
             self._socket = socket
@@ -214,10 +215,10 @@ class OpenAIRealtime:
 
     def _require_openable(self) -> None:
         if not self._model:
-            raise RealtimeError(EMPTY_MODEL_MESSAGE)
+            raise RealtimeError(EMPTY_MODEL_MESSAGE, LIVE_SETUP)
 
         if not self._api_key:
-            raise RealtimeError(EMPTY_API_KEY_MESSAGE)
+            raise RealtimeError(EMPTY_API_KEY_MESSAGE, LIVE_KEY)
 
     def _url(self) -> str:
         return f"{ENDPOINT_URL}?{MODEL_PARAMETER}={quote(self._model, safe='')}"
@@ -235,11 +236,11 @@ class OpenAIRealtime:
 
         try:
             socket.send(json.dumps(event, separators=(",", ":")), SEND_TIMEOUT_SECONDS)
-        except (OSError, TimeoutError):
+        except (OSError, TimeoutError) as error:
             with self._lock:
                 self._send_failed = True
             self._shutdown()
-            raise RealtimeError(SEND_FAILED_MESSAGE) from None
+            raise causes.sanitised_error(SEND_FAILED_MESSAGE, error) from None
 
     def _collect(self, socket: Socket, timeout_in_seconds: float) -> list[RealtimeEvent]:
         events: list[RealtimeEvent] = []

@@ -11,7 +11,8 @@ from typing import TYPE_CHECKING
 
 import yaml
 
-from . import geminiwire
+from . import causes, geminiwire
+from .codes import LIVE_SETUP
 from .enums import EventKind
 from .schema import RealtimeError, RealtimeEvent, SessionSetup, ToolSpec
 
@@ -41,12 +42,12 @@ def configured_model() -> str:
         with open(CONFIG_PATH, encoding="utf-8") as stream:
             configuration = yaml.safe_load(stream) or {}
     except (OSError, yaml.YAMLError):
-        raise RealtimeError(NO_MODEL_MESSAGE) from None
+        raise RealtimeError(NO_MODEL_MESSAGE, LIVE_SETUP) from None
 
     block = configuration.get("gemini")
     model = block.get("model") if isinstance(block, dict) else None
     if not isinstance(model, str) or not model:
-        raise RealtimeError(NO_MODEL_MESSAGE)
+        raise RealtimeError(NO_MODEL_MESSAGE, LIVE_SETUP)
 
     return model
 
@@ -165,8 +166,8 @@ class GeminiLive:
             return self._open_socket(self._api_key)
         except RealtimeError:
             raise
-        except Exception:  # noqa: BLE001  a native open error must not carry the key or URL
-            raise RealtimeError(FAILED_MESSAGE) from None
+        except Exception as error:  # noqa: BLE001  a native open error must not carry the key or URL
+            raise causes.sanitised_error(FAILED_MESSAGE, error) from None
 
     def _shutdown(self) -> None:
         self._is_closed = True
@@ -180,13 +181,13 @@ class GeminiLive:
     def _write(self, payload: Mapping[str, object]) -> None:
         socket = self._require_socket()
         text = json.dumps(payload, separators=(",", ":"))
-        if _encoded_size(text) > geminiwire.MAX_SENT_BYTES:
+        if geminiwire.encoded_size(text) > geminiwire.MAX_SENT_BYTES:
             raise RealtimeError(FAILED_MESSAGE)
 
         try:
             socket.send(text, SEND_TIMEOUT_SECONDS)
-        except Exception:  # noqa: BLE001  sanitised so native errors never reach the caller
-            raise RealtimeError(FAILED_MESSAGE) from None
+        except Exception as error:  # noqa: BLE001  sanitised so native errors never reach the caller
+            raise causes.sanitised_error(FAILED_MESSAGE, error) from None
 
     def _require_socket(self) -> LiveSocket:
         if self._is_closed or not self._is_open or self._socket is None:
@@ -208,7 +209,7 @@ class GeminiLive:
         if not isinstance(raw, str):
             raise RealtimeError(FAILED_MESSAGE)
 
-        size = _encoded_size(raw)
+        size = geminiwire.encoded_size(raw)
         if size > geminiwire.MAX_EVENT_BYTES:
             raise RealtimeError(FAILED_MESSAGE)
         budget.events += 1
@@ -291,10 +292,3 @@ def _status(event: Mapping[str, object]) -> list[RealtimeEvent]:
         return [RealtimeEvent(EventKind.CLOSED)]
 
     return []
-
-
-def _encoded_size(text: str) -> int:
-    try:
-        return len(text.encode("utf-8"))
-    except UnicodeEncodeError:
-        raise RealtimeError(FAILED_MESSAGE) from None

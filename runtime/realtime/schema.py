@@ -4,11 +4,14 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Protocol, runtime_checkable
 
+from .codes import LIVE_CONNECTION
 from .enums import EventKind
 
 
 class RealtimeError(Exception):
-    pass
+    def __init__(self, message: str, code: str = LIVE_CONNECTION) -> None:
+        super().__init__(message)
+        self.code = code
 
 
 @dataclass(frozen=True)
