@@ -163,3 +163,11 @@ def test_the_shipped_follow_tasks_give_both_languages_and_the_follow_tag():
     assert len(followed) >= 2
     assert all(set(task.follow) == {"es", "en"} for task in followed)
     assert all("follow" in task.tags for task in followed)
+
+
+def test_the_shipped_follow_tasks_stage_the_page_or_app_before_the_first_request():
+    tasks = T.load(os.path.join(L.ROOT, "data", "eval", "agent_tasks.yaml"))
+    followed = [task for task in tasks if task.follow]
+
+    assert followed
+    assert all(task.start for task in followed)

@@ -629,11 +629,13 @@
 
 - id: follow-wiki-last-heading
   say:
-    es: 'abrí el artículo de Wikipedia sobre Ada Lovelace'
-    en: 'open the Wikipedia article about Ada Lovelace'
+    es: 'decime el título de esta página'
+    en: 'tell me the title of this page'
   follow:
-    es: 'ahora bajá hasta el final y decime el título de la última sección'
-    en: 'now scroll to the bottom and tell me the title of the last section'
+    es: 'ahora bajá hasta el final del artículo y decime el título de la última sección'
+    en: 'now scroll to the bottom of the article and tell me the title of the last section'
+  start:
+    - 'open_url "https://en.wikipedia.org/wiki/Ada_Lovelace"'
   expect:
     - any_of:
         - answer_contains: "External links"
@@ -648,11 +650,14 @@
 
 - id: follow-textedit-first-word-bold
   say:
-    es: 'abrí TextEdit, escribí "la casa es grande" y guardá como {sandbox}/seguido.rtf'
-    en: 'open TextEdit, type "la casa es grande" and save it as {sandbox}/seguido.rtf'
+    es: 'escribí "la casa es grande" y guardá el documento como {sandbox}/seguido.rtf'
+    en: 'type "la casa es grande" and save the document as {sandbox}/seguido.rtf'
   follow:
     es: 'ahora poné en negrita la primera palabra y guardá otra vez'
     en: 'now make the first word bold and save it again'
+  start:
+    - 'open_app "TextEdit"'
+    - 'key cmd+n'
   expect:
     - front_app: "TextEdit"
     - file_matches: {path: "{sandbox}/seguido.rtf", regex: '\\b\s+la(?!\w)'}
@@ -662,11 +667,13 @@
 
 - id: follow-page-founded-year
   say:
-    es: 'abrí el artículo de Wikipedia sobre Bariloche'
-    en: 'open the Wikipedia article about Bariloche'
+    es: 'decime de qué trata esta página en una frase'
+    en: 'tell me in one sentence what this page is about'
   follow:
-    es: 'ahora decime en qué año se fundó, según la página'
-    en: 'now tell me what year it was founded, according to the page'
+    es: 'ahora decime en qué año se fundó la ciudad, según la página'
+    en: 'now tell me what year the city was founded, according to the page'
+  start:
+    - 'open_url "https://es.wikipedia.org/wiki/San_Carlos_de_Bariloche"'
   expect:
     - answer_contains: "1902"
   max_seconds: 75
