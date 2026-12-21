@@ -47,7 +47,8 @@ def test_the_file_is_owner_only_and_written_atomically(tmp_path):
     store.RoutineStore(str(path)).put(sample())
 
     assert stat.S_IMODE(os.stat(path).st_mode) == store.FILE_MODE
-    assert sorted(p.name for p in tmp_path.iterdir()) == ["routines.json"]
+    leftovers = sorted(p.name for p in tmp_path.iterdir() if not p.name.endswith(store.LOCK_SUFFIX))
+    assert leftovers == ["routines.json"]
 
 
 def test_at_most_fifty_routines_are_kept(tmp_path):

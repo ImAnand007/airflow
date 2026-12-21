@@ -1,11 +1,12 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from urllib.parse import SplitResult, parse_qsl, quote, urlencode, urlsplit, urlunsplit
 
 from .. import safety
 from ..actions import ParseError, parse_line
 from ..lang import fold
-from ..plan_urls import is_private_place, is_replayable_url
+from ..plan_urls import clean_url, is_private_place, is_replayable_url
 from ..snapshot import Element, Snapshot
 from .schema import (ELEMENT_VERBS, MAX_LABEL_CHARACTERS, MAX_NAME_CHARACTERS, MAX_STEPS, OPENING_VERBS,
                      PLANNER, SAFE_KEYS, Routine, RoutineStep, fold_name)
@@ -16,6 +17,8 @@ SUCCESSFUL_STATUSES = frozenset({DONE, *IGNORED_STATUSES})
 SECURE_KINDS = frozenset({"securefield"})
 RISKY_RISKS = frozenset({"credentials", "delete", "pay", "send", "terminal", "install"})
 EDIT_KINDS = frozenset({"textfield", "textarea", "searchfield"})
+ADDRESS_SCHEMES = frozenset({"http", "https"})
+KEEP_QUERY_PARAMETERS_KEY = "keep_query_parameters"
 
 
 @dataclass(frozen=True)
@@ -45,7 +48,8 @@ def build(name: str, finished: Finished) -> Routine | None:
     replayed (an unlabelled control, typed text that is not a word of the request and of the
     name, a key outside the safe set) becomes a hand-back step and everything after it is dropped.
     Typed text is stored as the ordinal of its word in the routine's name, so a replay of the same
-    name types the same word back.
+    name types the same word back. The page address is stored without credentials, query or
+    fragment, so a routine that needs its query hands back to the planner instead.
 
     Args:
         name: The name the user saved the task under.
@@ -60,7 +64,7 @@ def build(name: str, finished: Finished) -> Routine | None:
     steps = _steps(chosen, finished)
     if not steps:
         return None
-    return Routine(name=chosen, app=finished.app.strip(), place=finished.place.strip(),
+    return Routine(name=chosen, app=finished.app.strip(), place=_clean_place(finished.place),
                    lang=finished.lang, steps=tuple(steps))
 
 
@@ -174,3 +178,42 @@ def _opening_step(verb: str, text: str | None) -> RoutineStep | None:
     if verb == "open_url" and not is_replayable_url(value):
         return None
     return RoutineStep(verb=verb, text=value)
+
+
+def _clean_place(place: str) -> str:
+    """The page address to keep: no credentials, no query, no fragment.
+
+    The query and fragment are dropped unless `data/fast.yaml` names the parameters a replay
+    needs to reach the same place. An address the project's URL masking refuses keeps nothing,
+    and a routine that cannot be replayed without its query hands back to the planner instead.
+    """
+    value = place.strip()
+    if not value:
+        return ""
+    parts = urlsplit(value)
+    if parts.scheme not in ADDRESS_SCHEMES or not parts.netloc:
+        return value
+    kept = _kept_query_parameters()
+    if kept and clean_url(value) is None:
+        kept = frozenset()
+    return _address_without_extras(parts, kept)
+
+
+def _address_without_extras(parts: SplitResult, kept: frozenset[str]) -> str:
+    authority = parts.netloc.rsplit("@", 1)[-1]
+    parameters = [(name, value) for name, value in parse_qsl(parts.query, keep_blank_values=True)
+                  if name in kept]
+    query = urlencode(parameters, quote_via=quote) if parameters else ""
+    return urlunsplit((parts.scheme, authority, parts.path, query, ""))
+
+
+def _kept_query_parameters() -> frozenset[str]:
+    from ..fast import config
+
+    block = config().get("routines")
+    if not isinstance(block, dict):
+        return frozenset()
+    names = block.get(KEEP_QUERY_PARAMETERS_KEY)
+    if not isinstance(names, list):
+        return frozenset()
+    return frozenset(name for name in names if isinstance(name, str) and name)

@@ -3,12 +3,25 @@ from __future__ import annotations
 import json
 import os
 import tempfile
+import time
+from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import replace
 from datetime import date
 
 from .. import environment, support
 from ..privatelog import is_owned_regular
 from .schema import MAX_STEPS, PLANNER, Routine, RoutineStep, fold_name
+
+try:
+    import fcntl
+except ImportError:
+    fcntl = None
+
+try:
+    import msvcrt
+except ImportError:
+    msvcrt = None
 
 FILE_NAME = "routines.json"
 VERSION = 1
@@ -17,6 +30,12 @@ DIRECTORY_MODE = 0o700
 MAX_ROUTINES = 50
 UNSAFE_FILE_ERROR = "unsafe routines file"
 UNSAFE_PATH_ERROR = "unsafe routines path"
+LOCK_SUFFIX = ".lock"
+LOCK_TIMEOUT_SECONDS = 1.0
+LOCK_POLL_SECONDS = 0.02
+LOCK_BUSY_ERROR = "another process is writing the routines file"
+LOCK_UNAVAILABLE_ERROR = "no file locking is available on this platform"
+_LOCK_FLAGS = os.O_RDWR | os.O_CREAT | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_CLOEXEC", 0)
 
 
 def default_path() -> str:
@@ -45,20 +64,22 @@ class RoutineStore:
         """Keep a routine under its name, replacing one already saved, and persist."""
         today = date.today().isoformat()
         stamped = replace(routine, made=routine.made or today, last=today)
-        self._routines = [r for r in self._routines if r.name != stamped.name]
-        self._routines.append(stamped)
-        self._routines = self._routines[-MAX_ROUTINES:]
-        self._write()
+        with _exclusive(self.path):
+            kept = [saved for saved in self._read() if saved.name != stamped.name]
+            self._routines = [*kept, stamped][-MAX_ROUTINES:]
+            self._write()
 
     def remove(self, name: str) -> bool:
         """Drop the routine saved under this name, saying whether there was one."""
         wanted = fold_name(name)
-        kept = [routine for routine in self._routines if routine.name != wanted]
-        if len(kept) == len(self._routines):
-            return False
-        self._routines = kept
-        self._write()
-        return True
+        with _exclusive(self.path):
+            saved = self._read()
+            kept = [routine for routine in saved if routine.name != wanted]
+            if len(kept) == len(saved):
+                return False
+            self._routines = kept
+            self._write()
+            return True
 
     def _read(self) -> list[Routine]:
         try:
@@ -106,6 +127,59 @@ def _refuse_unsafe(path: str) -> None:
         return
     if not is_owned_regular(entry):
         raise OSError(UNSAFE_FILE_ERROR)
+
+
+def _lock_path(path: str) -> str:
+    return path + LOCK_SUFFIX
+
+
+@contextmanager
+def _exclusive(path: str) -> Iterator[None]:
+    """Hold the store's lock for one read-modify-write, or raise OSError."""
+    descriptor = _acquire_lock(path)
+    try:
+        yield
+    finally:
+        _release_lock(descriptor)
+        os.close(descriptor)
+
+
+def _acquire_lock(path: str) -> int:
+    folder = os.path.dirname(os.path.abspath(path))
+    os.makedirs(folder, mode=DIRECTORY_MODE, exist_ok=True)
+    descriptor = os.open(_lock_path(path), _LOCK_FLAGS, FILE_MODE)
+    deadline = time.monotonic() + LOCK_TIMEOUT_SECONDS
+    while not _try_lock(descriptor):
+        if time.monotonic() >= deadline:
+            os.close(descriptor)
+            raise OSError(LOCK_BUSY_ERROR)
+        time.sleep(LOCK_POLL_SECONDS)
+    return descriptor
+
+
+def _try_lock(descriptor: int) -> bool:
+    if fcntl is not None:
+        try:
+            fcntl.flock(descriptor, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError:
+            return False
+        return True
+    if msvcrt is not None:
+        try:
+            msvcrt.locking(descriptor, msvcrt.LK_NBLCK, 1)
+        except OSError:
+            return False
+        return True
+    raise OSError(LOCK_UNAVAILABLE_ERROR)
+
+
+def _release_lock(descriptor: int) -> None:
+    if fcntl is not None:
+        fcntl.flock(descriptor, fcntl.LOCK_UN)
+        return
+    if msvcrt is not None:
+        os.lseek(descriptor, 0, os.SEEK_SET)
+        msvcrt.locking(descriptor, msvcrt.LK_UNLCK, 1)
 
 
 def _parse(document: object) -> list[Routine]:
