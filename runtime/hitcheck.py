@@ -3,6 +3,8 @@ from __future__ import annotations
 from collections.abc import Callable, Mapping
 
 from . import ground, livecontrol, pointrules, pointwords, surface
+from .actions import Action
+from .pointfresh import control_at
 from .snapshot import Element, Snapshot
 
 FRAME_TOLERANCE_IN_POINTS = 0.5
@@ -40,6 +42,37 @@ def center_check(reader: object) -> Callable[[Element, Snapshot], bool]:
         return hit_verifies(reader, element, left + width / 2, top + height / 2, snapshot)
 
     return is_uncovered
+
+
+def point_check(reader: object, read: pointrules.ReadPoint | None = None,
+                ) -> Callable[[Action, Snapshot, list[float] | None], bool]:
+    """How a caller without a reader asks whether a click on a point has no risk and nothing over its place."""
+    def is_open(action: Action, snapshot: Snapshot, origin: list[float] | None) -> bool:
+        element = snapshot.get(action.target)
+        judged = pointrules.judge(action, snapshot, element, reader, read=read, origin=origin)
+        if judged.failure or not all(place.readable for place in judged.found):
+            return False
+        if judged.risk is not None and judged.risk.ask != pointrules.UNSEEN:
+            return False
+
+        point = judged.found[0].point
+        beneath = control_at(snapshot, point) or element
+        if beneath.seen:
+            return _is_bare_page(reader, hit_test(reader, *point, snapshot))
+
+        return hit_verifies(reader, beneath, *point, snapshot)
+
+    return is_open
+
+
+def _is_bare_page(reader: object, hit: object | None) -> bool:
+    """Whether what is at a point is a page or plain content of it with no name: no control and no text."""
+    attributes = _attributes(reader, hit)
+    if attributes.get("AXRole") == surface.WEB_AREA_ROLE:
+        return True
+
+    return (surface.is_passive(attributes.get("AXRole"), pointwords.name_from(attributes))
+            and pointrules.page_of(reader.ax, hit) is not None)
 
 
 def live_frame(reader: object, element: Element) -> list[float] | None:

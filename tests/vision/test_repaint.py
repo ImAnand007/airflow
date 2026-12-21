@@ -8,6 +8,7 @@ from runtime import hitcheck
 from runtime.actions import Action
 from runtime.binding import Binding
 from runtime.desktopstate.guard import record_revision
+from runtime.perception.repaint import Repaint
 from runtime.perception.turn import VisualTurn
 from runtime.result import Result
 from runtime.screencache import ScreenCache
@@ -32,7 +33,7 @@ class Board:
     def __init__(self, uncovered: bool = True) -> None:
         self.cache = ScreenCache(make_observer=Streams())
         self.factory = WatchFactory()
-        self.turn = VisualTurn(lambda: False, self.factory, self.cache, lambda element, snapshot: uncovered)
+        self.turn = VisualTurn(lambda: False, self.factory, self.cache, Repaint(lambda element, snapshot: uncovered))
         self.before = self.read()
         self.turn.arm(self.before, self.cache)
         self.turn.begin(TurnScreen(), self.before, view())

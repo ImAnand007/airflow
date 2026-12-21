@@ -41,9 +41,9 @@ class VisualTurn:
     def __init__(self, stopped: Callable[[], bool],
                  watch_factory: WatchCreator | None = None,
                  reads: StructuralReads | None = None,
-                 is_uncovered: Callable[[Element, Snapshot], bool] | None = None) -> None:
+                 repaint: Repaint = Repaint()) -> None:
         self._stopped = stopped
-        self._repaint = Repaint(is_uncovered)
+        self._repaint = repaint
         self._watch_factory = watch_factory
         self._reads = reads
         self._structural = StructuralGuard()
@@ -51,14 +51,14 @@ class VisualTurn:
         self._bound: _Bound | None = None
         self._row: Element | None = None
         self._edit_matches: bool | None = None
-        self._last_verb = ""
+        self._last: Action | None = None
         self.reason = ""
 
     def arm(self, snapshot: Snapshot, reads: StructuralReads | None = None) -> None:
         """Capture the structural revisions of a fresh read for this turn."""
         self._row = None
         self._edit_matches = None
-        self._last_verb = ""
+        self._last = None
         if reads is not None:
             self._reads = reads
         self._structural.arm(snapshot, self._reads)
@@ -66,7 +66,7 @@ class VisualTurn:
     def after_step(self, action: Action, previous: Snapshot, fresh: Snapshot) -> None:
         """Bind one following key to the row or query that the last step touched."""
         self.arm(fresh)
-        self._last_verb = action.verb
+        self._last = action
         self._row = targets.pressed_row(action, previous)
         self._edit_matches = submit.edit_matches(action, previous, fresh)
         if self._edit_matches is None:
@@ -127,12 +127,15 @@ class VisualTurn:
         """The screen the action may run on: this one, or a newer read where it means the same; else None."""
         checked = self._confirmed(action, snapshot, origin, read)
         is_drawn_over = self.reason == "region" and action.target is not None
-        is_own = is_drawn_over and self._repaint.is_own(self._last_verb, action, snapshot)
+        if is_drawn_over and action.start is not None:
+            return snapshot if self._repaint.keeps_point(self._last, action, snapshot, origin) else None
+
+        last_verb = self._last.verb if self._last is not None else ""
+        is_own = is_drawn_over and self._repaint.is_own(last_verb, action, snapshot)
         if checked is not None or self.reason in FINAL_REASONS or is_drawn_over != is_own:
             return checked
 
-        settled = Recheck(self._structural, self._reads, read, self._is_stopped,
-                          self._last_verb).settled(action, snapshot)
+        settled = Recheck(self._structural, self._reads, read, self._is_stopped, last_verb).settled(action, snapshot)
         return self._repaint.reached(action, snapshot, settled) if is_own else settled
 
     def _confirmed(self, action: Action, snapshot: Snapshot, origin: list[float] | None,

@@ -11,6 +11,7 @@ from . import planhints, plandispatch, replanwait, roundpicture, settling, surfa
 from . import callrecord, diagnostics, environment, fast, hitcheck, otherside
 from .appnotes import select
 from .perception.meaning import located
+from .perception.repaint import Repaint
 from .perception.turn import VisualTurn
 from . import target as command_target
 from .privatelog import MAX_LOG_BYTES as MAX_LOG_BYTES, append_jsonl as append_jsonl
@@ -39,8 +40,7 @@ from .recall.delivery import RecallDelivery, RecallTurn
 from .revision import STALE_READ, SUPERSEDED, Reply, Revision, is_same_element, is_stale
 from .rows import is_forward_scroll
 from .session_policy import load_app_notes, load_waits as _waits, log_fields
-from .session_policy import keep_words as keep_words
-from .session_policy import public_action_line as public_action_line
+from .session_policy import keep_words as keep_words, public_action_line as public_action_line
 from .session_policy import recognize_lines as recognize_lines
 from .session_policy import redact_line as redact_line
 from .session_policy import should_read_pixels as should_read_pixels
@@ -177,7 +177,8 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
         wants_early = False
         is_over = lambda: self.ex.stop.is_set() or self._was_superseded(ticket)
         may_run = lambda action: action.verb not in forbid or (permit is not None and permit(action))
-        visual = first_observation or VisualTurn(is_over, is_uncovered=hitcheck.center_check(self.reader))
+        visual = first_observation or VisualTurn(is_over, repaint=Repaint(
+            hitcheck.center_check(self.reader), hitcheck.point_check(self.reader, getattr(self.ex, "read_point", None))))
         ocr_cache = self._ocr_cache()
         try:
             if not (is_dry_run or single_action or traversal or look or sight or request.field_labels or "press" in forbid):
@@ -436,8 +437,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
                             history.append(f"look   -> {looking.TURNED_OFF}")
                         else:
                             asked_to_look = True          # what it got is told when the picture is taken, or cannot be
-                        round_wait.read_only_replan = True
-                        replan = True
+                        round_wait.read_only_replan = replan = True
                         break
                     if is_stale(action, bound, self.generation) and not is_same_element(reply.snapshot, snap, action):
                         revived = revive_point_line(PointLine(action, reply.snapshot, snap, picture, pictures))

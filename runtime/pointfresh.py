@@ -5,6 +5,7 @@ from dataclasses import dataclass, replace
 from io import BytesIO
 from typing import TYPE_CHECKING
 
+from . import ground
 from .actions import Action
 from .frames.encode import DEFAULT_THUMBNAIL_LONGEST_EDGE, grayscale_thumbnail
 from .frames.gate import ChangeGate
@@ -12,7 +13,7 @@ from .frames.policy import policy_for
 from .frames.schema import Thumbnail
 from .longtask import signature
 from .look import Picture, PictureRequest
-from .revision import is_same_window
+from .revision import is_same_one, is_same_window
 from .snapshot import Element, Snapshot
 from .surface import SURFACE_KIND, pictured_frame
 
@@ -68,6 +69,53 @@ def revive_point_line(line: PointLine) -> Action | None:
         return None
 
     return replace(line.action, target=after.id)
+
+
+def follow_own_click(line: PointLine, clicked: Action) -> Action | None:
+    """A click on a point of a page kept after the reply's own click on another, which may redraw its place.
+
+    What is drawn there is not compared here: the visual guard asks the live screen before the click
+    lands on a place that changed (runtime/perception/repaint.py).
+
+    Args:
+        line: The line, the read and picture it was planned on and the fresh read.
+        clicked: The line of the same reply that ran just before.
+
+    Returns:
+        The line with its surface id remapped to the fresh read, or None when it is stale.
+    """
+    action, planned, fresh = line.action, line.planned, line.fresh
+    if any(step.verb != "press" or step.start is None for step in (clicked, action)):
+        return None
+    if planned is None or not is_same_window(planned, fresh) or fresh.binding is None or fresh.binding.page is None:
+        return None
+    if (planned.dialog, planned.scope, planned.context_menu) != (fresh.dialog, fresh.scope, fresh.context_menu):
+        return None
+
+    before = planned.get(action.target)
+    after = _same_surface_in(before, fresh) if before is not None and before.kind == SURFACE_KIND else None
+    place = ground.relative(pictured_frame(planned, line.picture), action.start)
+    if after is None or not place.is_grounded or not _is_same_control(planned, fresh, place.point):
+        return None
+
+    return replace(action, target=after.id)
+
+
+def control_at(snapshot: Snapshot, point: ground.Point) -> Element | None:
+    """The innermost listed control of a page at a point of the screen, None on its bare content."""
+    found = [element for element in snapshot.elements
+             if element.in_web and element.kind != SURFACE_KIND and not element.offscreen and not element.seen
+             and ground.is_frame(element.frame) and ground.inside(element.frame, point)]
+
+    return min(found, key=lambda element: element.frame[2] * element.frame[3], default=None)
+
+
+def _is_same_control(planned: Snapshot, fresh: Snapshot, point: ground.Point) -> bool:
+    before, after = control_at(planned, point), control_at(fresh, point)
+    if before is None or after is None:
+        return before is after
+
+    return is_same_one(before, after) and (before.selected, before.marked) == (after.selected, after.marked)
 
 
 def is_same_surface(before: Element, after: Element) -> bool:

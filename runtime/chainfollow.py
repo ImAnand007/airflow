@@ -12,7 +12,7 @@ from .chain import STALE_CHAIN, can_chain_points, follows
 from .consent import SELECTABLE_KINDS
 from .executor import STALE
 from .look import Picture, PictureRequest
-from .pointfresh import PointLine, revive_point_line
+from .pointfresh import PointLine, follow_own_click, revive_point_line
 from .progress.goals import Outcome
 from .progress.screen import Screen
 from .progress.stagnation import calm
@@ -203,8 +203,8 @@ def _kept_action(state: ChainState, fresh: Snapshot, next_action: Action) -> tup
         return next_action, keeps
 
     if next_action.start is not None and state.picture is not None:
-        revived = revive_point_line(PointLine(next_action, state.reply.snapshot, fresh,
-                                              state.picture, state.pictures))
+        line = PointLine(next_action, state.reply.snapshot, fresh, state.picture, state.pictures)
+        revived = revive_point_line(line) or follow_own_click(line, state.action)
         if revived is None:
             return next_action, False
 

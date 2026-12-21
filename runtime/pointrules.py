@@ -171,7 +171,7 @@ def _stacked_surface(live: Live, hit: Hit) -> bool:
     if not ground.is_frame(frame) or not ground.inside(frame, hit.point):
         return False
     node = {"role": hit.attributes.get("AXRole"), "frame": frame,
-            "in_web": _page_of(live.bridge, hit.attributes.get("AXParent")) is not None}
+            "in_web": page_of(live.bridge, hit.attributes.get("AXParent")) is not None}
     if not surface.is_surface(node, str(hit.attributes.get("AXTitle") or "").strip()):
         return False
 
@@ -203,7 +203,7 @@ def _plain_under_the_page(live: Live, hit: Hit) -> bool:
         if node is None:
             return False
         if node in live.ancestors:
-            return _page_of(live.bridge, node) is not None
+            return page_of(live.bridge, node) is not None
 
         attributes = _attributes(live.bridge, node, LIVE_ATTRIBUTES)
         if not surface.is_passive(attributes.get("AXRole"), pointwords.name_from(attributes)):
@@ -214,7 +214,7 @@ def _plain_under_the_page(live: Live, hit: Hit) -> bool:
     return False
 
 
-def _page_of(bridge: object, handle: object) -> object:
+def page_of(bridge: object, handle: object) -> object:
     """The page an element is drawn on, read up from it, None when no page is above it."""
     node = handle
     for _ in range(surface.MAX_ANCESTORS):
