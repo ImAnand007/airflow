@@ -24,6 +24,7 @@ from .session_types import Report
 from .taskends import drop_chain
 
 STALE_LINE = (STALE, STALE_READ)
+CYCLE_LINE = ("skipped", "the lines before it were repeating without an effect")
 
 
 class ChainReader(Protocol):
@@ -227,6 +228,9 @@ def _continued(host: ChainHost, state: ChainState, fresh: Snapshot, next_action:
     waits_for_picture = bool(goal and goal.readings and goal.inspect(fresh) == Outcome.UNKNOWN)
     if state.progress and not waits_for_picture and not state.progress.observe(fresh):
         return ChainStep(snapshot=fresh, spent=spent)
+    if state.progress and 0 < state.progress.cycle_steps <= state.ran:
+        state.report.not_run(next_action.line(), CYCLE_LINE, 0.0, "cycle")
+        return ChainStep(snapshot=fresh, replan=True, spent=spent)
 
     return ChainStep(action=next_action, snapshot=fresh, spent=spent)
 

@@ -51,6 +51,7 @@ class Progress:
         self._attempts: deque[tuple[int, int]] = deque(maxlen=MOST_STEPS)
         self._feedback = ""
         self._challenged = False
+        self.cycle_steps = 0
         self.judge_objection_standing = False
         self._no_effect_run = 0
         self._missed_line = ""
@@ -94,6 +95,7 @@ class Progress:
 
     def observe(self, snapshot: Snapshot, picture: Picture | None = None) -> bool:
         """Return whether it is safe to continue on this screen."""
+        self.cycle_steps = 0
         expected = self._confirmation or self._counter_origin
         self._confirmation = None
         if expected is not None and expected != readback_origin(snapshot):
@@ -264,6 +266,7 @@ class Progress:
             return self._halt(action)
 
         if cycle.width is not None and not requested:
+            self.cycle_steps = cycle.width * 2
             self.history.append(CYCLE.format(width=cycle.width, count=2))
         return True
 
