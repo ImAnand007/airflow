@@ -10,6 +10,7 @@ from __future__ import annotations
 import pytest
 
 from runtime import target as command_target
+from runtime import targetwindow
 from runtime.actions import parse_line
 from runtime.axtree import Element, Snapshot, _MainWindowBackend
 from runtime.executor import DONE, FAILED, Executor
@@ -240,3 +241,24 @@ def test_an_unsupported_press_is_not_clicked_when_another_element_is_at_the_plac
     result = press_on_a_button(ax, hands)
 
     assert result.status == FAILED and hands.clicks == []
+
+
+class Browser:
+    """A reader over a browser whose focused window is a transient bubble of unknown kind."""
+
+    def __init__(self) -> None:
+        self.ax = RecordingAX({
+            "app61": {"AXFocusedWindow": "bubble", "AXMainWindow": "main"},
+            "bubble": {"AXRole": "AXWindow", "AXSubrole": "AXUnknown"},
+            "main": {"AXRole": "AXWindow", "AXSubrole": "AXStandardWindow", "AXWindowNumber": 3}})
+
+    def app_by_pid(self, pid):
+        return {"bundle_id": "com.google.Chrome", "pid": pid}
+
+
+def test_a_binding_skips_a_browsers_transient_bubble():
+    reader = Browser()
+
+    window, number = targetwindow.window_of(reader, 61)
+
+    assert window == "main" and number == 3

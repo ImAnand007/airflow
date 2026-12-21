@@ -4,12 +4,13 @@ from .liveapps import backend_of, number_by_place, window_is_live
 
 
 def window_of(reader, pid: int) -> tuple[object | None, int | None]:
-    """The window the app works in, asked of it: its focused window, else its main one, which an
-    app that is not active still names, else its first, and the number it is given."""
+    """The window the app works in, asked of it: the one the reader would read, which skips a
+    browser's transient bubble, else its main one, which an app that is not active still names,
+    else its first, and the number it is given."""
     ax = backend_of(reader)
     try:
         app = ax.app_element(pid)
-        window = ax.attr_raw(app, "AXFocusedWindow")
+        window = window_to_read(reader, app, ax.attr_raw(app, "AXFocusedWindow"))
         if window is None:
             window = ax.attr_raw(app, "AXMainWindow")
         if window is None:
@@ -21,6 +22,34 @@ def window_of(reader, pid: int) -> tuple[object | None, int | None]:
         return None, None
 
     return window, window_number(reader, window)
+
+
+def window_to_read(reader, app, focused) -> object | None:
+    """The window to read for an app: the focused one, unless it is a browser's transient bubble (a
+    window of unknown kind), in which case the browser's own main window."""
+    if focused is None:
+        return None
+    ax = backend_of(reader)
+    try:
+        if ax.attr(focused, "AXSubrole") != "AXUnknown" or not _app_is_browser(reader, ax.pid_of(app)):
+            return focused
+        main = ax.attr_raw(app, "AXMainWindow")
+        if main is not None and ax.attr(main, "AXSubrole") == "AXStandardWindow":
+            return main
+    except Exception:  # noqa: BLE001  an app that cannot be asked reads as usual
+        return focused
+    return focused
+
+
+def _app_is_browser(reader, pid) -> bool:
+    """Whether an app is a browser: asked of the reader when it can say, else of its own records."""
+    ask = getattr(reader, "is_browser_app", None)
+    if callable(ask):
+        return bool(ask(pid))
+    from .fast import config
+    record = getattr(reader, "app_by_pid", None)
+    bundle = (record(pid) or {}).get("bundle_id") if callable(record) else None
+    return bool(bundle) and bundle in (config().get("browser_bundles") or [])
 
 
 def window_number(reader, window) -> int | None:
