@@ -1,0 +1,77 @@
+from __future__ import annotations
+
+import pytest
+
+from runtime.world.learn import learn
+from runtime.world.match import known
+from runtime.world.schema import Episode, World
+from tests.world.episodes import FINDER, NOTES, episode, step
+
+
+def test_a_row_the_task_went_through_stays_in_the_request_as_it_is() -> None:
+    task = episode("turn on dark mode", step('press row "Appearance"', FINDER, 'button "Contrast"'),
+                   step('press button "Dim"'))
+    world, _ = learn(learn(World(), task)[0], task)
+
+    (line,) = known(world, "turn on dark mode", "en", FINDER[0])
+    assert line.arguments == ("Appearance",)
+
+
+def test_a_task_that_copies_what_is_selected_behind_a_row_is_learned() -> None:
+    task = episode("get me the serial number", step('press row "About"'), step("select all"), step("copy"))
+
+    assert learn(World(), task)[0].requests[0].lines[0].arguments == ("About",)
+
+
+def test_a_row_nobody_said_is_not_gone_to_until_the_same_words_led_there_twice() -> None:
+    def track(order: str) -> Episode:
+        return episode("track my package on the store", step(f'press row "{order}"', NOTES),
+                       step('press button "Track"', NOTES))
+
+    world, _ = learn(World(), track("Red shoes"))
+    assert known(world, "track my package on the store", "en", NOTES[0]) is None
+
+    world, _ = learn(world, track("Blue hat"))
+    assert known(world, "track my package on the store", "en", NOTES[0]) is None
+    assert len(world.requests) == 1
+
+
+@pytest.mark.parametrize("steps", [
+    ('press row "Taxes 2026.pdf"', 'press button "Print"'),                    # a file
+    ('press row "Ana, your invoice of $40.50"', 'press button "Print"'),       # a message
+    ('press row "ana@example.com"', 'press button "Print"'),
+    ('press row "Shall we have lunch tomorrow"', 'press button "Print"'),
+    ('press button "Print"', 'press row "Upstairs"'),                          # what was asked for, not the way to it
+    ('type searchfield "Search" "x"', 'press row "Upstairs"', 'press button "Print"'),
+])
+def test_a_row_that_is_not_just_the_way_leaves_no_request(steps: tuple[str, ...]) -> None:
+    world, created = learn(World(), episode("print my latest papers", *map(step, steps)))
+
+    assert len(created) == 1
+    assert world.requests == ()
+
+
+def test_a_row_chosen_after_a_value_of_the_user_may_depend_on_it() -> None:
+    world, _ = learn(World(), episode("call the plumber Ana now", step('press row "Ana"'), step('press row "Mobile"'),
+                                      step('press button "Call"')))
+
+    assert world.requests == ()
+
+
+def test_a_row_chosen_after_a_search_is_a_result_and_not_a_place() -> None:
+    world, _ = learn(World(), episode("print the taxes from my drive", step('type searchfield "Search" "taxes"'),
+                                      step('press row "Upstairs"'), step('press button "Print"')))
+
+    assert world.requests == ()
+
+
+def test_a_shorter_way_that_was_never_confirmed_does_not_stand_in_the_way_of_another() -> None:
+    general = step('press row "General"')
+    long = episode("show the serial number", general, step('press button "About"'), step('press button "Details"'))
+    short = episode("show the serial number", step('press row "System"'), step('press button "Report"'))
+    world, _ = learn(World(), short)
+
+    for _ in range(2):
+        world, _ = learn(world, long)
+
+    assert known(world, "show the serial number", "en", FINDER[0])[0].arguments == ("General",)

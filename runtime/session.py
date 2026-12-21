@@ -51,6 +51,7 @@ from .world.hooks import LearnedSession, Opening
 
 LOG = os.path.join(environment.variable("LOGS") or os.path.join(axtree.ROOT, "logs"), "session.jsonl")
 SUPERSEDED_LINE = ("skipped", SUPERSEDED)
+NOT_ALLOWED_LINE = ("skipped", "not allowed for a sentence without a known verb")
 STALE_LINE = (STALE, STALE_READ)
 ANSWER_SIGHT_HINT = "Read the screen or look at it before answering from it."
 UNMASKED_SECRET_ERROR = "the request carried an unmasked secret"
@@ -174,11 +175,16 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
         replan_wait = replanwait.ReplanWait(self.settle_s, _waits() if cloud else {}, clock=self.monotonic)
         conversation = self._conversation(cloud)
         wants_early = False
-        visual = first_observation or VisualTurn(lambda: self.ex.stop.is_set() or self._was_superseded(ticket))
+        is_over = lambda: self.ex.stop.is_set() or self._was_superseded(ticket)
+        may_run = lambda action: action.verb not in forbid or (permit is not None and permit(action))
+        visual = first_observation or VisualTurn(is_over)
         ocr_cache = self._ocr_cache()
         try:
-            self._open_course(Opening(rep, history, t0, is_allowed=not (is_dry_run or single_action or traversal or look
-                                      or sight or request.field_labels or "press" in forbid)))
+            if not (is_dry_run or single_action or traversal or look or sight or request.field_labels or "press" in forbid):
+                self._open_course(Opening(rep, history, t0, is_over, may_run))
+            if rep.actions:                    # what was read, drawn or planned while the user spoke is of an older screen
+                first_snap = first_picture = pending_plan = None
+                visual.close()
             while not (rep.finished or rep.stopped) and (rounds < budget.rounds or (progress and progress.awaiting_effect)):
                 rounds += 1
                 acted = False
@@ -373,9 +379,8 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
                         replan = self.judging.complete(Completion(
                             progress, EvidenceRequest(rep, snap, picture), automatic))
                         break
-                    if action.verb in forbid and not (permit is not None and permit(action)):
-                        rep.actions.append({"line": action.line(), "status": "skipped", "detail": "not allowed for a sentence without a known verb",
-                                            "fallback": None, "risk": None, "ms": 0.0, "t": _elapsed_ms(t0)})
+                    if not may_run(action):
+                        rep.not_run(action.line(), NOT_ALLOWED_LINE, _elapsed_ms(t0))
                         break
                     if action.verb == "long":
                         if cloud and (max_rounds is None or automatic) and budget.lengthen():
@@ -397,9 +402,15 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
                         replan = round_wait.idle_wait = True
                         break
                     if action.finds_itself:
-                        acted = self._follow_learned(action, plan)
-                        replan = acted and (not progress or progress.missed(action))
-                        break
+                        left = self._follow_learned(action, plan)
+                        acted = round_wait.idle_wait = True          # it waited for the screen itself
+                        self.generation += 1
+                        if left is None:
+                            replan = not progress or progress.missed(action)
+                            break
+                        snap = self._window_only() if left.verb == "done" else snap
+                        held.append((left, self.generation))
+                        continue
                     if action.verb == "type" and action.text and not cloud:
                         action = replace(action, text=dictated.whole(transcript, action.text, lang))
                     if action.verb == "answer":
@@ -576,30 +587,19 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
                 escalation.restore()
             if conversation is not None and callable(getattr(self.brain, "new_conversation", None)):
                 conversation.reset()
-        rep.ms_total = _elapsed_ms(t_start)
         if rep.finished and self._was_superseded(ticket):
             rep.finished, rep.stopped, rep.answer = False, True, ""
+        self._close_course()
+        rep.ms_total = _elapsed_ms(t_start)
         record_outcome = getattr(self.brain, "record_outcome", None)
         if progress and record_outcome:
             record_outcome(progress)
         rep.settle_ms = list(self._settle_seconds)
         rep.picture_ms = roundpicture.timing_ms(pictures)
-        self._close_course()
         close_report(Closing(self.brain, rep, projection, shared, budget, self.ex.stop,
                              self.revision, ticket, self._account, notes), self._write)
         debug.end(diagnostics.outcome_status(rep))
         return rep
-
-    def _stop_if_requested(self, report: Report) -> bool:
-        """Mark the report stopped and return whether the stop key is held."""
-        if not self.ex.stop.is_set():
-            return False
-        report.stopped = True
-        return True
-
-    def _was_superseded(self, ticket: Ticket | None) -> bool:
-        """Whether the request's words changed since `ticket` was issued."""
-        return ticket is not None and self.revision is not None and not self.revision.is_current(ticket)
 
     def _picture_enabled(self) -> bool:
         return looking.is_enabled()

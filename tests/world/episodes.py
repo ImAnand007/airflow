@@ -9,15 +9,17 @@ FINDER = ("com.apple.finder", "Finder")
 NOTES = ("com.apple.Notes", "Notes")
 SAFARI = ("com.apple.Safari", "Safari")
 REMINDERS = ("com.apple.reminders", "Reminders")
+PLAYER = ("com.example.player", "Player")
 TERMINAL = ("com.apple.Terminal", "Terminal")
 
 
-def step(line: str, app: tuple[str, str] = FINDER, *appeared: str) -> Performed:
-    return Performed(replace(parse_line(line), raw=""), *app, appeared)
+def step(line: str, app: tuple[str, str] = FINDER, *appeared: str, state: str = "") -> Performed:
+    return Performed(replace(parse_line(line), raw=""), *app, appeared, state)
 
 
-def episode(request: str, *steps: Performed | None, lang: str = "en", ran: tuple[str, ...] = ()) -> Episode:
-    return Episode(request, lang, steps, tuple(parse_line(line) for line in ran))
+def episode(request: str, *steps: Performed | None, lang: str = "en", ran: tuple[str, ...] = (),
+            private: tuple[str, ...] = ()) -> Episode:
+    return Episode(request, lang, steps, tuple(parse_line(line) for line in ran), private)
 
 
 def folder(name: str, request: str = "", lang: str = "en") -> Episode:

@@ -22,6 +22,7 @@ class Screen:
         self.panes, self.shown = panes, shown
         self.window = str(options.get("window", "Activity Monitor"))
         self.kind, self.subrole = options.get("tab", ("tab", ""))
+        self.url, self.in_web = str(options.get("url", "")), bool(options.get("in_web", False))
         self.seconds_per_press = float(options.get("seconds_per_press", 0.0))
         self.app, self.surface, self.dialog = APP, "window", ""
         self.pressed: list[str] = []
@@ -30,13 +31,13 @@ class Screen:
         self.extra: list[Element] = []
 
     def look(self) -> Snapshot:
-        tabs = [Element(0, "AXTab", self.kind, label, subrole=self.subrole, selected=label == self.shown)
-                for label in self.panes]
+        tabs = [Element(0, "AXTab", self.kind, label, subrole=self.subrole, selected=label == self.shown,
+                        in_web=self.in_web) for label in self.panes]
         shown = [Element(0, "AXButton", kind, label) for kind, label in self.panes.get(self.shown, [])]
         elements = [replace(element, id=number) for number, element in enumerate(tabs + shown + self.extra, start=1)]
 
         return Snapshot({"bundle_id": self.app, "pid": 7, "name": "App"}, self.window, elements,
-                        dialog=self.dialog, binding=Binding(self.surface))
+                        dialog=self.dialog, binding=Binding(self.surface, url=self.url))
 
     def run(self, action, snapshot, lang_code) -> Result:
         label = snapshot.get(action.target).label
@@ -128,14 +129,49 @@ def test_nothing_is_pressed_when_no_open_tab_says_where_to_return() -> None:
 
 
 @pytest.mark.parametrize(("tab", "window"), [
-    ("notes.txt", "notes.txt - Editor"), ("schema.py, preview", "schema.py - Project"),
-    ("Quarterly rep…", "Quarterly report"), ("Budget (edited)", "Budget"),
-])
-def test_tabs_that_name_the_window_are_documents_and_stay_untouched(tab: str, window: str) -> None:
-    screen = Screen({tab: [], "private.txt": [("button", "Bold")]}, tab, window=window)
+    ("notes.txt", "notes.txt - Editor"), ("schema.py, preview", "schema.py - Project"), ("offer.pdf", "Reader")])
+def test_tabs_named_like_files_are_documents_and_stay_untouched(tab: str, window: str) -> None:
+    screen = Screen({tab: [], "Private": [("button", "Bold")]}, tab, window=window)
 
     assert screen.explore() == {}
     assert screen.pressed == []
+
+
+@pytest.mark.parametrize(("tab", "window"), [("Quarterly rep…", "Quarterly report"), ("Budget (edited)", "Budget")])
+@pytest.mark.parametrize("surface", ["textarea", "canvas"])
+def test_tabs_that_name_a_window_to_write_or_draw_in_are_documents(tab: str, window: str, surface: str) -> None:
+    screen = Screen({tab: [], "Private": [("button", "Bold")]}, tab, window=window)
+    screen.extra = [Element(0, "", surface, "Body")]
+
+    assert screen.explore() == {}
+    assert screen.pressed == []
+
+
+def test_a_box_to_write_in_does_not_make_documents_of_the_tabs() -> None:
+    screen = Screen(PANES, "CPU")
+    screen.extra = [Element(0, "", "textarea", "Comment")]
+
+    assert len(screen.explore()) == 3
+
+
+def test_what_a_tab_shows_of_the_user_is_not_kept() -> None:
+    accounts = [("button", "Add"), ("button", "Balance $5,230.10"), ("button", "Call +54 11 5555 1234")]
+    screen = Screen({**PANES, "Accounts": accounts}, "CPU")
+
+    assert screen.explore()['press tab "Accounts"'] == ('button "Add"',)
+
+
+def test_a_window_named_after_its_open_section_is_still_visited() -> None:
+    screen = Screen(PANES, "CPU", window="CPU")
+
+    assert len(screen.explore()) == 3
+
+
+@pytest.mark.parametrize(("is_inside", "visited"), [(False, 0), (True, 3)])
+def test_tabs_around_a_page_are_pages_and_the_tabs_of_a_page_are_its_own(is_inside: bool, visited: int) -> None:
+    screen = Screen(PANES, "CPU", url="https://example.com", in_web=is_inside)
+
+    assert len(screen.explore()) == visited
 
 
 @pytest.mark.parametrize("app", ["com.apple.Safari", "com.apple.finder", ""])

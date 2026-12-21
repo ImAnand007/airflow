@@ -7,6 +7,7 @@ import pytest
 from runtime.actions import Action, parse
 from runtime.planner import Call
 from runtime.result import DONE, Result
+from runtime.revision import Revision
 from runtime.safety import StopFlag
 from runtime.session import Session
 from runtime.session_types import FrontContext, Report
@@ -26,7 +27,7 @@ class Desk:
     def __init__(self) -> None:
         self.stop, self.app = StopFlag(), FINDER
         self.is_open, self.name, self.rows, self.ran = False, "", [], []
-        self.renamed_button = "New folder"
+        self.renamed_button, self.confirm = "New folder", "OK"
 
     def pump(self, seconds: float) -> None:
         return None
@@ -43,7 +44,7 @@ class Desk:
         elements = [Element(1, "AXButton", "button", self.renamed_button, handle="new")]
         if self.is_open:
             elements += [Element(2, "AXTextField", "textfield", "Name", focused=True, value=self.name, handle="name"),
-                         Element(3, "AXButton", "button", "OK", handle="ok")]
+                         Element(3, "AXButton", "button", self.confirm, handle="ok")]
         elements += [Element(10 + place, "AXRow", "row", row, handle=row) for place, row in enumerate(self.rows)]
         return Snapshot(dict(NOTES), "Notes", elements)
 
@@ -174,3 +175,90 @@ def test_what_was_typed_is_never_stored(world_file: str) -> None:
 
     with open(world_file, encoding="utf-8") as file:
         assert "taxes" not in file.read().lower()
+
+
+def learned() -> None:
+    ask("make a folder called Taxes in Notes", [*LEARNING, NAMING])
+
+
+def test_a_request_learned_in_one_app_is_not_carried_out_in_another() -> None:
+    desk = Desk()
+    desk.app = NOTES
+    ask("make a folder called Taxes", ["press #1", 'type #2 "Taxes"\npress #3', "done", NAMING], desk=desk)
+    assert store.load().requests
+
+    _, desk, planner = ask("make a folder called Trips", ['answer "Not here"\ndone'])
+
+    assert desk.ran == [] and planner.requests
+
+
+def test_a_request_that_already_began_is_not_carried_out_again() -> None:
+    learned()
+    desk, planner = Desk(), Planner(['answer "It is there"\ndone'])
+
+    DeskSession(desk, planner).handle("make a folder called Trips in Notes", "en", history=['open_app "Notes"'])
+
+    assert desk.ran == [] and planner.requests
+
+
+def test_a_request_that_began_elsewhere_teaches_the_skill_and_not_the_words() -> None:
+    desk, planner = Desk(), Planner([*LEARNING, NAMING])
+
+    DeskSession(desk, planner).handle("make a folder called Taxes in Notes", "en", history=["key cmd+t"])
+
+    assert store.load().skills and not store.load().requests
+
+
+def test_a_plan_made_before_a_replay_that_failed_is_dropped() -> None:
+    learned()
+    desk, planner = Desk(), Planner(['answer "I could not"\ndone'])
+    desk.confirm = "Create"
+
+    DeskSession(desk, planner).handle("make a folder called Trips in Notes", "en", first_snap=desk.screen(),
+                                      first_plan=[Action("press", target=1)])
+
+    assert desk.ran.count("press #1") == 1
+
+
+@pytest.mark.parametrize("reply", [None, 'run "create folder" "Trips"'])
+def test_a_sentence_that_may_not_open_apps_does_not_open_one_with_a_skill(reply: str | None) -> None:
+    learned()
+    desk, planner = Desk(), Planner([reply or 'answer "No"\ndone', 'answer "No"\ndone'])
+
+    DeskSession(desk, planner).handle("make a folder called Trips in Notes" if reply is None else "folders and trips",
+                                      "en", forbid=("open_app", "open_url", "open_path"))
+
+    assert desk.ran == []
+
+
+def test_a_replay_ends_when_the_words_are_no_longer_the_request() -> None:
+    learned()
+    desk, planner = Desk(), Planner([])
+    session = DeskSession(desk, planner)
+    session.revision = Revision()
+    run = desk.run
+    desk.run = lambda *given, **named: (run(*given, **named), session.revision.change())[0]
+
+    report = session.handle("make a folder called Trips in Notes", "en")
+
+    assert report.stopped and desk.ran == ['open_app "Notes"']
+
+
+def test_saved_guide_mode_replays_nothing(monkeypatch: pytest.MonkeyPatch) -> None:
+    learned()
+    monkeypatch.setattr("runtime.preferences.mode", lambda: "guide")
+
+    _, desk, _ = ask("make a folder called Trips in Notes", ['answer "Press New folder"\ndone'])
+
+    assert desk.ran == [] and store.load().skills["create folder"].losses == 0
+
+
+def test_done_after_an_ordinary_line_and_a_named_one_ends_the_task() -> None:
+    desk = Desk()
+    desk.app = NOTES
+
+    report, desk, planner = ask("a folder called Taxes", ['press #1\ntype textfield "Name" "Taxes"\npress button "OK"\ndone'],
+                                desk=desk)
+
+    assert report.finished and desk.rows == ["Taxes"]
+    assert [system for _, _, system in planner.requests].count("") == 1

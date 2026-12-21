@@ -1,23 +1,22 @@
 from __future__ import annotations
 
-import re
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, field, replace
-from functools import cache
 from typing import TYPE_CHECKING
 
 from .. import safety
 from ..actions import Action
 from ..browserread import is_browser_bundle
 from ..grounding import words
-from ..lang import WORD_PATTERN, available, document, fold
 from ..longtask import signature
 from ..pack import _content
-from ..phrases import PhraseIndex
 from ..settling import settle_until_stable, waits_for
 from ..snapshot import Element, Snapshot
+from ..surface import SURFACE_KIND
 from . import controls
+from .phrasing import phrases, spoken
+from .privacy import FILE_NAME, is_content, mentions
 
 if TYPE_CHECKING:
     from ..executor import Executor
@@ -26,16 +25,15 @@ MAX_VISITS = 12
 # No visit starts after this, so that settling the last one and going back still end within 20 s.
 LAST_VISIT_IN_SECONDS = 16.0
 WAITS = waits_for({"poll_s": 0.05, "settle_quiet_s": 0.2}, 1.5)
+DOCUMENT_KINDS = frozenset(("textarea", SURFACE_KIND))      # what a window shows a document in
 TAB_BUTTON = "AXTabButton"          # the subrole that tells a tab of a tab group from an ordinary radio button
-
-_TOKEN = re.compile(WORD_PATTERN)
 
 
 def asks_to_learn(text: str, lang: str) -> bool:
     """Whether the whole sentence, fillers aside, asks to learn the app in front."""
-    said = _content(_words(text), _phrases(lang, "fast", "fillers"), articles=())
+    said = _content([word.folded for word in spoken(text)], phrases(lang, "fast", "fillers"), articles=())
 
-    return said in _phrases(lang, "world", "learn")
+    return said in phrases(lang, "world", "learn")
 
 
 def explore(executor: Executor, look: Callable[[], Snapshot], pump: Callable[[float], None],
@@ -49,7 +47,7 @@ def explore(executor: Executor, look: Callable[[], Snapshot], pump: Callable[[fl
     tabs = _tabs(home)
     open_tabs = [tab for tab in tabs if tab.selected]
     can_return = bool(open_tabs) and all(_can_press(tab, home) for tab in open_tabs)
-    if stopped() or not _is_in(home, app) or not can_return or _hold_documents(open_tabs, home):
+    if stopped() or not _is_in(home, app) or not can_return or _hold_documents(tabs, home):
         return {}
 
     tour = _Tour(executor, look, pump, stopped, app, lang, clock, home, home)
@@ -111,7 +109,9 @@ def _tabs(snapshot: Snapshot) -> list[Element]:
 
 
 def _lasting_news(before: Snapshot, after: Snapshot) -> tuple[str, ...]:
-    lasting = [element for element in after.elements if element.kind not in controls.CONTENT_KINDS]
+    lasting = [element for element in after.elements if element.kind not in controls.CONTENT_KINDS
+               and not is_content(element.label) and not mentions(element.label, ())]
+
     return controls.appeared(before, replace(after, elements=lasting))
 
 
@@ -123,12 +123,22 @@ def _can_press(tab: Element, snapshot: Snapshot) -> bool:
     return controls.named(_press(tab), snapshot) is not None and safety.classify(_press(tab), snapshot, tab) is None
 
 
-def _hold_documents(open_tabs: list[Element], snapshot: Snapshot) -> bool:
-    """Whether these tabs are the user's pages or files and not places of the app: the window is named after one."""
+def _hold_documents(tabs: list[Element], snapshot: Snapshot) -> bool:
+    """Whether these tabs are the user's pages or files and not places of the app.
+
+    A window named after its open tab proves nothing by itself, settings do that too: it also has to show
+    something to write or draw in.
+    """
+    if is_browser_bundle((snapshot.app or {}).get("bundle_id")) or any(FILE_NAME.search(tab.label) for tab in tabs):
+        return True
+    if snapshot.binding is not None and snapshot.binding.url and not all(tab.in_web for tab in tabs):
+        return True                          # tabs around a page are pages; the tabs of a page are its own
+
     # One word in common is enough: a tab may cut its title or add its state to it.
     title = set(words(snapshot.window).split())
-    is_browser = is_browser_bundle((snapshot.app or {}).get("bundle_id"))
-    return is_browser or any(title & set(words(tab.label).split()) for tab in open_tabs)
+    is_named_after = any(title & set(words(tab.label).split()) for tab in tabs if tab.selected)
+
+    return is_named_after and any(element.kind in DOCUMENT_KINDS for element in snapshot.elements)
 
 
 def _is_in(snapshot: Snapshot, app: str) -> bool:
@@ -138,14 +148,3 @@ def _is_in(snapshot: Snapshot, app: str) -> bool:
 def _place(snapshot: Snapshot) -> tuple[object, ...]:
     app, binding = snapshot.app or {}, snapshot.binding
     return app.get("bundle_id"), app.get("pid"), snapshot.dialog, binding.window if binding else None
-
-
-def _words(text: str) -> list[str]:
-    return [fold(token) for token in _TOKEN.findall(text)]
-
-
-@cache
-def _phrases(lang: str, block: str, name: str) -> PhraseIndex:
-    pack = document(lang) if lang in available() else {}
-    listed = (pack.get(block) or {}).get(name) or []
-    return PhraseIndex(sorted((tuple(_words(str(phrase))) for phrase in listed), key=len, reverse=True))

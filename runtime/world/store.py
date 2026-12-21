@@ -17,6 +17,7 @@ from .schema import World
 
 FILE_NAME = "world.yaml"
 ASIDE_SUFFIX = ".bad"
+ONE_LINE = 2**31 - 1
 HEADER = """\
 # What Freefall has learned to do on this Mac. You can edit or delete anything here.
 # skills: steps that worked, one action per line. {name} is a value taken from what you say.
@@ -123,7 +124,8 @@ def _parsed(payload: bytes) -> tuple[World, bool]:
 
 
 def _serialized(world: World) -> bytes:
-    text = HEADER + yaml.safe_dump(codec.encode(world), allow_unicode=True, sort_keys=False, width=float("inf"))
+    text = HEADER + yaml.dump(codec.encode(world), Dumper=getattr(yaml, "CSafeDumper", yaml.SafeDumper),
+                              allow_unicode=True, sort_keys=False, width=ONE_LINE)
     content = text.encode("utf-8")
     if len(content) > MAX_FILE_BYTES:
         raise ValueError("the world is too large to store")

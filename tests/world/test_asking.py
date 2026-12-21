@@ -9,7 +9,7 @@ from runtime.world.fields import read_action
 from runtime.world.learn import learn
 from runtime.world.match import known
 from runtime.world.schema import Skill, World
-from tests.world.episodes import FINDER, NOTES, REMINDERS, episode, folder, lines, search, step
+from tests.world.episodes import FINDER, NOTES, PLAYER, REMINDERS, episode, folder, lines, search, step
 
 
 @pytest.mark.parametrize("request_text, value", [
@@ -51,14 +51,14 @@ def test_a_typed_number_only_takes_numbers() -> None:
     world, _ = learn(World(), episode("set the timer to 5 minutes", step('type textfield "Minutes" "5"')))
 
     assert world.requests[0].ask == "set the timer to {number} minutes"
-    assert known(world, "set the timer to 12 minutes", "en")[0].arguments == ("12",)
-    assert known(world, "set the timer to five minutes", "en") is None
+    assert known(world, "set the timer to 12 minutes", "en", FINDER[0])[0].arguments == ("12",)
+    assert known(world, "set the timer to five minutes", "en", FINDER[0]) is None
 
 
 def test_a_number_after_an_article_is_still_a_value() -> None:
     world, _ = learn(World(), episode("start a 5 minute timer", step('type textfield "Minutes" "5"')))
 
-    assert known(world, "start a 12 minute timer", "en")[0].arguments == ("12",)
+    assert known(world, "start a 12 minute timer", "en", FINDER[0])[0].arguments == ("12",)
 
 
 def test_accents_and_punctuation_do_not_hide_a_value_that_was_said() -> None:
@@ -98,7 +98,7 @@ def test_what_worked_last_replaces_what_the_same_words_did_before() -> None:
 
     assert len(world.skills) == 2
     assert [request.wins for request in world.requests] == [1]
-    assert known(world, "create a folder named Work", "en")[0].text == list(world.skills)[1]
+    assert known(world, "create a folder named Work", "en", FINDER[0])[0].text == list(world.skills)[1]
 
 
 def test_a_request_that_says_a_password_is_not_stored() -> None:
@@ -135,9 +135,27 @@ def test_a_place_or_a_name_that_no_step_used_does_not_make_a_request(request_tex
     assert world.requests == ()
 
 
+@pytest.mark.parametrize("request_text, line", [
+    ("set the volume to 30", "key volumedown"), ("poné el volumen a 30", "key volumedown"),
+    ("lower the brightness 3 times", 'press button "Darker"')])
+def test_a_number_that_no_step_used_does_not_make_a_request(request_text: str, line: str) -> None:
+    world, created = learn(World(), episode(request_text, step(line), step(line)))
+
+    assert len(created) == 1
+    assert world.requests == ()
+
+
+def test_a_number_that_a_key_holds_makes_a_request() -> None:
+    world, _ = learn(World(), episode("go to tab 3", step("key cmd+3")))
+
+    assert known(world, "go to tab 3", "en", FINDER[0]) is not None
+
+
 @pytest.mark.parametrize("request_text, lang", [
     ("click that button", "en"), ("close this window now", "en"), ("open the last tab", "en"),
     ("cerrá esta ventana", "es"), ("abrí la segunda pestaña", "es"),
+    ("toggle the shuffle mode", "en"), ("show my latest invoices", "en"),
+    ("alterná el modo aleatorio", "es"), ("mostrame los mensajes sin leer", "es"),
 ])
 def test_a_request_that_points_at_the_screen_of_that_moment_is_not_stored(request_text: str, lang: str) -> None:
     world, created = learn(World(), episode(request_text, step('press button "Next"'), lang=lang))
@@ -156,6 +174,13 @@ def test_a_task_that_opened_its_app_is_known_from_any_app() -> None:
     world, _ = learn(World(), search("search for cats in the browser", "cats"))
 
     assert lines(known(world, "search for dogs in the browser", "en", NOTES[0]))[0].startswith("run ")
+
+
+@pytest.mark.parametrize("sentence, is_known", [("show the sidebar", False), ("show the sidebar in Finder", True)])
+def test_an_app_in_front_that_could_not_be_read_is_not_the_one_a_request_means(sentence: str, is_known: bool) -> None:
+    world, _ = learn(World(), episode(sentence, step('press button "Sidebar"')))
+
+    assert (known(world, sentence, "en", "") is not None) is is_known
 
 
 def test_a_task_said_with_its_app_in_front_is_not_known_from_another_app() -> None:
@@ -183,3 +208,45 @@ def test_saying_it_again_in_front_of_its_app_keeps_the_request_known_everywhere(
     world, _ = learn(world, folder("Photos"))
 
     assert world.requests == (replace(request, wins=2),)
+
+
+def test_a_shorter_request_that_is_no_longer_trusted_is_replaced_by_a_longer_one() -> None:
+    world, (short,) = learn(World(), episode("mute the player now", step('press button "Mute"', PLAYER)))
+    world = replace(world, skills={short.name: replace(short, losses=2)})
+
+    world, (longer,) = learn(world, episode("mute the player now", step('press button "Sound"', PLAYER),
+                                            step('press button "Silence"', PLAYER)))
+
+    assert [line.text for line in world.requests[0].lines] == [longer.name]
+
+
+def test_a_request_with_a_part_that_is_no_longer_trusted_is_replaced() -> None:
+    world, _ = learn(World(), folder("Taxes"))
+    old = Skill("open view", FINDER[0], (parse_line("key cmd+1"),), wins=2, losses=2)
+    request = replace(world.requests[0], lines=(read_action('run "open view"'), *world.requests[0].lines))
+    world = replace(world, skills={**world.skills, old.name: old}, requests=(request,))
+
+    world, _ = learn(world, folder("Photos"))
+
+    assert len(world.requests[0].lines) == 1
+    assert known(world, "create a folder named Work", "en", FINDER[0]) is not None
+
+
+def test_only_an_opening_of_an_app_is_kept_from_a_longer_request() -> None:
+    world, _ = learn(World(), folder("Taxes"))
+    view = Skill("open view", FINDER[0], (parse_line("key cmd+1"),), wins=2)
+    request = replace(world.requests[0], lines=(read_action('run "open view"'), *world.requests[0].lines))
+    world = replace(world, skills={**world.skills, view.name: view}, requests=(request,))
+
+    world, _ = learn(world, folder("Photos"))
+
+    assert [line.text for line in world.requests[0].lines] == [next(iter(world.skills))]
+
+
+def test_the_shorter_way_that_worked_wins_over_a_longer_one() -> None:
+    world, (short,) = learn(World(), episode("mute the player now", step('press button "Mute"', PLAYER)))
+
+    world, _ = learn(world, episode("mute the player now", step('press button "Sound"', PLAYER, 'button "Silence"'),
+                                    step('press button "Silence"', PLAYER)))
+
+    assert [line.text for line in world.requests[0].lines] == [short.name]

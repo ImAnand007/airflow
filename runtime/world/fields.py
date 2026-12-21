@@ -1,13 +1,14 @@
 from __future__ import annotations
 
 import re
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from dataclasses import replace
 
 from ..actions import Action, parse_line
 from .limits import MAX_TEXT_CHARACTERS
 
 PLACEHOLDER = re.compile(r"\{([^{}]*)\}")
+STATES = ("on", "off")
 
 
 def read_action(raw: object) -> Action:
@@ -22,6 +23,31 @@ def read_action(raw: object) -> Action:
 def read_control(raw: object) -> str:
     """A control described by its kind and quoted label: `button "Save"`."""
     return read_action(f"press {raw}").line().removeprefix("press ")
+
+
+def read_expected(raw: object) -> str:
+    """A control a skill expects, with the state it expects it in when it holds one: `checkbox "Bold" on`."""
+    control, state = split_state(_storable(raw).strip())
+
+    return f"{read_control(control)} {state}".strip()
+
+
+def split_state(expected: str) -> tuple[str, str]:
+    """The control of an expected entry, and its state or ""."""
+    control, _, state = expected.rpartition(" ")
+
+    return (control, state) if state in STATES and control.endswith('"') else (expected, "")
+
+
+def fill(action: Action, values: Mapping[str, str]) -> Action:
+    """The line with every value in its `{place}`."""
+    return replace(action, text=action.text and fill_text(action.text, values), label=fill_text(action.label, values),
+                   arguments=tuple(fill_text(argument, values) for argument in action.arguments), raw="")
+
+
+def fill_text(text: str, values: Mapping[str, str]) -> str:
+    """A text with every value in its `{place}`, in one pass: a value that holds braces is only text."""
+    return PLACEHOLDER.sub(lambda place: values.get(place[1], place[0]), text)
 
 
 def read_parameter(raw: object) -> str:

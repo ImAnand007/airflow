@@ -1,31 +1,34 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from dataclasses import replace
 from functools import lru_cache
 
+from ..actionpatterns import QUOTED
 from ..actions import Action
 from ..grounding import words as folded_words
+from ..lang import available
 from ..relevance.tokens import command_words, words
 from ..snapshot import quote_field
-from .fields import PLACEHOLDER
-from .phrasing import captured
+from .fields import PLACEHOLDER, fill
+from .phrasing import captured, naming_words
 from .schema import App, Request, Skill, World
 
 STEM_CHARACTERS = 4                          # joins the forms of one word: "create" and "creating"
-MAX_NOTE_LINES = 30
+MAX_SKILLS_SHOWN = 30
+MAX_EFFECTS_SHOWN = 8
+MAX_CONTROLS_SHOWN = 4                       # of each effect
 MAX_STEPS_CHARACTERS = 200                   # of the steps that stand in for a missing description
 
 
-def known(world: World, transcript: str, lang: str, bundle: str = "") -> tuple[Action, ...] | None:
+def known(world: World, transcript: str, lang: str, bundle: str) -> tuple[Action, ...] | None:
     """The lines that carry out the whole sentence, when exactly one learned request says the same.
 
     Args:
         world: What has been learned.
         transcript: What the user said.
         lang: The language it was said in.
-        bundle: The app in front. A request learned with its app in front is not known from another one,
-            unless it names its app; "" when it is not known what is in front.
+        bundle: The app in front, "" when it could not be read. A request learned with its app in front is
+            not known from another one, unless it names its app.
 
     Returns:
         The lines with the user's values in them, or None when the sentence is new, asks for anything
@@ -35,27 +38,26 @@ def known(world: World, transcript: str, lang: str, bundle: str = "") -> tuple[A
     for request in world.requests:
         values = captured(request.ask, transcript, lang) if request.lang == lang else None
         if values is not None and _can_run(request, world.skills) and _is_meant_here(request, world, bundle):
-            readings.add(tuple(_filled(line, values) for line in _needed(request.lines, world.skills)))
+            readings.add(tuple(fill(line, values) for line in _needed(request.lines, world.skills)))
 
     return readings.pop() if len(readings) == 1 else None
 
 
-def relevant(world: World, transcript: str, bundle: str, limit: int = MAX_NOTE_LINES) -> tuple[Skill, ...]:
-    """The trusted skills that share words with the sentence or act in the app in front, the best first."""
-    said = {word[:STEM_CHARACTERS] for word in command_words(transcript)}
+def relevant(world: World, request: str, bundle: str, limit: int = MAX_SKILLS_SHOWN) -> tuple[Skill, ...]:
+    """The trusted skills that share words with the sentence, the best first; the app in front breaks a tie."""
+    said = _said(request)
     asked: dict[str, set[str]] = {}
-    for request in world.requests:
-        for line in request.lines:
-            asked.setdefault(line.text or "", set()).update(_stems(request.ask) & said)
+    for known_request in world.requests:
+        for line in known_request.lines:
+            asked.setdefault(line.text or "", set()).update(_stems(known_request.ask) & said)
 
     def rank(skill: Skill) -> tuple[int, bool, int, str]:
         shared = asked.get(skill.name, set()) | said & (_stems(skill.name) | _stems(skill.does))
         return -len(shared), skill.app != bundle, -skill.wins, skill.name
 
     ranked = sorted((rank(skill), skill.name) for skill in world.skills.values() if skill.is_trusted)
-    chosen = [name for (shared, is_elsewhere, *_), name in ranked if shared or not is_elsewhere]
 
-    return tuple(world.skills[name] for name in chosen[:limit])
+    return tuple(world.skills[name] for (shared, *_), name in ranked[:limit] if shared)
 
 
 def catalog(skills: tuple[Skill, ...], apps: Mapping[str, App]) -> str:
@@ -63,14 +65,22 @@ def catalog(skills: tuple[Skill, ...], apps: Mapping[str, App]) -> str:
     return "\n".join(_entry(skill, apps.get(skill.app)) for skill in skills)
 
 
-def effects_note(app: App, limit: int = MAX_NOTE_LINES) -> str:
-    """What the lines last used in an app brought up, one per line: `press button "New" -> button "Save"`."""
-    latest = list(app.effects.items())[-limit:]
+def effects_note(app: App, request: str) -> str:
+    """What the lines of an app that share words with the request brought up, the closest first, one per line:
+    `press button "New" -> button "Save"`."""
+    said = _said(request)
+    shared = {line: len(said & _names(line, *controls)) for line, controls in app.effects.items()}
+    latest_first = [line for line in reversed(app.effects) if shared[line]]
+    closest = sorted(latest_first, key=lambda line: -shared[line])[:MAX_EFFECTS_SHOWN]
 
-    return "\n".join(f"{line} -> {', '.join(controls)}" for line, controls in latest)
+    return "\n".join(f"{line} -> {', '.join(_closest(app.effects[line], said))}" for line in closest)
 
 
 def _can_run(request: Request, skills: Mapping[str, Skill]) -> bool:
+    has_place = any(not PLACEHOLDER.search(argument) for line in request.lines for argument in line.arguments)
+    if has_place and not request.wins:
+        return False                         # a place nobody said is tried once more by the planner
+
     return bool(request.lines) and all(line.verb == "open_app" or _is_runnable(line, skills.get(line.text or ""))
                                        for line in request.lines)
 
@@ -84,7 +94,7 @@ def _is_runnable(line: Action, skill: Skill | None) -> bool:
 
 def _is_meant_here(request: Request, world: World, bundle: str) -> bool:
     first = request.lines[0]
-    if first.verb == "open_app" or not bundle:
+    if first.verb == "open_app":
         return True
     app = world.skills[first.text or ""].app
     name = folded_words(world.apps[app].name) if app in world.apps else ""
@@ -101,11 +111,8 @@ def _needed(lines: tuple[Action, ...], skills: Mapping[str, Skill]) -> tuple[Act
     return tuple(others) if is_implied else lines
 
 
-def _filled(line: Action, values: Mapping[str, str]) -> Action:
-    def fill(text: str) -> str:
-        return PLACEHOLDER.sub(lambda hole: values[hole[1]], text)
-
-    return replace(line, text=fill(line.text or ""), arguments=tuple(map(fill, line.arguments)), raw="")
+def _closest(controls: tuple[str, ...], said: set[str]) -> list[str]:
+    return sorted(controls, key=lambda control: not said & _names(control))[:MAX_CONTROLS_SHOWN]
 
 
 def _entry(skill: Skill, app: App | None) -> str:
@@ -118,3 +125,15 @@ def _entry(skill: Skill, app: App | None) -> str:
 @lru_cache(maxsize=4096)
 def _stems(text: str) -> frozenset[str]:
     return frozenset(word[:STEM_CHARACTERS] for word in words(PLACEHOLDER.sub(" ", text)))
+
+
+def _said(request: str) -> set[str]:
+    """The stems of the words of a sentence that name something in any language: an app may not speak the user's."""
+    naming = (word for word in command_words(request) if all(naming_words((word,), lang) for lang in available()))
+
+    return {word[:STEM_CHARACTERS] for word in naming}
+
+
+def _names(*lines: str) -> frozenset[str]:
+    """The stems of what is quoted in these lines: the verb and the kind of a control say nothing about a request."""
+    return _stems(" ".join(name for line in lines for name in QUOTED.findall(line)))

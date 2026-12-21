@@ -1,12 +1,12 @@
 from __future__ import annotations
 
 import re
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from functools import cache, lru_cache
 from itertools import pairwise
 
-from ..lang import document, fold
+from ..lang import available, document, fold
 from ..phrases import PhraseIndex
 from .fields import PLACEHOLDER
 
@@ -72,6 +72,15 @@ def naming_words(words: Words, lang: str) -> Words:
     return tuple(kept)
 
 
+@cache
+def phrases(lang: str, block: str, name: str) -> PhraseIndex:
+    """The phrases of one list of a language, none when the language or the list does not exist."""
+    pack = document(lang) if lang in available() else {}
+    listed = (pack.get(block) or {}).get(name) or ()
+
+    return _index(map(str, listed))
+
+
 def captured(ask: str, transcript: str, lang: str) -> dict[str, str] | None:
     """What the sentence says in each hole of a request, or None when it may be asking for anything else.
 
@@ -132,6 +141,11 @@ def _empty_words(lang: str) -> PhraseIndex:
     fast = document(lang)["fast"]
     listed = [*(phrase for name in EMPTY_WORDS for phrase in fast.get(name) or ()),
               *(fast.get("deixis") or {}).get("words", ())]
-    phrases = {tuple(word.folded for word in spoken(str(phrase))) for phrase in listed}
 
-    return PhraseIndex(sorted(phrases - {()}, key=len, reverse=True))
+    return _index(map(str, listed))
+
+
+def _index(listed: Iterable[str]) -> PhraseIndex:
+    found = {tuple(word.folded for word in spoken(phrase)) for phrase in listed}
+
+    return PhraseIndex(sorted(found - {()}, key=len, reverse=True))

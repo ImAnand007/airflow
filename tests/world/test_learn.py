@@ -8,7 +8,7 @@ from runtime.actions import parse_line
 from runtime.world.codec import decode, encode
 from runtime.world.learn import learn
 from runtime.world.schema import Episode, Request, Skill, World
-from tests.world.episodes import FINDER, NOTES, TERMINAL, episode, folder, lines, note, search, step
+from tests.world.episodes import FINDER, NOTES, SAFARI, TERMINAL, episode, folder, lines, note, search, step
 
 
 def only(world: World) -> tuple[Skill, Request]:
@@ -121,6 +121,26 @@ def test_a_gap_discards_its_app_and_the_request_but_not_the_other_app() -> None:
     assert world.requests == ()
 
 
+def test_the_steps_before_a_gap_are_a_skill_and_those_after_it_are_not() -> None:
+    task = episode("new page called Taxes in Notes", step("key cmd+n", NOTES),
+                   step('type textfield "Title" "Taxes"', NOTES), None, step('press button "Bold"', NOTES),
+                   step('press button "Done"', NOTES))
+
+    world, (skill,) = learn(World(), task)
+
+    assert lines(skill.steps) == ["key cmd+n", 'type textfield "Title" "{title}"']
+    assert world.requests == ()
+
+
+def test_a_step_with_a_risk_ends_a_skill_like_a_gap() -> None:
+    task = episode("clean it all up", step("key cmd+a"), step('press button "Select"'), step('press button "Delete"'),
+                   step('press button "Close"'))
+
+    _, (skill,) = learn(World(), task)
+
+    assert lines(skill.steps) == ["key cmd+a", 'press button "Select"']
+
+
 def test_a_gap_between_two_apps_discards_both() -> None:
     world, created = learn(World(), episode("", step("key cmd+n"), None, step("key cmd+n", NOTES)))
 
@@ -230,3 +250,31 @@ def test_a_retired_skill_that_expected_the_right_thing_stays_retired() -> None:
     world, _ = learn(replace(world, skills={skill.name: replace(skill, losses=2)}), folder("Photos"))
 
     assert not world.skills[skill.name].is_trusted
+
+
+def test_a_text_typed_in_a_step_that_was_not_kept_is_private_too() -> None:
+    task = episode("", None, step('press button "Ana Perez"', NOTES, 'button "Remove Ana Perez"', 'button "Invite"'),
+                   private=("Ana Perez",))
+
+    world, created = learn(World(), task)
+
+    assert created == ()
+    assert "Ana" not in str(encode(world))
+
+
+def test_a_label_that_looks_like_content_is_a_parameter_when_pressed_and_dropped_when_seen() -> None:
+    task = episode("", step('press tab "salaries-2025.xlsx"', NOTES, 'button "Balance $5,230.10"',
+                            'tab "Ana Gomez - offer letter.pdf"', 'button "Print"'))
+
+    world, (skill,) = learn(World(), task)
+
+    assert lines(skill.steps) == ['press tab "{tab}"']
+    assert skill.expects == ('button "Print"',)
+    assert not any(word in str(encode(world)) for word in ("salaries", "5,230", "Gomez"))
+
+
+def test_the_pages_of_a_browser_leave_no_effects() -> None:
+    world, (skill,) = learn(World(), episode("", step("key cmd+l", SAFARI, 'button "Account of Ana"')))
+
+    assert skill.app == SAFARI[0]
+    assert world.apps[SAFARI[0]].effects == {}

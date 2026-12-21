@@ -816,6 +816,8 @@ routines:
 # told when it ends.
 world:
   learn: ["learn this app", "learn this application", "learn how this app works"]
+  # Words that make a request mean something else each time: it is planned, never repeated as learned.
+  momentary: [toggle, latest, newest, "most recent", unread]
   learned: "Done, I know this app now."
   nothing: "This app has no tabs I can go through."
 

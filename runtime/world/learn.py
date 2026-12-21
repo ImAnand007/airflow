@@ -1,26 +1,39 @@
 from __future__ import annotations
 
-from collections.abc import Collection, Iterable, Mapping
-from dataclasses import replace
+from collections.abc import Iterable, Mapping, Sequence
+from dataclasses import dataclass, replace
+from itertools import takewhile
 
 from ..actions import Action
+from ..browserread import is_browser_bundle
 from ..grounding import words
 from ..safety import classify
 from ..snapshot import Element, Snapshot
-from .asking import template_of, with_request
-from .controls import CONTENT_KINDS
+from .asking import template_of
+from .detours import is_decided, loses_work, repeats_work, straightened
+from .evidence import expected, is_opposite, narrowed
 from .limits import MAX_STEPS
-from .parameters import arguments_for, contents, expected, generalized, mentions, named_values, unused
+from .parameters import arguments_for, contents, generalized, is_named_by_content, named_values, unused
 from .parts import Part, split
+from .privacy import mentions
+from .requests import still_right, with_request
+from .said import said_values
 from .schema import App, Episode, Performed, Skill, World
 
 MAX_NAMED_STEPS = 3                          # steps whose control or key makes up the name a skill has at first
 MAX_NAME_CHARACTERS = 60
+MIN_STEPS_BEFORE_A_GAP = 2                   # fewer are not worth a skill when the rest is not known
+
+
+@dataclass(frozen=True)
+class _Values:
+    said: frozenset[str]                     # names of controls that the user said as values
+    private: frozenset[str]                  # every value of the user in the task
 
 
 def learn(world: World, episode: Episode) -> tuple[World, tuple[Skill, ...]]:
     """Keep what a finished task teaches: a skill for each app it worked in, what each step brought up, and
-    the request itself when everything it needs was in the user's words.
+    the request itself when its words say everything that was done.
 
     Args:
         world: What is known so far.
@@ -29,28 +42,45 @@ def learn(world: World, episode: Episode) -> tuple[World, tuple[Skill, ...]]:
     Returns:
         The new world, and the skills that were not in it before.
     """
-    steps = [step for step in episode.steps if step is not None]
-    private = frozenset(value for step in steps for value, _ in contents(step.action))
-    usable = [step for step in steps if _is_usable(step, private)]
-    skills, lines = dict(world.skills), []
-    for part in split(episode, world.skills):
-        is_whole = all(step in usable for step in part.steps) and len(part.steps) <= MAX_STEPS
-        lines.append(part.line or (_learned(skills, part, private) if is_whole else None))
+    steps, said = [step for step in episode.steps if step is not None], said_values(episode)
+    owned = [value for step in steps for value, _ in contents(step.action, said)]
+    values = _Values(said, frozenset([*episode.private, *owned]))
+    skills = dict(world.skills)
+    lines = [_line_for(part, skills, values) for part in split(episode, world.skills)]
 
-    request = template_of(episode, lines, skills)
-    requests = world.requests if request is None else with_request(world.requests, request)
+    is_unclear = repeats_work(steps) or loses_work(steps, episode.request)
+    request = None if is_unclear else template_of(episode, lines, skills)
+    requests = still_right(world.requests, episode, lines)
+    if request is not None:
+        requests = with_request(requests, request, skills)
+
     created = tuple(skill for name, skill in skills.items() if name not in world.skills)
+    usable = [step for step in steps if _is_usable(step, values)]
 
-    return World(_with_effects(world.apps, usable, private), skills, requests), created
+    return World(_with_effects(world.apps, usable, values), skills, requests), created
 
 
-def _is_usable(step: Performed, private: Collection[str]) -> bool:
+def _line_for(part: Part, skills: dict[str, Skill], values: _Values) -> Action | None:
+    """The line that does this part again, or None when a step of it cannot be; `skills` gets what it taught."""
+    if part.line is not None:
+        _refine(skills, part, values)
+        return part.line
+
+    clean = tuple(takewhile(lambda step: step is not None and _is_usable(step, values), part.steps))
+    steps, is_whole = straightened(clean), len(clean) == len(part.steps)
+    is_worth_it = 0 < len(steps) <= MAX_STEPS and (is_whole or len(steps) >= MIN_STEPS_BEFORE_A_GAP)
+    line = _learned(skills, steps, values) if is_worth_it and is_decided(steps) else None
+
+    return line if is_whole else None
+
+
+def _is_usable(step: Performed, values: _Values) -> bool:
     """Whether a step may be stored: harmless by itself, in a known app, and with nothing of the user in its control."""
     action = step.action
-    is_literal = action.kind not in CONTENT_KINDS
+    is_literal = not is_named_by_content(action) and action.label not in values.said
     if not step.app or action.verb == "run" or "{" in f"{action.text}{action.label}":
         return False
-    if is_literal and mentions(action.label, private):
+    if is_literal and mentions(action.label, values.private):
         return False
     if action.verb == "save":                # the file is there by now, so it would always read as an overwrite
         return True
@@ -62,41 +92,70 @@ def _is_usable(step: Performed, private: Collection[str]) -> bool:
     return classify(replace(action, target=target, kind="", label=""), screen) is None
 
 
-def _learned(skills: dict[str, Skill], part: Part, private: Collection[str]) -> Action:
+def _refine(skills: dict[str, Skill], part: Part, values: _Values) -> None:
+    """Take out of what a skill expects the controls that did not come up when it ran this time."""
+    if part.line.verb != "run" or not part.steps[-1].appeared:
+        return
+
+    skill = skills[part.line.text or ""]
+    names = dict(zip(part.line.arguments, skill.parameters, strict=True))
+    seen = expected(part.steps, names, values.private)
+    if is_opposite(skill.expects, seen):
+        return
+
+    skills[skill.name] = replace(skill, expects=narrowed(skill.expects, seen))
+
+
+def _learned(skills: dict[str, Skill], steps: tuple[Performed, ...], values: _Values) -> Action:
     """The line that runs these steps again, with their skill added to `skills` or its record improved."""
-    actions = tuple(step.action for step in part.steps)
+    actions = tuple(step.action for step in steps)
+    names = named_values(actions, values.said)
     for skill in skills.values():
-        arguments = arguments_for(skill, actions) if skill.app == part.app else None
-        if arguments is not None:
-            seen = expected(part.steps[-1].appeared, dict(zip(arguments, skill.parameters, strict=True)), private)
-            is_kept = skill.is_trusted or seen == skill.expects
-            skills[skill.name] = skill.scored(True) if is_kept else replace(skill, expects=seen, wins=1, losses=0)
+        arguments = arguments_for(skill, actions) if skill.app == steps[0].app else None
+        if arguments is None or {names.get(value) for value in arguments} != set(names.values()):
+            continue
+        places = {names[value]: name for value, name in zip(arguments, skill.parameters, strict=True)}
+        seen = expected(steps, {value: places[name] for value, name in names.items()}, values.private)
+        if not is_opposite(skill.expects, seen):
+            came_up = seen if steps[-1].appeared else (*seen, *skill.expects)      # not read is not missing
+            skills[skill.name] = _improved(skill, came_up)
             return Action("run", text=skill.name, arguments=arguments)
 
-    names = named_values(actions)
-    steps = tuple(generalized(action, names) for action in actions)
-    name = _first_name(part.steps[0].app_name, steps, skills)
-    skills[name] = Skill(name, part.app, steps, tuple(names.values()), wins=1,
-                         expects=expected(part.steps[-1].appeared, names, private))
+    name = unused(_first_name(steps, names), skills)
+    skills[name] = Skill(name, steps[0].app, tuple(generalized(action, names) for action in actions),
+                         tuple(dict.fromkeys(names.values())), wins=1, expects=expected(steps, names, values.private))
+    first = {name: value for value, name in reversed(names.items())}
 
-    return Action("run", text=name, arguments=tuple(names))
-
-
-def _first_name(app_name: str, steps: Iterable[Action], taken: Collection[str]) -> str:
-    said = [step.label if step.kind not in CONTENT_KINDS and step.label else f"{step.verb} {step.text or ''}"
-            for step in steps]
-    name = words(" ".join([app_name, *said[:MAX_NAMED_STEPS]]))[:MAX_NAME_CHARACTERS].strip()
-
-    return unused(name, taken)
+    return Action("run", text=name, arguments=tuple(first[name] for name in dict.fromkeys(names.values())))
 
 
-def _with_effects(apps: Mapping[str, App], steps: Iterable[Performed], private: Collection[str]) -> dict[str, App]:
-    """The apps with the controls each step brought up, the latest step last."""
+def _improved(skill: Skill, seen: tuple[str, ...]) -> Skill:
+    """A skill that worked again: one that is not trusted starts over when it had expected the wrong thing."""
+    expects = narrowed(skill.expects, seen)
+    if not skill.is_trusted and expects != skill.expects:
+        return replace(skill, expects=seen, wins=1, losses=0)
+
+    return replace(skill.scored(True), expects=expects)
+
+
+def _first_name(steps: Sequence[Performed], names: Mapping[str, str]) -> str:
+    said = [steps[0].app_name]
+    for step in steps[:MAX_NAMED_STEPS]:
+        line = generalized(step.action, names)
+        is_named = bool(line.label) and "{" not in line.label
+        said += [line.label if is_named else f"{line.verb} {line.text or ''}", step.state]
+
+    return words(" ".join(said))[:MAX_NAME_CHARACTERS].strip()
+
+
+def _with_effects(apps: Mapping[str, App], steps: Iterable[Performed], values: _Values) -> dict[str, App]:
+    """The apps with the controls each step brought up, the latest step last. A page is not a part of its browser."""
     known = dict(apps)
     for step in steps:
         app = known.get(step.app) or App(step.app, step.app_name)
-        effects, controls = dict(app.effects), expected(step.appeared, {}, private)
-        if controls and step.action.verb != "open_app":
+        effects, controls = dict(app.effects), expected([replace(step, state="")], {}, values.private)
+        is_of_the_app = step.action.verb != "open_app" and step.action.label not in values.said
+        if controls and is_of_the_app and not is_browser_bundle(step.app):
             line = generalized(step.action, named_values([step.action])).line()
             effects.pop(line, None)
             effects[line] = controls

@@ -9,11 +9,12 @@ from .desktopstate.guard import record_revision
 from .pagenote import CONTROLS_PAGE_NOTE, page_note
 from .progress.traversal import Traversal
 from .session_policy import takes_conversation
-from .session_types import FrontContext
+from .session_types import FrontContext, Report
 
 if TYPE_CHECKING:
     from .answerrequest import AnswerRequest
     from .conversation import Conversation
+    from .revision import Revision, Ticket
     from .screencache import ScreenCache, Watch
 
 
@@ -22,6 +23,18 @@ class SessionFront:
     brain: object
     watches: ScreenCache | None
     ex: object
+    revision: Revision | None
+
+    def _stop_if_requested(self, report: Report) -> bool:
+        """Mark the report stopped and return whether the stop key is held."""
+        if not self.ex.stop.is_set():
+            return False
+        report.stopped = True
+        return True
+
+    def _was_superseded(self, ticket: Ticket | None) -> bool:
+        """Whether the request's words changed since `ticket` was issued."""
+        return ticket is not None and self.revision is not None and not self.revision.is_current(ticket)
 
     def _listen(self, snap: axtree.Snapshot | None, front: bool = False) -> tuple[Watch, int] | None:
         """The watch of the app in front and how many notifications it has given so far, taken

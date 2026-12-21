@@ -938,6 +938,9 @@ world:
   learn: ["aprendé esta app", "aprender esta app", "aprendete esta app", "aprenderte esta app",
           "aprendé esta aplicación", "aprender esta aplicación", "aprendete esta aplicación",
           "aprendé cómo funciona esta app", "aprender cómo funciona esta app", "learn this app"]
+  # Palabras que hacen que un pedido signifique otra cosa cada vez: se planifica, nunca se repite.
+  momentary: [alterná, alternar, alterna, últimos, últimas, "más nuevo", "más nueva", "más reciente", "más recientes",
+              "sin leer", "no leído", "no leída", "no leídos", "no leídas"]
   learned: "Listo, ya conozco esta app."
   nothing: "Esta app no tiene pestañas que pueda recorrer."
 

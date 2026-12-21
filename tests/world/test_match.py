@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import time
+from dataclasses import replace
 
 import pytest
 
@@ -30,7 +31,7 @@ def world(*requests: Request, skills: tuple[Skill, ...] = (FOLDER, NOTE, BACK)) 
 
 
 def lines(transcript: str, *requests: Request, lang: str = "es", **stored) -> list[str] | None:
-    found = known(world(*requests, **stored), transcript, lang)
+    found = known(world(*requests, **stored), transcript, lang, FINDER)
     return None if found is None else [line.line() for line in found]
 
 
@@ -131,11 +132,19 @@ def test_a_request_whose_skill_is_missing_retired_or_changed_is_not_known(skills
 
 
 def test_relevant_skills_come_by_shared_words_then_app_then_record() -> None:
-    stored = world(NEW_FOLDER)
+    stored = world(NEW_FOLDER, skills=(FOLDER, NOTE, replace(FOLDER, name="folder", app=NOTES, does="", wins=1)))
 
-    assert relevant(stored, "make a folder for photos", NOTES) == (FOLDER, NOTE)
-    assert relevant(stored, "quiero crear carpetas", FINDER) == (FOLDER, BACK)
+    assert [skill.name for skill in relevant(stored, "make a folder for photos", FINDER)] == ["create folder", "folder"]
+    assert [skill.name for skill in relevant(stored, "open a folder", FINDER)] == ["create folder", "folder"]
+    assert [skill.name for skill in relevant(stored, "one folder", NOTES)] == ["folder", "create folder"]
     assert relevant(stored, "quiero crear carpetas", FINDER, limit=1) == (FOLDER,)
+
+
+@pytest.mark.parametrize("request_text", ["scroll to the last invoice", "read it in the window with me"])
+def test_a_skill_of_the_app_in_front_needs_a_word_of_the_request(request_text: str) -> None:
+    helper = replace(BACK, does="goes back with the first of the pages")
+
+    assert relevant(world(skills=(helper,)), request_text, FINDER) == ()
 
 
 def test_a_retired_skill_or_one_with_nothing_in_common_is_not_relevant() -> None:
@@ -156,11 +165,26 @@ def test_text_from_the_file_cannot_start_a_line_of_its_own() -> None:
     assert len(catalog((hostile,), {}).splitlines()) == 1
 
 
-def test_the_effects_note_keeps_the_latest_lines() -> None:
-    app = App(FINDER, "Finder", {"key cmd+n": ('button "Old"',), 'press button "Go"': ('button "A"', 'tab "B"')})
+def test_the_effects_note_holds_the_lines_that_share_words_with_the_request_the_closest_first() -> None:
+    app = App(FINDER, "Finder", {'press button "Share"': ('button "Copy link"', 'button "Mail"'),
+                                 "key cmd+n": ('button "Old"',),
+                                 'press button "New"': ('button "A"', 'button "B"', 'tab "C"', 'tab "D"',
+                                                        'tab "Link"')})
 
-    assert effects_note(app, limit=1) == 'press button "Go" -> button "A", tab "B"'
-    assert effects_note(App(FINDER, "Finder")) == ""
+    assert effects_note(app, "share a new link").splitlines() == [
+        'press button "New" -> tab "Link", button "A", button "B", tab "C"',
+        'press button "Share" -> button "Copy link", button "Mail"']
+    assert effects_note(app, "press the button") == ""
+    assert effects_note(App(FINDER, "Finder"), "share it") == ""
+
+
+def test_the_effects_note_is_short_whatever_was_learned() -> None:
+    app = App(FINDER, "Finder", {f'press button "Share {number}"': ('button "Go"',) for number in range(50)})
+
+    shown = effects_note(app, "share this").splitlines()
+
+    assert len(shown) == 8
+    assert shown[0].startswith('press button "Share 49"')
 
 
 def test_a_full_world_is_read_in_well_under_the_time_of_a_command() -> None:
@@ -169,11 +193,11 @@ def test_a_full_world_is_read_in_well_under_the_time_of_a_command() -> None:
     requests = tuple(ask(f"creá una carpeta número {number} llamada {{name}} por favor",
                          f'run "create thing {number}" "{{name}}"') for number in range(200))
     stored, sentence = world(*requests, skills=skills), "creá una carpeta número 150 llamada Fotos por favor"
-    assert known(stored, sentence, "es") and relevant(stored, sentence, FINDER)
+    assert known(stored, sentence, "es", FINDER) and relevant(stored, sentence, FINDER)
 
     started = time.perf_counter()
     for _ in range(20):
-        known(stored, sentence, "es")
+        known(stored, sentence, "es", FINDER)
         relevant(stored, sentence, FINDER)
     elapsed_in_milliseconds = (time.perf_counter() - started) / 20 * 1e3
 

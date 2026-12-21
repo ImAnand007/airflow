@@ -5,16 +5,16 @@ from collections.abc import Callable, Iterable
 from ..actions import Action
 from . import limits
 from .fields import (
-    PLACEHOLDER, read_action, read_control, read_count, read_fields, read_list, read_name, read_pairs, read_parameter,
-    read_text, require_declared,
+    PLACEHOLDER, read_action, read_control, read_count, read_expected, read_fields, read_list, read_name, read_pairs,
+    read_parameter, read_text, require_declared,
 )
 from .schema import App, Request, Skill, World
 
 VERSION = 1
 SECTIONS = {"version", "skills", "requests", "apps"}
 SKILL_FIELDS = {"app", "does", "parameters", "steps", "expects", "wins", "losses"}
-REQUEST_FIELDS = {"ask", "lang", "lines", "wins", "losses"}
-APP_FIELDS = {"name", "notes", "effects"}
+REQUEST_FIELDS = {"ask", "lang", "lines", "wins"}
+APP_FIELDS = {"name", "effects"}
 REQUEST_VERBS = {"run", "open_app"}
 
 
@@ -27,9 +27,9 @@ def encode(world: World) -> dict[str, object]:
                                   "wins": skill.wins, "losses": skill.losses})
                    for name, skill in world.skills.items()},
         "requests": [_filled({"ask": request.ask, "lang": request.lang, "lines": _lines(request.lines),
-                              "wins": request.wins, "losses": request.losses})
+                              "wins": request.wins})
                      for request in world.requests],
-        "apps": {bundle: _filled({"name": app.name, "notes": list(app.notes),
+        "apps": {bundle: _filled({"name": app.name,
                                   "effects": {line: list(controls) for line, controls in app.effects.items()}})
                  for bundle, app in world.apps.items()},
     }
@@ -38,7 +38,7 @@ def encode(world: World) -> dict[str, object]:
 def decode(document: object) -> tuple[World, bool]:
     """The world of a document, within its limits, and whether every entry in it was valid.
 
-    An invalid skill, request, note or effect is left out and the rest is kept. A skill with one invalid
+    An invalid skill, request or effect is left out and the rest is kept. A skill with one invalid
     step is left out whole, because its other steps would act on a screen they were not learned on.
 
     Raises:
@@ -83,7 +83,7 @@ def _skill(pair: tuple[object, object]) -> Skill:
     skill = Skill(name=read_name(pair[0]), app=read_name(fields.get("app")), does=read_text(fields.get("does", "")),
                   steps=tuple(read_action(line) for line in read_list(fields, "steps")),
                   parameters=tuple(read_parameter(name) for name in read_list(fields, "parameters")),
-                  expects=tuple(read_control(control) for control in read_list(fields, "expects"))[:limits.MAX_CONTROLS],
+                  expects=tuple(map(read_expected, read_list(fields, "expects")))[:limits.MAX_CONTROLS],
                   wins=read_count(fields, "wins"), losses=read_count(fields, "losses"))
     if not 0 < len(skill.steps) <= limits.MAX_STEPS or any(step.verb == "run" for step in skill.steps):
         raise ValueError("a skill needs a few steps, and none of them runs another skill")
@@ -98,7 +98,7 @@ def _request(raw: object, skills: dict[str, Skill]) -> Request:
     fields = read_fields(raw, REQUEST_FIELDS)
     request = Request(ask=read_name(fields.get("ask")), lang=read_name(fields.get("lang")),
                       lines=tuple(read_action(line) for line in read_list(fields, "lines")),
-                      wins=read_count(fields, "wins"), losses=read_count(fields, "losses"))
+                      wins=read_count(fields, "wins"))
     if not request.lines or any(line.verb not in REQUEST_VERBS for line in request.lines) \
             or not _can_run(request, skills):
         raise ValueError("a request runs known skills and opens apps, nothing else")
@@ -110,9 +110,8 @@ def _request(raw: object, skills: dict[str, Skill]) -> Request:
 def _app(pair: tuple[object, object], rejected: list[object]) -> App:
     fields = read_fields(pair[1], APP_FIELDS)
     effects = _valid(read_pairs(fields, "effects"), _effect, rejected)[-limits.MAX_EFFECTS_PER_APP:]
-    notes = _valid(read_list(fields, "notes"), read_name, rejected)[-limits.MAX_NOTES_PER_APP:]
 
-    return App(read_name(pair[0]), read_text(fields.get("name", "")), dict(effects), tuple(notes))
+    return App(read_name(pair[0]), read_text(fields.get("name", "")), dict(effects))
 
 
 def _effect(pair: tuple[object, object]) -> tuple[str, tuple[str, ...]]:
@@ -136,9 +135,13 @@ def _bounded(skills: list[Skill]) -> dict[str, Skill]:
     return {skill.name: skill for skill in _strongest([one for one in skills if one.name in kept], limits.MAX_SKILLS)}
 
 
+def _strength(entry: Skill | Request) -> int:
+    return entry.wins - 2 * entry.losses if isinstance(entry, Skill) else entry.wins
+
+
 def _strongest[Scored: (Skill, Request)](entries: list[Scored], limit: int) -> list[Scored]:
     excess = max(len(entries) - limit, 0)
-    by_record = sorted(range(len(entries) - 1), key=lambda place: entries[place].wins - 2 * entries[place].losses)
+    by_record = sorted(range(len(entries) - 1), key=lambda place: _strength(entries[place]))
     dropped = set(by_record[:excess])                # never the last one, or a full store could learn nothing new
 
     return [entry for place, entry in enumerate(entries) if place not in dropped]

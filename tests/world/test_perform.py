@@ -1,85 +1,9 @@
 import pytest
 
-from runtime.actions import Action, parse_line
 from runtime.effects import Effect
 from runtime.result import DONE, FAILED, REFUSED, STALE, STOPPED, Result
-from runtime.snapshot import Element, Snapshot
-from runtime.world.perform import Performer
-from runtime.world.schema import App, Outcome, Skill, World
 
-FINDER, NOTES = "com.apple.finder", "com.apple.Notes"
-APPS = {FINDER: App(FINDER, "Finder"), NOTES: App(NOTES, "Notes")}
-ROLES = {"button": "AXButton", "textfield": "AXTextField", "textarea": "AXTextArea", "row": "AXRow",
-         "menu": "AXMenuItem"}
-
-
-def control(described: str, **state) -> Element:
-    named = parse_line(f"press {described}")
-    return Element(0, ROLES[named.kind], named.kind, named.label, handle=described, **state)
-
-
-def screen(*controls: str | Element, app: str = FINDER, **state) -> Snapshot:
-    elements = [control(one) if isinstance(one, str) else one for one in controls]
-    for number, element in enumerate(elements, 1):
-        element.id = number
-
-    return Snapshot({"name": APPS[app].name, "bundle_id": app, "pid": len(app)}, elements=elements, **state)
-
-
-def field(described: str, **state) -> Element:
-    return control(described, focused=True, **state)
-
-
-class Mac:
-    def __init__(self, first: Snapshot) -> None:
-        self.now = 0.0
-        self.shown = first
-        self.coming: list[tuple[float, Snapshot]] = []
-        self.effects: dict[str, list[tuple[float, Snapshot]]] = {}
-        self.answers: dict[str, list[Result]] = {}
-        self.ran: list[str] = []
-        self.ran_at: list[float] = []
-        self.stop_at: float | None = None
-
-    def on(self, line: str, *screens: tuple[float, Snapshot]) -> None:
-        self.effects[line] = list(screens)
-
-    def look(self) -> Snapshot:
-        self.now += 0.01
-        while self.coming and self.coming[0][0] <= self.now:
-            self.shown = self.coming.pop(0)[1]
-        return self.shown
-
-    def pump(self, seconds: float) -> None:
-        self.now += seconds
-
-    def stopped(self) -> bool:
-        return self.stop_at is not None and self.now >= self.stop_at
-
-    def run(self, action: Action, snap: Snapshot | None, lang_code: str) -> Result:
-        assert snap is None or snap is self.shown
-        element = snap.get(action.target) if snap is not None and action.target is not None else None
-        line = action.line() if element is None else action.line().replace(f"#{action.target}", str(element.handle))
-        answers = self.answers.get(line)
-        result = answers.pop(0) if answers else Result(DONE, line, target_app="/Applications/Front.app")
-        if result.ok:
-            self.ran.append(line)
-            self.ran_at.append(self.now)
-            self.coming = [(self.now + delay, shown) for delay, shown in self.effects.get(line, [])]
-        return result
-
-
-def perform(mac: Mac, line: str, *skills: Skill) -> Outcome:
-    world = World(APPS, {skill.name: skill for skill in skills})
-    return Performer(mac, mac.look, mac.pump, lambda: mac.now, mac.stopped).perform(parse_line(line), world, "en")
-
-
-def skill(*lines: str, name: str = "new", app: str = FINDER, **fields) -> Skill:
-    return Skill(name, app, tuple(parse_line(line) for line in lines), **fields)
-
-
-def run_new(mac: Mac, *lines: str, **fields) -> Outcome:
-    return perform(mac, 'run "new"', skill(*lines, **fields))
+from .mac import FINDER, NOTES, Mac, control, field, perform, run_new, screen, skill
 
 
 def finder_that_creates_trips() -> Mac:
@@ -258,19 +182,19 @@ def test_half_of_what_is_expected_is_enough_when_it_is_new():
     assert outcome.is_verified and outcome.result.verified
 
 
-@pytest.mark.parametrize("expected, first, last, status", [
-    ('button "Done"', screen(), (0.1, screen('button "Done"', app=NOTES)), FAILED),
-    ('row "Trips"', screen('row "Trips"'), (0.1, screen('row "Trips"', 'button "Other"')), DONE),
-    ('button "New"', screen(), (1.5, screen('button "New"')), DONE),
+@pytest.mark.parametrize("expected, first, last", [
+    ('button "Done"', screen(), (0.1, screen('button "Done"', app=NOTES))),
+    ('row "Trips"', screen('row "Trips"'), (0.1, screen('row "Trips"', 'button "Other"'))),
+    ('button "New"', screen(), (1.5, screen('button "New"'))),
 ])
-def test_evidence_in_another_app_from_an_earlier_step_or_from_the_start_never_verifies(expected, first, last, status):
+def test_evidence_in_another_app_from_an_earlier_step_or_from_the_start_never_verifies(expected, first, last):
     mac = Mac(screen('button "New"'))
     mac.on('press button "New"', (0.1, first))
     mac.on("key cmd+o", last)
 
     outcome = run_new(mac, 'press button "New"', "key cmd+o", expects=(expected,))
 
-    assert (outcome.result.status, outcome.is_verified, outcome.result.verified) == (status, False, False)
+    assert (outcome.result.status, outcome.is_verified, outcome.result.verified) == (DONE, False, False)
 
 
 def test_without_expectations_only_the_executor_can_verify():

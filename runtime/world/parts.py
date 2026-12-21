@@ -12,7 +12,7 @@ from .schema import Episode, Performed, Skill
 @dataclass(frozen=True)
 class Part:
     app: str                                 # bundle id; "" while only a gap was seen
-    steps: tuple[Performed | None, ...] = ()
+    steps: tuple[Performed | None, ...] = ()  # None where a step could not be kept
     line: Action | None = None               # a `run` or `open_app` line that already says all of this part
 
 
@@ -48,8 +48,9 @@ def _entries(episode: Episode, skills: Mapping[str, Skill]) -> Iterator[Part | P
         found = next((index for index, line in enumerate(ran) if _is_at(line, episode, place, skills)), None)
         if found is not None:
             skill = skills[ran[found].text or ""]
-            yield Part(skill.app, line=Action("run", text=skill.name, arguments=ran[found].arguments))
-            place += len(skill.steps)
+            taken = episode.steps[place:place + len(skill.steps)]
+            yield Part(skill.app, taken, Action("run", text=skill.name, arguments=ran[found].arguments))
+            place += len(taken)
             del ran[:found + 1]
             continue
 

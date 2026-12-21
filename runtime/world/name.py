@@ -15,6 +15,7 @@ from ..errors import BrainError
 from ..intelligence.catalog import FAST
 from ..lang import ROOT
 from ..plandispatch import accepts_parameter
+from .fields import PLACEHOLDER, fill, fill_text
 from .schema import Skill, World
 
 if TYPE_CHECKING:
@@ -27,7 +28,6 @@ CHOICES = frozenset(("run", "done"))
 _NAMED = re.compile(r"(?P<number>\d{1,3})[.)]? (?P<name>[^\W\d_][\w' -]{1,39}?) ?"
                     r"(?:\((?P<parameters>[^()]*)\))? ?: ?(?P<does>[^{}]{1,120})")
 _PARAMETER = re.compile(r"[a-z][a-z0-9_]{0,23}")
-_PLACEHOLDER = re.compile(r"\{(\w+)\}")
 
 
 @dataclass(frozen=True)
@@ -54,7 +54,11 @@ def prompt(name: str) -> str:
 
 
 def choose(brain: Brain, report: Report, catalog: str) -> Iterator[Action]:
-    """The learned skills a planner picks for the whole request, streamed; nothing when they do not cover it."""
+    """The learned skills a planner picks for the whole request, streamed; nothing when they do not cover it,
+    or when the planner takes no instructions but its own."""
+    if not _takes_instructions(brain):
+        return
+
     try:
         for action in _ask(brain, _Question("choose", report.lang, report.transcript, catalog)):
             if action.verb not in CHOICES:
@@ -69,10 +73,16 @@ def name_skills(brain: Brain, request: str, lang: str, skills: tuple[Skill, ...]
 
     Only a `{parameter}` template of the request is sent: a stored name could repeat what a raw sentence says.
     """
-    asked = request if _PLACEHOLDER.search(request) else ""
+    own = _innermost(brain)
+    if not _takes_instructions(own):
+        return ()
+
+    own = copy(own)
+    own.origin = None
+    asked = request if PLACEHOLDER.search(request) else ""
     note = "\n\n".join(_described(number, skill) for number, skill in enumerate(skills, start=1))
     try:
-        said = list(_ask(_own_copy(brain), _Question("name", lang, asked, note)))
+        said = list(_ask(own, _Question("name", lang, asked, note)))
     except BrainError:
         return ()
 
@@ -90,22 +100,26 @@ def renamed(world: World, changes: Iterable[Renamed]) -> World:
     return world
 
 
+def _takes_instructions(brain: Brain) -> bool:
+    """Whether a planner can answer another question than what to do on the screen."""
+    planners = (brain, _innermost(brain))    # a wrapper may take what its planner does not, and the other way round
+
+    return all(accepts_parameter(planner, name) for planner in planners for name in ("system", "notes"))
+
+
 def _ask(brain: Brain, question: _Question) -> Iterator[Action]:
-    instructions = prompt(question.prompt)
-    wanted = {"notes": [question.note], "system": instructions, "tier": FAST}
-    given = {name: value for name, value in wanted.items() if accepts_parameter(brain, name)}
-    request = question.request if "system" in given else f"{instructions}\n\n{question.request}"
+    effort = {"tier": FAST} if accepts_parameter(brain, "tier") else {}
 
-    return brain.plan(question.lang, request, None, [] if "notes" in given else [question.note], **given)
+    return brain.plan(question.lang, question.request, None, [], notes=[question.note],
+                      system=prompt(question.prompt), **effort)
 
 
-def _own_copy(brain: Brain) -> Brain:
+def _innermost(brain: Brain) -> Brain:
     # The wrappers of a live turn add their own text and write through to the planner they hold.
     while (held := vars(brain).get("_brain")) is not None:
         brain = held
-    own = copy(brain)
-    own.origin = None
-    return own
+
+    return brain
 
 
 def _described(number: int, skill: Skill) -> str:
@@ -141,13 +155,8 @@ def _aimed(line: Action, old: str, new: str) -> Action:
 
 
 def _respelled(skill: Skill, name: str, change: Renamed) -> Skill:
-    spelled = dict(zip(skill.parameters, change.parameters, strict=True))
+    spelled = {old: "{" + new + "}" for old, new in zip(skill.parameters, change.parameters, strict=True)}
 
-    def spell(text: str) -> str:
-        return _PLACEHOLDER.sub(lambda match: "{" + spelled.get(match[1], match[1]) + "}", text)
-
-    steps = tuple(replace(step, text=step.text and spell(step.text), label=spell(step.label), raw="")
-                  for step in skill.steps)
-
-    return replace(skill, name=name, parameters=change.parameters, does=change.does, steps=steps,
-                   expects=tuple(spell(control) for control in skill.expects))
+    return replace(skill, name=name, parameters=change.parameters, does=change.does,
+                   steps=tuple(fill(step, spelled) for step in skill.steps),
+                   expects=tuple(fill_text(control, spelled) for control in skill.expects))

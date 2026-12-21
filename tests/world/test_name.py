@@ -139,30 +139,22 @@ def test_the_steps_are_sent_as_an_untrusted_note_and_the_instructions_as_the_sys
     assert (asked.system, asked.transcript, asked.tier) == (name.prompt("name"), TEMPLATE, "fast")
 
 
-@pytest.mark.parametrize("planner", [FullBrain, NotesBrain, BareBrain])
-def test_what_the_user_said_is_never_sent_because_a_name_could_repeat_it(planner: type[FullBrain]) -> None:
-    brain = planner()
+def test_what_the_user_said_is_never_sent_because_a_name_could_repeat_it() -> None:
+    brain = FullBrain()
 
     name_skills(brain, REPORT.transcript, "en", (FOLDER,))
 
     assert "Taxes" not in str(brain.asked[0])
 
 
-def test_a_planner_with_its_own_system_text_gets_the_instructions_before_the_request() -> None:
-    brain = NotesBrain()
+@pytest.mark.parametrize("planner", [NotesBrain, BareBrain])
+@pytest.mark.parametrize("wrap", [lambda brain: brain, lambda brain: GuideBrain(brain, lambda: False)])
+def test_a_planner_that_takes_no_instructions_is_asked_neither_to_choose_nor_to_name(planner, wrap) -> None:
+    brain = planner('run "create folder" "Taxes"\ndone')
 
-    name_skills(brain, TEMPLATE, "en", (FOLDER,))
-
-    assert brain.asked[0].transcript == f"{name.prompt('name')}\n\n{TEMPLATE}"
-    assert "New Folder" in brain.asked[0].notes[0]
-
-
-def test_a_planner_without_notes_gets_them_as_untrusted_history() -> None:
-    brain = BareBrain()
-
-    name_skills(brain, REPORT.transcript, "en", (FOLDER,))
-
-    assert "New Folder" in brain.asked[0].history[0]
+    assert list(choose(wrap(brain), REPORT, "")) == []
+    assert name_skills(wrap(brain), TEMPLATE, "en", (FOLDER,)) == ()
+    assert brain.asked == []
 
 
 def test_a_choice_streams_the_run_lines_and_done() -> None:
@@ -199,6 +191,14 @@ def test_a_new_name_reaches_the_steps_the_expected_controls_and_the_requests() -
         ("name",), ('row "{name}"',), "makes a folder", 2)
     assert world.requests[0].ask == known.ask
     assert world.requests[0].lines[0].line() == 'run "create folder" "{title}"'
+
+
+def test_a_new_name_reaches_the_controls_that_are_expected_in_a_state() -> None:
+    skill = Skill("toggle", "app", (parse_line('press checkbox "{box}"'),), ("box",), expects=('checkbox "{box}" on',))
+
+    world = renamed(World(skills={"toggle": skill}), (Renamed("toggle", "turn on", ("option",), "turns it on"),))
+
+    assert world.skills["turn on"].expects == ('checkbox "{option}" on',)
 
 
 def test_swapped_parameter_names_do_not_run_into_each_other() -> None:

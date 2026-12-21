@@ -13,7 +13,7 @@ class Skill:
     steps: tuple[Action, ...]                # named-control lines; `{parameter}` marks a value the caller gives
     parameters: tuple[str, ...] = ()
     does: str = ""
-    expects: tuple[str, ...] = ()            # controls seen once it worked: `button "Done"`, `row "{name}"`
+    expects: tuple[str, ...] = ()            # seen once it worked: `row "{name}"`, `checkbox "Bold" on`
     wins: int = 0
     losses: int = 0
 
@@ -33,7 +33,6 @@ class Request:
     lang: str
     lines: tuple[Action, ...]                # the `run` and `open_app` lines that carried it out
     wins: int = 0
-    losses: int = 0
 
 
 @dataclass(frozen=True)
@@ -41,7 +40,6 @@ class App:
     bundle: str
     name: str
     effects: dict[str, tuple[str, ...]] = field(default_factory=dict)   # action line -> controls it brought up
-    notes: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -57,6 +55,7 @@ class Performed:
     app: str                                 # bundle id in front when it ran
     app_name: str
     appeared: tuple[str, ...] = ()           # controls on the next read that were not on the one before
+    state: str = ""                          # "on" or "off" once it ran, for a control that holds a state
 
 
 @dataclass(frozen=True)
@@ -65,6 +64,7 @@ class Episode:
     lang: str
     steps: tuple[Performed | None, ...]      # None where a step cannot be found again: nothing is learned across it
     ran: tuple[Action, ...] = ()             # the `run` lines that were part of it, in order
+    private: tuple[str, ...] = ()            # text typed by the steps that could not be kept
 
 
 @dataclass(frozen=True)
@@ -72,3 +72,4 @@ class Outcome:
     result: Result
     steps: tuple[Performed, ...] = ()
     is_verified: bool = False                # what the skill expects was seen, and was not there before
+    is_at_fault: bool = False                # the skill itself was wrong, not the call, the user or a slow app

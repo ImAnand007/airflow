@@ -3,10 +3,14 @@ import pytest
 from runtime.actions import Action, parse_line
 from runtime.snapshot import Element, Snapshot
 from runtime.surface import SURFACE_KIND
-from runtime.world.controls import MAX_APPEARED, appeared, describe, is_shown, named, resolve
+from runtime.world.controls import (
+    MAX_APPEARED, appeared, describe, holds, is_shown, named, resolve, state, witnessed,
+)
+from runtime.world.schema import Performed
 
 ROLES = {"button": "AXButton", "textfield": "AXTextField", "row": "AXRow", "menu": "AXMenuItem", "link": "AXLink",
-         "menuitem": "AXMenuItem", SURFACE_KIND: "AXCanvas"}
+         "menuitem": "AXMenuItem", "checkbox": "AXCheckBox", "switch": "AXSwitch", "radio": "AXRadioButton",
+         "tab": "AXTab", SURFACE_KIND: "AXCanvas"}
 
 
 def element(kind: str, label: str, **state) -> Element:
@@ -63,6 +67,7 @@ def test_a_line_without_an_id_stays_as_it_is(line):
     ("drag #1 #2", [element("row", "One"), element("row", "Two")]),
     ("press #1", [element("button", "")]),
     ("press #1", [element("button", "x" * 81)]),
+    ("press #1", [element("button", "{count} items")]),
     ("press #1", [element("button", "Save", secure=True)]),
     ("press #1", [element("button", "Save", seen=True)]),
     ("press #1", [element("button", "Save", enabled=False)]),
@@ -97,7 +102,8 @@ def test_a_bare_key_is_tied_to_the_control_that_has_the_keyboard():
 
 @pytest.mark.parametrize("elements", [
     [element("textfield", "Search")],
-    [element("textfield", "", focused=True)],
+    [element("row", "", focused=True)],
+    [element("textfield", "", focused=True, secure=True)],
     [element("textfield", "One", focused=True), element("row", "Two", focused=True)],
 ])
 def test_a_bare_key_without_one_named_control_under_the_keyboard_is_not_named(elements):
@@ -107,6 +113,76 @@ def test_a_bare_key_without_one_named_control_under_the_keyboard_is_not_named(el
 def test_text_for_the_unlabeled_field_with_the_keyboard_needs_no_name():
     assert named_line('type #1 "Ana"', screen(element("textfield", "", focused=True))) == 'type "Ana"'
     assert named_line('type #1 "Ana"', screen(element("textfield", ""))) is None
+
+
+@pytest.mark.parametrize("line", ["key enter", "key shift+tab", "key escape"])
+def test_a_key_for_the_unlabeled_field_with_the_keyboard_needs_no_name_and_runs_only_in_a_field(line):
+    snapshot = screen(element("textfield", "", focused=True))
+
+    assert named_line(line, snapshot) == line
+    assert resolved_line(line, snapshot) == line
+    assert resolved_line(line, screen(element("textfield", ""), element("row", "One", focused=True))) is None
+
+
+@pytest.mark.parametrize("line", ["key playpause", "key volumeup", "key cmd+n"])
+def test_a_key_of_the_system_or_a_shortcut_does_not_depend_on_the_keyboard_focus(line):
+    snapshot = screen(element("row", "One", focused=True))
+
+    assert (named_line(line, snapshot), resolved_line(line, snapshot)) == (line, line)
+
+
+def test_a_twin_out_of_view_does_not_hide_the_one_in_view():
+    below, visible = element("link", "Settings", offscreen=True), element("link", "Settings")
+
+    assert resolved_line('press link "Settings"', screen(below, visible)) == "press #2"
+    assert named_line("press #2", screen(below, visible)) == 'press link "Settings"'
+    assert named_line("press #1", screen(below, visible)) is None
+    assert resolved_line('press link "Settings"', screen(below)) == "press #1"
+    assert resolved_line('press link "Settings"', screen(below, element("link", "Settings", offscreen=True))) is None
+
+
+@pytest.mark.parametrize("kind, held, expected", [
+    ("checkbox", {"selected": True}, "on"), ("switch", {}, "off"), ("radio", {"selected": True}, "on"),
+    ("tab", {}, "off"), ("menu", {"marked": True}, "on"), ("menu", {}, ""), ("row", {"selected": True}, ""),
+    ("button", {}, ""),
+    ("checkbox", {"selected": True, "secure": True}, ""),
+])
+def test_only_a_control_that_holds_a_state_tells_one(kind, held, expected):
+    assert state(element(kind, "Shuffle", **held)) == expected
+
+
+@pytest.mark.parametrize("line, was, now, left", [
+    ('press checkbox "A"', element("checkbox", "A"), element("checkbox", "A", selected=True), "on"),
+    ('press checkbox "A"', element("checkbox", "A", selected=True), element("checkbox", "A"), "off"),
+    ('press checkbox "A"', element("checkbox", "A"), element("checkbox", "A"), ""),
+    ('press menu "View > A"', element("menu", "View > A", marked=True), element("menu", "View > A"), "off"),
+    ('press menu "View > A"', element("menu", "View > A"), element("menu", "View > A"), ""),
+    ('press tab "A"', element("tab", "A", selected=True), element("tab", "A", selected=True), "on"),
+    ('press tab "A"', element("tab", "A"), element("tab", "A"), ""),
+    ('press checkbox "A"', element("checkbox", "A"), element("checkbox", "B"), ""),
+    ("key cmd+b", element("checkbox", "A"), element("checkbox", "A", selected=True), ""),
+])
+def test_a_step_is_told_the_state_it_left_only_when_the_read_shows_that_it_decided_it(line, was, now, left):
+    step = Performed(parse_line(line), "com.apple.Notes", "Notes")
+
+    assert witnessed(step, screen(was), screen(now)).state == left
+
+
+def test_an_item_of_a_menu_without_a_mark_is_off():
+    control = parse_line('press menu "View > A"')
+
+    assert holds(control, "off", screen(element("menu", "View > A")))
+    assert not holds(control, "off", screen())
+
+
+def test_what_another_app_shows_is_not_the_effect_of_a_step_unless_the_step_opened_it():
+    elsewhere = Snapshot({"name": "Files", "bundle_id": "org.files"}, elements=[element("button", "Share")])
+    pressed, opened = (Performed(parse_line(line), "com.apple.Notes", "Notes")
+                       for line in ('press button "Go"', 'open_url "https://example.com"'))
+
+    assert witnessed(pressed, screen(), elsewhere) == pressed
+    seen = witnessed(opened, screen(), elsewhere)
+    assert (seen.app, seen.app_name, seen.appeared) == ("org.files", "Files", ('button "Share"',))
 
 
 def test_a_name_resolves_without_case_accents_or_punctuation():
@@ -173,7 +249,7 @@ def test_only_new_visible_controls_appeared_with_content_last():
     after = screen(element("row", "Groceries"), element("button", "New"), element("button", "Done"),
                    element("menu", "File > New"), element("textfield", "Code", secure=True), element("textfield", ""),
                    element("link", "Below", offscreen=True), element("button", "Done"),
-                   element(SURFACE_KIND, "drawing surface 900 wide 600 high"))
+                   element("button", "{count} items"), element(SURFACE_KIND, "drawing surface 900 wide 600 high"))
 
     assert appeared(before, after) == ('button "Done"', 'row "Groceries"')
 

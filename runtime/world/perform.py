@@ -1,46 +1,26 @@
 from __future__ import annotations
 
-import re
 from collections.abc import Callable
 from dataclasses import dataclass, field, replace
 from typing import Protocol
 
-from ..actions import Action, parse_line
+from ..actions import Action
 from ..effects import Effect
-from ..longtask import signature
-from ..result import FAILED, REFUSED, STALE, STOPPED, Result
+from ..grounding import words
+from ..result import DONE, FAILED, REFUSED, STALE, STOPPED, Result
 from ..safety import classify
-from ..settling import Waits, settle_until_stable
 from ..snapshot import Snapshot
-from .controls import appeared, is_shown, resolve
+from . import limits
+from .controls import holds, is_flip, is_shown, resolve
+from .program import Expected, Halted, Program, program_of
 from .schema import Outcome, Performed, World
+from .sight import Sight, is_whole
 
-CHANGES_APP = frozenset(("open_app", "open_path", "open_url"))
-STEP_WAIT_IN_SECONDS = 3.0
-FIRST_WAIT_IN_SECONDS = 1.0            # for a skill whose app was already in front: a miss has to be cheap
-EVIDENCE_WAIT_IN_SECONDS = 2.0
-POLL_IN_SECONDS = 0.05
-SETTLE = Waits(poll_s=0.03, quiet_s=0.05, watch_quiet_s=0.0, first_s=0.0, maximum_s=0.6)
-MAX_LINE_CHARACTERS = 80               # of each line that ran, in the account a failure gives
+ALREADY_SO = Result(DONE, "", effect=Effect.VERIFIED)      # a step whose control has the wanted state: nothing is sent
 
 
 class Runner(Protocol):
     def run(self, action: Action, snap: Snapshot | None, lang_code: str) -> Result: ...
-
-
-class _Halted(Exception):
-    def __init__(self, reason: str, status: str = FAILED, risk: str | None = None) -> None:
-        super().__init__(reason)
-        self.reason, self.status, self.risk = reason, status, risk
-
-
-@dataclass(frozen=True)
-class _Program:
-    steps: tuple[Action, ...] = ()
-    app: str = ""                                    # bundle id of a skill's app; "" for a planner's own line
-    app_name: str = ""
-    expects: tuple[Action, ...] = ()
-    required: frozenset[Action] = frozenset()        # the expected controls that carry a value the caller gave
 
 
 @dataclass(frozen=True)
@@ -50,6 +30,7 @@ class Performer:
     pump: Callable[[float], None]
     clock: Callable[[], float]
     stopped: Callable[[], bool]
+    is_allowed: Callable[[Action], bool] = lambda action: True
 
     def perform(self, action: Action, world: World, lang: str) -> Outcome:
         """Carry out a line that finds its own controls, each step on a fresh read of the right app.
@@ -60,64 +41,61 @@ class Performer:
             lang: The language code the executor speaks.
 
         Returns:
-            The result of the whole line, the steps that ran, and whether its effect was seen.
+            The result of the whole line, the steps that ran, whether its effect was seen and whether a
+            failure is the skill's own.
         """
-        started, attempt = self.clock(), _Attempt(self, lang)
+        started, attempt = self.clock(), _Attempt(self, lang=lang)
+        is_verified = is_at_fault = False
         try:
-            is_verified = attempt.carry_out(_program(action, world))
+            is_verified = attempt.carry_out(program_of(action, world))
             result = replace(attempt.result, effect=Effect.VERIFIED if is_verified else None)
-        except _Halted as halted:
-            is_verified = False
-            result = Result(halted.status, "", attempt.account(halted.reason), risk=halted.risk)
+        except Halted as halted:
+            is_at_fault = halted.is_at_fault
+            account = attempt.program.account(halted.reason, len(attempt.steps))
+            result = Result(halted.status, "", account, risk=halted.risk)
 
         result = replace(result, action=action.line(), ms=round((self.clock() - started) * 1e3, 1))
-        return Outcome(result, tuple(attempt.steps), is_verified)
+        return Outcome(result, tuple(attempt.steps), is_verified, is_at_fault)
 
 
 @dataclass
-class _Attempt:
-    performer: Performer
-    lang: str
-    program: _Program = _Program()
+class _Attempt(Sight):
+    lang: str = ""
+    program: Program = Program()
     app: str = ""                                    # bundle id of the app that has to be in front
-    steps: list[Performed] = field(default_factory=list)
     result: Result = field(default_factory=lambda: Result(FAILED, ""))
-    screen: Snapshot = field(default_factory=lambda: Snapshot({}))
     start: Snapshot | None = None                    # the screen the first step ran on
-    before: Snapshot | None = None                   # the screen the last step ran on
 
-    def carry_out(self, program: _Program) -> bool:
+    def carry_out(self, program: Program) -> bool:
         """Run every step in order, and say whether their effect was seen."""
         self.program = program
-        limit = self._reach_the_app()
+        patience = self._reach_the_app()
         for step in program.steps:
             self._see_the_last_step(step)
-            self._take(step, limit)
-            limit = STEP_WAIT_IN_SECONDS
+            self._take(step, patience)
+            patience = limits.STEP
 
         return self._is_confirmed()
 
-    def account(self, reason: str) -> str:
-        """Why a skill stopped, at which step, and what it had already done."""
-        if not self.program.app:
-            return reason
-
-        lines, done = [step.line()[:MAX_LINE_CHARACTERS] for step in self.program.steps], len(self.steps)
-        place = f"step {done + 1} of {len(lines)}, {lines[done]}: " if done < len(lines) else ""
-        return f"{place}{reason}. Already ran: {'; '.join(lines[:done]) or 'nothing'}"
-
-    def _reach_the_app(self) -> float:
+    def _reach_the_app(self) -> limits.Patience:
         """Bring the skill's app to the front, and say how long its first step may wait."""
-        self._look()
-        self.app = self.program.app or self._front()
-        if self._front() == self.app:
-            return FIRST_WAIT_IN_SECONDS if self.program.app else STEP_WAIT_IN_SECONDS
+        self.look()
+        self.app = self.program.app or self.front
+        if self.front == self.app:
+            self._require_permission(self.program.steps)
+            return limits.FIRST_STEP if self.program.app else limits.STEP
         if not self.program.app_name:
-            raise _Halted("the name of its app is not known")
+            raise Halted("the name of its app is not known")
 
-        _require_success(self.performer.executor.run(Action("open_app", text=self.program.app_name), None, self.lang))
-        self._look()
-        return STEP_WAIT_IN_SECONDS
+        opening = Action("open_app", text=self.program.app_name)
+        self._require_permission((opening, *self.program.steps))
+        _require_success(self.performer.executor.run(opening, None, self.lang))
+        self.look()
+        return limits.STEP
+
+    def _require_permission(self, lines: tuple[Action, ...]) -> None:
+        if not all(map(self.performer.is_allowed, lines)):
+            raise Halted("what was asked does not allow every step of it")
 
     def _see_the_last_step(self, step: Action) -> None:
         """Read the screen the next step runs on, once it shows what the last step did.
@@ -128,122 +106,155 @@ class _Attempt:
         if self.before is None:
             return
         if self.result.verified or resolve(step, self.before) is None:
-            self._look()
-            return
+            self.look()
+        else:
+            self.settle()
 
-        self._settle()
+        started = self.performer.clock()
+        while self._is_pending() and not self.has_waited(started, limits.STEP):
+            self.look_again()
+        if self._is_pending():
+            self._refuse_unseen(step)
 
-    def _take(self, step: Action, limit: float) -> None:
+    def _is_pending(self) -> bool:
+        """Whether the last step still has to turn its control, or to bring up what it is known to."""
+        last = self.steps[-1].action
+        goal = self.program.goal(last)
+        if goal:
+            return is_shown(last, self.screen) and not holds(last, goal, self.screen)
+
+        return not self.has_moved and self.program.is_awaited(last, self.before)
+
+    def _refuse_unseen(self, step: Action) -> None:
+        """Nothing is applied over a control that did not turn, and no blind key or text goes to an old screen."""
+        has_goal = bool(self.program.goal(self.steps[-1].action))
+        if has_goal or not step.kind:
+            raise Halted("the last step has not shown its effect", is_at_fault=has_goal and self._is_plain_screen())
+
+    def _take(self, step: Action, patience: limits.Patience) -> None:
         """Run one step as soon as the screen allows it."""
-        deadline = self.performer.clock() + limit
+        started = self.performer.clock()
         result = self._try(step)
         while result is None or (result.status == STALE and not result.risk):      # stale: nothing was sent
-            if self.performer.clock() >= deadline:
-                _require_success(result or Result(FAILED, "", self._obstacle(step)))
-            self._look_again()
+            if self.has_waited(started, patience):
+                raise self._miss(step, result)
+            self.look_again()
             result = self._try(step)
 
         _require_success(result)
+        is_sent = result is not ALREADY_SO
         self.start = self.start or self.screen
-        self.before, self.result = self.screen, result
-        self.steps.append(Performed(step, self.app, str(self.screen.app.get("name") or "")))
+        self.before, self.has_moved, self.result = self.screen if is_sent else None, False, result
+        self.steps.append(Performed(step, self.app, str(self.screen.app.get("name") or ""),
+                                    state="" if is_sent else self.program.goal(step)))
 
     def _try(self, step: Action) -> Result | None:
-        ready = resolve(step, self.screen) if self._front() == self.app else None
+        if self.front != self.app:
+            return None
+        goal = self.program.goal(step)
+        if goal and holds(step, goal, self.screen):
+            return ALREADY_SO
+        ready = self._ready(step)
         if ready is None:
             return None
 
         self._refuse_blind(step)
+        if self.program.app and not goal and is_flip(step, self.screen):
+            raise Halted("its control is on or off, and which one is wanted is not known")
         risk = classify(ready, self.screen)
         if risk is not None:
-            raise _Halted(f"it needs a look at the screen first ({risk.kind})", risk=risk.kind)
+            raise Halted(f"it needs a look at the screen first ({risk.kind})", risk=risk.kind)
 
-        self._stop_if_asked()
+        self.stop_if_asked()
         return self.performer.executor.run(ready, self.screen, self.lang)
+
+    def _ready(self, step: Action) -> Action | None:
+        """The step as it may run on the last read. A planner that writes a key has seen where it goes."""
+        is_own_key = not self.program.app and step.verb == "key" and not step.kind
+
+        return step if is_own_key else resolve(step, self.screen)
+
+    def _miss(self, step: Action, result: Result | None) -> Halted:
+        """Why a step ran out of time, and whether the skill names a control its app does not have."""
+        if result is not None:
+            return Halted(result.detail or result.status)
+        is_unknown = bool(step.kind) and step not in self.program.given and not is_shown(step, self.screen)
+        is_done = bool(self.program.expects) and self.program.shown_on(self.screen) == self.program.expects
+
+        return Halted(self._obstacle(step), is_at_fault=is_unknown and not is_done and self._is_plain_screen())
 
     def _refuse_blind(self, step: Action) -> None:
         """A skill never starts with keys or text that would land in a dialog the user left open."""
         is_blind = bool(self.program.app) and not self.steps and not step.kind
         if is_blind and (self.screen.dialog or self.screen.context_menu):
-            raise _Halted("a dialog or a menu is open")
+            raise Halted("a dialog or a menu is open")
 
     def _is_confirmed(self) -> bool:
         """Wait for what the skill expects, and say whether the last step brought up any of it.
 
-        A control that was there before the first step, or before the last one, proves nothing.
+        A control that was there before the first step, or before the last one, proves nothing, unless the
+        last step had nothing left to do.
         """
         earlier = [screen for screen in (self.start, self.before) if screen is not None]
-        news = {control for control in self.program.expects if not any(is_shown(control, one) for one in earlier)}
-        if news:
-            self._look()
+        news = {one for one in self.program.expects if not any(one.is_on(screen) for screen in earlier)}
+        if news or self._shows_at_once():
+            self.look()
         else:
-            self._settle()
+            self.settle()
 
-        deadline = self.performer.clock() + EVIDENCE_WAIT_IN_SECONDS
-        while not (self._shows_enough() and (not news or news & self._shown())) and self.performer.clock() < deadline:
-            self._look_again()
+        self._await_evidence(news)
+        seen = self._seen()
+        self._require_evidence(seen)
+        if not self.program.expects:
+            return self.result.verified
 
-        self._require_evidence()
-        return bool(news & self._shown()) if self.program.expects else self.result.verified
+        is_news = not news.isdisjoint(self.program.shown_on(self.screen))
+        return self.program.is_enough(seen) and (is_news or self.before is None)
 
-    def _require_evidence(self) -> None:
-        if self._shows_enough():
+    def _shows_at_once(self) -> bool:
+        """Whether one read is enough: nothing was sent, or nothing is left to wait for."""
+        if self.before is None:
+            return True
+        front, last = self.before.app or {}, self.steps[-1].action
+        names = {words(str(front.get(key) or "")) for key in ("name", "bundle_id")}
+        was_in_front = last.verb == "open_app" and words(last.text or "") in names
+
+        return not self.program.expects and (self.result.verified or was_in_front)
+
+    def _await_evidence(self, news: set[Expected]) -> None:
+        """Read until enough of what is expected shows, then only while the screen still moves."""
+        started = self.performer.clock()
+        while not self.program.is_enough(seen := self._seen()):
+            if self.has_waited(started, limits.EVIDENCE if self.program.missing(seen) else limits.HINT):
+                return
+            self.look_again()
+
+        if self.before is not None and news and news.isdisjoint(self.program.shown_on(self.screen)):
+            self.settle()
+
+    def _require_evidence(self, seen: set[Expected]) -> None:
+        missing = self.program.missing(seen)
+        if not missing:
             return
 
-        shown = self._shown()
-        names = ", ".join(control.line().partition(" ")[2] for control in self.program.expects if control not in shown)
-        raise _Halted(f"every step ran, but this was not seen: {names}")
+        names = ", ".join(sorted(one.text() for one in missing))
+        raise Halted(f"every step ran, but this was not seen: {names}", is_at_fault=self._is_plain_screen())
 
-    def _shows_enough(self) -> bool:
-        """At least half of what is expected, and all of it that carries a value the caller gave."""
-        shown = self._shown()
+    def _seen(self) -> set[Expected]:
+        return self.program.shown_on(self.screen) | self.program.reached_by(self.steps)
 
-        return 2 * len(shown) >= len(self.program.expects) and self.program.required <= shown
+    def _is_plain_screen(self) -> bool:
+        """Whether a skill that misses something here is wrong: all of its app is read, still and uncovered."""
+        is_covered = bool(self.screen.dialog) or self.screen.context_menu
 
-    def _shown(self) -> set[Action]:
-        """What is expected and on the last read: another app in front shows none of it."""
-        if self._front() != self.app:
-            return set()
+        if not self.program.app or self.front != self.app or is_covered:
+            return False
 
-        return {control for control in self.program.expects if is_shown(control, self.screen)}
-
-    def _look(self) -> Snapshot:
-        self._stop_if_asked()
-        self.screen = self.performer.look()
-        if self.before is not None:
-            self.steps[-1] = self._witnessed(self.steps[-1], self.before)
-
-        return self.screen
-
-    def _look_again(self) -> None:
-        self.performer.pump(POLL_IN_SECONDS)
-        self._look()
-
-    def _settle(self) -> None:
-        """Read until the screen moved away from what the last step ran on and held still."""
-        settle_until_stable(self._look, signature(self.before), SETTLE, clock=self.performer.clock,
-                            pump=self.performer.pump, stopped=self.performer.stopped)
-        self._stop_if_asked()
-
-    def _witnessed(self, step: Performed, before: Snapshot) -> Performed:
-        """The last step with what it brought up, in the app it opened when that is what it does."""
-        news = appeared(before, self.screen)
-        if step.action.verb not in CHANGES_APP:
-            return replace(step, appeared=news) if self._front() == self.app else step
-
-        name = str(self.screen.app.get("name") or step.app_name)
-        return replace(step, app=self._front() or step.app, app_name=name, appeared=news)
-
-    def _front(self) -> str:
-        return str(self.screen.app.get("bundle_id") or "")
-
-    def _stop_if_asked(self) -> None:
-        if self.performer.stopped():
-            raise _Halted("stopped", STOPPED)
+        return is_whole(self.screen) and not self.is_moving
 
     def _obstacle(self, step: Action) -> str:
         """Why a step could not run on the last read, without quoting what was on the screen."""
-        if self._front() != self.app:
+        if self.front != self.app:
             return "another app is in front"
         over = f"; a {self.screen.dialog} is open" if self.screen.dialog else ""
         if not step.kind:
@@ -259,37 +270,4 @@ def _require_success(result: Result) -> None:
         return
 
     status = result.status if result.status in (REFUSED, STOPPED) else FAILED
-    raise _Halted(result.detail or result.status, status, result.risk)
-
-
-def _program(action: Action, world: World) -> _Program:
-    """The steps a line stands for: a skill's own, with the caller's values in them, or the line itself."""
-    if action.verb != "run":
-        return _Program((action,))
-
-    skill = world.skills.get(action.text or "")
-    if skill is None or not skill.is_trusted:
-        raise _Halted("no skill that works has this name; nothing ran")
-    if len(action.arguments) != len(skill.parameters):
-        raise _Halted(f"it takes {len(skill.parameters)} values ({', '.join(skill.parameters)}); nothing ran")
-
-    values = {f"{{{name}}}": given for name, given in zip(skill.parameters, action.arguments, strict=True)}
-    templates = [parse_line(f"press {control}") for control in skill.expects]
-    expects = {template: _filled(template, values) for template in templates if template is not None}
-    required = frozenset(filled for template, filled in expects.items() if filled != template)
-    app = world.apps.get(skill.app)
-
-    return _Program(tuple(_filled(step, values) for step in skill.steps), skill.app, app.name if app else "",
-                    tuple(expects.values()), required)
-
-
-def _filled(action: Action, values: dict[str, str]) -> Action:
-    """The line with every value in its place, in one pass: a value that holds braces is only text."""
-    if not values:
-        return action
-    places = re.compile("|".join(map(re.escape, values)))
-
-    def fill(text: str) -> str:
-        return places.sub(lambda place: values[place[0]], text)
-
-    return replace(action, text=None if action.text is None else fill(action.text), label=fill(action.label))
+    raise Halted(result.detail or result.status, status, result.risk)

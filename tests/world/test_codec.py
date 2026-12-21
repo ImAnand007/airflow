@@ -6,6 +6,7 @@ import pytest
 
 from runtime.actions import Action, parse_line
 from runtime.world import codec, limits
+from runtime.world.fields import fill
 from runtime.world.schema import App, Request, Skill, World
 
 FINDER = "com.apple.finder"
@@ -41,11 +42,25 @@ def decoded_skills(**changes: object) -> tuple[dict[str, Skill], bool]:
 
 
 def test_a_world_survives_being_written_and_read() -> None:
-    finder = App(FINDER, "Finder", {"key cmd+shift+n": ('textfield "Name"',)}, ("the sidebar has the disks",))
+    finder = App(FINDER, "Finder", {"key cmd+shift+n": ('textfield "Name"',)})
     quoted = skill('say "hi"', steps=(action(r'press button "Save \"as\"…"'),), parameters=(), expects=())
     world = world_of(skill(losses=1), quoted, requests=(request(),), apps=(finder,))
 
     assert codec.decode(codec.encode(world)) == (world, True)
+
+
+def test_a_skill_keeps_the_state_it_expects_a_control_in() -> None:
+    stated = skill(expects=('checkbox "{name}" on', 'switch "Sync" off', 'button "turn it on"'))
+
+    assert codec.decode(codec.encode(world_of(stated))) == (world_of(stated), True)
+
+
+def test_every_value_takes_its_place_once_and_a_brace_in_it_is_only_text() -> None:
+    line = Action("type", text="{a} {b} {c}", kind="textfield", label="{b}", arguments=("{a}",))
+
+    assert fill(line, {"a": "{b}", "b": "x"}) == Action("type", text="{b} x {c}", kind="textfield", label="x",
+                                                        arguments=("{b}",))
+    assert fill(Action("done"), {"a": "x"}).text is None
 
 
 def test_steps_are_written_as_action_lines() -> None:
@@ -112,16 +127,15 @@ def test_a_request_whose_value_is_not_in_the_words_is_left_out() -> None:
     assert not is_whole
 
 
-def test_one_bad_note_or_effect_does_not_take_its_app_with_it() -> None:
+def test_one_bad_effect_does_not_take_its_app_with_it() -> None:
     document = {"apps": {FINDER: {
         "name": "Finder",
-        "notes": ["short", "x" * (limits.MAX_TEXT_CHARACTERS + 1)],
         "effects": {"key cmd+n": ['window "Finder"'], "press #3": ['button "Save"'], "key cmd+f": "a field"},
     }}}
 
     world, is_whole = codec.decode(document)
 
-    assert world.apps[FINDER] == App(FINDER, "Finder", {"key cmd+n": ('window "Finder"',)}, ("short",))
+    assert world.apps[FINDER] == App(FINDER, "Finder", {"key cmd+n": ('window "Finder"',)})
     assert not is_whole
 
 
@@ -147,15 +161,13 @@ def test_the_world_never_holds_more_than_its_limits() -> None:
     requests = tuple(request(f"make {number} for {{name}}", skills[-1].name) for number in range(limits.MAX_REQUESTS + 5))
     controls = tuple(f'button "{number}"' for number in range(limits.MAX_CONTROLS + 5))
     effects = {f'press button "{number}"': controls for number in range(limits.MAX_EFFECTS_PER_APP + 5)}
-    notes = tuple(f"note {number}" for number in range(limits.MAX_NOTES_PER_APP + 5))
 
     world, _ = codec.decode(codec.encode(
-        world_of(*skills, requests=requests, apps=(App(FINDER, "Finder", effects, notes),))))
+        world_of(*skills, requests=requests, apps=(App(FINDER, "Finder", effects),))))
 
     finder = world.apps[FINDER]
     assert (len(world.skills), len(world.requests)) == (limits.MAX_SKILLS, limits.MAX_REQUESTS)
-    assert (len(finder.effects), len(finder.notes)) == (limits.MAX_EFFECTS_PER_APP, limits.MAX_NOTES_PER_APP)
-    assert finder.notes[-1] == notes[-1]
+    assert len(finder.effects) == limits.MAX_EFFECTS_PER_APP
     assert all(len(shown) == limits.MAX_CONTROLS for shown in finder.effects.values())
 
 
@@ -170,14 +182,15 @@ def test_a_request_goes_with_the_skill_that_was_dropped() -> None:
 
 def test_a_field_left_blank_by_hand_is_as_if_it_were_not_there() -> None:
     skills, is_whole = decoded_skills(does=None, wins=None, losses=None)
-    world, _ = codec.decode({"version": None, "apps": {FINDER: {"name": None, "notes": ["short"]}}})
+    world, _ = codec.decode({"version": None, "apps": {FINDER: {"name": None, "effects": None}}})
 
     assert skills["changed"].does == "" and skills["changed"].wins == 0
     assert is_whole
-    assert world.apps[FINDER].notes == ("short",)
+    assert world.apps[FINDER] == App(FINDER, "")
 
 
-@pytest.mark.parametrize("control", ['button " "', 'button "Save" "text"', "#4", 'row "a" b', 7, None])
+@pytest.mark.parametrize("control", ['button " "', 'button "Save" "text"', "#4", 'row "a" b', 'row "a" on off', "on",
+                                     7, None])
 def test_what_does_not_read_as_a_control_is_refused(control: object) -> None:
     skills, is_whole = decoded_skills(expects=[control])
 

@@ -20,7 +20,7 @@ if TYPE_CHECKING:
     from ..snapshot import Snapshot
 
 LEADS = ("Learned skills:", "What these lines brought up here before:")
-ENDS_THE_REPLY = frozenset(("look", "read", "wait", "long", "confirm"))
+FOR_THE_SESSION = frozenset(("done", "look", "read", "wait", "long", "confirm"))
 
 
 def in_background(work: Callable[[], None]) -> None:
@@ -39,13 +39,16 @@ class Course:
     world: World
     trace: Trace = field(default_factory=Trace)
     skills: tuple[Skill, ...] = ()
+    is_whole: bool = field(init=False)       # nothing of this request ran before the course began
+
+    def __post_init__(self) -> None:
+        self.is_whole = not self.history
 
     def begin(self, bundle: str) -> None:
         """Carry out a request that is already known, or let a small planner choose among learned skills."""
         request, lang = self.report.transcript, self.report.lang
-        lines = match.known(self.world, request, lang)
+        lines = match.known(self.world, request, lang, bundle)
         if lines:
-            self.trace.is_recalled = True
             self.follow(chain(lines, (Action("done"),)))
             return
 
@@ -57,25 +60,25 @@ class Course:
         """What is known about the task and the app in front, for the planner's next turn."""
         known = self.world.apps.get(bundle)
 
-        effects = match.effects_note(known) if known else ""
+        effects = match.effects_note(known, self.report.transcript) if known else ""
 
         return [f"{LEADS[place]}\n{note}" for place, note in enumerate((self._catalog(), effects)) if note]
 
-    def follow(self, lines: Iterator[Action]) -> bool:
-        """Perform lines that find their own controls until one stops; whether the planner goes on from there."""
+    def follow(self, lines: Iterator[Action]) -> Action | None:
+        """Perform lines that find their own controls until one fails, and give back the first that is the session's to run."""
         for line in lines:
-            if line.verb == "done":
-                self.report.finished = self.trace.is_verified
-                return not self.report.finished
+            if line.verb == "done" and self.trace.is_verified:
+                self.report.finished = True
+                return None
+            if line.verb in FOR_THE_SESSION:
+                return line
             if line.verb == "answer":
                 self.report.answer = line.text or ""
                 continue
-            if line.verb in ENDS_THE_REPLY or line.target is not None:
-                return True
-            if not self._perform(line):
-                return not self.report.stopped
+            if line.target is not None or not self._perform(line):
+                return None
 
-        return True
+        return None
 
     def record(self, action: Action, snapshot: Snapshot, result: Result) -> None:
         """Keep one ordinary step the planner took, in the form that finds its control again."""
@@ -96,7 +99,7 @@ class Course:
 
     def _keep(self) -> None:
         try:
-            keep(self.report, self.trace, self.brain)
+            keep(self.report, self.trace, self.brain, self.is_whole)
         except (OSError, ValueError):        # an unsafe or full file teaches nothing; the task itself is done
             return
 
