@@ -47,6 +47,11 @@ def test_values_keep_their_punctuation_and_digits(
         ("en", "remember that x is y? do not forget x"),
         ("es", "recordá que x es y. abrí Safari"),
         ("es", "recordá que x es y. no olvidá x"),
+        ("en", "remember that x is y.open Safari"),
+        ("en", "remember that x is y!forget x"),
+        ("en", "remember that x is y?do not forget x"),
+        ("es", "recordá que x es y.abrir Safari"),
+        ("es", "recordá que x es y!olvidá x"),
     ],
 )
 def test_multi_sentence_commands_and_negations_fail_closed(language: str, text: str) -> None:

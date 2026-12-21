@@ -9,6 +9,7 @@ from .words import Phrase
 _SPAN = re.compile(r"\w[\w\u0300-\u036f]*(?:['’]\w[\w\u0300-\u036f]*)*")
 _APOSTROPHE = re.compile(r"(?<=\w)['’](?=\w)")
 _SENTENCE_ENDS = frozenset(".!?…")
+_TECHNICAL_MARKERS = ("://", "@")
 
 
 @dataclass(frozen=True)
@@ -57,6 +58,23 @@ def read(text: str) -> Utterance:
     return Utterance(text, tuple(tokens))
 
 
+def _surrounding_token(text: str, index: int) -> str:
+    start = index
+    while start > 0 and not text[start - 1].isspace():
+        start -= 1
+    end = index + 1
+    while end < len(text) and not text[end].isspace():
+        end += 1
+
+    return text[start:end]
+
+
+def _is_value_punctuation(text: str, index: int) -> bool:
+    token = _surrounding_token(text, index)
+
+    return any(marker in token for marker in _TECHNICAL_MARKERS)
+
+
 def has_sentence_break(text: str) -> bool:
     """Whether sentence punctuation closes a clause before more content."""
     for index, character in enumerate(text):
@@ -64,6 +82,8 @@ def has_sentence_break(text: str) -> bool:
             continue
         following = text[index + 1:]
         if following.strip() and following[:1].isspace():
+            return True
+        if following[:1].isalpha() and not _is_value_punctuation(text, index):
             return True
 
     return False
