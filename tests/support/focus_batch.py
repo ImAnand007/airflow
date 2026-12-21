@@ -9,6 +9,7 @@ from runtime.actions import Action, parse_line
 from runtime.axtree import Element, Snapshot
 from runtime.binding import Binding
 from runtime.executor import AX_ACTION_UNSUPPORTED, Executor
+from runtime.focus import integration as focus_integration
 from runtime.focus.schema import FocusDependencies
 from runtime.picturescreen import Captured
 from runtime.realtime.batches import BatchGuards, LineBatch
@@ -74,15 +75,37 @@ def front_requests(reader: FakeReader) -> list[tuple[object, str, object]]:
     return [change for change in reader.ax.sets if change[1] == "AXFrontmost"]
 
 
+class LeasedHands(Hands):
+    def __init__(self) -> None:
+        super().__init__()
+        self.after_first_click: Callable[[], None] | None = None
+
+    def click(self, x: float, y: float, count: int = 1, should_stop: Callable[[], bool] | None = None,
+              button: str = "left", settle_s: float = 0.04) -> bool:
+        for index in range(count):
+            if should_stop is not None and should_stop():
+                return False
+
+            self.clicks.append((x, y))
+            self.position = (x, y)
+            if index == 0 and self.after_first_click is not None:
+                self.after_first_click()
+
+        return True
+
+
 def run_batch(executor: Executor, lines: list[str],
               after: Callable[[int, Result], None] | None = None,
-              before: Callable[[int], None] | None = None) -> tuple[str, list[Result]]:
+              before: Callable[[int], None] | None = None,
+              ensure_pin: bool = False) -> tuple[str, list[Result]]:
     results: list[Result] = []
     guards = BatchGuards(is_stopped=executor.stop.is_set, is_guided=lambda: False)
 
     def perform(raw: str, action: Action) -> Result:
         if before is not None:
             before(len(results) + 1)
+        if ensure_pin:
+            focus_integration.ensure_target(executor.reader)
         result = executor.run(action, snapshot(), "en")
         results.append(result)
         if after is not None:

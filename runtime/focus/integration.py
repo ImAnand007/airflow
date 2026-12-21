@@ -5,8 +5,7 @@ from contextlib import AbstractContextManager, contextmanager
 from contextvars import ContextVar
 from typing import TYPE_CHECKING, Protocol
 
-from .. import handback
-from .. import target as command_target
+from .. import handback, target as command_target
 from ..handback import Handback
 from ..result import FAILED, STALE, STOPPED, Result
 from ..safety import StopFlag
@@ -39,13 +38,12 @@ class BatchLease:
     def __init__(self, is_eligible: bool = True) -> None:
         self.is_eligible = is_eligible
         self._scope: FocusScope | None = None
-        self._host: FocusActionHost | None = None
         self._dependencies: FocusDependencies | None = None
         self._deadline_in_seconds: float | None = None
         self._last_activity_in_seconds: float | None = None
+        self._front_pid: int | None = None
         self._takeover: AbstractContextManager[object] | None = None
-        self.owns_pin = False
-        self.has_borrowed = False
+        self.owns_pin = self.has_borrowed = False
         self.target: Target | None = None
 
     def _ensure(self, host: FocusActionHost) -> tuple[FocusScope, FocusDependencies]:
@@ -53,18 +51,17 @@ class BatchLease:
         if scope is None or dependencies is None:
             dependencies = host.focus_dependencies()
             scope = FocusScope(dependencies)
-            self._scope, self._dependencies, self._host = scope, dependencies, host
+            self._scope, self._dependencies = scope, dependencies
+            self._front_pid = self._front_pid or _front_pid(host.reader)
+            self._takeover = host.focus_acting()
+            self._takeover.__enter__()
         return scope, dependencies
 
     def mark_borrowed(self, target: Target, started_at: float) -> None:
         """Remember that this batch borrowed the front for its exact target."""
-        self.has_borrowed = True
-        self.target = target
+        self.has_borrowed, self.target = True, target
         self._deadline_in_seconds = started_at + TOTAL_BORROW_LIMIT_IN_SECONDS
         self._last_activity_in_seconds = self._dependencies.clock() if self._dependencies else started_at
-        if self._takeover is None and self._host is not None:
-            self._takeover = self._host.focus_acting()
-            self._takeover.__enter__()
 
     def mark_activity(self) -> None:
         if self._dependencies is not None:
@@ -80,9 +77,8 @@ class BatchLease:
         now = self._dependencies.clock()
         if self._deadline_in_seconds is not None and now >= self._deadline_in_seconds:
             return False
-        if self._last_activity_in_seconds is None:
-            return True
-        return now < self._last_activity_in_seconds + IDLE_BORROW_LIMIT_IN_SECONDS
+        last = self._last_activity_in_seconds
+        return last is None or now < last + IDLE_BORROW_LIMIT_IN_SECONDS
 
     def reached_deadline(self) -> bool:
         """Whether the action must stop because the borrow is gone or past its hard limit."""
@@ -94,9 +90,8 @@ class BatchLease:
 
     def is_stopped(self) -> bool:
         """Whether a stop or uncertain input guard already refuses this borrow."""
-        if self._dependencies is None:
-            return False
-        return self._dependencies.should_stop() or self._dependencies.is_input_uncertain()
+        dependencies = self._dependencies
+        return dependencies is not None and (dependencies.should_stop() or dependencies.is_input_uncertain())
 
     def close_scope(self) -> None:
         if self._scope is not None:
@@ -119,12 +114,17 @@ class BatchLease:
 
 def input_is_uncertain(source: object) -> bool:
     """Whether a live takeover guard exists and cannot be trusted now."""
-    takeover = getattr(source, "takeover", None)
-    health = getattr(takeover, "is_healthy", None) if takeover is not None else None
-    if health is None:
-        return False
+    health = getattr(getattr(source, "takeover", None), "is_healthy", None)
+    return health is not None and not bool(health() if callable(health) else health)
 
-    return not bool(health() if callable(health) else health)
+
+def _front_pid(reader: object) -> int | None:
+    return int(front["pid"]) if (front := command_target.actual_front(reader)) and front.get("pid") else None
+
+
+def is_lease_active() -> bool:
+    """Whether a batch lease is held in this context."""
+    return _CURRENT.get() is not None
 
 
 @contextmanager
@@ -144,9 +144,11 @@ def lease_batch(is_eligible: bool = True) -> Iterator[BatchLease]:
 def ensure_target(reader: object) -> None:
     """Pin the app in front during a batch when no command target is pinned yet."""
     lease = _CURRENT.get()
-    if lease is None or command_target.current() is not None or not command_target.is_enabled():
+    closed = command_target.window_closed() or command_target.closed_app() is not None
+    if lease is None or closed or command_target.current() is not None or not command_target.is_enabled():
         return
 
+    lease._front_pid = lease._front_pid or _front_pid(reader)
     if command_target.pin(reader) is not None:
         lease.owns_pin = True
 
@@ -172,6 +174,8 @@ def allow_pointer(host: FocusActionHost, line: str) -> Result | None:
             return _reuse_active(host, lease, pinned, line, keep=False)
 
         started_at = lease._ensure(host)[1].clock()
+        if lease._front_pid is not None and _front_pid(host.reader) != lease._front_pid:
+            return Result(STOPPED, line)
         refused = _enter_using(host, lease, pinned, line, keep=True)
         if refused is not None:
             return refused
@@ -185,8 +189,7 @@ def allow_pointer(host: FocusActionHost, line: str) -> Result | None:
 
 def remember_and_bring_forward(host: FocusActionHost, pinned: Target, line: str) -> Result | None:
     """The single-action front fallback: remember the user's place and bring the target up."""
-    pointer = host.focus_dependencies().pointer
-    taken = handback.remember(host.reader, pinned.pid, pointer)
+    taken = handback.remember(host.reader, pinned.pid, host.focus_dependencies().pointer)
     if taken is None:
         return Result(FAILED, line, "the window could not be brought to the front")
 
@@ -208,6 +211,8 @@ def has_window_proof(pinned: Target) -> bool:
 
 def revalidate_at_start(host: FocusActionHost, action: Action, line: str) -> Result | None:
     """Recheck the active lease before an action's checks when the target already holds the front."""
+    if (lease := _CURRENT.get()) is not None and lease.is_eligible:
+        lease._ensure(host)
     return _validate_active(host, action, line, keep=False)
 
 
@@ -232,11 +237,8 @@ def _validate_active(host: FocusActionHost, action: Action, line: str, keep: boo
     lease = _CURRENT.get()
     if action.verb in _NON_PHYSICAL_VERBS or lease is None or not lease.has_borrowed:
         return None
-    if lease.target is None:
-        return Result(FAILED, line, "this needs the window in front")
-
-    pinned = command_target.current()
-    if pinned is None or not same_target(lease.target, pinned) or not has_window_proof(pinned):
+    target, pinned = lease.target, command_target.current()
+    if target is None or pinned is None or not same_target(target, pinned) or not has_window_proof(pinned):
         return Result(FAILED, line, "this needs the window in front")
 
     return _reuse_active(host, lease, pinned, line, keep)
@@ -258,8 +260,7 @@ def same_target(first: Target, second: Target) -> bool:
 
 
 def _enter_using(host: FocusActionHost, lease: BatchLease, target: Target, line: str, keep: bool) -> Result | None:
-    scope, _ = lease._ensure(host)
-    context = scope.using(target)
+    context = lease._ensure(host)[0].using(target)
     decision = context.__enter__()
     if not decision.is_allowed:
         context.__exit__(None, None, None)
@@ -271,8 +272,7 @@ def _enter_using(host: FocusActionHost, lease: BatchLease, target: Target, line:
 
     if not decision.is_reused:
         host.focus_mark_brought_forward()
-    held = _FRAME.get()
-    if keep and held is not None:
+    if keep and (held := _FRAME.get()) is not None:
         held.append((context, lease))
     else:
         context.__exit__(None, None, None)
@@ -280,8 +280,10 @@ def _enter_using(host: FocusActionHost, lease: BatchLease, target: Target, line:
     return None
 
 
-def action_stopped() -> bool:
+def action_stopped(verb: str | None = None) -> bool:
     """Whether the current action must stop because its focus lease reached its deadline."""
+    if verb is not None and verb in _NON_PHYSICAL_VERBS:
+        return False
     lease = _CURRENT.get()
     return lease is not None and lease.reached_deadline()
 

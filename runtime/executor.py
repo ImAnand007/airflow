@@ -162,10 +162,8 @@ class Executor:
         """wait=False returns once the launch is requested; wait_front then runs from the main thread."""
         previous_text = getattr(self._ctx, "text", None)
         self._ctx.wait, self._ctx.lang, self._ctx.text = wait, lang_code, None
-        self._ctx.brought_forward = False
-        self._ctx.handback = None
-        self._ctx.paste_confirmation = None
-        self._ctx.drawing_edit = drawing_edit
+        self._ctx.brought_forward, self._ctx.handback, self._ctx.paste_confirmation = False, None, None
+        self._ctx.verb, self._ctx.drawing_edit = action.verb, drawing_edit
         acting_token = input_mode.acting_on(self._acted_on(snap))
         t0 = time.perf_counter()
         try:
@@ -264,7 +262,7 @@ class Executor:
     def focus_mark_brought_forward(self) -> None:
         self._ctx.brought_forward = True
     def _is_stopped(self) -> bool:
-        return self.stop.is_set() or focus_integration.action_stopped()
+        return self.stop.is_set() or focus_integration.action_stopped(getattr(self._ctx, "verb", None))
     def _hardware_input_allowed(self, line: str) -> Result | None:
         """None when keys may be posted, or the result when hardware input needs the target in front."""
         if not keys.is_hardware_app() or not command_target.is_target_behind(self.reader):
@@ -1248,8 +1246,9 @@ class Executor:
         if self._is_stopped() or command_target.is_target_behind(self.reader):
             return False
 
+        should_stop = self._is_stopped if focus_integration.is_lease_active() else self.stop.is_set
         clicked = self._pointer_input().click(
-            x, y, count=count, should_stop=self.stop.is_set, button=button, settle_s=settle_s)
+            x, y, count=count, should_stop=should_stop, button=button, settle_s=settle_s)
         return clicked is not False and not self._is_stopped()
 
     def _click_verified(self, x: float, y: float) -> bool:

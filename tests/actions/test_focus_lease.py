@@ -6,12 +6,13 @@ import pytest
 
 from runtime import preferences
 from runtime import target as command_target
-from runtime.executor import DONE, FAILED, STALE, STOPPED
+from runtime.executor import DONE, FAILED, NOOP, STALE, STOPPED
 from runtime.result import Result
 from runtime.stop import TapHealth
 from runtime.takeover import TakeoverWatcher
 from tests.actions.background_fakes import FakeEvents
 from tests.support.focus_batch import (
+    LeasedHands,
     LeasedQuiet,
     foreground_setup,
     front_requests,
@@ -250,3 +251,48 @@ def test_a_batch_without_window_proof_keeps_per_action_activation_and_handback(b
 
     assert outcome == "done" and [result.status for result in results] == [DONE, DONE]
     assert len(front_requests(reader)) == 4 and reader.ax.front_pid == MUSIC["pid"]
+
+
+def test_a_batch_pinned_to_the_foreground_does_not_steal_focus_before_its_first_borrow(background) -> None:
+    reader = foreground_setup()
+    reader.by_pid[int(FINDER["pid"])] = FINDER
+    reader.ax.front_pid = int(NOTES["pid"])
+    command_target.clear()
+    hands = Hands()
+    instance = LeasedQuiet(reader, hands)
+
+    def switch_after_done(index: int, _result: Result) -> None:
+        if index == 1:
+            reader.ax.front_pid = int(FINDER["pid"])
+
+    outcome, results = run_batch(instance, ["done", "press #1"], switch_after_done, ensure_pin=True)
+
+    assert outcome.startswith("failed") and [result.status for result in results] == [NOOP, STOPPED]
+    assert reader.ax.front_pid == FINDER["pid"] and front_requests(reader) == [] and hands.clicks == []
+
+
+def test_a_double_click_stops_between_clicks_when_the_lease_expires(background) -> None:
+    reader = foreground_setup()
+    hands = LeasedHands()
+    instance = LeasedQuiet(reader, hands)
+    hands.after_first_click = lambda: instance.clock.advance(2.05)
+
+    outcome, results = run_batch(instance, ["open #1 10 10", "done"])
+
+    assert outcome.startswith("failed") and results[0].status == STOPPED
+    assert len(hands.clicks) == 1
+
+
+def test_a_trailing_done_after_the_lease_deadline_succeeds(background) -> None:
+    reader = foreground_setup()
+    hands = Hands()
+    instance = LeasedQuiet(reader, hands)
+
+    def expire_after_press(index: int, _result: Result) -> None:
+        if index == 1:
+            instance.clock.advance(2.0)
+
+    outcome, results = run_batch(instance, ["press #1", "done"], expire_after_press)
+
+    assert outcome == "done" and [result.status for result in results] == [DONE, NOOP]
+    assert reader.ax.front_pid == MUSIC["pid"] and hands.clicks == [(120.0, 110.0)]

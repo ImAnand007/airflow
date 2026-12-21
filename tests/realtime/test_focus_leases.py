@@ -7,7 +7,8 @@ import pytest
 
 from runtime import preferences
 from runtime import target as command_target
-from runtime.actions import parse_line
+from runtime.actions import Action, parse_line
+from runtime.executor import NOOP
 from runtime.guide import gate
 from runtime.realtime.agent import LiveAgent, LiveDeps
 from runtime.realtime.batches import BatchGuards, LineBatch
@@ -16,6 +17,9 @@ from runtime.realtime.enums import EventKind
 from runtime.realtime.fake import FakeAudioOut, FakeBackend
 from runtime.realtime.perception import LiveObservation
 from runtime.realtime.schema import RealtimeEvent
+from runtime.result import Result
+from runtime.stop import TapHealth
+from runtime.takeover import TakeoverWatcher
 from tests.support.focus_batch import (
     IdleTask,
     LeasedQuiet,
@@ -24,6 +28,7 @@ from tests.support.focus_batch import (
     front_requests,
     make_reader,
     production_snapshot,
+    run_batch,
     snapshot,
 )
 from tests.support.focus_fakes import MUSIC, NOTES, Hands
@@ -170,3 +175,65 @@ def test_the_production_live_batch_leases_one_activation_and_handback() -> None:
     assert front_requests(reader) == [(f"app{NOTES['pid']}", "AXFrontmost", True),
                                       (f"app{MUSIC['pid']}", "AXFrontmost", True)]
     assert reader.ax.front_pid == MUSIC["pid"]
+
+
+def test_the_takeover_watcher_is_armed_before_the_first_borrow() -> None:
+    reader = foreground_setup()
+    reader.ax.front_pid = int(NOTES["pid"])
+    command_target.clear()
+    hands = Hands()
+    executor = LeasedQuiet(reader, hands)
+    watcher = TakeoverWatcher(executor.stop, clock=executor.clock)
+    watcher.ok = True
+    watcher.health = TapHealth(lambda: True)
+    executor.takeover = watcher
+    armed_in_gap = []
+
+    def press_key_in_gap(index: int, _result: Result) -> None:
+        if index == 1:
+            armed_in_gap.append(watcher._armed)
+            watcher._on_event("key", object())
+
+    outcome, results = run_batch(executor, ["wait", "press #1"], press_key_in_gap, ensure_pin=True)
+
+    assert armed_in_gap == [True] and not watcher._armed
+    assert outcome == "interrupted" and [result.status for result in results] == [NOOP]
+    assert front_requests(reader) == []
+
+
+def test_a_closed_target_is_not_repinned_to_the_app_in_front() -> None:
+    reader = foreground_setup()
+    hands = Hands()
+    executor = LeasedQuiet(reader, hands)
+
+    def close_after_wait(index: int, _result: Result) -> None:
+        if index == 1:
+            command_target.mark_closed()
+
+    outcome, results = run_batch(executor, ["wait", 'type "hola"'], close_after_wait, ensure_pin=True)
+
+    assert outcome.startswith("failed") and results[1].detail == command_target.WINDOW_CLOSED
+    assert executor.sent == [] and command_target.current() is None
+
+
+def test_lease_eligibility_uses_the_parsed_action_not_a_synthetic_target() -> None:
+    reader = foreground_setup()
+    hands = Hands()
+    executor = LeasedQuiet(reader, hands)
+    parsed = []
+
+    def parse(raw: str) -> Action:
+        parsed.append(raw)
+        if len(parsed) == 2:
+            return Action("open_url", text="https://example.com")
+        return parse_line(raw)
+
+    guards = BatchGuards(is_stopped=executor.stop.is_set, is_guided=lambda: False)
+
+    def perform(raw: str, _action: Action) -> Result:
+        return executor.run(parse_line(raw), snapshot(), "en")
+
+    outcome = LineBatch(parse, perform, guards).run(["press #1", "press #1"])
+
+    assert outcome.result == "done" and parsed == ["press #1", "press #1"]
+    assert len(front_requests(reader)) == 4 and len(hands.clicks) == 2
