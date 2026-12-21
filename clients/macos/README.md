@@ -78,8 +78,8 @@ swift test
 swift run FreefallSnapshots settings-general
 ```
 
-The gallery renders one plate per surface (each settings page, panel state, bubble state and guide
-step) and takes a name prefix as its first argument, so `settings-general` writes only that plate.
+The gallery renders one plate per surface (settings pages, panel states, bubble states and the
+guide) and takes a name prefix as its first argument, so `settings-general` writes only that plate.
 It writes 2x PNGs into `build/snapshots/`. The static renderer uses a neutral desk
 behind the glass, settled words and a stationary aura. The live client uses the system
 ultra-thin material, a white tint in light mode and charcoal with light text in dark mode.
