@@ -10,8 +10,9 @@ MENU_ACCOUNTS = ("key", "vercel", "gemini", "chatgpt", "claude")
 RECOMMENDATIONS = frozenset({"", "fast", "balanced", "precise"})
 FAST = "fast"
 THINKING = "thinking"
-# A task acts live: it takes the model that balances thought with speed, and the precise one stays the user's choice.
-TIER_RECOMMENDATIONS = {FAST: "fast", THINKING: "balanced"}
+# A task and a command both act live: both take the account's fast model, and the balanced one is
+# only the stuck-task recovery, so a task never switches to a slower model by itself.
+TIER_RECOMMENDATIONS = {FAST: "fast", THINKING: "fast"}
 # How much capability a catalog recommendation stands for, so a recovery model is never a downgrade.
 RECOMMENDATION_STRENGTH = {"fast": 0, "": 1, "balanced": 2, "precise": 3}
 UNRANKED_STRENGTH = 1
