@@ -58,18 +58,17 @@ def turn(command: RoutineCommand, text: str, lang: str, rep: LiveReport) -> Turn
         The answered report, the planner steps for the rest of a routine that no longer matches,
         or an empty turn when the sentence is not for routines.
     """
+    save_name = request.save_request(text, lang)
+    run_name = None if save_name is not None else request.run_request(text, lang)
+    if save_name is None and run_name is None:
+        return Turn()
+
     command._drain()
     state = _state(command)
-
-    save_name = request.save_request(text, lang)
     if save_name is not None:
         return _save(command, state, save_name, lang, rep)
 
-    run_name = request.run_request(text, lang)
-    if run_name is not None:
-        return _run(command, state, run_name, text, lang, rep)
-
-    return Turn()
+    return _run(command, state, run_name, text, lang, rep)
 
 
 def remember(command: RoutineCommand, rep: LiveReport, text: str, lang: str) -> None:
