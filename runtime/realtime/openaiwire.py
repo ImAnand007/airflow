@@ -77,6 +77,7 @@ class Decoded:
     events: tuple[RealtimeEvent, ...]
     is_response_created: bool = False
     is_response_done: bool = False
+    overlap: bool = False
 
 
 def client_event(event_type: str, **fields: object) -> dict[str, object]:
@@ -100,6 +101,10 @@ def decode(raw: object) -> Decoded:
     if not isinstance(name, str):
         return Decoded(())
 
+    error = event.get(ERROR_KEY)
+    if name in FAILED and isinstance(error, Mapping) and error.get(CODE_KEY) == "conversation_already_has_active_response":
+        return Decoded((), overlap=True)
+
     is_created = name == RESPONSE_CREATED
     is_done = name == RESPONSE_DONE
     for aliases, translator in _TRANSLATORS:
@@ -109,11 +114,6 @@ def decode(raw: object) -> Decoded:
             return Decoded(events, is_created, is_done)
 
     return Decoded((), is_created, is_done)
-
-
-def translate(raw: object) -> list[RealtimeEvent]:
-    """Turn one received message into events, ignoring names the backend does not know."""
-    return list(decode(raw).events)
 
 
 def _parse_mapping(raw: object) -> Mapping[str, object] | None:
@@ -186,8 +186,8 @@ def _failed(event: Mapping[str, object]) -> RealtimeEvent | None:
 
 def _is_no_active_cancel(error: object) -> bool:
     if isinstance(error, Mapping):
-        if error.get(CODE_KEY) == NO_ACTIVE_CANCEL_CODE:
-            return True
+        if error.get(CODE_KEY) is not None:
+            return error.get(CODE_KEY) == NO_ACTIVE_CANCEL_CODE
         return _mentions_no_active_cancel(error.get(MESSAGE_KEY))
 
     return _mentions_no_active_cancel(error)

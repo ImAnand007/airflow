@@ -195,7 +195,6 @@ def test_a_picture_is_never_replayed_into_a_later_turn() -> None:
         _picture_item(),
         RESPONSE_CANCEL,
         _tool_output("call-1", "done"),
-        RESPONSE_CREATE,
     ]
 
 
