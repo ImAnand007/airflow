@@ -78,7 +78,7 @@ struct SpokenWord: Identifiable, Equatable {
 struct Speech: View {
     let text: String
     let interval: Double?
-    private static let visibleWordCount = 32
+    private nonisolated static let visibleWordCount = 32
     @Environment(\.snapshot) private var snapshot
     @State private var shown = 0
 
