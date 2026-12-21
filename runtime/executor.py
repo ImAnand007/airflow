@@ -1577,18 +1577,14 @@ class Executor:
         return replace(snap, elements=[*snap.elements, named])
 
     def _focused_in_target(self):
-        """The element that has the keyboard in the window a command is pinned to, None when the
-        keyboard is elsewhere (another window of the same app, or another app)."""
+        """The element the keyboard is in for the window a command is pinned to, or None."""
         pinned = command_target.current()
         if pinned is None:
             return None
         window = targetwindow.ask_window(self.reader, pinned.pid)
         if window is None:
             return None
-        try:
-            focus = self.reader.ax.attr_raw(self.reader.ax.app_element(pinned.pid), "AXFocusedUIElement")
-        except Exception:  # noqa: BLE001
-            return None
+        focus = livecontrol.focused_element(self.reader.ax, pinned.pid)
         if focus is None or not self._belongs_to_window(focus, window):
             return None
         return focus
