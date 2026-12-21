@@ -11,7 +11,7 @@ from ..ground import is_finite, is_frame
 from ..picturebudget import PictureContext, take_context
 from ..safety import is_erase
 from ..snapshot import Element, Snapshot
-from . import targets
+from . import submit, targets
 from .regions import INDEPENDENT_VERBS, regions_for
 from .schema import Region, View
 
@@ -43,19 +43,22 @@ class VisualTurn:
         self._armed = False
         self._bound: _Bound | None = None
         self._row: Element | None = None
+        self._edit_matches: bool | None = None
         self.reason = ""
 
     def arm(self, snapshot: Snapshot, reads: StructuralReads | None = None) -> None:
         """Capture the structural revisions of a fresh read for this turn."""
         self._row = None
+        self._edit_matches = None
         if reads is not None:
             self._reads = reads
         self._structural.arm(snapshot, self._reads)
 
     def after_step(self, action: Action, previous: Snapshot, fresh: Snapshot) -> None:
-        """Keep the intended row for one following command, never across planner turns."""
+        """Bind one following key to the row or query that the last step touched."""
         self.arm(fresh)
         self._row = targets.pressed_row(action, previous)
+        self._edit_matches = submit.edit_matches(action, previous, fresh)
 
     def begin(self, screen: PictureScreen, snapshot: Snapshot, initial: View | None) -> None:
         """Arm the guard for one visual turn bound to this snapshot and view."""
@@ -110,6 +113,10 @@ class VisualTurn:
     def confirmed(self, action: Action, snapshot: Snapshot, origin: list[float] | None,
                   read: Callable[[], Snapshot]) -> Snapshot | None:
         """Resolve content noise once locally, without retrying an action or trusting a different target."""
+        enter = submit.is_enter(action)
+        if enter and self._edit_matches is False:
+            self.reason = "query_changed"
+            return None
         row = self._row if is_erase(action) else None
         if row is not None and not targets.selected_only(row, snapshot):
             self.reason = "selection"
@@ -121,7 +128,8 @@ class VisualTurn:
 
         if row is not None and "+" in (action.text or ""):
             return None
-        if self.reason == "content" and (action.verb != "key" or row is not None):
+        field = submit.focused_field(snapshot) if enter else None
+        if self.reason == "content" and (action.verb != "key" or row is not None or field is not None):
             fresh = self._refresh(action, snapshot, read)
             if fresh is None:
                 return None
@@ -131,9 +139,9 @@ class VisualTurn:
 
         if self.reason != "region" or not self._structural.is_current():
             return None
-        if row is not None:
-            return self._confirm_row(action, snapshot, read)
-        if not targets.focused_editor(action, snapshot):
+        if row or (field and self._edit_matches):
+            return self._confirm_change(action, snapshot, read)
+        if not field and not targets.focused_editor(action, snapshot):
             return None
         return self._confirm_editor(action, snapshot, read)
 
@@ -169,18 +177,25 @@ class VisualTurn:
             return None
         return fresh
 
-    def _confirm_row(self, action: Action, snapshot: Snapshot, read: Callable[[], Snapshot]) -> Snapshot | None:
-        row, bound = self._row, self._bound
-        if not row or not bound or not is_frame(row.frame) or regions_for(action, snapshot) != (tuple(row.frame),):
+    def _confirm_change(self, action: Action, snapshot: Snapshot, read: Callable[[], Snapshot]) -> Snapshot | None:
+        row = self._row if is_erase(action) else None
+        bound = self._bound
+        target = row or submit.focused_field(snapshot)
+        if not target or not bound or not is_frame(target.frame):
+            return None
+        region = tuple(target.frame)
+        if regions_for(action, snapshot) != (region,):
             return None
         fresh = None
 
         def verify() -> bool:
             nonlocal fresh
             fresh = self._refresh(action, snapshot, read)
-            return fresh is not None and targets.selected_only(row, fresh) and self._identity_holds(fresh, bound)
+            if fresh is None or not self._identity_holds(fresh, bound):
+                return False
+            return row is None or targets.selected_only(row, fresh)
 
-        if not bound.watch.stable_selection(tuple(row.frame), verify):
+        if not bound.watch.stable_region(region, verify):
             return None
         return fresh if self._structural.is_current() and not self._is_stopped() else None
 
@@ -188,6 +203,7 @@ class VisualTurn:
         """Disarm the turn and stop its watch; repeated calls do nothing."""
         self._armed = False
         self._row = None
+        self._edit_matches = None
         self._close_watch()
         self._structural.clear()
 

@@ -7,6 +7,7 @@ from ..lookidentity import WINDOW_ROLE
 from ..revision import is_same_element, is_same_one, is_same_window
 from ..snapshot import Element, Snapshot
 from ..surface import SURFACE_KIND
+from . import submit
 from .schema import Region
 
 
@@ -16,6 +17,8 @@ def match_destination(action: Action, original: Snapshot, fresh: Snapshot, frame
         return False
     if action.start is not None:
         return _match_surface(action, original, fresh, frame)
+    if submit.is_enter(action):
+        return submit.still_focused(action, original, fresh)
     if action.verb == "key":
         return deletion_state_matches(original, fresh)
     if action.verb == "scroll" and action.target is None:

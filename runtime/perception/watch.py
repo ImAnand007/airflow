@@ -110,8 +110,8 @@ class Watch:
         with self._state_lock:
             return not self._closed and self._motion.only_caret(region)
 
-    def stable_selection(self, region: Region, verify: Callable[[], bool]) -> bool:
-        """Bracket a fresh selection read with two matching samples of the selected row."""
+    def stable_region(self, region: Region, verify: Callable[[], bool]) -> bool:
+        """Bracket a fresh control read with two matching samples of its region."""
         if self._has_ended() or not self._capture_lock.acquire(timeout=self._pacing.contention_timeout_in_seconds):
             return False
 

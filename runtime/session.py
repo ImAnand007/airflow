@@ -434,7 +434,6 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
                             replan = not progress or progress.missed(action)
                             break
                         action, rep.stale_kept = revived, rep.stale_kept + 1
-                    # After a change the same id can belong to another element.
                     target = snap.get(action.target) if action.target is not None else None
                     key = repeat_key(action, target.label if target is not None else None)
                     again = key == previous if action.target is not None else action.line() in history
@@ -444,12 +443,13 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
                         rep.note = rep.error = longtask.STEP_LIMIT
                         break
                     if not cloud and again and action.verb not in ("key", "scroll"):
-                        rep.finished = True
-                        rep.repeated = action.line()
+                        rep.finished, rep.repeated = True, action.line()
                         break
                     heard = self._listen(snap)                # what the app says from here on is about this action
                     self.ex.point_origin = surface.sent_frame(reply.snapshot, picture, getattr(self.brain, "last", None))
-                    checked = visual.confirmed(action, snap, self.ex.point_origin, lambda: self._read_front(None))
+                    chained_key = action.verb == "key" and snap is not reply.snapshot
+                    read = self._window_only if chained_key else (lambda: self._read_front(None))
+                    checked = visual.confirmed(action, snap, self.ex.point_origin, read)
                     if self._stop_if_requested(rep) or self._was_superseded(ticket):
                         rep.stopped = True
                         break
