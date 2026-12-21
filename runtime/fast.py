@@ -294,18 +294,18 @@ class Router:
                 if noun is not None:
                     intent = "search"
                     vlen, leading_site = noun
+            names_a_result = any(token in p.ordinals or token in p.play_controls for token in tok[a:b])
             direction, longer = self._scroll(p, tok[a:b])
             if direction is not None or longer:
                 intent, vlen = "scroll", 0                   # "andá abajo de todo" is not an `open`
             side, wider = self._window(p, tok[a:b])
-            if side is not None or wider:
+            if side is not None or (wider and not names_a_result):
                 intent, vlen = "window", 0
             control, more = self._player(p, tok[a:b])
-            if (control is not None or more) and intent not in ("scroll", "window"):
+            if (control is not None or (more and not names_a_result)) and intent not in ("scroll", "window"):
                 intent, vlen = "player", 0                   # a video page's own control, where one is in front
-            looks_like_command = any(token in p.ordinals or token in p.play_controls for token in tok[a:b])
             if out and (intent == "none" or (intent == "other" and self._is_video_clause(p, out[-1][2])
-                                             and not looks_like_command)):
+                                             and not names_a_result)):
                 pi, pv, pt, pr, pa = out[-1]
                 lo = a - 1 if a > 0 else a
                 merged_after = (quoted.include_quotation(text, found[lo].start(), found[b - 1].end())

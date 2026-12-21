@@ -91,11 +91,14 @@ fast:
     de fuente, arrastrá, arrastra, arrastrar, reemplazá, reemplaza, reemplazar, hasta que
   ]
   conjunctions: ["y", "y después", "después", "entonces", "y luego", "luego", "y entonces"]
-  # Polite or discourse words before the request: they carry no action of their own.
+  # Polite, discourse or ordering words before the request: they carry no action of their own.
   fillers: [che, ahora, dale, por favor, porfa, eh, bueno, a ver, mirá, mira, "mirá si", "mira si",
             "si no te molesta", "si no les molesta", "hacéme el favor de", "haceme el favor de",
             "hazme el favor de", "hacé el favor de", "hace el favor de", "hacéme el favor",
-            "haceme el favor", "cuando tengas un momento"]
+            "haceme el favor", "cuando tengas un momento", primero, primera, primer, finalmente,
+            seguidamente, "por último", "por ultimo"]
+  # The words that introduce the topic of a page a site names ("el artículo de Wikipedia sobre X").
+  about_words: ["sobre", "acerca de"]
   # Equivalent phrases for recall (runtime/plancache.py): a request that says the same thing with
   # one of these phrases is the same key as its plain form.
   recall_equivalents:
