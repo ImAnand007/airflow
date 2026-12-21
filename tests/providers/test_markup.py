@@ -6,7 +6,7 @@ import httpx
 import pytest
 
 from runtime import model_options
-from runtime.actions import LineStream
+from runtime.actions import MAX_LINE_LENGTH, LineStream, parse
 from runtime.planner import ChatBrain
 from runtime.taskends import NO_ACTION_REPLY
 from tests.providers.test_anthropic_stream import brain_for as anthropic_brain_for
@@ -186,6 +186,43 @@ def test_malformed_markup_uses_the_existing_single_no_action_correction() -> Non
     assert session.ex.ran == ["press #1"]
     assert report.finished and len(planner.turns) == 2
     assert NO_ACTION_REPLY in planner.turns[1]["history"]
+
+
+def test_an_overlong_markup_opener_blocks_embedded_actions() -> None:
+    text = "<tool_call>" + "x" * (MAX_LINE_LENGTH + 1) + "\npress #1\ndone\n"
+    stream = LineStream()
+
+    actions = stream.feed(text) + stream.finish()
+
+    assert parse(text) == []
+    assert actions == []
+    assert any("markup" in error for error in stream.errors)
+
+
+def test_markup_after_an_overlong_prefix_still_taints_the_stream() -> None:
+    text = "x" * (MAX_LINE_LENGTH + 1) + "<tool_call>\npress #1\ndone\n"
+    stream = LineStream()
+    actions = []
+
+    for start in range(0, len(text), 4096):
+        actions.extend(stream.feed(text[start:start + 4096]))
+    actions.extend(stream.finish())
+
+    assert parse(text) == []
+    assert actions == []
+    assert any("markup" in error for error in stream.errors)
+
+
+def test_quoted_markup_inside_an_overlong_line_does_not_block_later_actions() -> None:
+    line = 'type "' + "<tool_call>" + "x" * MAX_LINE_LENGTH + '"'
+    text = line + "\ndone\n"
+    stream = LineStream()
+
+    actions = stream.feed(text) + stream.finish()
+
+    assert [action.line() for action in parse(text)] == ["done"]
+    assert [action.line() for action in actions] == ["done"]
+    assert len(stream.errors) == 1
 
 
 def test_quoted_markup_and_markdown_are_preserved() -> None:

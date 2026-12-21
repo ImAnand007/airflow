@@ -251,8 +251,8 @@ class LineStream:
     """Feed text deltas; get the actions of each line as soon as its newline arrives."""
 
     def __init__(self) -> None:
-        self._line = LineBuffer()
         self._markup = ToolMarkup()
+        self._line = LineBuffer(self._markup)
         self.errors: list[str] = self._markup.errors
         self.emitted = 0
 
