@@ -2,6 +2,7 @@
 
     get()             -> the text that is on the clipboard now ("" when there is none)
     set("hola")       -> True when the text was written
+    summarize(text)   -> how many characters it holds and its first words
     change_count()    -> a token that changes when the clipboard changes, or None
 
 Without an explicit pasteboard the platform host owns the clipboard. Nothing here raises: an
@@ -14,6 +15,9 @@ from typing import Any
 # The plain-text pasteboard type. It is written as its literal value, not read from AppKit, so
 # asking for the text does not need the framework when a pasteboard was injected.
 TEXT_TYPE = "public.utf8-plain-text"
+
+NOTHING_SELECTED = ('nothing was selected; to take a part use copy "the text" or '
+                    'select_text "the words" then copy, and copy_page takes the whole page')
 
 
 def _read_pasteboard(pasteboard: Any) -> str:
@@ -70,6 +74,17 @@ def set(text: str, pasteboard: Any = None) -> bool:
         return bool(host.current().clipboard.set(text))
     except Exception:  # noqa: BLE001  a clipboard that cannot be written says so
         return False
+
+
+def summarize(text: str, limit: int) -> str:
+    """The clipboard's length and first words, as the planner reads them."""
+    words = " ".join(text.split())
+    if not words:
+        return "the clipboard holds no text"
+
+    excerpt = words if len(words) <= limit else words[:limit] + "..."
+
+    return f'{len(text)} characters on the clipboard: "{excerpt}"'
 
 
 def change_count(pasteboard: Any = None) -> int | None:

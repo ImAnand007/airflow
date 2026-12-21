@@ -123,7 +123,7 @@ def board():
 def test_a_plain_copy_presses_the_shortcut_and_reports_what_is_now_copied(fake_keys, board):
     board.text, board.answers = "antes", ["antes", "lo que quedó copiado"]
     r = Executor(FrontReader(), AllowAll()).run(parse_line("copy"), None, "es")
-    assert (r.status, r.detail) == (DONE, "lo que quedó copiado")
+    assert (r.status, r.detail) == (DONE, '20 characters on the clipboard: "lo que quedó copiado"')
     assert fake_keys.combos == ["cmd+c"]
 
 
@@ -131,14 +131,14 @@ def test_a_copy_that_changes_nothing_says_nothing_was_selected(fake_keys, board,
     monkeypatch.setattr("runtime.executor.CLIPBOARD_WAIT_S", 0.0)
     board.text = "antes"
     r = Executor(FrontReader(), AllowAll()).run(parse_line("copy"), None, "es")
-    assert r.status == FAILED and "nothing was selected" in r.detail
+    assert (r.status, r.detail) == (DONE, clipboard.NOTHING_SELECTED)
     assert fake_keys.combos == ["cmd+c"]
 
 
-def test_the_copy_detail_is_the_first_200_characters(fake_keys, board):
+def test_the_copy_detail_is_the_length_and_the_first_200_characters(fake_keys, board):
     board.text, board.answers = "", ["", "x" * 500]
     r = Executor(FrontReader(), AllowAll()).run(parse_line("copy"), None, "es")
-    assert r.status == DONE and r.detail == "x" * 200
+    assert r.detail == '500 characters on the clipboard: "' + "x" * 200 + '..."'
 
 
 def test_a_stop_while_the_copy_is_being_answered_stops_it(fake_keys, board, monkeypatch):
@@ -157,14 +157,14 @@ def test_a_stop_while_the_copy_is_being_answered_stops_it(fake_keys, board, monk
 def test_copying_an_element_puts_its_label_on_the_clipboard_without_touching_the_screen(fake_keys, board):
     el = element(1, "la primera nota")
     r = Executor(reader_for(el), AllowAll()).run(parse_line("copy #1"), snap(el), "es")
-    assert (r.status, r.detail) == (DONE, "la primera nota")
+    assert r.detail == '15 characters on the clipboard: "la primera nota"'
     assert board.sets == ["la primera nota"]
     assert fake_keys.combos == [] and fake_keys.clicks == []
 
 
 def test_copying_a_quoted_text_puts_it_on_the_clipboard(fake_keys, board):
     r = Executor(FakeReader(), AllowAll()).run(parse_line('copy "hola che"'), None, "es")
-    assert (r.status, r.detail, board.sets) == (DONE, "hola che", ["hola che"])
+    assert (r.status, r.detail, board.sets) == (DONE, '8 characters on the clipboard: "hola che"', ["hola che"])
     assert fake_keys.combos == []
 
 

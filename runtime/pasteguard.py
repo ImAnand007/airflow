@@ -16,6 +16,8 @@ UNAVAILABLE = "the clipboard revision is unavailable"
 CHANGED = "the clipboard changed after it was confirmed"
 SECURE = "secure input became active before dispatch"
 UNVERIFIED = "the paste target cannot be verified in a context menu"
+NO_FOCUS = "the screen showed no focused field to paste into: press the field first, then paste"
+DETAIL_CHARS = 200                  # what the caller is told was pasted: enough to name it
 
 
 @dataclass(frozen=True)
@@ -126,10 +128,40 @@ def _confirm_secure_paste(host: PasteHost, request: PasteRequest) -> Result | No
     return None
 
 
+def _focused_element(snapshot: Snapshot | None) -> Element | None:
+    if snapshot is None:
+        return None
+
+    return next((element for element in snapshot.elements if element.focused), None)
+
+
+def _hides_paste_text(request: PasteRequest, field: Element) -> bool:
+    return field.secure or (request.risk is not None and request.risk.kind == "credentials")
+
+
+def _pasted_detail(request: PasteRequest, text: str) -> str:
+    """What was pasted and where: the field's role and label, and the first words."""
+    field = request.element if request.element is not None else _focused_element(request.snapshot)
+    if field is None:
+        return NO_FOCUS
+
+    label = " ".join((field.label or "").split())
+    where = f'{field.role} "{label}"' if label else field.role
+    if _hides_paste_text(request, field):
+        return f"pasted into {where}"
+    if not text:
+        return f"pasted into {where}, but the clipboard holds no text"
+
+    excerpt = " ".join(text.split())[:DETAIL_CHARS]
+
+    return f'pasted {len(text)} characters into {where}: "{excerpt}"'
+
+
 def perform_paste(host: PasteHost, request: PasteRequest) -> Result:
     """Paste the clipboard where focused or into a target, guarding risky revisions."""
     action = request.action
-    if action.verb == "paste" and not clipboard.get():
+    text = clipboard.get()
+    if action.verb == "paste" and not text:
         return Result(FAILED, action.line(), "the clipboard is empty")
 
     fallback = None
@@ -154,9 +186,11 @@ def perform_paste(host: PasteHost, request: PasteRequest) -> Result:
         return Result(STALE, action.line(), CHANGED, risk=request.risk.kind if request.risk else None)
 
     result = host._send_shortcut(action, request.risk)
-    if result.status == DONE:
-        result.fallback = fallback
+    if result.status != DONE:
+        return result
 
+    result.fallback = fallback
+    result.detail = _pasted_detail(request, text)
     return result
 
 
