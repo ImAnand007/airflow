@@ -9,10 +9,11 @@ import time
 
 import pytest
 
-from runtime import pinning
+from runtime import pinning, successor
 from runtime import target as command_target
 from runtime import targetwindow
-from runtime.axtree import Snapshot
+from runtime.actions import Action
+from runtime.axtree import Element, Snapshot
 from runtime.executor import Executor
 from runtime.safety import AllowAll
 
@@ -273,3 +274,23 @@ def test_a_chooser_that_closes_is_followed_into_the_document_it_opens(opens_next
 
     assert (front is not None) is opens_next
     assert command_target.window_closed() is not opens_next
+
+
+@pytest.mark.parametrize(("action", "is_stopped"), [
+    (Action("key", text="cmd+w"), False), (Action("tab", text="close"), False), (Action("press", target=1), False),
+    (Action("key", text="cmd+n"), True),
+])
+def test_a_window_the_user_asked_to_close_or_a_stop_waits_for_no_other(action: Action, is_stopped: bool):
+    reader = wrapped({"app41": {"AXFocusedWindow": "win", "AXMainWindow": "win"},
+                      "win": {"AXRole": "AXWindow", "AXWindowNumber": 77}})
+    pinned(reader)
+    closing(reader, opens_next=True)
+    close = Element(1, "AXButton", "button", "Close", subrole="AXCloseButton")
+    successor.expect(action, Snapshot(dict(NOTES), "", [close]), lambda: is_stopped)
+    try:
+        front = command_target.pinned_front(reader)
+    finally:
+        pinning.use_clock(time.monotonic)
+        successor.expect(Action("wait"), None, lambda: False)
+
+    assert front is None and command_target.window_closed()

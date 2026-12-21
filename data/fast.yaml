@@ -197,6 +197,9 @@ background:
   # its window was closed. A target that never showed one stays the target for this long
   # (runtime/target.py).
   window_grace_s: 0.8
+  # Seconds an app whose window went by an action that did not ask for it is given to show the next
+  # one: a chooser that opens a document (runtime/successor.py).
+  next_window_s: 3.0
   # Shortcuts the system acts on instead of the app: never posted to a process, so a command that
   # asks for one is refused and the planner replans (runtime/background/refusals.py).
   system_shortcuts:

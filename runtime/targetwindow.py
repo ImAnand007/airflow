@@ -202,7 +202,7 @@ def window_gone_stop(reader: WindowReader, is_app_key: bool) -> str | None:
     alive and in front (that is how a new window is made); a line that names an element of the
     closed window is refused.
     """
-    from . import target
+    from . import successor, target
 
     pinned = target.current()
     if pinned is not None and pinned.is_alive(reader):
@@ -213,7 +213,7 @@ def window_gone_stop(reader: WindowReader, is_app_key: bool) -> str | None:
     if is_app_key and _reaches_its_app(reader, gone):
         return None
     if pinned is not None:
-        if target.shows_another_window(reader, pinned):
+        if successor.is_shown(reader, pinned):
             return None
         target.mark_closed()
     return target.WINDOW_CLOSED

@@ -14,7 +14,7 @@ from . import fileguard, livefield, savepanel
 from . import clipboard_shortcuts, environment, handback, hitcheck, host, keys, liveapps, point
 from .background import Events, Ports, Request, as_result, deliver, key_request, press_request, scroll_request, typing_request, verify
 from . import lang as L, livecontrol, me, pasteguard, pointrules, seencheck, selection as text_selection, surface
-from . import target as command_target, targetwindow, vision
+from . import successor, target as command_target, targetwindow, vision
 from .actions import Action
 from .axtree import Element, Snapshot, safety_rules
 from . import canvasedit, drawing, pointwords
@@ -166,6 +166,7 @@ class Executor(CursorActions):
         self._ctx.wait, self._ctx.lang, self._ctx.text = wait, lang_code, None
         self._ctx.brought_forward, self._ctx.handback, self._ctx.paste_confirmation = False, None, None
         self._ctx.verb, self._ctx.drawing_edit = action.verb, drawing_edit
+        successor.expect(action, snap, self._is_stopped)
         acting_token = input_mode.acting_on(self._acted_on(snap))
         t0 = time.perf_counter()
         try:

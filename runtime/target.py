@@ -5,7 +5,7 @@ import time
 from collections.abc import Callable
 from dataclasses import dataclass, replace
 
-from . import pinning
+from . import pinning, successor
 from . import targetwindow
 from .liveapps import app_exited, running_app, window_is_live
 
@@ -177,21 +177,10 @@ def pinned_front(reader) -> dict | None:
     pinned = current()
     if pinned is None:
         return None
-    if pinned.is_alive(reader) or shows_another_window(reader, pinned):
+    if pinned.is_alive(reader) or successor.is_shown(reader, pinned):
         return pinned.application()
     mark_closed()
     return None
-
-
-def shows_another_window(reader, pinned: Target) -> bool:
-    """Whether an app whose window just closed puts up its next one in time: a chooser that opens a document."""
-    deadline = pinning.now() + _grace_in_seconds()
-    while pinning.now() < deadline and not app_exited(reader, pinned.pid):
-        reader.pump(0.05)
-        if pinned.is_alive(reader):
-            return True
-
-    return False
 
 
 def mark_closed() -> None:
