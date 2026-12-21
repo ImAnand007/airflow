@@ -123,7 +123,6 @@ class Closing:
     brain: Brain
     report: Report
     projection: PlannerHistory
-    is_private: bool
     snapshot: Snapshot | None
     budget: Budget
     stop: StopFlag
@@ -189,10 +188,10 @@ def _planned_answer(closing: Closing) -> str:
 
 
 def _shown(closing: Closing) -> list[str]:
-    """The history as the last planning turn saw it: the same projection and the same privacy mode."""
+    """The history as the last planning turn saw it: the same projection and the same windowing."""
     windowed = closing.budget.long or closing.budget.automatic
 
-    return closing.projection.view(private=closing.is_private, windowed=windowed)
+    return closing.projection.view(windowed=windowed)
 
 
 def _notes_of(brain: Brain) -> dict[str, list]:

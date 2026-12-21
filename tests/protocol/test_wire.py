@@ -15,6 +15,8 @@ FIXTURES = json.loads((ROOT / "protocol" / "fixtures" / "messages.json").read_te
 SCHEMA = json.loads((ROOT / "protocol" / "freefall-protocol.v1.json").read_text(encoding="utf-8"))
 
 EXAMPLES = FIXTURES["client_to_core"] + FIXTURES["core_to_client"]
+KEPT_EXAMPLES = EXAMPLES
+REJECTED_CASES = FIXTURES["rejected"]
 
 
 def as_object(example: dict) -> dict:
@@ -22,7 +24,7 @@ def as_object(example: dict) -> dict:
     return json.loads(json.dumps(example))
 
 
-@pytest.mark.parametrize("example", EXAMPLES, ids=[e["type"] + str(i) for i, e in enumerate(EXAMPLES)])
+@pytest.mark.parametrize("example", KEPT_EXAMPLES, ids=[e["type"] + str(i) for i, e in enumerate(KEPT_EXAMPLES)])
 def test_every_example_decodes_and_encodes_back_to_an_equal_record(example):
     record = wire.decode(json.dumps(example))
 
@@ -40,7 +42,7 @@ def test_a_field_from_the_future_is_dropped_and_the_record_kept():
     assert record == wire.State("idle")
 
 
-@pytest.mark.parametrize("case", FIXTURES["rejected"], ids=[c["why"] for c in FIXTURES["rejected"]])
+@pytest.mark.parametrize("case", REJECTED_CASES, ids=[c["why"] for c in REJECTED_CASES])
 def test_a_rejected_record_raises_with_a_readable_reason(case):
     with pytest.raises(wire.WireError) as raised:
         wire.decode(json.dumps(case["record"]))
@@ -121,7 +123,7 @@ def validate(instance, schema: dict, defs: dict) -> None:
             raise AssertionError(f"{instance!r} matches more than one shape")
 
 
-@pytest.mark.parametrize("example", EXAMPLES, ids=[e["type"] + str(i) for i, e in enumerate(EXAMPLES)])
+@pytest.mark.parametrize("example", KEPT_EXAMPLES, ids=[e["type"] + str(i) for i, e in enumerate(KEPT_EXAMPLES)])
 def test_every_example_validates_against_the_schema(example):
     name = example["type"]
 
@@ -221,20 +223,6 @@ def test_a_repetition_count_must_be_a_positive_integer(count: object) -> None:
 
     with pytest.raises(wire.WireError):
         wire.decode(json.dumps(record))
-
-
-def test_the_browser_commands_switch_round_trips_through_a_change() -> None:
-    record = wire.decode('{"v":1,"type":"settings_set","changes":{"browser_commands":true}}')
-
-    assert record == wire.SettingsSet(wire.Changes(browser_commands=True))
-    assert wire.decode(wire.encode(record)) == record
-
-
-def test_a_settings_record_without_browser_commands_reads_it_as_off() -> None:
-    record = wire.decode('{"v":1,"type":"settings","settings":{"language":"auto","activation":"hold",'
-                         '"hold_key":"right_option","cloud":"auto","account":"auto"}}')
-
-    assert record.settings.browser_commands is False
 
 
 def test_a_state_carries_whether_a_check_is_running_and_whether_it_guides() -> None:

@@ -119,7 +119,6 @@ jobs:
           tests/voice/test_hold_shutdown.py
           tests/protocol/test_host_contract.py
           tests/privacy/test_hostindex.py
-          tests/privacy/test_hostprivacy.py
           tests/voice/test_hush.py
           tests/inference/test_idle_unload.py
           tests/providers/test_lines_cancelled.py
@@ -165,7 +164,6 @@ jobs:
           tests/system/test_service_startup.py
           tests/commands/test_session.py
           tests/routing/test_site_people.py
-          tests/privacy/test_siteprivacy_connectors.py
           tests/routing/test_sites.py
           tests/transcription/test_speech_cache.py
           tests/transcription/test_speech_dependencies.py

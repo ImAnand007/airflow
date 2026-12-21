@@ -18,7 +18,7 @@ def make_server(service: object | None = None) -> tuple[server_module.Server, Re
         error_writer=io.StringIO(),
         settings=FakeSettings(wire.Settings()),
         permissions=FakePermissions({}),
-        presence=lambda: (False, None),
+        presence=lambda: None,
     )
     return server, records
 

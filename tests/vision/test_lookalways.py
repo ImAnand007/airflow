@@ -15,7 +15,7 @@ from tests.support.vision_capture import PictureReader
 from tests.vision.test_look import Hands, named_window, pixels_for, session_on, whiteboard
 from tests.vision.test_picturebudget import Screen, _snapshot, _unsafe_reads
 
-IDENTITY_ONLY_UNSAFE = (0, 4)   # a missing bundle, an address with a user
+IDENTITY_ONLY_UNSAFE = (0, 1)   # a missing bundle, an address with a user
 
 
 @pytest.fixture

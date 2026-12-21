@@ -97,7 +97,7 @@ class IntentReview:
             return steps
         self.steps = steps
         self.issued = {step.line for step in steps if step.status == READY and step.line}
-        if len(steps) != 1 or (steps[0].is_private and not steps[0].reference):
+        if len(steps) != 1:
             self.forget()
             return steps
 

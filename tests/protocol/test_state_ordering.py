@@ -15,7 +15,7 @@ from tests.support.server_streams import Recording
 
 def make_server(
     service_factory: Callable[..., object],
-    presence: Callable[[], tuple[bool, str | None]] | None = None,
+    presence: Callable[[], str | None] | None = None,
 ) -> tuple[server_module.Server, Recording]:
     records = Recording()
     server = server_module.Server(
@@ -25,7 +25,7 @@ def make_server(
         error_writer=io.StringIO(),
         settings=FakeSettings(wire.Settings()),
         permissions=FakePermissions({}),
-        presence=presence if presence is not None else lambda: (False, None),
+        presence=presence if presence is not None else lambda: None,
     )
     return server, records
 
@@ -40,12 +40,12 @@ class GatedPresence:
         self.release = threading.Event()
         self._calls = 0
 
-    def __call__(self) -> tuple[bool, str | None]:
+    def __call__(self) -> str | None:
         self._calls += 1
         if self._calls == 1:
             self.entered.set()
             assert self.release.wait(2.0)
-        return False, None
+        return None
 
 
 def test_a_slow_presence_probe_cannot_emit_a_stale_state_after_stop() -> None:
@@ -120,7 +120,7 @@ def test_a_typed_command_cannot_resume_state_events_after_stop() -> None:
         error_writer=io.StringIO(),
         settings=FakeSettings(wire.Settings()),
         permissions=FakePermissions({}),
-        presence=lambda: (False, None),
+        presence=lambda: None,
     )
 
     server._run_command("abrí notas", "en")

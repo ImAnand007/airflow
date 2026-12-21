@@ -74,7 +74,6 @@ def command(tmp_path, clock=None, bundle_id="com.apple.Safari", cloud_actions=No
     lc = LiveCommand(session, ex, router=router, log=lambda *_: None, cloud=cloud, plans=plans,
                      decide=lambda note: None)
     lc._front_url = lambda: END_URL if cloud.calls else START_URL
-    lc._private_front = lambda: False
     return lc, ex, session, cloud, plans
 
 

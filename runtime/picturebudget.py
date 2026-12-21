@@ -45,7 +45,7 @@ def always() -> bool:
 
 
 def strict() -> bool:
-    """Whether private apps and sites and sensitive content block a capture.
+    """Whether sensitive content blocks a capture.
 
     Off by default: the owner has suspended the gates so the planner always sees the window. The
     identity checks and the send-time recheck run in both modes. The person's saved choice wins
@@ -160,7 +160,7 @@ def _bind(snapshot: Snapshot, ignore_contents: bool) -> PictureContext | None:
         if not _has_verified_document(snapshot, binding, bundle):
             return None
 
-        if strict() and (privacy.is_private(binding.url, bundle) or privacy.has_sensitive_content(snapshot)):
+        if strict() and privacy.has_sensitive_content(snapshot):
             return None
 
         contents = IGNORED_CONTENTS if ignore_contents else _contents(snapshot)
@@ -172,8 +172,8 @@ def _bind(snapshot: Snapshot, ignore_contents: bool) -> PictureContext | None:
 def capture_context(snapshot: Snapshot) -> PictureContext | None:
     """Bind a complete read to its exact process, window and document, content count included.
 
-    A private app or site and sensitive content block the capture only while `strict` is on; the
-    exact process, window and document are verified in both modes.
+    Sensitive content blocks the capture while `strict` is on; the exact process, window and
+    document are verified in both modes.
     """
     return _bind(snapshot, ignore_contents=False)
 

@@ -100,7 +100,7 @@ def test_benchmark_scores_injected_scenes_in_every_mode_with_known_ax_labels() -
         assert entry.level == {"accurate": "accurate", "fast": "fast", "default": "ui"}[mode]
         assert entry.expected == 8
         assert (entry.matched, entry.missing, entry.unmatched, entry.wrong_position) == (8, 0, 0, 0)
-        assert (entry.privacy_checked, entry.privacy_suppressed) == (4, 4)
+        assert (entry.privacy_checked, entry.privacy_suppressed) == (3, 3)
         assert entry.p50_ms >= 0 and entry.p95_ms >= entry.p50_ms
         assert set(entry.scenes) == {"2x", "1x"}
         for name, case in entry.scenes.items():
@@ -183,7 +183,7 @@ def test_injected_allowed_denial_suppresses_scene_reads_and_still_checks_privacy
     for entry in summary.modes.values():
         case = entry.scenes["2x"]
         assert (case.matched, case.missing, case.unmatched, case.wrong_position) == (0, 2, 0, 0)
-        assert (entry.privacy_checked, entry.privacy_suppressed) == (4, 4)
+        assert (entry.privacy_checked, entry.privacy_suppressed) == (3, 3)
 
 
 @pytest.mark.parametrize("arguments", [["--runs", "2"], ["--runs", "2", "--json"]])
@@ -206,7 +206,7 @@ def test_cli_prints_json_for_requested_runs(arguments: list[str],
         assert mode["level"] == {"accurate": "accurate", "fast": "fast", "default": "ui"}[name]
         assert mode["expected"] == 8
         assert (mode["matched"], mode["missing"], mode["unmatched"], mode["wrong_position"]) == (8, 0, 0, 0)
-        assert (mode["privacy_checked"], mode["privacy_suppressed"]) == (4, 4)
+        assert (mode["privacy_checked"], mode["privacy_suppressed"]) == (3, 3)
         assert set(mode["scenes"]) == {"2x", "1x"}
         for case in mode["scenes"].values():
             assert case["frame"] == list(FRAME)

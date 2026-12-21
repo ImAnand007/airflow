@@ -60,10 +60,7 @@ def _prepare_configuration(cfg: dict) -> None:
     # host -> (results URL with {q}, how {q} is encoded)
     cfg["site_search"] = {str(k).lower(): (str(v), "dashes" if "listado." in str(v) else "plus")
                           for k, v in (cfg.get("site_search") or {}).items()}
-    cfg["private_hosts"] = {hosts.match_key(str(h)) for h in (cfg.get("private_host_suffixes") or [])}
-    cfg["private_bundles"] = {str(b).lower() for b in (cfg.get("private_bundles") or [])}
     _load_catalogue(cfg)
-    cfg["private_host_index"] = hosts.DomainIndex(cfg["private_hosts"])
     cfg["host_indexes"] = {
         name: hosts.DomainIndex((cfg.get(name) or {}).keys())
         for name in _SITE_HOST_TABLES
@@ -113,8 +110,6 @@ def _load_catalogue(cfg: dict) -> None:
         if not url.startswith("https://"):
             continue
         host = hosts.match_key(hosts.canonical_url_host(url))
-        if e.get("private"):
-            cfg["private_hosts"].add(host)
         for names in (e.get("names") or {}).values():
             for name in names or []:
                 cfg["sites"].setdefault(L.fold(str(name)), url)
@@ -159,48 +154,10 @@ def _domain_match(host: str, table_name: str, configuration: dict | None = None)
     return index.find(host)
 
 
-def is_private_host(host: str | None, bundle_id: str | None) -> bool:
-    """Whether a canonical page host or bundle belongs to the built-in private places."""
-    return _is_private_host_with_configuration(host, bundle_id, config())
-
-
-def _is_private_host_with_configuration(
-    host: str | None,
-    bundle_id: str | None,
-    configuration: dict,
-) -> bool:
-    if (bundle_id or "").lower() in configuration["private_bundles"]:
-        return True
-
-    return host is not None and configuration["private_host_index"].contains(host)
-
-
-def is_private(url: str | None, bundle_id: str | None) -> bool:
-    """Whether what is in front belongs to the person (a bank, a government site, mail, messages,
-    a terminal): its content stays on the Mac even when the cloud model is allowed."""
-    return _is_private_with_configuration(url, bundle_id, config())
-
-
-def _is_private_with_configuration(
-    url: str | None,
-    bundle_id: str | None,
-    configuration: dict,
-) -> bool:
-    if not url:
-        return _is_private_host_with_configuration(None, bundle_id, configuration)
-
-    try:
-        host = hosts.canonical_url_host(url)
-    except ValueError:
-        return True
-
-    return _is_private_host_with_configuration(host, bundle_id, configuration)
-
-
 def _is_search_root(url: str | None, configuration: dict | None = None) -> bool:
     """Whether this root site has its own search results page."""
     active = config() if configuration is None else configuration
-    if not url or _is_private_with_configuration(url, None, active):
+    if not url:
         return False
     if urllib.parse.urlparse(url).path not in ("", "/"):
         return False

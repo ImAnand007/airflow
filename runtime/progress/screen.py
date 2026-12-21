@@ -138,7 +138,7 @@ class Screen:
                    hash(detail.pixels) if detail else 0, controls)
 
     def change(self, after: Screen, gesture: Gesture | None = None) -> str:
-        """Summarize the difference without revealing field values, labels or private content."""
+        """Summarize the difference without revealing field values, labels or hidden content."""
         if self.window != after.window:
             return "The window or dialog changed."
         if self.window_handle is not None and after.window_handle is not None:

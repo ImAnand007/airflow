@@ -124,6 +124,6 @@ def test_a_reloaded_store_passes_the_saved_language_to_a_new_service(settings_pa
     reloaded = server.SettingsStore()
     reader = io.StringIO('{"v":1,"type":"start"}\n')
     server.Server(factory, reader, io.StringIO(), error_writer=io.StringIO(),
-                  settings=reloaded, presence=lambda: (False, None)).serve()
+                  settings=reloaded, presence=lambda: None).serve()
 
     assert recorded == ["es"]

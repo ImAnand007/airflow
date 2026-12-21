@@ -99,7 +99,6 @@ def fill_context(command: LiveCommand, snap: Snapshot) -> None:
     command.pre_heard = (None, 0)
     command.pre_read = localdraft.PreRead(None, 1, 2, 1, "Notes", 7)
     command.drafted_by_sight = True
-    command._lesson_allowed = True
 
 
 def assert_context_cleared(command: LiveCommand) -> None:
@@ -108,7 +107,6 @@ def assert_context_cleared(command: LiveCommand) -> None:
     assert command.pre_heard == (None, 0)
     assert command.pre_read is None
     assert command.drafted_by_sight is False
-    assert command._lesson_allowed is False
 
 
 def make_command(window: str = "Bariloche", reader_gate: threading.Event | None = None,
@@ -201,7 +199,6 @@ def assert_retired_front_read_is_discarded(end_command: Callable[[LiveCommand], 
         assert command.site == "https://before.test/"
         assert command.site0 == "https://before0.test/"
         assert command.ex.browser == "/Fake/Before.app"
-        assert command._lesson_allowed is False
     finally:
         gate.set()
         command.close()

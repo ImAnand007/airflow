@@ -61,7 +61,6 @@ def test_close_retires_pending_pre_sight_context() -> None:
     lc.pre_heard = ((Watch(), 1), 2)
     lc.pre_read = pre_read
     lc.drafted_by_sight = True
-    lc._lesson_allowed = True
     lc.pre_sight = (pending, (Watch(), 0))
 
     lc.close()
@@ -71,7 +70,6 @@ def test_close_retires_pending_pre_sight_context() -> None:
     assert lc.pre_heard == (None, 0)
     assert lc.pre_read is None
     assert lc.drafted_by_sight is False
-    assert lc._lesson_allowed is False
     assert lc.pre_sight is None
 
 

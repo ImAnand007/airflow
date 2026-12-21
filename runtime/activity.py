@@ -4,7 +4,6 @@ import time
 from collections.abc import Callable
 from dataclasses import dataclass
 
-from . import privacy
 from .snapshot import Element, Snapshot
 from .lang import fold
 from .routing import Request, Target
@@ -24,8 +23,6 @@ class Page:
         bundle = self.snapshot.app.get("bundle_id")
         process = self.snapshot.app.get("pid")
         if not self.url or not bundle or not process or self.window_number is None:
-            return None
-        if privacy.is_private(self.url, bundle):
             return None
 
         binding = self.snapshot.binding
@@ -71,7 +68,7 @@ class Activity:
         self._previous = None
 
     def remember(self, page: Page, button: Element) -> None:
-        """Remember only a short-lived fingerprint of a non-private page button."""
+        """Remember only a short-lived fingerprint of a page button."""
         self.clear()
         if not button.in_web or not button.frame:
             return

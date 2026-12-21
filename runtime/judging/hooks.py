@@ -55,14 +55,12 @@ class JudgedSession:
             report.stopped = True
             return False
 
-        is_private = self._is_private_front(fresh, True)
         picture = None
         if progress.current and progress.current.pixels and pictures and pictures.screen.is_enabled():
-            if not is_private:
-                picture = pictures.take(fresh)
+            picture = pictures.take(fresh)
 
         return self._observe(progress, fresh, picture) and self.judging.complete(
-            Completion(progress, EvidenceRequest(report, fresh, picture), is_private))
+            Completion(progress, EvidenceRequest(report, fresh, picture)))
 
 
 def early_for(session: JudgedSession, evidence: EvidenceRequest, is_allowed: bool) -> EarlyDone | None:

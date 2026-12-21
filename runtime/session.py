@@ -8,7 +8,7 @@ from collections.abc import Callable
 from dataclasses import replace
 
 from . import axtree, dictated, historyprivacy, longtask, look as looking, me, replanwait, roundpicture, settling, surface, vision
-from . import callrecord, environment, otherside, preferences, privacy
+from . import callrecord, environment, otherside
 from .appnotes import select, store
 
 from . import target as command_target
@@ -110,7 +110,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
                first_snap=None, forbid: tuple = (), look: bool = False, permit=None,
                max_rounds: int | longtask.AutomaticTurns | None = None,
                first_plan=None, sight: bool = False, first_picture=None,
-               browser_command: bool = False, traversal: Traversal | None = None) -> Report:
+               traversal: Traversal | None = None) -> Report:
         """Run with a fixed planner limit or an adaptive allowance for progress."""
         t_start = time.perf_counter()
         cloud = bool(getattr(self.brain, "cloud", False))
@@ -132,10 +132,6 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
         single_action = bool(getattr(self.brain, "single_action", False))
         if single_action:
             first_plan = first_picture = None
-        blind = cloud and browser_command
-        navigated = False
-        if blind:
-            first_snap = first_plan = first_picture = history = None
         if first_plan is not None and first_snap is None:
             raise ValueError("first_plan needs the snapshot it was planned for")
         t0 = t_start if t0 is None else t0
@@ -144,14 +140,13 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
         previous = None                    # what the last action run here did on what it touched
         notes: list[str] = []              # what the brain asked to know: the text of a page, what a copy took
         takes_notes = "notes" in inspect.signature(self.brain.plan).parameters
-        app_notes = _app_notes() if takes_notes and not blind and not self.ex.dry_run else []
+        app_notes = _app_notes() if takes_notes and not self.ex.dry_run else []
         pending_plan = first_plan
         ticket = self.revision.ticket() if self.revision is not None else None
         takes_picture = not single_action and "picture" in inspect.signature(self.brain.plan).parameters
         sees = bool(getattr(self.brain, "sees_content", True))     # told only the names of controls: it is shown no window either
         controls = cloud and not sees
         projection = historyprivacy.PlannerHistory(history, controls=controls)
-        private_history_before, private_round, previous_was_private = 0, False, False
         asked_to_look = cannot_see = by_sight = asked_to_see = False
         pressed = None                     # the control the last step pressed: a read waits while it is shown as busy
         shared = None                      # the screen the last planning turn got: the closing answer asks on it
@@ -179,7 +174,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
         ends = TaskEnds()
         rounds = 0
         replan_wait = replanwait.ReplanWait(self.settle_s, _waits() if cloud else {}, clock=self.monotonic)
-        conversation = self._conversation(cloud and not blind)
+        conversation = self._conversation(cloud)
         wants_early = False
         try:
             while rounds < budget.rounds or (progress and progress.awaiting_effect):
@@ -194,24 +189,8 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
                     break
                 if ends_for_closed_window(rep):
                     break
-                if blind:
-                    try:
-                        app = self.reader.front() or {}
-                        bundle = app.get("bundle_id")
-                        context = self._front_context(bundle, True)
-                    except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
-                        bundle = None
-                    if (not bundle or not preferences.browser_commands()
-                            or privacy.is_private(context.url, bundle)
-                            or not navigated and not self._is_browser(bundle)):
-                        rep.stopped, rep.error = True, "Browser command unavailable"
-                        break
-                    if navigated and not context.is_private:
-                        blind = False
                 early = first_snap is not None           # this round works on what was read while the user spoke
-                if blind:
-                    snap = axtree.Snapshot(app={})
-                elif first_snap is not None:
+                if first_snap is not None:
                     snap, rep.seen = first_snap, None     # read by someone else, some time ago: not vouched for
                 else:
                     fresh_read = traversal or budget.is_waiting_for_other_side() or (progress and progress.needs_fresh_read)
@@ -233,21 +212,21 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
                     if "cannot complete" in str((snap.stats.get("window") or {}).get("error") or ""):
                         rep.note = rep.error = "the app in front is not answering"
                         break
-                may_show = (cloud and not blind and takes_picture and sees and not self.ex.dry_run and pictures is not None
+                may_show = (cloud and takes_picture and sees and not self.ex.dry_run and pictures is not None
                             and (early and first_picture is not None or pictures.budget.has_room_for(budget.pictures))
                             and pictures.screen.is_enabled())
                 shown_instead = may_show and (looking.always() or not look)
                 if traversal and not traversal.accepts(snap):
                     rep.error = UNVERIFIED
                     break
-                if not traversal and not blind and not shown_instead and should_read_pixels(snap, look, self.ex.dry_run):
+                if not traversal and not shown_instead and should_read_pixels(snap, look, self.ex.dry_run):
                     # A planner that is about to be shown the window needs no list of the words in it:
                     # reading them took 294 ms for a whole window, and the picture says more.
                     vision.augment(snap, reader=self.reader)
                 if self.ex.stop.is_set():
                     rep.stopped = True
                     break
-                if request.field_labels and not blind:
+                if request.field_labels:
                     answer = self._field_answer(request, snap, cloud)
                     rep.stopped = self.ex.stop.is_set() or (ticket is not None and not self.revision.is_current(ticket))
                     if not rep.stopped:
@@ -257,29 +236,14 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
                 replan = False
                 got_any = False
                 ran = 0
-                front = (self._front_context((snap.app or {}).get("bundle_id"), cloud)
-                         if not blind and (cloud or takes_notes) else None)
-                if browser_command and navigated and not blind:
-                    if bundle != (snap.app or {}).get("bundle_id") or front.is_private or front.url != context.url:
-                        rep.stopped, rep.error = True, "The destination changed"
-                        break
-                    navigated = False
-                is_private_front = front is not None and front.is_private
-                private_round = cloud and is_private_front
-                private_signature = budget.private_screen(snap) if private_round else None
-                if conversation is not None and (private_round or previous_was_private):
-                    conversation.reset()
-                where = self._where(snap, cloud, front) if takes_notes and not blind else ""
-                if is_private_front:
-                    # A task in the person's own place: the planner is told so and given nothing of it.
-                    snap = axtree.Snapshot(app={"name": (snap.app or {}).get("name", ""),
-                                                "bundle_id": (snap.app or {}).get("bundle_id", "")})
-                page_notes = [] if private_round else notes
-                app_given = [] if private_round else select.for_app(app_notes, snap)
+                front = (self._front_context() if cloud or takes_notes else None)
+                where = self._where(snap, cloud, front) if takes_notes else ""
+                page_notes = notes
+                app_given = select.for_app(app_notes, snap)
                 given = ([where] if where else []) + page_notes + app_given
                 wants_picture = (may_show and pending_plan is None and bool(snap.elements)
                                  and (looking.always() or asked_to_look or by_sight or looking.is_needed(snap)))
-                heard_front = None if blind or budget.is_waiting_for_other_side() else self._listen(None, front=True)
+                heard_front = None if budget.is_waiting_for_other_side() else self._listen(None, front=True)
                 ahead = roundpicture.start(pictures, snap, wants_picture and heard_front is None
                                            and replay_picture is None and first_picture is None)
                 picture = None
@@ -303,14 +267,14 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
                     break
                 first_picture = None
                 verify_list_end = False
-                if progress and (not private_round or budget.long or budget.is_waiting_for_other_side()) and (automatic or budget.long):
-                    budget.advance(rounds, progress.has_new_effect and (not private_round or budget.long))
-                    if automatic and not private_round and picture is None and replan_wait.confirm(
+                if progress and (automatic or budget.long):
+                    budget.advance(rounds, progress.has_new_effect)
+                    if automatic and picture is None and replan_wait.confirm(
                         self.reader, progress, snap, self.chain_confirm_s, self.ex.stop.is_set, budget,
                     ):
                         rounds -= 1
                         continue
-                    if automatic and not private_round and budget.can_recheck(rounds) and progress.needs_final_scroll:
+                    if automatic and budget.can_recheck(rounds) and progress.needs_final_scroll:
                         verify_list_end = True
                         budget.rounds = rounds
                     elif budget.can_recheck(rounds) and other_side.should_recheck(progress, picture):
@@ -342,14 +306,13 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
                     self._tell_picture(snap, picture)
                     rep.pictures += 1
                 early_done = early_for(self, EvidenceRequest(rep, snap, picture),
-                                       wants_early and not private_round and not budget.long and not blind)
+                                       wants_early and not budget.long)
                 wants_early = False
                 if asked_to_look:
                     history.append(f"look   -> {looking.ATTACHED if picture is not None else looking.NOT_TAKEN}")
                     cannot_see = picture is None
                     asked_to_look = False
-                told = [] if blind else projection.view(hidden_before=private_history_before, private=private_round,
-                                                        windowed=budget.long or automatic)
+                told = projection.view(windowed=budget.long or automatic)
                 drafted = pending_plan is not None
                 if traversal:
                     plan = iter((Action("scroll", text="down"),))
@@ -399,17 +362,13 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
                     if verify_list_end and not is_forward_scroll(action):
                         rep.error = UNVERIFIED
                         break
-                    if blind and (action.verb not in ("answer", "done", "open_app", "open_url")
-                                  or navigated and action.verb not in ("answer", "done")):
-                        rep.not_run(action.line(), ("skipped", "page hidden"), round((time.perf_counter() - t0) * 1e3, 1))
-                        break
                     if not request.allows(action, snap):
                         rep.answer = rep.answer or request.abstention()
                         rep.finished = True
                         break
                     if action.verb == "done":
                         replan = self.judging.complete(Completion(
-                            progress, EvidenceRequest(rep, snap, picture), private_round, automatic))
+                            progress, EvidenceRequest(rep, snap, picture), automatic))
                         break
                     if action.verb in forbid and not (permit is not None and permit(action)):
                         rep.actions.append({"line": action.line(), "status": "skipped", "detail": "not allowed for a sentence without a known verb",
@@ -424,10 +383,9 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
                         if seconds is None:
                             rep.note = rep.error = nothing_came(lang)
                             break
-                        budget.remember_private_wait(private_signature, self._read_front, acted)
                         if progress and (automatic or budget.long):
                             other_side.began(progress, picture)
-                            budget.advance(rounds + 1, progress.has_new_effect and (not private_round or budget.long))
+                            budget.advance(rounds + 1, progress.has_new_effect)
                         longtask.waited(history, budget.waits)
                         other_side.hold(seconds, time.perf_counter() - t_start)
                         replan = round_wait.idle_wait = True
@@ -545,10 +503,6 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
                     if progress:
                         progress.applied(action, snap, entry=len(history) - 1)
                     by_sight = picture is not None and action.start is not None
-                    if blind and action.verb in ("open_app", "open_url"):
-                        navigated = replan = True
-                        self.generation += 1
-                        break
                     if action.verb in TREE_CHANGING or (progress and action.verb in ("type", "focus")):
                         self.generation += 1
                         nxt = next(plan, None)
@@ -600,9 +554,6 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
                 if not traversal:
                     self._account(rep)
                 replan = ends.round_ended(Ending(rep, history, round_wait, cloud, got_any, acted)) or replan
-                if private_round:
-                    private_history_before = len(history)
-                previous_was_private = private_round
                 wants_early = acted
                 rescue_left = rep.error == STUCK and escalation is not None and escalation.may_continue()
                 if not rescue_left and (rep.finished or rep.stopped or rep.refused or rep.error or not replan):
@@ -634,7 +585,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
             record_outcome(progress)
         rep.settle_ms = list(self._settle_seconds)
         rep.picture_ms = roundpicture.timing_ms(pictures)
-        close_report(Closing(self.brain, rep, projection, private_round, shared, budget, self.ex.stop,
+        close_report(Closing(self.brain, rep, projection, shared, budget, self.ex.stop,
                              self.revision, ticket, self._account), self._write)
         return rep
 

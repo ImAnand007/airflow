@@ -35,7 +35,6 @@ class LiveReport:
     answer: str = ""                                  # what the agent tells the user (the result of a question or a task)
     finished: bool = False
     refused: bool = False                             # the user answered no: the request ended there
-    private: bool = True
 
 
 @dataclass

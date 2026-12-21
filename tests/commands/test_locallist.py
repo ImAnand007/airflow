@@ -49,7 +49,6 @@ class ListSession(BoardSession):
             self.revision.change()
 
         return {
-            "private": replace(snapshot, binding=Binding("main", page="page", url="https://mail.google.com")),
             "window": replace(snapshot, binding=Binding("second")),
             "page": replace(snapshot, binding=Binding("main", page="tab", url="https://example.org")),
             "dialog": replace(snapshot, dialog="sheet"),
@@ -114,7 +113,7 @@ def test_losing_the_bound_readable_list_stops_instead_of_scrolling_again(change:
     assert session.ex.ran == ["scroll down"]
 
 
-@pytest.mark.parametrize("change", ["empty", "missing", "secure", "dialog", "hidden", "private"])
+@pytest.mark.parametrize("change", ["empty", "missing", "secure", "dialog", "hidden"])
 def test_require_a_readable_list_before_the_first_action(change: str) -> None:
     session = ListSession()
     session.change = change

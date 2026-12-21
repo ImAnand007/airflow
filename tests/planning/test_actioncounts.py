@@ -37,9 +37,6 @@ def test_only_receipts_in_the_visible_omitted_range_are_summarized(controls: boo
     assert len(visible) == 81
     assert all(item in visible[6] for item in ["type=1", "open_path=1", "press=2"])
     assert all(item not in visible[6] for item in ["sensitive", "private", "173", "174", "key=", "cmd+l"])
-    assert history.view(private=True, windowed=True) == []
-    raw.extend(["scroll down"] * 90)
-    assert all("press=" not in line for line in history.view(windowed=True))
 
 
 def test_reset_retains_counts_without_replaying_the_middle_on_incremental_turns() -> None:
@@ -59,21 +56,6 @@ def test_reset_retains_counts_without_replaying_the_middle_on_incremental_turns(
     latest = results()
     assert "press #4" in latest and "press #3" not in latest and "press=" not in latest
     assert "press=27" in results()
-
-
-def test_a_different_private_boundary_keeps_only_later_public_counts() -> None:
-    raw = []
-    history = PlannerHistory(raw, controls=True)
-    for _ in range(100):
-        history.append_result("press #1", "press")
-    assert "press=20" in history.view(windowed=True)[6]
-    history.view(private=True)
-    history.append_result("press #2", "press")
-    for _ in range(110):
-        history.append_result("scroll down", "scroll")
-    after = history.view(windowed=True, hidden_before=101)
-    assert "scroll=30" in after[6]
-    assert all("press" not in line for line in after)
 
 
 def test_a_batch_larger_than_the_window_does_not_duplicate_current_actions() -> None:

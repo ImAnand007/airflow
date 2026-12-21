@@ -49,14 +49,13 @@ class SettingsStore:
                              cloud="auto" if cloud.allowed() and cloud.planner_name() != "none" else "off",
                              account=cloud.planner_name(), background=preferences.background_enabled(background_default),
                              show_targets=preferences.show_targets(True), look=preferences.look(look_default),
-                             browser_commands=preferences.browser_commands(), mode=preferences.mode(),
+                             mode=preferences.mode(),
                              speak_replies=preferences.speak_replies(), conversation=preferences.conversation(),
                              look_always=preferences.look_always(),
                              judge=preferences.judge(bool((config().get("judge") or {}).get("enabled", True))),
                              judge_model=preferences.judge_model(str((config().get("judge") or {}).get("model") or "")),
                              look_strict=preferences.look_strict(bool((config().get("look") or {}).get("strict", True))),
-                             idle_release=preferences.idle_release(), metrics=preferences.metrics(),
-                             private_apps=current.private_apps, private_sites=current.private_sites)
+                             idle_release=preferences.idle_release(), metrics=preferences.metrics())
 
     def apply(self, changes: wire.Changes) -> wire.Settings:
         """Store what a well-formed value names; an unknown language or key is left as it was."""
@@ -84,18 +83,6 @@ class SettingsStore:
         self._save_preferences(changes, language)
         return self.read()
 
-    def add_private(self, kind: str, value: str) -> wire.Settings:
-        """Add one app or site to the never-to-the-cloud list; ValueError when it is neither."""
-        from . import preferences
-        preferences.add_private(kind, value)
-        return self.read()
-
-    def remove_private(self, kind: str, value: str) -> wire.Settings:
-        """Drop one app or site from the never-to-the-cloud list."""
-        from . import preferences
-        preferences.remove_private(kind, value)
-        return self.read()
-
     @staticmethod
     def _save_preferences(changes: wire.Changes, language: str | None) -> None:
         from dataclasses import replace
@@ -120,7 +107,7 @@ class Server:
                  languages: Sequence[str] | None = None, accounts: wire.Accounts | None = None,
                  settings: object | None = None, permissions: object | None = None,
                  detect_language: Callable[[str], str] | None = None, confirm_timeout: float | None = None,
-                 presence: Callable[[], tuple[bool, str | None]] | None = None,
+                 presence: Callable[[], str | None] | None = None,
                  secure_input: Callable[[], bool] | None = None,
                  store_key: Callable[[str, str], bool] | None = None,
                  model_ids: Callable[[str], tuple[str, ...]] | None = None,
@@ -152,7 +139,7 @@ class Server:
         self._warnings_lock = threading.Lock()
         self._quit = False
         self._state_events = StateEvents()
-        self._status = statusflags.StatusFlags(self._state_events, self._send, self._presence_now)
+        self._status = statusflags.StatusFlags(self._state_events, self._send, self._background_now)
         self._say_jobs = CommandQueue()
         self._worker = threading.Thread(target=self._work, name="freefall-say", daemon=True)
 
@@ -199,10 +186,6 @@ class Server:
             vendors.store_key(record, self._send, self._store_key, self._refresh_accounts)
         elif isinstance(record, wire.ModelsList):
             vendors.list_models(record, self._send, self._model_ids)
-        elif isinstance(record, wire.PrivacyAdd):
-            self._change_privacy(record.kind, record.value, add=True)
-        elif isinstance(record, wire.PrivacyRemove):
-            self._change_privacy(record.kind, record.value, add=False)
         elif isinstance(record, wire.HistoryClear):
             self._clear_history()
         elif isinstance(record, wire.ProfileReload):
@@ -237,40 +220,20 @@ class Server:
             self._service.stop()
         self._state_events.emit_transition("stopped", self._status.build, self._send)
 
-    def _change_privacy(self, kind: str, value: str, add: bool) -> None:
-        """Add or drop one app or site; a value that is neither is answered, never saved."""
-        change = getattr(self._settings, "add_private" if add else "remove_private", None)
-        if change is None:
-            raise RuntimeError("these settings cannot keep a private list")
-        try:
-            settings = change(kind, value)
-        except ValueError as error:
-            self._send(wire.Error(str(error), False))
-            return
-        self._send(wire.SettingsChanged(settings))
-
     def _clear_history(self) -> None:
         """Clear history while holding the live session through the acknowledgment."""
         live = getattr(self._service, "live", None)
         is_busy = self._say_jobs.is_busy() or (self._service is not None and live is None)
         handle_history_clear(live, self._send, is_busy=is_busy)
 
-    def _presence_now(self) -> tuple[bool, str | None]:
+    def _background_now(self) -> str | None:
         if self._presence is not None:
             return self._presence()
-        private = False
-        live = getattr(self._service, "live", None)
-        if live is not None and hasattr(live, "private_in_front"):
-            try:
-                private = bool(live.private_in_front())
-            except Exception:  # noqa: BLE001  a state record is not worth failing over
-                private = False
         try:
             from . import target
-            app = target.current().name if target.is_in_background() else None
+            return target.current().name if target.is_in_background() else None
         except Exception:  # noqa: BLE001
-            app = None
-        return private, app
+            return None
 
     def _cancel(self) -> None:
         self._say_jobs.cancel()

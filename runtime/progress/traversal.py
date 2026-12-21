@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 from ..binding import Binding
-from ..draftprivacy import is_private_snapshot
 from ..rows import list_rows
 from ..snapshot import Snapshot
 from .goals import Goal, direct_scroll_goal
@@ -13,8 +12,8 @@ class Traversal:
         self._origin: tuple[int, Binding] | None = None
 
     def accepts(self, snapshot: Snapshot) -> bool:
-        """Require the original public window and document before evaluating the visible destination."""
-        if snapshot.scope or snapshot.context_menu or snapshot.dialog or is_private_snapshot(snapshot):
+        """Require the original window and document before evaluating the visible destination."""
+        if snapshot.scope or snapshot.context_menu or snapshot.dialog:
             return False
 
         pid = (snapshot.app or {}).get("pid")

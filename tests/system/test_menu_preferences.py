@@ -20,23 +20,19 @@ def write_settings(path, document: dict) -> None:
     path.write_text(json.dumps(document), encoding="utf-8")
 
 
-def test_saved_privacy_settings_are_loaded_for_the_menu_service(tmp_path, monkeypatch):
+def test_saved_switches_are_loaded_for_the_menu_service(tmp_path, monkeypatch):
     path = tmp_path / "settings.json"
     write_settings(path, {
         "background": True,
         "show_targets": False,
         "look": True,
-        "private_apps": ["com.example.app"],
-        "private_sites": ["example.com"],
     })
     monkeypatch.setenv("FREEFALL_SETTINGS", str(path))
     monkeypatch.delenv("FREEFALL_LOOK", raising=False)
 
     menubar.load_preferences()
 
-    assert preferences.current().private_apps == ("com.example.app",)
-    assert privacy.is_private(None, "com.example.app") is True
-    assert privacy.is_private("https://www.example.com/page", "com.apple.Safari") is True
+    assert preferences.current().background is True
     assert target.is_enabled() is True
     assert privacy.targets_shown() is False
     assert look.is_enabled() is True
@@ -45,25 +41,25 @@ def test_saved_privacy_settings_are_loaded_for_the_menu_service(tmp_path, monkey
 def test_loading_keeps_settings_already_changed_in_this_process(tmp_path, monkeypatch):
     path = tmp_path / "settings.json"
     monkeypatch.setenv("FREEFALL_SETTINGS", str(path))
-    preferences.save(preferences.Preferences(background=True, private_sites=("kept.example",)), str(path))
-    write_settings(path, {"background": False, "private_sites": ["file.example"]})
+    preferences.save(preferences.Preferences(background=True, look=False), str(path))
+    write_settings(path, {"background": False, "look": True})
 
     menubar.load_preferences()
 
-    assert preferences.current().private_sites == ("kept.example",)
+    assert preferences.current().look is False
     assert preferences.background_enabled(False) is True
 
 
 def test_loading_again_does_not_reread_the_file(tmp_path, monkeypatch):
     path = tmp_path / "settings.json"
     monkeypatch.setenv("FREEFALL_SETTINGS", str(path))
-    write_settings(path, {"private_sites": ["first.example"], "look": True})
+    write_settings(path, {"show_targets": True, "look": True})
     menubar.load_preferences()
-    write_settings(path, {"private_sites": ["second.example"], "look": False})
+    write_settings(path, {"show_targets": False, "look": False})
 
     menubar.load_preferences()
 
-    assert preferences.current().private_sites == ("first.example",)
+    assert preferences.current().show_targets is True
     assert preferences.look(False) is True
 
 

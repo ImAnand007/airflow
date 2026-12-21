@@ -71,7 +71,7 @@ def _other_script(live: LiveCommand, second: SecondOpinion, audio: list, code: s
     if (label in sites) == (label in apps):
         return []
     parsed = live.router.parse(heard, code, final=True, site=live.site)
-    if len(parsed) != 1 or parsed[0].is_private or parsed[0].remembered:
+    if len(parsed) != 1 or parsed[0].remembered:
         return []
     return [label] if parsed[0].line == live.router.resolve(label, code) else []
 
@@ -99,7 +99,7 @@ def _retry(live: LiveCommand, backend: object, second: SecondOpinion,
     if _destination(live.router, heard, code) != candidates[0]:
         return None
     alternative = live.router.parse(heard, code, final=True, site=live.site)
-    if len(alternative) != 1 or alternative[0].is_private or alternative[0].remembered:
+    if len(alternative) != 1 or alternative[0].remembered:
         return None
     expected = live.router.resolve(candidates[0], code)
     if not expected or not expected.startswith(("open_url ", "open_app ")) or alternative[0].line != expected:
@@ -157,7 +157,7 @@ def check_destination(live: LiveCommand, second: SecondOpinion, audio: list, tex
         if clauses and not clauses[0][-1]:
             live.hearing_question = _question(code)
         return None
-    if len(steps) != 1 or steps[0].intent != "open" or steps[0].remembered or steps[0].is_private:
+    if len(steps) != 1 or steps[0].intent != "open" or steps[0].remembered:
         return None
 
     step = steps[0]
@@ -206,7 +206,7 @@ def rehear(live: LiveCommand, second: SecondOpinion, audio: list, text: str, cod
         if len(steps) != 1 or steps[0].status != BRAIN or steps[0].intent not in ("open", "none"):
             return ""
         step = steps[0]
-        if step.is_private or step.remembered or step.control or step.repeat or step.ordinal or step.recipe:
+        if step.remembered or step.control or step.repeat or step.ordinal or step.recipe:
             return ""
         screen = getattr(live, "pre_snap", None)
         destination = _destination(router, heard, language)

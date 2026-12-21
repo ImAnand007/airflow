@@ -143,7 +143,7 @@ def _serve(line: str, **kwargs: object) -> tuple[str, str]:
     output = io.StringIO()
     errors = io.StringIO()
     instance = server.Server(lambda **options: object(), iter([line]), output, error_writer=errors,
-                             settings=object(), presence=lambda: (False, None), **kwargs)
+                             settings=object(), presence=lambda: None, **kwargs)
     instance.serve()
     return output.getvalue(), errors.getvalue()
 

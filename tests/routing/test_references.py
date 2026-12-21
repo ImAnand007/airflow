@@ -61,11 +61,10 @@ def test_reference_is_bound_once_using_the_complete_final_request(
     ("Tengo una bicicleta y buscá un video sobre eso", "open_app Calendar"),
     ("Tengo una bicicleta y buscá eso", "eso"),
     ("Tengo una bicicleta y buscá eso", ""),
-    ("Tengo una bicicleta y buscá eso en Gmail", "bicicleta"),
     ("Tengo mi contraseña y buscá eso", "contraseña"),
     ("Tengo una RX 9070 y buscá eso", "RX 9080"),
 ])
-def test_unbound_ambiguous_and_private_targets_ask_instead(live: Commands, text: str, proposal: str) -> None:
+def test_unbound_and_ambiguous_targets_ask_instead(live: Commands, text: str, proposal: str) -> None:
     live.session.brain = SubjectModel(proposal)
     result = live.finish(text, "es")
     assert not live.ex.lines and result.answer and not result.cloud_calls

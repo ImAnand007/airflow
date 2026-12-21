@@ -147,7 +147,7 @@ def test_the_server_reports_an_unencodable_record_and_keeps_serving() -> None:
         error_writer=errors,
         settings=FakeSettings(),
         permissions=FakePermissions(),
-        presence=lambda: (False, None),
+        presence=lambda: None,
     )
 
     assert instance.serve() == 0

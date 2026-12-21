@@ -29,7 +29,7 @@ class RoutineSession(Protocol):
 
 
 class RoutineCommand(Protocol):
-    """What the routines layer needs from a live command, with nothing private reached into."""
+    """What the routines layer needs from a live command."""
 
     ex: RoutineExecutor
     session: RoutineSession
