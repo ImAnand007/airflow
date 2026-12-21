@@ -1,9 +1,10 @@
 from __future__ import annotations
 
 from collections import Counter
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from math import log
+from time import monotonic
 
 from .snapshot import Snapshot
 
@@ -47,10 +48,13 @@ class Budget:
     pictures: int
     long: bool = False
     waits: int = 0
-    has_effect: bool = False
     limits: dict[str, float] = field(default_factory=settings, kw_only=True)
+    clock: Callable[[], float] = field(default=monotonic, kw_only=True, repr=False)
     longest_s: float = field(init=False)
     most_usd: float = field(init=False)
+    wait_remaining_s: float = field(default=0.0, init=False)
+    wait_deadline_s: float = field(default=0.0, init=False)
+    private_wait_signature: int | None = field(default=None, init=False, repr=False)
 
     def __post_init__(self) -> None:
         limits = self.limits
@@ -73,7 +77,6 @@ class Budget:
 
     def advance(self, turn: int, has_new_effect: bool) -> None:
         """Earn one decision at the boundary after a new observed result."""
-        self.has_effect = has_new_effect
         maximum = int(self.limits.get("rounds", LONG_ROUNDS))
         if has_new_effect and turn == self.rounds + 1 and turn <= maximum:
             self.rounds = turn
@@ -81,11 +84,10 @@ class Budget:
     def can_recheck(self, turn: int) -> bool:
         """Allow a local delay at an adaptive boundary below the configured ceiling.
 
-        A long task waiting for the other side may take that delay again and again while the screen
-        stays the same, so a slow move costs screen reads and no planner call.
+        A long task waiting for the other side may poll locally until its wait ceiling.
         """
         maximum = int(self.limits.get("rounds", LONG_ROUNDS))
-        if self.long and self.waits and not self.has_effect:
+        if self.long and self.waits:
             return turn <= maximum
 
         return turn == self.rounds + 1 and turn <= maximum and not self.waits
@@ -104,8 +106,7 @@ class Budget:
     def can_wait(self) -> bool:
         """Check the consecutive wait limit without reserving another wait.
 
-        A long task has no consecutive wait limit: its time and cost ceilings and the stop flag end
-        it, and it waits with a growing backoff for the other side.
+        A long task has no consecutive wait limit; its task ceilings and the stop flag still apply.
         """
         if self.long:
             return True
@@ -121,14 +122,45 @@ class Budget:
         if self.long:
             seconds = self._long_wait_seconds()
             self.waits += 1
+            self.wait_remaining_s = max(0.0, float(self.limits.get("wait_ceiling_s", WAIT_CEILING_SECONDS)))
+            self.wait_deadline_s = self.clock() + self.wait_remaining_s
             return seconds
 
         allowed = self.can_wait()
         self.waits += 1
         return float(self.limits.get("wait_s", WAIT_SECONDS)) if allowed else None
 
+    def poll_wait(self, slice_seconds: float) -> float | None:
+        """Reserve a short screen-poll interval until the long-wait ceiling."""
+        remaining = min(self.wait_remaining_s, self.wait_deadline_s - self.clock())
+        if remaining <= 0 or slice_seconds <= 0:
+            return None
+
+        seconds = min(slice_seconds, remaining)
+        self.wait_remaining_s -= seconds
+        return seconds
+
+    def recheck_wait(self, slice_seconds: float) -> float | None:
+        """Reserve a polling slice for a long wait or an ordinary recheck delay."""
+        if self.is_waiting_for_other_side():
+            return self.poll_wait(slice_seconds)
+
+        return self.wait()
+
+    def private_screen(self, snapshot: Snapshot) -> int:
+        """Detect private changes locally without adding their contents to planner history."""
+        current = signature(snapshot)
+        if self.is_waiting_for_other_side() and self.private_wait_signature not in (None, current):
+            self.wait_remaining_s = 0.0
+
+        return current
+
+    def remember_private_wait(self, previous: int | None, read: Callable[[object], Snapshot], acted: bool) -> None:
+        """Bind a private wait to the latest local screen."""
+        self.private_wait_signature = signature(read(None)) if previous is not None and acted else previous
+
     def _long_wait_seconds(self) -> float:
-        """The growing wait between reads while a long task waits for the other side.
+        """Calculate the configured backoff for a long-task wait.
 
         The number of waits that reach the ceiling is found first, so a backoff that grows faster
         than the ceiling does not overflow the exponent before the ceiling caps the wait.

@@ -81,11 +81,12 @@ def test_a_long_request_never_asks_the_early_question() -> None:
     assert session.ex.ran == ["press #1", "press #2", "press #3"]
 
 
-def test_a_wait_in_a_long_request_does_not_spend_a_turn() -> None:
+def test_a_planner_wait_in_a_long_request_spends_a_turn() -> None:
     planner = Planner(["long\npress #1", "wait", "press #2", "press #3", "done"])
     session = ShortLongSession(planner)
 
     report = session.handle("play a game", "en")
 
     assert session.ex.ran == ["press #1", "press #2", "press #3"]
-    assert report.finished
+    assert not report.finished
+    assert len(planner.turns) == 4
