@@ -9,13 +9,13 @@ from dataclasses import replace
 
 from vendor.opendive.mac import tree as T
 
-from . import apps, backgroundedit, capabilities, chain, clipboard, controlaction, copydispatch, copyguard, savepanel
+from . import apps, capabilities, chain, clipboard, controlaction, copydispatch, copyguard, livefield, savepanel
 from . import clipboard_shortcuts, environment, handback, host, keys, liveapps
 from .background import Events, Ports, Request, as_result, deliver, key_request, press_request, scroll_request, typing_request, verify
 from . import lang as L, livecontrol, me, pasteguard, pointrules, seencheck, selection as text_selection, surface
 from . import target as command_target, targetwindow, vision
 from .actions import Action
-from .axtree import Element, Snapshot, quote_field, safety_rules
+from .axtree import Element, Snapshot, safety_rules
 from . import canvasedit, drawing, pointwords
 from .consent import focus_matches, selection_matches
 from .controls import CHOICE_ROLES, reports_enabled, reports_focused
@@ -91,7 +91,6 @@ FRONT_WAIT_S, LOAD_WAIT_S = 8.0, 3.0
 CLIPBOARD_WAIT_S = 0.3
 CLIPBOARD_POLL_S = 0.02
 COPY_DETAIL_CHARS = 200     # what the caller is told was copied: enough to name it, not the whole page
-FIELD_DETAIL_CHARS = 80     # what the caller is told a written field now holds: enough to name it
 
 
 def _mac_windows(reader):
@@ -1369,7 +1368,7 @@ class Executor:
         text = self._localised((a.text or "") if typed is None else typed)
         if (delivered := self._deliver_in_target(a.line(), typing_request(self.reader, el, text))) is not None:
             return delivered
-        edited = self._replace_live_field(a, el, snap, text)
+        edited = livefield.write(self, a, el, snap, text)
         if edited is not None:
             return edited
         if a.target is not None and el is not None and not self.dry_run and controlaction.holds_replaceable_value(el):
@@ -1396,7 +1395,7 @@ class Executor:
         if self._type_text(text) is False:
             return Result(STOPPED, a.line(), "stopped while typing")
 
-        return Result(DONE, a.line(), self._typed_field_detail(a, el, risk), fallback=fallback,
+        return Result(DONE, a.line(), livefield.text_detail(self, a, el, risk), fallback=fallback,
                       risk=risk.kind if risk else None)
 
     @staticmethod
@@ -1659,44 +1658,6 @@ class Executor:
         except Exception:  # noqa: BLE001
             return None
         return Result(DONE, a.line(), "selected in its window")
-
-    def _replace_live_field(self, a: Action, el: Element | None, snap: Snapshot | None, text: str) -> Result | None:
-        """Write the live focused field's own content through accessibility, or None to type it.
-
-        A window that is behind cannot take keys, so its focused field is written here. In front it
-        happens only for an editor that selected its whole value, so the text takes its place.
-        """
-        if a.target is not None or el is None or el.handle is None or el.seen:
-            return None
-        if el.handle != self._live_focused_handle(snap) or self._secure():
-            return None
-        behind = command_target.is_target_behind(self.reader)
-        if not behind and not backgroundedit.selection_takes_text(self.reader.ax, el.handle, text):
-            return None
-
-        edit = backgroundedit.TextEdit(el.handle, text,
-                                       lambda: self._secure() or el.handle != self._live_focused_handle(snap))
-        edited = backgroundedit.replace_text(self.reader.ax, edit)
-        if self.stop.is_set():
-            return Result(STOPPED, a.line())
-        if edited is None:
-            return Result(FAILED, a.line(), "the focused field is not an editable text field") if behind else None
-        if not edited:
-            return Result(FAILED, a.line(), "the focused field did not take the text") if behind else None
-        held = backgroundedit.attribute_text(self.reader.ax, el.handle, "AXValue") or text
-
-        return Result(DONE, a.line(), f'the focused field now holds "{quote_field(held, FIELD_DETAIL_CHARS)}"')
-
-    def _typed_field_detail(self, a: Action, el: Element | None, risk: Risk | None) -> str:
-        """What a bare type left in the live field, so a value that came out wrong is visible."""
-        if a.target is not None or el is None or el.handle is None or not controlaction.is_text_input(el):
-            return ""
-        if el.secure or self._secure() or (risk is not None and risk.kind == "credentials"):
-            return ""
-
-        held = backgroundedit.attribute_text(self.reader.ax, el.handle, "AXValue")
-
-        return "" if held is None else f'the focused field now holds "{quote_field(held, FIELD_DETAIL_CHARS)}"'
 
     # ---- an element's own menu (what a secondary click shows) -------------------------------
 

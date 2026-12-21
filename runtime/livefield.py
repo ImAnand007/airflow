@@ -1,0 +1,79 @@
+from __future__ import annotations
+
+from collections.abc import Callable
+from typing import Protocol
+
+from . import backgroundedit, controlaction
+from . import target as command_target
+from .actions import Action
+from .axtree import Element, Snapshot, quote_field
+from .result import DONE, FAILED, Result, STOPPED
+from .safety import Risk
+from .stopflag import StopFlag
+
+FIELD_DETAIL_CHARS = 80     # what the caller is told a written field now holds: enough to name it
+
+
+class LiveFieldHost(Protocol):
+    reader: object
+    stop: StopFlag
+
+    def _secure(self) -> bool: ...
+
+    def _live_focused_handle(self, snapshot: Snapshot | None) -> object | None: ...
+
+    def _focused_in_target(self) -> object | None: ...
+
+
+def _accessibility(host: LiveFieldHost) -> object:
+    return getattr(host.reader, "ax", None)
+
+
+def _field_lost(host: LiveFieldHost, handle: object, snapshot: Snapshot | None) -> Callable[[], bool]:
+    """Whether a write in progress must be abandoned: secure input, or the focus moved away."""
+    return lambda: host._secure() or handle != host._live_focused_handle(snapshot)
+
+
+def write(host: LiveFieldHost, action: Action, element: Element | None, snapshot: Snapshot | None,
+          text: str) -> Result | None:
+    """Write the live focused field's own content through accessibility, or None to type it.
+
+    A window that is behind cannot take keys, so its focused field is written here. In front it
+    happens only for an editor that selected its whole value, so the text takes its place.
+    """
+    handle = element.handle if element is not None else None
+    if action.target is not None or handle is None or element.seen:
+        return None
+    if handle != host._live_focused_handle(snapshot) or host._secure():
+        return None
+
+    behind = command_target.is_target_behind(host.reader)
+    if not behind and not backgroundedit.selection_takes_text(_accessibility(host), handle, text):
+        return None
+
+    edit = backgroundedit.TextEdit(handle, text, _field_lost(host, handle, snapshot))
+    edited = backgroundedit.replace_text(_accessibility(host), edit)
+    if host.stop.is_set():
+        return Result(STOPPED, action.line())
+    if edited is None:
+        return Result(FAILED, action.line(), "the focused field is not an editable text field") if behind else None
+    if not edited:
+        return Result(FAILED, action.line(), "the focused field did not take the text") if behind else None
+    held = backgroundedit.attribute_text(_accessibility(host), handle, "AXValue") or text
+
+    return Result(DONE, action.line(), f'the focused field now holds "{quote_field(held, FIELD_DETAIL_CHARS)}"')
+
+
+def text_detail(host: LiveFieldHost, action: Action, element: Element | None, risk: Risk | None) -> str:
+    """What a bare type left in the live field, so a value that came out wrong is visible."""
+    handle = element.handle if element is not None else None
+    if action.target is not None or element is None or handle is None:
+        return ""
+    if not controlaction.is_text_input(element):
+        return ""
+    if element.secure or host._secure() or (risk is not None and risk.kind == "credentials"):
+        return ""
+
+    held = backgroundedit.attribute_text(_accessibility(host), handle, "AXValue")
+
+    return "" if held is None else f'the focused field now holds "{quote_field(held, FIELD_DETAIL_CHARS)}"'
