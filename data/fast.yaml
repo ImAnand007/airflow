@@ -110,11 +110,14 @@ scroll_search_pages: 3
 
 # A task of several rounds as one exchange with the planner, to which each round only appends
 # (runtime/conversation.py): what was already sent is served from the provider's cache, and from
-# the second round on only what changed on the screen is sent. On by default for the compatible
-# cloud planners (a planner whose call is handed a `conversation`); an incompatible one is asked
-# one message per round as before, and a text draft is not made on top of the exchange. A sight
-# draft is its own call with the picture and is still made (draft.sight).
-planner_conversation: true
+# the second round on only what changed on the screen is sent. Off as shipped: measured on the
+# 55-task benchmark of 21 Dec 2026, the accumulating exchange grew the prompt by about 2,300 tokens
+# per round (8k to 43k in one task) and cost 60 times more for the same results; the stateless
+# rounds kept a median prompt of 5,000 to 7,600 tokens. On, a compatible cloud planner (one whose
+# call is handed a `conversation`) shares one exchange; an incompatible one is asked one message per
+# round as before, and a text draft is not made on top of the exchange. A sight draft is its own
+# call with the picture and is still made (draft.sight).
+planner_conversation: false
 
 # Planning a task while the person is still speaking (runtime/draft.py): the plan is used at the
 # end of the sentence only when the final words are the same ones it was asked with. quiet_ms: a

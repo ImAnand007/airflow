@@ -74,14 +74,15 @@ only when it reads pictures; a retry that would expose additional window content
 
 ## Route by kind and account
 
-Every account with recommendations in `data/model_menu.json` plans a task on its balanced
-recommendation and a command on its fast one, whatever the vendor, and a turn with a picture keeps
-its tier too. A connected account is used even when no primary was saved, so the tier follows the
+Every account with recommendations in `data/model_menu.json` plans a task and a command on its fast
+recommendation, whatever the vendor, and a turn with a picture keeps its tier too. A task never
+switches to a slower model by itself: the account's balanced recommendation is the stuck-task
+recovery only. A connected account is used even when no primary was saved, so the tier follows the
 account that is actually planning. An explicit choice wins in a fixed order: a pinned model first,
 then a stuck-task recovery, then the picture model, then the complex route, and otherwise the
-tier's own. The tier travels with each request, so a draft made while the
-user is still speaking keeps its own kind. Claude's short catalog names (`haiku`, `sonnet`, `opus`)
-are resolved to real model ids through `data/model_names.yaml`.
+tier's own. The tier travels with each request, so a draft made while the user is still speaking
+keeps its own kind. Claude's short catalog names (`haiku`, `sonnet`, `opus`) are resolved to real
+model ids through `data/model_names.yaml`.
 
 The tier chooses the model only: a task round is not asked to think. Reasoning is requested only
 when the advanced option below asks for it, or on a recovery round. A measured task round on a
@@ -89,7 +90,7 @@ thinking model spent 400 to 1150 reasoning tokens and 4 to 13 seconds to produce
 the same model answers in about a second without reasoning.
 
 **Fast** and **Precise** pick the catalog recommendation of that name for a command; a task uses the
-balanced recommendation unless the priority is **Precise**, which uses the precise one for tasks too.
+fast one unless the priority is **Precise**, which uses the precise one for tasks too.
 
 ## Route difficult OpenRouter tasks
 
@@ -109,9 +110,9 @@ these options starts a remote planner.
 | Learn from verified results | Compares the role's model with the default DeepSeek V4.1 Flash route using local metrics. |
 
 The picker offers the models listed for OpenRouter in `data/model_menu.json`. Some models are
-text-only, and a fixed text-only choice rejects picture requests. Automatic recovery uses DeepSeek
-V4 Pro by default; you can choose another recovery model or turn recovery off. A recovery model
-is distinct from the backup account used for quota errors.
+text-only, and a fixed text-only choice rejects picture requests. Automatic recovery uses the
+account's balanced recommendation by default; you can choose another recovery model or turn
+recovery off. A recovery model is distinct from the backup account used for quota errors.
 
 Choosing a model authorizes its provider to process the existing planner request for that role. A
 switch starts a fresh conversation containing the current request, relevant action history, and

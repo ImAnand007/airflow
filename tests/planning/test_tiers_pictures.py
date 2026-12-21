@@ -17,10 +17,10 @@ def routing(tmp_path: Path, policy: Policy) -> Routing:
     return Routing(policy, tmp_path / "usage", DEFAULT_MODEL)
 
 
-def test_a_task_with_a_picture_keeps_the_thinking_model(tmp_path: Path) -> None:
+def test_a_task_with_a_picture_stays_on_the_task_model(tmp_path: Path) -> None:
     route = routing(tmp_path, AUTOMATIC).choose(PICTURED, None, THINKING)
 
-    assert route.model == tier_model("key", THINKING) != DEFAULT_MODEL
+    assert route.model == tier_model("key", THINKING) == DEFAULT_MODEL
     assert route.model in VISUAL_MODELS and not route.reasoning and route.tier == THINKING
 
 

@@ -172,16 +172,19 @@ class TalkSession(Session):
         pass
 
 
-def test_a_compatible_planner_gets_one_exchange():
+def test_a_compatible_planner_gets_one_exchange_when_the_setting_is_on(monkeypatch):
+    monkeypatch.setitem(F.config(), "planner_conversation", True)
     session = TalkSession(TalkingBrain([]), screen())
 
     assert isinstance(session._conversation(True), Conversation)
 
 
-def test_no_exchange_when_the_setting_is_off(monkeypatch):
-    monkeypatch.setitem(F.config(), "planner_conversation", False)
+def test_no_exchange_by_default_or_when_the_setting_is_off(monkeypatch):
     session = TalkSession(TalkingBrain([]), screen())
 
+    assert session._conversation(True) is None
+
+    monkeypatch.setitem(F.config(), "planner_conversation", False)
     assert session._conversation(True) is None
 
 
@@ -191,7 +194,8 @@ def test_a_planner_whose_call_cannot_be_inspected_is_asked_as_before():
     assert session._conversation(True) is None
 
 
-def test_the_rounds_of_a_task_keep_to_one_exchange_and_one_call_each():
+def test_the_rounds_of_a_task_keep_to_one_exchange_and_one_call_each(monkeypatch):
+    monkeypatch.setitem(F.config(), "planner_conversation", True)
     brain = TalkingBrain(['open_app "Notes"', "done"])
     session = TalkSession(brain, screen())
 
@@ -204,7 +208,8 @@ def test_the_rounds_of_a_task_keep_to_one_exchange_and_one_call_each():
     assert [m["role"] for m in exchange.messages] == ["system", "user", "assistant", "user", "assistant"]
 
 
-def test_a_drafted_first_plan_does_not_advance_the_exchange():
+def test_a_drafted_first_plan_does_not_advance_the_exchange(monkeypatch):
+    monkeypatch.setitem(F.config(), "planner_conversation", True)
     brain = TalkingBrain(["done"])
     session = TalkSession(brain, screen())
 
