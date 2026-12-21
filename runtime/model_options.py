@@ -126,13 +126,17 @@ def effective_route(provider: str, body: dict[str, object]) -> str:
 
 
 def picture_model(provider: str, selected_model: str | None, model: str) -> str:
-    """The model a turn with a picture is sent to, when the provider routes pictures to another one."""
+    """The model a turn with a picture is sent to: the routed model wins on every provider, then
+    the picture model configured for OpenRouter, then the planner's own model."""
+    if selected_model:
+        return selected_model
+
     if provider != "openrouter":
         return model
 
     from . import look
 
-    return selected_model or look.model() or model
+    return look.model() or model
 
 
 def supports_picture(provider: str, model: str) -> bool:

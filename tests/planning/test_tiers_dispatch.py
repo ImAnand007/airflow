@@ -103,6 +103,19 @@ def test_a_connected_account_without_a_saved_primary_plans_on_its_tier(tmp_path:
     assert json.loads(gateway.requests[-1].content)["model"] == "gemini-helium"
 
 
+def test_a_connected_account_keeps_its_tier_model_on_a_picture_turn(tmp_path: Path) -> None:
+    gateway = WireGateway("gemini", "gemini-3.1-flash-lite", Policy(), tmp_path / "usage.sqlite3")
+    try:
+        gateway.dispatch.tier = THINKING
+        list(gateway.dispatch.plan("en", "do the thing", None, [], picture="data:image/jpeg;base64,AAAA"))
+    finally:
+        gateway.close()
+
+    body = json.loads(gateway.requests[-1].content)
+    assert body["model"] == "gemini-helium"
+    assert isinstance(body["messages"][-1]["content"], list)
+
+
 def test_a_request_tier_overrides_the_shared_default(tmp_path: Path) -> None:
     gateway = Gateway(tmp_path / "usage", PLAIN)
     try:
