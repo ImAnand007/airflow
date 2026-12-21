@@ -19,8 +19,8 @@ _RULE = re.compile(rf"""[fk]*?(?P<rule>(?:
     {_OPENING}[as][fps]*[di]                 # always save, from now on save
     | {_OPENING}v[fp]*c*[xi]                 # never use
     | {_OPENING}s[fp]*{_FORBIDDEN}           # from now on don't use
-    | (?:[ps]f*)*{_FORBIDDEN}v               # "no uses nunca"
-    | (?:(?:[ps][fk]*)+|(?<=k)f*)[di]a       # "acá usá siempre", but not "play always on my mind"
+    | (?P<verb_first>(?:[ps]f*)*{_FORBIDDEN}v  # "no uses nunca"
+        | (?:(?:[ps][fk]*)+|(?<=k)f*)[di]a)  # "acá usá siempre", but not "play always on my mind"
     )(?P<object>.+))""", re.VERBOSE)
 _CLOSING = " \t\n.,;:!"
 
@@ -34,10 +34,13 @@ class Rule:
 def rule(text: str, lang: str) -> Rule | None:
     """The standing preference a whole sentence states, in the user's own words, or None for any other sentence."""
     words = spoken(text)
-    kinds, starts = _read(tuple(word.folded for word in words), lang)
+    folded = tuple(word.folded for word in words)
+    kinds, starts = _read(folded, lang)
     found = _RULE.fullmatch(kinds) if "?" not in text else None
     if found is None:
         return None
+    if found["verb_first"] and phrases(lang, "rules", "titled").width_at(folded, starts[found.end("verb_first") - 2]):
+        return None                          # "no, play always on my mind": the adverb begins a title or an option
 
     first, beyond = (words[starts[found.start(part)]].start for part in ("rule", "object"))
 

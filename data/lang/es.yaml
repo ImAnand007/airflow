@@ -955,6 +955,9 @@ rules:
   never: [nunca, "nunca más", jamás]
   corrections: ["no"]
   places: [acá, aquí, "en esta app", "en esta aplicación"]
+  # After these the adverb begins a title or the name of an option: "no, poné siempre me quedará".
+  titled: [reproducir, reproducí, reproduce, buscar, buscá, escribir, escribí, escribe, poner, poné, pon,
+           nombrar, nombrá, seleccionar, seleccioná, elegir, elegí, elige, activar, activá, desactivar, desactivá]
   # A closed list, so a remark ("siempre hace lo mismo") is not a rule. Verbs that ask, warn or confirm stay
   # out: a rule cannot change when Freefall asks. `asking` are orders, `forbidding` what follows "nunca",
   # and it holds the risky verbs, which a rule may only forbid.

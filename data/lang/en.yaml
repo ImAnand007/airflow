@@ -833,9 +833,12 @@ rules:
   places: [here, "in this app", "in this application"]
   # A closed list, so a remark ("it never works") is not a rule. Verbs that ask, warn or confirm stay out:
   # a rule cannot change when Freefall asks. `forbidding` holds the risky ones, which a rule may only forbid.
-  verbs: [use, open, close, save, put, keep, show, hide, sort, name, sign, write, start, play, search,
+  verbs: &verbs
+         [use, open, close, save, put, keep, show, hide, sort, name, sign, write, start, play, search,
           select, choose, pick, set, change, turn, switch, move, copy, paste, create, make, add, export, import,
           print, download, go, scroll, zoom, read, answer, leave, group]
+  # After any of them the adverb begins a title or the name of an option: "no, play Always on My Mind".
+  titled: *verbs
   forbidding: [delete, remove, erase, discard, send, post, publish, submit, share, reply, buy, purchase, pay,
                subscribe, install, touch]
   forget: ["forget that rule", "forget this rule", "forget the rule", "forget the last rule", "delete that rule",
