@@ -4,10 +4,12 @@ import threading
 from dataclasses import dataclass
 
 from ..actions import Action
-from ..chain import STALE_CHAIN, follows
-from ..result import DRY, Result
+from ..chain import ACTS_ON_NOTHING, STALE_CHAIN, follows
+from ..result import DRY, NOOP, Result
 from ..revision import STALE_READ, is_same_element, names_element
 from ..snapshot import Snapshot
+
+POINT_UNVERIFIED = "a point line needs a fresh pixel check, which this server does not perform"
 
 
 @dataclass(frozen=True)
@@ -29,6 +31,7 @@ class Identity:
     def __init__(self) -> None:
         self._lock = threading.RLock()
         self._observed: Snapshot | None = None
+        self._invalidated = False
         self._previous: _Step | None = None
         self._batch_depth = 0
 
@@ -36,11 +39,13 @@ class Identity:
         """Keep the screen the last observation returned."""
         with self._lock:
             self._observed = snapshot
+            self._invalidated = False
 
     def clear(self) -> None:
         """Forget the observed screen and any chained line."""
         with self._lock:
             self._observed = None
+            self._invalidated = True
             self._previous = None
 
     def begin_batch(self) -> None:
@@ -69,11 +74,15 @@ class Identity:
         with self._lock:
             if self._batch_depth == 0 or not result.ok or result.status == DRY:
                 return
+            if result.status == NOOP or action.verb in ACTS_ON_NOTHING:
+                return
             self._previous = _Step(action, snapshot, result.target_app, result.new_tab)
 
     def _check_target(self, action: Action, fresh: Snapshot) -> Stale | None:
+        if action.start is not None or action.end is not None:
+            return Stale(POINT_UNVERIFIED)
         if self._observed is None:
-            return None
+            return Stale(STALE_READ) if self._invalidated else None
         if is_same_element(self._observed, fresh, action):
             return None
 

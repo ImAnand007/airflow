@@ -70,5 +70,11 @@ Each action batch and its `observe_after` observation run under one lock shared 
 they never interleave with one; `freefall_stop` does not wait for that lock. A picture is released
 by `freefall_observe` and by `freefall_act` with `observe_after` only while looking is consented
 and after the exact process, window and document are checked again right before the image leaves.
+Lines that name an element id (including `press #N`, `type #N` and `drag #N #M`) need the screen
+from a fresh `freefall_observe`: a task, a judge call or a mode change clears that reference, and
+the lines are rejected as stale until the next observation. Point lines (`press #N x y`,
+`open #N x y`, `menu #N x y`, `drag #N x1 y1 x2 y2`) need a fresh pixel check that this server
+does not perform, so they are always refused as stale with the detail `a point line needs a fresh
+pixel check, which this server does not perform`.
 Nothing the agent sends is written anywhere; the server keeps only the short result of each task in
 memory, bounded to the most recent hundred.
