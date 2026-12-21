@@ -11,6 +11,7 @@ import time
 
 import pytest
 
+from runtime import preferences
 from runtime import target as command_target
 from runtime.actions import parse_line
 from runtime.axtree import Element, Snapshot, _MainWindowBackend
@@ -135,8 +136,14 @@ def clean_target():
 
 
 @pytest.fixture(autouse=True)
+def clean_preferences():
+    preferences.reset()
+    yield
+    preferences.reset()
+
+
+@pytest.fixture(autouse=True)
 def enabled(monkeypatch):
-    monkeypatch.setattr(command_target, "is_enabled", lambda: True)
     monkeypatch.setitem(config(), "look", {"enabled": True, "always": True, "strict": False})
     monkeypatch.setitem(config(), "background", {"enabled": True, "bring_forward": True})
 
@@ -205,3 +212,11 @@ def test_nothing_waits_before_the_read_that_the_first_plan_is_made_on():
 
     assert time.monotonic() - started < READ_IN_SECONDS
     assert reader.pumped == 0
+
+
+def test_with_background_off_an_open_never_pins(monkeypatch):
+    monkeypatch.setitem(config(), "background", {"enabled": False, "bring_forward": False})
+    reader = Reader()
+
+    assert command_target.move(reader, NOTES["path"]) is None
+    assert command_target.current() is None

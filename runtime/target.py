@@ -179,7 +179,11 @@ def keep_window(pid: int, window: object, number: int | None) -> None:
 
 
 def move(reader, path: str) -> Target | None:
-    """Make the running app at `path` the target; a move that finds no app keeps the previous one."""
+    """Make the running app at `path` the target; a move that finds no app keeps the previous one.
+    With background work off nothing is pinned, so reads follow the app actually in front."""
+    if not is_enabled():
+        clear()
+        return None
     record = running_app(reader, path)
     if not record or not record.get("pid"):
         return None
