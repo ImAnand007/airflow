@@ -15,6 +15,7 @@ compact JSON rows to stdout, one flushed line at a time, and status messages to 
 
 `--last N` shows the most recent rows chronologically across `session.jsonl`,
 `decisions.jsonl`, `usage.jsonl` and `debug.jsonl` (default 10, 0 is allowed, maximum 10000).
+It applies only to the snapshot view and is ignored with `--follow` or `--live`.
 `--follow` starts at the current end of those files and streams appended completed rows until
 Ctrl+C or an optional positive `--seconds` duration (maximum 3600). It handles absent files,
 partial writes, rotation, truncation and unsafe links or special files without rereading whole
@@ -25,7 +26,9 @@ Deeper per-command runtime events are optional and appear only when the runtime 
 `--live` implies `--follow` and also owns an empty, owner-only `debug.active` marker (`0600`)
 in the logs directory. Its modification time is refreshed about every 3 seconds and expires
 after 10 seconds without a heartbeat. A fresh marker refuses a concurrent live session; a
-stale marker is recovered. The marker is removed on normal exit, Ctrl+C or error, and no other
+stale marker is recovered only when it is an empty, owner-only regular file with a single link,
+otherwise the command fails closed without modifying it. On POSIX, the logs directory must not
+be group or other writable. The marker is removed on normal exit, Ctrl+C or error, and no other
 file in the logs directory is written.
 
 Privacy and limits: everything stays local, with no network calls, telemetry or automatic
