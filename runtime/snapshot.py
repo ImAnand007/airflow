@@ -249,14 +249,21 @@ class Snapshot:
 
     def lines(self, projection: Projection) -> Iterator[str]:
         """Yield the projected context in wire order."""
+        elements = projection.window(self.elements)
+        texts = projection.texts(self.texts)
+        menu = projection.menu(self.elements)
+        yield from self.lines_for(projection, elements, texts, menu)
+
+    def lines_for(self, projection: Projection, elements: list[Element], texts: list[str],
+                  menu: list[Element]) -> Iterator[str]:
+        """Yield a selected element, text and menu context in the same wire order."""
         head = f'app "{quote_field(self.app.get("name", ""))}"'
         if self.window and not projection.private:
             head += f' window "{quote_field(self.window)}"'
         yield head
-        for element in projection.window(self.elements):
+        for element in elements:
             yield projected_line(element, projection)
-        texts = projection.texts(self.texts)
         if texts:
             yield "text: " + " | ".join(quote_field(text) for text in texts)
-        for element in projection.menu(self.elements):
+        for element in menu:
             yield element.line()
