@@ -2,8 +2,10 @@ from __future__ import annotations
 
 import base64
 import threading
+from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass
-from typing import Protocol, runtime_checkable
+from typing import ContextManager, Protocol, runtime_checkable
 
 from .. import target
 from ..actions import Action
@@ -59,13 +61,23 @@ class Facade(Protocol):
         """Switch between acting, guiding and dry runs."""
         ...
 
+    def serialize(self) -> ContextManager[None]:
+        """Hold the facade so a whole action batch and its observation do not interleave."""
+        ...
+
 
 class ServiceFacade:
     def __init__(self, service: object, tasks: TaskTable | None = None, mode: str = Mode.DRY_RUN) -> None:
         self._service = service
         self._tasks = tasks if tasks is not None else TaskTable()
-        self._lock = threading.Lock()
+        self._lock = threading.RLock()
         self._mode = Mode(mode)
+
+    @contextmanager
+    def serialize(self) -> Iterator[None]:
+        """Hold the lock across a whole action batch and its observation."""
+        with self._lock:
+            yield
 
     def observe(self, include_picture: bool) -> Observation:
         """Read the app in front into its serialized form, with a picture when asked for one."""
@@ -170,7 +182,12 @@ class ServiceFacade:
         picture = request.take(snapshot)
         if picture is None:
             return None
-        return _jpeg_bytes(picture.data_url)
+
+        encoded = _jpeg_bytes(picture.data_url)
+        if encoded is None or not request.ok_to_send(snapshot, picture):
+            return None
+
+        return encoded
 
 
 def _read_screen(reader: object) -> object:

@@ -38,9 +38,16 @@ Useful options: `--live` lets the tools act, `--lang <code>` fixes the language 
 - `freefall_task_status` (`id`): one task, whether it is running and its short result once it has
   ended.
 - `freefall_tasks`: every task the server knows, oldest first.
-- `freefall_act` (`lines`, optional `language`): action lines, exactly as a planner writes them,
-  one per entry. Freefall stops at the first invalid line or unsuccessful action and reports
-  results through that step. Earlier actions remain in effect. Observe again before retrying.
+- `freefall_act` (`lines`, optional `language`, optional `observe_after`, optional
+  `include_picture`): action lines, exactly as a planner writes them, one per entry. Freefall
+  stops at the first invalid line or unsuccessful action and reports results through that step.
+  Earlier actions remain in effect. A batch runs at most `chain_lines` lines from
+  `data/fast.yaml`; a longer batch is rejected before any action runs. With `observe_after: true`
+  a successful batch returns the screen after it, as `freefall_observe` does, followed by the
+  same text block and, with `include_picture: true`, the same image block. `include_picture` is
+  accepted only together with `observe_after: true`. An unsuccessful batch never observes, and a
+  failed observation returns the action results with `isError: true` and no picture, without
+  repeating any action.
 - `freefall_judge` (`question`, optional `language`): a yes or no question about the screen,
   answered in one or two sentences.
 - `freefall_stop`: stops the task that is running now. It is answered while the task still runs, so
@@ -59,5 +66,9 @@ typing into password fields and terminals are still decided locally: a model, an
 this server, cannot change that policy, and `freefall_act` lines go through the same risk checks,
 target verification and stop guards as a spoken command. `freefall_stop` sets the same stop flag
 the double-Escape key and the takeover watcher set, so a running task ends the way it always does.
+Each action batch and its `observe_after` observation run under one lock shared with tasks, so
+they never interleave with one; `freefall_stop` does not wait for that lock. A picture is released
+by `freefall_observe` and by `freefall_act` with `observe_after` only while looking is consented
+and after the exact process, window and document are checked again right before the image leaves.
 Nothing the agent sends is written anywhere; the server keeps only the short result of each task in
 memory, bounded to the most recent hundred.
