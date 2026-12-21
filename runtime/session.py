@@ -1,13 +1,13 @@
 from __future__ import annotations
 
-import inspect
 import os
 import re
 import time
 from collections.abc import Callable
 from dataclasses import replace
 
-from . import axtree, dictated, historyprivacy, longtask, look as looking, me, replanwait, roundpicture, settling, surface, vision
+from . import axtree, chainfollow, dictated, historyprivacy, longtask, look as looking, me, plandispatch
+from . import replanwait, roundpicture, settling, surface, vision
 from . import callrecord, environment, otherside, preferences, privacy
 from .appnotes import select, store
 
@@ -15,7 +15,7 @@ from . import target as command_target
 from .privatelog import MAX_LOG_BYTES as MAX_LOG_BYTES, append_jsonl as append_jsonl
 from .actions import Action, TREE_CHANGING
 from .answerrequest import AnswerRequest
-from .chain import STALE_CHAIN, can_chain_points, ends_for_closed_window, follows, repeat_key
+from .chain import ends_for_closed_window, repeat_key
 from .escalation import Escalation, can_escalate
 from .executor import DONE, REFUSED, STALE, STOPPED, Executor
 from .intelligence.catalog import FAST, THINKING
@@ -43,7 +43,7 @@ from .session_policy import should_read_pixels as should_read_pixels
 from .session_policy import takes_conversation as _takes_conversation
 from .session_types import FrontContext as FrontContext, Report
 from .sessionfront import SessionFront
-from .taskends import Closing, Ending, TaskEnds, close_report, drop_chain, nothing_came
+from .taskends import Closing, Ending, TaskEnds, close_report, nothing_came
 
 LOG = os.path.join(environment.variable("LOGS") or os.path.join(axtree.ROOT, "logs"), "session.jsonl")
 SUPERSEDED_LINE = ("skipped", SUPERSEDED)
@@ -144,11 +144,11 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
         history = list(history or [])
         previous = None                    # what the last action run here did on what it touched
         reads = PageReads()
-        takes_notes = "notes" in inspect.signature(self.brain.plan).parameters
+        takes_notes = plandispatch.accepts_parameter(self.brain, "notes")
         app_notes = _app_notes() if takes_notes and not blind and not self.ex.dry_run else []
         pending_plan = first_plan
         ticket = self.revision.ticket() if self.revision is not None else None
-        takes_picture = not single_action and "picture" in inspect.signature(self.brain.plan).parameters
+        takes_picture = not single_action and plandispatch.accepts_parameter(self.brain, "picture")
         sees = bool(getattr(self.brain, "sees_content", True))     # told only the names of controls: it is shown no window either
         controls = cloud and not sees
         projection = historyprivacy.PlannerHistory(history, controls=controls)
@@ -336,7 +336,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
                     if self.ex.stop.is_set() or ticket is not None and not self.revision.is_current(ticket):
                         rep.note, rep.stopped = looking.NOT_TAKEN, True
                         break
-                    if (sight and "system" in inspect.signature(self.brain.plan).parameters):
+                    if (sight and plandispatch.accepts_parameter(self.brain, "system")):
                         short_prompt = looking.sight_prompt()
                         if conversation is not None:
                             conversation.reset()
@@ -352,26 +352,11 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
                 told = [] if blind else projection.view(hidden_before=private_history_before, private=private_round,
                                                         windowed=budget.long or automatic)
                 drafted = pending_plan is not None
-                if traversal:
-                    plan = iter((Action("scroll", text="down"),))
-                elif pending_plan is not None:
-                    plan, pending_plan = iter(pending_plan), None
-                elif picture is not None and short_prompt:
-                    # Worked on by sight alone: the short instructions, and of the read only what the picture shows.
-                    plan = iter(self.brain.plan(lang, transcript, looking.alone(snap, picture), told, [picture.note()],
-                                                picture=picture.data_url, system=short_prompt))
-                elif picture is not None and conversation is not None and looking.always():
-                    plan = iter(self.brain.plan(lang, transcript, snap, told, given + [picture.note()],
-                                                conversation=conversation, picture=picture.data_url))
-                elif picture is not None:
-                    plan = iter(self.brain.plan(lang, transcript, snap, told, given + [picture.note()],
-                                                picture=picture.data_url))
-                elif conversation is not None:
-                    plan = iter(self.brain.plan(lang, transcript, snap, told, given, conversation=conversation))
-                elif takes_notes:
-                    plan = iter(self.brain.plan(lang, transcript, snap, told, given))
-                else:
-                    plan = iter(self.brain.plan(lang, transcript, snap, told))
+                plan, pending_plan = plandispatch.open_plan(plandispatch.PlanCall(
+                    planner=self.brain, lang=lang, transcript=transcript, snapshot=snap,
+                    told=told, given=given, picture=picture, short_prompt=short_prompt,
+                    conversation=conversation, traversal=traversal,
+                    pending_plan=pending_plan, takes_notes=takes_notes))
                 reply, shared = Reply(self.generation, snap), snap
                 picture_available = picture is not None
                 plan = reply.once(plan)
@@ -551,50 +536,18 @@ class Session(SessionFront, JudgedSession, JudgingProgress):
                         self.generation += 1
                         break
                     if action.verb in TREE_CHANGING or (progress and action.verb in ("type", "focus")):
-                        self.generation += 1
-                        nxt = next(plan, None)
-                        if nxt is not None and nxt.verb == "done":
-                            if progress:
-                                replan = self._verify_completion(progress, snap, pressed, pictures)
-                            else:
-                                rep.finished = True
-                            break
-                        if nxt is None or action.verb == "menu" or ran >= chain_limit or self.ex.dry_run:
-                            replan = True
-                            break
-                        if nxt.target is None and nxt.target2 is None:
-                            fresh = self._settled(snap, heard, settling.effect_was_read_back(res.detail))
-                            self.generation += 1
-                            keeps = follows(snap, fresh, action, nxt, opened=res.target_app, new_tab=res.new_tab)
-                        else:
-                            self.reader.pump(self.chain_settle_s)
-                            fresh = self._once_it_answers(self._read_front(None), pressed)
-                            self.generation += 1
-                            if nxt.start is not None and picture is not None:
-                                revived = revive_point_line(PointLine(nxt, reply.snapshot, fresh, picture, pictures))
-                                keeps = revived is not None
-                                if revived is not None:
-                                    nxt, rep.stale_kept = revived, rep.stale_kept + 1
-                            else:
-                                keeps = (is_same_element(reply.snapshot, fresh, nxt)
-                                         or can_chain_points(snap, fresh, nxt))
-                        if keeps:
-                            snap = fresh
-                            waits_for_picture = bool(progress and progress.goal and progress.goal.readings
-                                                     and progress.goal.inspect(snap) == Outcome.UNKNOWN)
-                            if progress and not waits_for_picture and not progress.observe(snap):
-                                break
-                            held.append((nxt, self.generation))
+                        step = chainfollow.follow_chain(self, chainfollow.ChainState(
+                            action=action, plan=plan, progress=progress, picture=picture,
+                            pictures=pictures, snapshot=snap, reply=reply, heard=heard, pressed=pressed,
+                            ran=ran, chain_limit=chain_limit, result=res, report=rep, history=history,
+                            cloud=cloud, started=t0))
+                        if step.snapshot is not None:
+                            snap = step.snapshot
+                        if step.replan is not None:
+                            replan = step.replan
+                        if step.action is not None:
+                            held.append((step.action, self.generation))
                             continue
-                        elapsed = round((time.perf_counter() - t0) * 1e3, 1)
-                        if nxt.target is None and nxt.target2 is None:
-                            rep.not_run(nxt.line(), (STALE, STALE_CHAIN), elapsed)
-                            rep.stopped, replan = drop_chain(history, nxt, cloud)
-                        else:
-                            rep.stale_dropped += 1
-                            rep.not_run(nxt.line(), STALE_LINE, elapsed)
-                            history.append(f"{nxt.line()}   -> {STALE}: {STALE_READ}")
-                            replan = not progress or progress.missed(nxt)
                         break
                 plan.close()
                 rep.sent_again += len(reply.sent_again)
