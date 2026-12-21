@@ -53,14 +53,15 @@ class FocusScope(BorrowLifecycle):
                 yield decision
             finally:
                 self._held_actions -= 1
-                self._finish_activity_locked()
+                if not self._held_actions:
+                    self._finish_activity_locked()
 
     def close(self) -> None:
         """Give the front back once and end this sequence."""
         with self._lock:
             self._closed = True
             self._total_deadline_in_seconds = None
-            self._release_active_locked(should_close=True)
+            self._release_active_locked()
 
     def _allow_locked(self, target: Target) -> FocusDecision:
         if self._expired:
@@ -115,8 +116,8 @@ class FocusScope(BorrowLifecycle):
             self._schedule_timer_locked(updated_now)
             return FocusDecision(is_allowed=True, is_reused=True)
 
-        self._release_active_locked(should_close=False)
-        return None
+        self._expire_total_locked()
+        return self._refused(FocusRefusal.EXPIRED if is_idle else FocusRefusal.WINDOW_CHANGED)
 
     def _acquire_locked(self, target: Target) -> FocusDecision:
         refusal = window_refusal(self._dependencies.reader, target)
@@ -146,7 +147,15 @@ class FocusScope(BorrowLifecycle):
         if deadline is not None:
             return self._refused(deadline)
 
-        if not target.bring_forward(self._dependencies.reader):
+        def can_activate() -> bool:
+            if window_refusal(self._dependencies.reader, target) is not None:
+                return False
+            if self._pre_activation_guard_locked(taken) is not None:
+                return False
+            return not self._past_total_limit_locked(self._dependencies.clock())
+
+        remaining = self._total_deadline_in_seconds - self._dependencies.clock()
+        if not target.bring_forward(self._dependencies.reader, min(1.0, remaining), can_activate=can_activate):
             return self._activation_failed_locked(target, taken)
 
         return self._confirm_borrow_locked(target, taken)

@@ -138,7 +138,7 @@ def test_a_front_switch_during_the_final_window_read_refuses_the_first_action() 
     assert hands.moves == [] and not scope.is_active
 
 
-def test_reuse_past_the_idle_limit_reacquires_instead_of_renewing_the_borrow() -> None:
+def test_reuse_past_the_idle_limit_yields_without_reactivation() -> None:
     reader, target = pinned_reader()
     hands, clock = Hands(), FakeClock()
     scope = make_scope(reader, hands, clock, ManualScheduler(clock), Safety())
@@ -147,11 +147,10 @@ def test_reuse_past_the_idle_limit_reacquires_instead_of_renewing_the_borrow() -
         assert first.is_allowed
     clock.advance(0.3)
     with scope.using(target) as second:
-        assert second.is_allowed and not second.is_reused
+        assert not second.is_allowed and second.refusal == FocusRefusal.EXPIRED
 
     assert front_requests(reader) == [(f"app{NOTES['pid']}", "AXFrontmost", True),
-                                      (f"app{MUSIC['pid']}", "AXFrontmost", True),
-                                      (f"app{NOTES['pid']}", "AXFrontmost", True)]
+                                      (f"app{MUSIC['pid']}", "AXFrontmost", True)]
 
 
 def test_reuse_is_refused_when_validation_crosses_the_total_deadline() -> None:

@@ -13,6 +13,7 @@ class BorrowLifecycle:
     _policy: FocusPolicy
     _active: ActiveBorrow | None
     _total_deadline_in_seconds: float | None
+    _held_actions: int
     _closed: bool
     _expired: bool
     _timer_handle: object | None
@@ -33,7 +34,8 @@ class BorrowLifecycle:
     def _deadline_refusal_locked(self) -> FocusRefusal | None:
         if not self._past_total_limit_locked(self._dependencies.clock()):
             return None
-        self._expire_total_locked()
+        if not self._held_actions:
+            self._expire_total_locked()
         return FocusRefusal.EXPIRED
 
     def _schedule_timer_locked(self, now: float) -> None:
@@ -82,21 +84,20 @@ class BorrowLifecycle:
         if total_expired:
             self._expire_total_locked()
             return
-        self._release_active_locked(should_close=False)
+        self._expire_total_locked()
 
     def _expire_total_locked(self) -> None:
-        self._release_active_locked(should_close=True)
+        self._release_active_locked()
         self._expired = True
         self._closed = True
         self._total_deadline_in_seconds = None
 
-    def _release_active_locked(self, should_close: bool) -> None:
+    def _release_active_locked(self) -> None:
         active = self._active
         self._active = None
         self._cancel_timer_locked()
-        if should_close:
-            self._closed = True
-            self._total_deadline_in_seconds = None
+        self._closed = True
+        self._total_deadline_in_seconds = None
         if active is not None:
             self._give_back_locked(active.target, active.handback)
 
@@ -110,7 +111,13 @@ class BorrowLifecycle:
         handback.give_back(self._dependencies.reader, taken, self._dependencies.pointer,
                            clock=self._dependencies.clock,
                            should_stop=self._dependencies.should_stop,
-                           is_input_uncertain=self._dependencies.is_input_uncertain)
+                           is_input_uncertain=self._dependencies.is_input_uncertain,
+                           can_restore=lambda: self._can_restore_locked(target, taken))
+
+    def _can_restore_locked(self, target: Target, taken: Handback) -> bool:
+        if window_refusal(self._dependencies.reader, target) is not None:
+            return False
+        return self._handback_guard_locked(target, taken)
 
     def _handback_guard_locked(self, target: Target, taken: Handback) -> bool:
         if self._dependencies.should_stop() or self._dependencies.is_input_uncertain():

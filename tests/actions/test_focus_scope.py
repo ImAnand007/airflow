@@ -79,7 +79,7 @@ def test_total_two_second_limit_expires_even_while_operations_continue() -> None
     assert hands.moves == [(300.0, 200.0)]
 
 
-def test_reusing_after_an_idle_release_stays_within_the_original_total_limit() -> None:
+def test_idle_release_expires_the_sequence_even_before_the_total_limit() -> None:
     reader, target = pinned_reader()
     hands = Hands()
     clock = FakeClock()
@@ -92,7 +92,7 @@ def test_reusing_after_an_idle_release_stays_within_the_original_total_limit() -
         scheduler.advance(0.25)
         scheduler.advance(0.25)
         with scope.using(target) as second:
-            assert second.is_allowed and not second.is_reused
+            assert not second.is_allowed and second.refusal == FocusRefusal.EXPIRED
         scheduler.advance(1.5)
         with scope.using(target) as expired:
             assert not expired.is_allowed and expired.refusal == FocusRefusal.EXPIRED

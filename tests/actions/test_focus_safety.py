@@ -24,7 +24,7 @@ class RefusingTarget:
     window: object
     window_number: int
 
-    def bring_forward(self, reader: object, timeout: float = 1.0) -> bool:
+    def bring_forward(self, reader: object, timeout: float = 1.0, *, can_activate=None) -> bool:
         return False
 
 

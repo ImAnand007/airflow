@@ -106,7 +106,7 @@ class SlowTarget:
         self.window_number = target.window_number
         self.clock = clock
 
-    def bring_forward(self, reader: FakeReader, timeout: float = 1.0) -> bool:
+    def bring_forward(self, reader: FakeReader, timeout: float = 1.0, *, can_activate=None) -> bool:
         reader.ax.set_attr(reader.ax.app_element(self.pid), "AXFrontmost", True)
         self.clock.advance(2.05)
         return True

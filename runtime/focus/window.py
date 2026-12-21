@@ -21,6 +21,8 @@ def window_refusal(reader: object, target: Target) -> FocusRefusal | None:
         return FocusRefusal.MODAL_CHANGE
 
     number = host_focus.window_number(reader, focused)
+    if host_focus.focused_window(reader, int(target.pid)) != focused:
+        return FocusRefusal.WINDOW_CHANGED
     if number is None or number != target.window_number:
         return FocusRefusal.WINDOW_CHANGED
     return None

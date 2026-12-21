@@ -79,7 +79,8 @@ def hand_moved_since(handback: Handback, pointer: Pointer, *,
 def give_back(reader, handback: Handback, pointer: Pointer, *,
               clock: Callable[[], float] = time.monotonic,
               should_stop: Callable[[], bool] | None = None,
-              is_input_uncertain: Callable[[], bool] | None = None) -> None:
+              is_input_uncertain: Callable[[], bool] | None = None,
+              can_restore: Callable[[], bool] | None = None) -> None:
     """Give the front back to the user's app and put the pointer where the user left it.
 
     Nothing is touched when the user went to a third app meanwhile, when the user's hand moved
@@ -97,13 +98,19 @@ def give_back(reader, handback: Handback, pointer: Pointer, *,
         return
 
     if front_pid == handback.target_pid and not _bring_back(
-            reader, handback.user_pid, clock, should_stop, is_input_uncertain):
+            reader, handback.user_pid, clock, should_stop, is_input_uncertain, can_restore):
         return
 
     if _should_abandon(should_stop, is_input_uncertain):
         return
-    if not hand_moved_since(handback, pointer, clock=clock) and _is_in_front(reader, handback.user_pid):
-        _put_pointer_back(handback, pointer)
+    x, y = handback.pointer
+    now_x, now_y = pointer.pointer_position()
+    if abs(now_x - x) + abs(now_y - y) < POINTER_AT_REST_IN_POINTS:
+        return
+    if not _is_in_front(reader, handback.user_pid) or hand_moved_since(handback, pointer, clock=clock):
+        return
+    if not _should_abandon(should_stop, is_input_uncertain):
+        pointer.move_pointer(x, y)
 
 
 def _front_pid(reader) -> int:
@@ -113,14 +120,20 @@ def _front_pid(reader) -> int:
 
 def _bring_back(reader, pid: int, clock: Callable[[], float],
                 should_stop: Callable[[], bool] | None,
-                is_input_uncertain: Callable[[], bool] | None) -> bool:
+                is_input_uncertain: Callable[[], bool] | None,
+                can_restore: Callable[[], bool] | None) -> bool:
     """Wait for the original app to regain focus before restoring the pointer."""
     if _should_abandon(should_stop, is_input_uncertain):
         return False
 
     ax = reader.ax
     try:
-        ax.set_attr(ax.app_element(pid), "AXFrontmost", True)
+        application = ax.app_element(pid)
+        if can_restore is not None and not can_restore():
+            return False
+        if _should_abandon(should_stop, is_input_uncertain):
+            return False
+        ax.set_attr(application, "AXFrontmost", True)
     except (RuntimeError, OSError):
         return False
 
@@ -143,12 +156,3 @@ def _should_abandon(should_stop: Callable[[], bool] | None,
 def _is_in_front(reader, pid: int) -> bool:
     front = command_target.actual_front(reader)
     return bool(front) and int(front.get("pid") or 0) == pid
-
-
-def _put_pointer_back(handback: Handback, pointer: Pointer) -> None:
-    x, y = handback.pointer
-    now_x, now_y = pointer.pointer_position()
-    if abs(now_x - x) + abs(now_y - y) < POINTER_AT_REST_IN_POINTS:
-        return
-
-    pointer.move_pointer(x, y)
