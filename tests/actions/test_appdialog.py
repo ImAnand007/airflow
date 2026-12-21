@@ -10,7 +10,7 @@ import pytest
 from runtime import target as command_target
 from runtime.actions import parse_line
 from runtime.axtree import Element, Snapshot
-from runtime.controlaction import NO_WINDOW_FOR_TEXT
+from runtime.controlaction import NO_WINDOW_FOR_TEXT, NOT_A_FIELD
 from runtime.executor import DONE, FAILED
 from runtime.snapshot import NO_WINDOW
 
@@ -89,7 +89,7 @@ def test_a_bare_type_with_no_dialog_keeps_the_generic_sentence():
 
     result = keys.run(parse_line('type "hola"'), window, "en")
 
-    assert result.status == FAILED and result.detail == "the focused element is not an editable text field"
+    assert result.status == FAILED and result.detail == NOT_A_FIELD
 
 
 @pytest.mark.parametrize("line", ['type "hola"', "paste"])

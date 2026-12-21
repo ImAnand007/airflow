@@ -11,6 +11,8 @@ if TYPE_CHECKING:
 
 TEXT_INPUT_KINDS = frozenset({"textfield", "textarea", "searchfield", "combobox", "datefield"})
 MENU_KINDS = frozenset({"menu", "menuitem"})
+NOT_A_FIELD = ("the focused element is not an editable text field: name a field with #N, or, on a page that reads "
+               "single keys, send one key line for each character")
 KNOWN_CONTROL_KINDS = frozenset(controls.ACTIONABLE.values())
 DISMISS_OR_MOVE_KEYS = frozenset({"escape", "esc", "tab", "left", "right", "up", "down"})
 FOCUS_ANCESTOR_LIMIT = 16   # how far up from the focused element the read's own element is looked for
@@ -84,8 +86,7 @@ def typing_refusal(element: ControlView, attributes: Mapping[str, object] | None
         if is_focused and element.kind not in KNOWN_CONTROL_KINDS:
             return None
 
-        prefix = "the focused" if is_focused else "the target"
-        return f"{prefix} element is not an editable text field"
+        return NOT_A_FIELD if is_focused else "the target element is not an editable text field"
 
     return None
 

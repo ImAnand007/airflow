@@ -6,6 +6,7 @@ from runtime import backgroundedit
 from runtime import target as command_target
 from runtime.actions import parse_line
 from runtime.axtree import Snapshot
+from runtime.controlaction import NOT_A_FIELD
 from runtime.executor import DONE, FAILED, REFUSED
 from runtime.result import Result
 from runtime.safety import ActionPolicy, AllowAll, DenyAll
@@ -184,7 +185,7 @@ def test_a_non_editable_live_focus_still_refuses_with_the_existing_detail() -> N
 
     result = type_into(reader, AllowAll())
 
-    assert result.status == FAILED and result.detail == "the focused element is not an editable text field"
+    assert result.status == FAILED and result.detail == NOT_A_FIELD
     assert reader.sent == []
 
 

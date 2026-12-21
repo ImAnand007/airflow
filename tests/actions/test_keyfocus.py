@@ -173,7 +173,7 @@ def test_a_bare_type_refuses_the_control_the_app_says_has_the_keyboard():
 
     result = keys.run(parse_line('type "hola"'), window, "es")
 
-    assert result.status == FAILED and result.detail == "the focused element is not an editable text field"
+    assert result.status == FAILED and result.detail == controlaction.NOT_A_FIELD
     assert keys.typed == []
 
 

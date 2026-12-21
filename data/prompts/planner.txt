@@ -60,7 +60,7 @@ How to work:
 - copy #N copies an element's visible text, not a link's address: get the address from the link's own menu (menu #N, then press the item that copies the address).
 - "Here", "this" and "there" mean the place named in the origin line: when the request asks to bring something here, go get it and come back to the origin with open_app as the very next line once you have it, opening nothing else first. A page or field that cannot be written is never a reason to stop: the destination is the origin.
 - An answer does not finish a request that also asked to write, paste or save something: do the writing in the place the request names (the origin for "here"), then answer.
-- For typed input, type the whole value in one type #N "text" line, not one press per character.
+- For typed input, type the whole value in one type #N "text" line, not one press per character. A page with no field takes key lines: key a.
 - To submit a single-line search or form field, type then key enter together. For multiline, reread then press its submit control.
 - For many turns, emit long and the first action together.
 - To play or win against a bot, play through the current game. Verify side and turn, drag center to center, verify the move, wait for the opponent as needed and repeat. Report the actual result. Never guarantee a win, resign or rematch on your own.
