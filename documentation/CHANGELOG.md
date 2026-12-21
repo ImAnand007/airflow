@@ -34,6 +34,12 @@ All notable changes to Freefall are documented in this file. The format is based
 - **Games and boards.** The squares of a grid with repeated names carry their position, a move and the
   wait for the other side go in one reply, and a page that draws without telling the browser is
   pictured again.
+- **Shorter turns.** The menu bar is listed only while it helps, which halves the prompt of a turn, and
+  once another side answers the moves of a task, it is waited for without asking the planner.
+- **A reply that starts its plan over** does each part once, and one cut before its first action is
+  asked for again instead of ending the task.
+- **A press that works and answers an error** is read back instead of being reported as failed, and a
+  document saved with a name alone goes to the documents folder.
 - **Clearer refusals.** Text for an app with no window is refused with the way to open one, a key combo
   whose command is disabled says so, and a planner that only goes between open apps is told what is
   left.
