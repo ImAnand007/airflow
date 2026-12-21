@@ -1,26 +1,19 @@
 """Task mode's benchmark: a multi-step request, checked from the Mac's state when it ends.
 
     python -m benchmark.tasks --lang es
-    python -m benchmark.tasks --lang es --only wiki-article --tags web --limit 5
-    python -m benchmark.tasks --browser Safari --brain auto
-    python -m benchmark.tasks --file data/eval/background_tasks.yaml --lang es --lang en   # documentation/BACKGROUND_TESTING.md
-    python -m benchmark.tasks --file data/eval/interface_tasks.yaml --list   # validates and lists, runs nothing
+    python -m benchmark.tasks --file data/eval/agent_tasks.yaml --list
 
 `data/eval/agent_tasks.yaml` describes each task: the request in every language, the action
-lines that put the Mac in the starting state, the checks that must all hold when the task ends,
-a time limit and tags. `run_task` runs the starting lines, asks the agent, collects one snapshot
-of the Mac through `host.state()` and evaluates the checks over that snapshot. The checks are
-pure functions of that snapshot, so the runner is tested with no Mac, and a site that redesigns
-itself breaks at most the task whose URL or words changed.
+lines that put the Mac in the starting state, the checks that must all hold when the task
+ends, a time limit, tags and, for two requests in a row, a `follow` request said after the
+first. `run_task` runs the starting lines, asks the agent, collects one snapshot of the Mac
+and evaluates the checks over that snapshot: pure functions of it, tested with no Mac.
 
-`{sandbox}` in the starting lines, the request and the check arguments is replaced by the
-scratch folder `state["sandbox"]` that the host creates and deletes: the Finder and TextEdit
-tasks change only that folder. Nothing here drives the real Mac: `real_agent` and `real_host`
-are the seams the integrator fills, and every other system call goes through `host`.
-
-A task that exceeds `max_seconds` fails as "timeout": the agent runs in a daemon thread, the
-runner stops waiting at the limit and calls `host.stop()`, so the agent's own loop can give up.
-Each task is tidied afterwards whatever happened to it, and no task's failure stops the run.
+`{sandbox}` in the starting lines, the request and the checks is the scratch folder the host
+creates and deletes: the Finder and TextEdit tasks change only that folder. Nothing here
+drives the real Mac: `real_agent` and `real_host` are the seams the integrator fills. A task
+that exceeds `max_seconds` is a "timeout"; every task is tidied afterwards, and no task's
+failure stops the run.
 """
 from __future__ import annotations
 
@@ -32,7 +25,7 @@ import re
 import threading
 import time
 from collections.abc import Callable
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 
 import numpy as np
 import yaml
@@ -282,6 +275,7 @@ class Task:
     expect: tuple[tuple[str, object], ...]   # every check must hold, in this order
     max_seconds: float
     tags: tuple[str, ...]
+    follow: dict[str, str] = field(default_factory=dict)  # a second request, said after the first one ends
     files: tuple[tuple[str, str], ...] = ()   # (path with {sandbox}, content): files that exist before the stage is set
     background: BackgroundSpec | None = None  # run while the user's app stays in front (benchmark/background/)
     says_yes: tuple[str, ...] = ()            # the kinds of question this task's user answers yes to (the rest: no)
@@ -364,6 +358,9 @@ def _valid_task(item: object, path: str, index: int) -> Task:
     tags = item.get("tags") or []
     if not isinstance(tags, list) or not all(isinstance(tag, str) for tag in tags):
         raise ValueError(f"task {tid!r}: tags must be a list of strings")
+    follow = item.get("follow") or {}
+    if not isinstance(follow, dict) or (follow and any(not str(follow.get(code) or "").strip() for code in LANGS)):
+        raise ValueError(f"task {tid!r}: follow must give the request in {', '.join(LANGS)}")
     checks = tuple(_valid_check(check, tid) for check in expect)
     files = item.get("files") or {}
     if not isinstance(files, dict) or not all(isinstance(k, str) and "{sandbox}" in k for k in files):
@@ -373,6 +370,7 @@ def _valid_task(item: object, path: str, index: int) -> Task:
         raise ValueError(f"task {tid!r}: user_says_yes must be a list of kinds of question")
     return Task(id=tid, say={code: str(say[code]) for code in LANGS}, start=tuple(start),
                 expect=checks, max_seconds=float(max_seconds), tags=tuple(tags),
+                follow={code: str(follow[code]) for code in LANGS} if follow else {},
                 files=tuple((k, str(v)) for k, v in files.items()),
                 background=parse_background(item.get("background"), tid), says_yes=tuple(says_yes))
 
@@ -505,9 +503,9 @@ def run_task(task: Task, lang: str, agent: Callable[[str, str], dict], host: obj
     which `action_matches` reads), the answer, the steps, the cloud calls and cost, the actions the
     confirmation gate had to approve (`confirmations`), the actions fired on words the final
     transcript did not confirm (`false_activations`), and an error.
-    `host` carries the system calls (`run_line`, `state`, `tidy`, `stop`). The starting lines, the
-    request and the checks all share the host's sandbox. Every outcome is a TaskResult: a check
-    that did not hold carries its reason, a raised exception carries its message, and a slow agent
+    `host` carries the system calls (`run_line`, `state`, `tidy`, `stop`). A task with a `follow`
+    request runs it after the first and reads the Mac again at the end. Every outcome is a
+    TaskResult: a failed check carries its reason, a raised exception its message, a slow agent
     is a "timeout". `host.tidy()` always runs.
     """
     started = time.monotonic()
@@ -523,6 +521,8 @@ def run_task(task: Task, lang: str, agent: Callable[[str, str], dict], host: obj
         USER.says_yes = set(task.says_yes)
         setup_seconds = round(time.monotonic() - started, 3)
         result = _agent_call(agent, request, lang, task.max_seconds, host)
+        if task.follow.get(lang) and not result.get("error"):
+            result = _agent_call(agent, _expand(task.follow[lang], opening), lang, task.max_seconds, host)
         steps = int(result.get("steps") or 0)
         cloud_calls = int(result.get("cloud_calls") or 0)
         if result.get("error"):
