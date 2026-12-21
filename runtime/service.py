@@ -1,7 +1,4 @@
-"""The whole agent as one object: listen, understand, act. The command line and the menu bar app
-both run this. What `brain` chooses, the events `on_event(kind, data)` reports and the guards that
-make it safe to leave running are in documentation/ARCHITECTURE.md.
-"""
+"""The agent's listener, command runner and guards."""
 from __future__ import annotations
 
 import threading
@@ -23,6 +20,7 @@ if TYPE_CHECKING:
     from .activation import Activation, Settings
     from .lessons import FailureReport
     from .lessonsstore import LessonStore
+    from .realtime.runner import ConversationRunner
     from .safety import Confirmer, StopFlag
     from .stop import GuardSet
     from .takeover import TakeoverWatcher
@@ -431,13 +429,12 @@ class Service:
 
     def _listen(self, source, once) -> None:
         from .live import listen
-        from .realtime.build import conversation
 
         self.build()
         if self._halt.is_set() or self._closed:   # stopped while the models were loading: the microphone stays closed
             return
         if self._built and not once and source is None:
-            runner = conversation(self)
+            runner = self._conversation()
             if runner is not None:
                 runner.start()
                 runner.wait()
@@ -496,6 +493,11 @@ class Service:
         finally:
             if activation is not None:
                 stop_activation(activation)
+
+    def _conversation(self) -> ConversationRunner | None:
+        from .realtime.build import conversation
+
+        return conversation(self)
 
     @staticmethod
     def _microphone(activation):
