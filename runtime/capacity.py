@@ -1,4 +1,5 @@
 import os
+import sys
 import threading
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -6,6 +7,8 @@ from dataclasses import dataclass
 GIGABYTE = 1024 ** 3
 SMALL_LIMIT = 8 * GIGABYTE
 MEDIUM_LIMIT = 18 * GIGABYTE
+WINDOWS_PLATFORM = "win32"
+NON_WINDOWS_PLATFORM = ""
 
 
 @dataclass(frozen=True)
@@ -30,12 +33,44 @@ def _physical_memory_in_bytes(read_sysconf: Callable[[str], int]) -> int | None:
     return pages * page_size if pages > 0 and page_size > 0 else None
 
 
-def _read_physical_memory(module: object = os) -> int | None:
-    read_sysconf = getattr(module, "sysconf", None)
-    if not callable(read_sysconf):
+def _read_windows_memory(platform: str, library: Callable[[], object] | None = None) -> int | None:
+    """Physical memory through `GlobalMemoryStatusEx`, only where the platform is Windows."""
+    if platform != WINDOWS_PLATFORM:
         return None
 
-    return _physical_memory_in_bytes(read_sysconf)
+    from .host.windows import memory
+
+    load_library = library if library is not None else memory.kernel32
+
+    return memory.physical_memory_in_bytes(load_library())
+
+
+def _memory_platform(module: object | None, platform: str | None) -> str:
+    """The platform the Windows reading may use: the injected one, the real one for the real module."""
+    if platform is not None:
+        return platform
+
+    return sys.platform if module is None else NON_WINDOWS_PLATFORM
+
+
+def _read_physical_memory(
+    module: object | None = None,
+    platform: str | None = None,
+    library: Callable[[], object] | None = None,
+) -> int | None:
+    """Physical memory in bytes through the system module, else the Windows reading.
+
+    Args:
+        module: The system module with `sysconf`; `os` when not injected.
+        platform: A `sys.platform` value; the real one only when no module is injected.
+        library: The Windows library loader, so tests can pass a fake.
+    """
+    current = os if module is None else module
+    read_sysconf = getattr(current, "sysconf", None)
+    if callable(read_sysconf):
+        return _physical_memory_in_bytes(read_sysconf)
+
+    return _read_windows_memory(_memory_platform(module, platform), library)
 
 
 def _choose(read: Callable[[], object]) -> Settings:
