@@ -77,8 +77,7 @@ def test_the_prompt_offers_save_for_a_path_and_calls_the_panel_off_limits():
 
     text = system_prompt()
 
-    assert 'To save the document in front at a path use save "path"' in text
-    assert "never drive its panel by hand" in text
+    assert 'use it instead of cmd+s, even with the save panel open' in text
 
 
 def test_the_prompt_says_to_type_a_whole_value_in_one_line():
