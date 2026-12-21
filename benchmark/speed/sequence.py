@@ -2,13 +2,15 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass
+from typing import TypedDict
 
 from benchmark.speed.clock import SimulatedClock
 from benchmark.speed.fakes import SimulatedApp, SimulatedBrain, SimulatedExecutor, SimulatedReader, SimulatedUsage
+from benchmark.speed.run import SpeedSession
 from benchmark.speed.scenarios import NOTES
 from runtime.actions import Action
+from runtime.binding import Node
 from runtime.result import DONE, Result
-from runtime.session import Report, Session
 from vendor.opendive.mac.walk import Limits
 
 FOUR_ACTION_COUNT = 4
@@ -32,6 +34,33 @@ class SequenceTimings:
     app_delay_ms: float = APP_DELAY_MS
 
 
+class WindowInfo(TypedDict):
+    title: str
+    tree: Node | None
+    focused: Node | None
+
+
+class WindowLimits(TypedDict):
+    max_nodes: int
+    budget_s: float
+    max_depth: int
+    max_children: int
+
+
+class WindowStats(TypedDict, total=False):
+    nodes: int
+    unread: int
+    truncated: str | None
+    deepest: int
+    failed: int
+    depth_capped: int
+    children_dropped: int
+    ms: float
+    limits: WindowLimits
+    error: str
+    scope: str
+
+
 @dataclass(frozen=True)
 class SequenceObservation:
     scenario: str
@@ -53,7 +82,7 @@ class CountingReader(SimulatedReader):
         self.window_reads = 0
         self.pumped_seconds = 0.0
 
-    def window(self, pid: int, limits: Limits | None = None) -> tuple[dict, dict]:
+    def window(self, pid: int, limits: Limits | None = None) -> tuple[WindowInfo, WindowStats]:
         """Count one window tree read and return the simulated tree."""
         self.window_reads += 1
         return super().window(pid, limits)
@@ -92,12 +121,6 @@ class EvidenceExecutor(SimulatedExecutor):
         return result
 
 
-class MemorySession(Session):
-    def _write(self, report: Report) -> None:
-        """Keep the report in memory only; a run writes nothing."""
-        pass
-
-
 def sequence_scenarios() -> tuple[SequenceScenario, ...]:
     """Return the four-action same-window sequences measured verified and unverified."""
     return (
@@ -126,7 +149,7 @@ def measure_sequence(scenario: SequenceScenario, verified: bool,
     executor = EvidenceExecutor(app, clock, usage, timings.app_delay_ms, verified)
     brain = SimulatedBrain(((*scenario.actions, "done"),), clock, usage,
                            timings.first_line_ms, timings.line_gap_ms)
-    session = MemorySession(brain, executor, reader, log=lambda *_: None, watch_factory=lambda: None)
+    session = SpeedSession(brain, executor, reader, log=lambda *_: None, watch_factory=lambda: None)
     session.monotonic = clock.now
     executor.started_at = clock.now()
 
