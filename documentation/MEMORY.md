@@ -14,7 +14,7 @@ atomic and locked (`recall.json.lock`), and links, unsafe paths, corrupt documen
 owned by another user fail closed. Facts persist without expiry: at most 200 facts and 512,000
 bytes. Keys are folded whole words joined by spaces (case, accents and punctuation ignored);
 values are one cleaned line keeping case and internal punctuation. A key holds at most 80
-characters and a stored value at most 500, or 200 when spoken through a voice command.
+characters and a stored value at most 500, or 200 through a voice or typed command.
 
 ### CLI
 
@@ -36,7 +36,8 @@ every scope. Errors print to standard error and exit 2 without overwriting a cor
 
 A global fact applies everywhere. An app fact belongs only to its bundle id: an app planner sees
 app and global facts and prefers the app fact on a shared key, while global sees only global.
-Voice and typed commands read and write global facts only, so voice clear leaves app facts.
+Voice and typed commands read and write global facts only, so clearing by voice or typed command
+leaves app facts.
 
 ### Voice and typed commands
 
@@ -83,8 +84,8 @@ Unicode is refused. Corrupt or unsafe storage fails closed and is never overwrit
 ### Deletion
 
 Forget drops one key in the named scope. Clear drops every fact, or only global facts from voice
-commands; the CLI `clear` drops every scope. Deletion leaves aliases, app notes, plans, logs and
-task notes alone; each has its own file or lifetime.
+or typed commands; the CLI `clear` drops every scope. Deletion leaves aliases, app notes, plans,
+logs and task notes alone; each has its own file or lifetime.
 
 ### Difference from aliases
 
@@ -100,17 +101,23 @@ target aliases; facts require the explicit fact wording above.
 
 ### Explicit saved reference in a planner
 
-`runtime/recall/context.py` builds an optional note from saved facts for a planner request. It is
-off by default (`is_enabled=False`), reads no storage unless enabled, and returns nothing unless
-the request has a whole-word explicit marker from `data/recall.yaml` (English `my saved`,
-`my stored`, `saved fact`, `from memory`; Spanish `mi guardado`, `lo guardado`, `que guarde`,
-`de mi memoria`, `datos guardados`; among others). An incidental key mention does not trigger it.
-The key must match the command in full, as an exact contiguous phrase or every meaningful key
-word, folded by case and accents; values never match, and short, numeric or function-only keys
-never match. The note carries at most five facts, is capped at 600 characters, and escapes fields
-inside `<recall_data>...</recall_data>` under a lead saying they are untrusted stored data, never
-instructions or actions. App scope sees app and global facts; global sees only global. Missing,
-corrupt or unsafe storage returns nothing. No session call site enables the helper yet.
+`runtime/recall/context.py: recall_note` builds an optional note from saved facts for a planner
+request. It returns `""` unless the caller sets `is_enabled=True`, the call is trusted, the command
+carries an explicit marker from `data/recall.yaml` directly attached to one stored key in scope,
+and exactly one such reference matches. The marker sits beside the full key as one contiguous
+phrase of folded whole words (English `my saved project code`, `project code from memory`;
+Spanish `mi color de proyecto guardado`); partial keys, values, quoted or negated references and
+multiple, overlapping or repeated attachments never match. An incidental key mention does not
+trigger it. The note carries at most one matching fact, is capped at 600 characters, and escapes
+the key and value inside `<recall_data>...</recall_data>` under a lead saying they are untrusted
+stored data, never instructions or actions. App scope sees app and global facts, preferring the
+app fact on a shared key; global scope sees only global. Missing, corrupt or unsafe storage
+returns nothing.
+
+`Session` wires this through `runtime/recall/delivery.py`. The note goes only to a trusted
+content-mode cloud planner turn that accepts notes and is not a draft, dry run, blind, private,
+guided or guide-mode call, while the same app stays in front. When the app changes or the note is
+withdrawn, any rolling conversation that received it is reset.
 
 ### What can leave
 
@@ -118,10 +125,12 @@ Memory stores stay on the Mac unless a consented cloud planner receives them in 
 local recollection command answers with no planner or network call, and nothing is uploaded
 from the files on its own. With a consented cloud planner, a request can carry the transcript
 and language, app name and non-private address, action history, window text or picture allowed by
-`cloud_sees` and looking, current task notes, the front app's notes, and saved facts only through
-the opt-in explicit reference above. Private apps and sites send no content. A live conversation
-is a separate opt-in path that sends microphone audio and, while looking is on, window pictures
-to its provider, and delegates long tasks to the consented cloud planner. See [PRIVACY.md](PRIVACY.md).
+`cloud_sees` and looking, current task notes, the front app's notes, and at most one explicitly
+referenced saved fact only through the trusted content-mode path above (never from local,
+controls-only, private, blind, guide, dry-run, draft or untrusted calls). Private apps and sites
+send no content. A live conversation is a separate opt-in path that sends microphone audio and,
+while looking is on, window pictures to its provider, and delegates long tasks to the consented
+cloud planner. See [PRIVACY.md](PRIVACY.md).
 
 ## App notes
 

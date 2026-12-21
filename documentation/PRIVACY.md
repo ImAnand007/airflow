@@ -50,7 +50,7 @@ microphone has its own 250-chunk capture queue. If that queue fills, the stream 
 
 ## Fail closed local by default
 
-- `selector.make()` and the default runtime path use the local MLX selector. If the trained
+- `action.make()` and the default runtime path use the local MLX selector. If the trained
   weights are missing (`models/selector` is absent or empty), it raises `BrainError` instead of
   downloading a remote base model, choosing OpenRouter, or making any HTTP request.
 - `ChatBrain()` and `ChatBrain.from_env()` require a provider to be named explicitly. With no
@@ -244,23 +244,28 @@ in the partial transcript.
 
 **Never sent, with either value:** microphone audio (the turn-based planner; a live conversation
 does send audio to its provider and says so above), the value of a secure field, passwords said
-aloud that phrase-based masking recognizes (masked as placeholders; see below), and the text of a
-private place. A turn-based planner is given no picture of a private place. Screen pixels leave as
+aloud that phrase-based masking recognizes (masked as placeholders; see below), the text of a
+private place, and saved facts other than the single explicitly referenced fact in a content-mode
+request (below). A turn-based planner is given no picture of a private place. Screen pixels leave as
 the pictures described under "Looking at the screen" (including during a sight draft while you are
 still speaking) and, in a live conversation, to that provider. Risk classification and every
 execution stay local. Planner usage records hold timings, tokens, model/provider and cost, never
 payloads: the app records usage in `usage.sqlite3`, and direct HTTP planner runs append
 `logs/usage.jsonl`.
 
-Saved facts stay local unless a trusted planner caller enables the optional explicit-reference
-helper (`runtime/recall/context.py`). It is off by default and no session call site enables it yet,
-so no planner currently receives saved facts. When enabled, a request qualifies only if the command
-has a whole-word marker from `data/recall.yaml` and names a stored key in full as a contiguous
-phrase; values never trigger a match, and short, numeric or function-only keys never match. In a
-`content` mode request the note is escaped untrusted stored data fenced in
-`<recall_data>...</recall_data>`, with at most five facts and 600 characters; app scope sees app
-and global facts, preferring the app fact on a shared key; global scope sees only global; missing,
-corrupt or unsafe storage returns nothing. The full memory account is in [MEMORY.md](MEMORY.md).
+Saved facts stay local unless a trusted content-mode cloud planner request explicitly references
+one stored key through `runtime/recall/context.py`, wired in `Session` by
+`runtime/recall/delivery.py`. Such a request sends at most one matching fact, and only when cloud
+planning is on, `cloud_sees: content`, the planner accepts notes, the call is trusted and not a
+draft, dry run, blind, private, guided or guide-mode call, the same app stays in front, and the
+command carries an unquoted, unnegated marker from `data/recall.yaml` directly attached to the
+full stored key as one contiguous folded phrase. Local, controls-only, private, blind, guide,
+dry-run, draft and untrusted calls never receive saved facts. The note is escaped untrusted stored
+data fenced in `<recall_data>...</recall_data>`, with at most one fact and 600 characters; app
+scope sees app and global facts, preferring the app fact on a shared key; global scope sees only
+global; missing, corrupt or unsafe storage returns nothing. When the app changes or the note is
+withdrawn, any rolling conversation that received it is reset. The full memory account is in
+[MEMORY.md](MEMORY.md).
 
 ## What you own: `me.yaml` and a spoken password
 
