@@ -10,6 +10,7 @@ from . import statusflags, version, vendors, wire
 from .command_queue import Command, CommandQueue, signal_stop
 from .historyclear import handle_history_clear
 from .overlaybridge import OverlayBridge
+from .permissionword import permission_word as _permission_word
 from .state_events import StateEvents
 from .transcriptmask import HIDDEN_TEXT, mask_transcript
 from .typed_command import COMMAND_BUSY_MESSAGE as COMMAND_BUSY_MESSAGE
@@ -506,14 +507,6 @@ def _optional_int(value: object) -> int | None:
 
 def _is_number(value) -> bool:
     return isinstance(value, (int, float)) and not isinstance(value, bool)
-
-
-def _permission_word(value) -> str:
-    if value is True:
-        return "granted"
-    if value is False:
-        return "denied"
-    return "unknown"
 
 
 def _valid_language(language: str | None) -> str | None:
