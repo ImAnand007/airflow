@@ -27,15 +27,16 @@ def clean_target():
     command_target.clear()
 
 
-def test_a_bare_type_with_a_dialog_and_no_field_names_the_dialog():
+def test_a_sheet_with_no_field_is_named_by_its_own_text_not_its_parent_window():
     reader = wrapped(front=APP, running=[APP])
     keys = Quiet(reader)
 
-    result = keys.run(parse_line('type "hola"'), windowless("sheet", "Untitled", elements=[button()]), "en")
+    result = keys.run(parse_line('type "hola"'),
+                      windowless("sheet", "Untitled", texts=["Cerrar la ventana"], elements=[button()]), "en")
 
     assert result.status == FAILED and keys.typed == []
-    assert "sheet" in result.detail and "Untitled" in result.detail
-    assert "answer or dismiss" in result.detail and "not an editable text field" not in result.detail
+    assert "sheet" in result.detail and "Cerrar la ventana" in result.detail
+    assert "Untitled" not in result.detail and "not an editable text field" not in result.detail
 
 
 def test_a_bare_paste_with_a_dialog_and_no_field_names_the_dialog():
@@ -62,9 +63,23 @@ def test_a_dialog_that_holds_no_field_is_named_even_when_its_control_has_the_key
     keys = Quiet(reader)
 
     result = keys.run(parse_line('type "hola"'),
-                      windowless("sheet", "Sin título", elements=[button(1, "Cancelar", focused=True)]), "en")
+                      windowless("dialog", "Guardar cambios", elements=[button(1, "Cancelar", focused=True)]), "en")
 
-    assert result.status == FAILED and "Sin título" in result.detail and "not an editable text field" not in result.detail
+    assert result.status == FAILED and "Guardar cambios" in result.detail
+    assert "not an editable text field" not in result.detail
+
+
+def test_a_private_dialog_is_named_without_copying_its_own_text():
+    private_app = {"name": "Mail", "bundle_id": "com.apple.Mail", "pid": 99, "path": "/System/Applications/Mail.app"}
+    reader = wrapped(front=private_app, running=[private_app])
+    keys = Quiet(reader)
+    dialog = Snapshot(app=dict(private_app), window="Borrador sin guardar", dialog="dialog",
+                      texts=["Asunto del mensaje"], elements=[button()])
+
+    result = keys.run(parse_line('type "hola"'), dialog, "en")
+
+    assert result.status == FAILED and "dialog" in result.detail
+    assert "Borrador sin guardar" not in result.detail and "Asunto del mensaje" not in result.detail
 
 
 def test_a_dialog_that_holds_an_editable_field_still_takes_the_text():

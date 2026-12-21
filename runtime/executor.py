@@ -9,7 +9,7 @@ from dataclasses import replace
 
 from vendor.opendive.mac import tree as T
 
-from . import apps, backgroundedit, capabilities, chain, clipboard, controlaction, copydispatch, copyguard, savepanel
+from . import apps, backgroundedit, capabilities, chain, clipboard, controlaction, copydispatch, copyguard, draftprivacy, savepanel
 from . import clipboard_shortcuts, environment, handback, host, keys, liveapps
 from .background import Events, Ports, Request, as_result, deliver, key_request, press_request, scroll_request, typing_request, verify
 from . import lang as L, livecontrol, me, pasteguard, pointrules, seencheck, selection as text_selection, surface
@@ -1519,7 +1519,8 @@ class Executor:
         """Why a bare type or paste cannot land when the dialog in front holds no field for it."""
         if snap is None or controlaction.editable_text_fields(snap.elements):
             return None
-        detail = controlaction.dialog_refusal(snap.dialog, snap.window, snap.texts)
+        is_private = draftprivacy.is_private_snapshot(snap)
+        detail = controlaction.dialog_refusal(snap.dialog, snap.window, snap.texts, is_private)
 
         return None if detail is None else Result(FAILED, line, detail)
 
