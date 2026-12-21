@@ -1878,7 +1878,7 @@ class Executor:
                 break
             time.sleep(0.05)
         if at < 0:
-            return Result(FAILED, a.line(), "that text is not in it")
+            return Result(FAILED, a.line(), text_selection.absent_detail(value))
         if self.stop.is_set():
             return Result(STOPPED, a.line())
         location, length = text_selection.utf16_range(value, at, n)

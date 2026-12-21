@@ -1,6 +1,7 @@
 """Where the keyboard is: the app's own focused element, not the first row that reports focus."""
 from __future__ import annotations
 
+from runtime import selection
 from runtime.actions import parse_line
 from runtime.executor import DONE, FAILED, STALE, Executor
 from runtime.safety import AllowAll
@@ -128,3 +129,20 @@ def test_a_secure_field_is_not_the_windows_only_editable_field(fake_keys):
 
     assert result.status == DONE and reader.ax.focused == []
     assert fake_keys.typed == ["hola"]
+
+
+def test_find_text_ignores_case_accents_and_spacing():
+    assert selection.find_text("La canción suena", "cancion") == (3, 7)
+    assert selection.find_text("La canción suena", "CANCION") == (3, 7)
+    assert selection.find_text("La canción suena", "la   cancion") == (0, 10)
+
+
+def test_find_text_maps_a_folded_match_back_to_the_original_text():
+    assert selection.find_text("El ﬁnal", "final") == (3, 4)
+    assert selection.find_text("El ﬁnal", "El ﬁnal") == (0, 7)
+
+
+def test_absent_detail_names_the_first_words_of_the_field():
+    detail = selection.absent_detail("Primera línea. La segunda tiene una palabra importante.")
+
+    assert detail.startswith('that text is not in it; the field begins "Primera línea')
