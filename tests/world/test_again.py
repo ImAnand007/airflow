@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from dataclasses import replace
+
 import pytest
 
 from runtime.actions import parse_line
@@ -52,6 +54,13 @@ def test_a_form_that_still_shows_the_last_item_is_not_written_over() -> None:
     assert item('again "Milk" "Eggs"', (OPEN, NEW, urgent, *SHEET[1:]), front)[0] == 'press button "New"'
     with pytest.raises(Halted, match="not where the last item began"):
         again('again "Milk" "Eggs"', (urgent, *SHEET[1:]), front)
+
+
+def test_a_window_that_was_in_the_way_only_the_first_time_is_not_closed_again() -> None:
+    closing = replace(step('press button "Cancel"'), is_aside=True)
+
+    assert item('again "Milk" "Eggs"', (OPEN, closing, *SHEET), screen('row "Milk"')) == lines(
+        step.action for step in (OPEN, *SHEET))
 
 
 def test_a_row_the_next_item_does_not_have_repeats_nothing() -> None:

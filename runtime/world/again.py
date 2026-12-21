@@ -71,7 +71,7 @@ def _last_item(change: _Change, trace: Trace, screen: Snapshot) -> tuple[Perform
     """The latest steps that used every old value. They do not reach over a step that could not be kept."""
     recent = tuple(takewhile(lambda step: step is not None, reversed(trace.steps)))[::-1]
     if _uses_all(recent, change):
-        return recent[_beginning(recent, change, screen):]
+        return tuple(step for step in recent[_beginning(recent, change, screen):] if not step.is_aside)
 
     item = next((item for item in reversed(trace.items) if _uses_all(item, change)), None)
     if item is None:
