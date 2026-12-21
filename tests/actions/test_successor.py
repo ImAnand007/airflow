@@ -94,3 +94,19 @@ def test_a_command_goes_on_in_the_app_whose_window_it_closed_until_the_user_clos
         pinning.use_clock(time.monotonic)
 
     assert command_target.window_closed()
+
+
+def test_a_command_that_began_in_an_app_without_a_window_goes_on_after_the_wait_for_one():
+    reader = wrapped({"app41": {}})
+    waited = [0.0]
+    reader.pump = lambda seconds: waited.__setitem__(0, waited[0] + seconds)
+    pinning.use_clock(lambda: waited[0])
+    try:
+        command_target.pin(reader)
+        waited[0] = 60.0
+
+        assert command_target.pinned_front(reader) is not None and not command_target.window_closed()
+    finally:
+        pinning.use_clock(time.monotonic)
+
+    assert waited == [60.0]

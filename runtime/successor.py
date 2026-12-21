@@ -56,11 +56,12 @@ def forget() -> None:
 
 
 def goes_on(reader: object, pinned: Target) -> bool:
-    """Whether a command whose window went goes on in its app: the app shows its next window in time, or the
-    command closed the window itself. A window the user closed ends it."""
+    """Whether a command whose window went goes on in its app: the app shows its next window in time, the
+    command closed the window itself, or there was none to begin with. A window the user closed ends it."""
     global _IS_LEFT
-    is_own = _IS_LEFT or pinning.now() - _LAST.acted_at < OWN_CLOSING_IN_SECONDS
-    if not _IS_LEFT and _shows_the_next(reader, pinned):
+    has_none = pinned.window is None         # it began in an app without a window, so nobody closed one
+    is_own = _IS_LEFT or has_none or pinning.now() - _LAST.acted_at < OWN_CLOSING_IN_SECONDS
+    if not (_IS_LEFT or has_none) and _shows_the_next(reader, pinned):
         return True
     _IS_LEFT = is_own and _is_usable(reader, pinned)
 
