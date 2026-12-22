@@ -10,7 +10,7 @@ from .audio import MicrophoneUnavailable
 from .conversationrun import run_conversation
 from .languageapply import apply_language, request_language
 from .listener_health import (
-    ACTIVATION_ERROR_MESSAGE, MICROPHONE_ERROR_MESSAGE, ActivationUnavailable,
+    ACTIVATION_ERROR_MESSAGE, MICROPHONE_ERROR_MESSAGE, ActivationUnavailable, ListenerStopping,
     activation_lost, refuse_activation, refuse_microphone, stop_activation)
 from .model_lifecycle import ModelLifecycle, ReleasableModel
 from .model_loading import _load_models_together
@@ -573,7 +573,7 @@ class Service:
             if thread is not None and thread.is_alive():
                 if not self._halt.is_set():
                     return                   # already listening
-                raise RuntimeError("the previous listener has not stopped yet")
+                raise ListenerStopping("the previous listener has not stopped yet")
             self._thread = None
             self._reset_stop()               # cleared before thread creation only: a later stop holds
 

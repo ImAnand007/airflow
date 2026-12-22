@@ -20,6 +20,10 @@ class ActivationUnavailable(PermissionError):
     pass
 
 
+class ListenerStopping(RuntimeError):
+    pass
+
+
 class StoppableActivation(Protocol):
     def stop(self) -> None: ...
 

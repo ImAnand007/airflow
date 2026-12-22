@@ -41,7 +41,7 @@ import FreefallProtocol
     private var resting: String {
         if let failure = guide.failure { return strings.text(failure) }
         if !guide.granted && (status.state == .stopped || status.state == .idle) { return strings.text(.refresh) }
-        if let error = status.error { return error.message }
+        if let error = status.error { return strings.coreMessage(error.message) }
         if status.state == .idle { return strings.text(.idle) }
         return MenuModel(status, strings: strings).line
     }

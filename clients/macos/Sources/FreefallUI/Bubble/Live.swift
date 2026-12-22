@@ -18,7 +18,9 @@ extension Message {
         if let request = LayerModel(status, at: now).question {
             return .question(request.question, request.detail ?? "")
         }
-        if let error = status.error, let until = status.errorUntil, until > now { return .failure(error.message) }
+        if let error = status.error, let until = status.errorUntil, until > now {
+            return .failure(strings.coreMessage(error.message))
+        }
         if let answer = status.answer, answer.until > now { return .answer(answer.content.text) }
         if status.isChecking, status.working {
             return .checking(strings(Text.checking))
