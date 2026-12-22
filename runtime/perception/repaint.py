@@ -7,6 +7,8 @@ from ..actions import Action
 from ..snapshot import Element, Snapshot
 from .meaning import located
 
+CLICKS = frozenset({"press", "open"})
+
 
 @dataclass(frozen=True)
 class Repaint:
@@ -18,7 +20,12 @@ class Repaint:
         follows_a_click = last is not None and all(
             step.verb == "press" and step.start is not None for step in (last, action))
 
-        return follows_a_click and self.is_open_point is not None and self.is_open_point(action, snapshot, origin)
+        return follows_a_click and self.is_open_to(action, snapshot, origin)
+
+    def is_open_to(self, action: Action, snapshot: Snapshot, origin: list[float] | None) -> bool:
+        """Whether a click on a point has no risk and lands on what the planner was shown there."""
+        return (action.verb in CLICKS and self.is_open_point is not None
+                and self.is_open_point(action, snapshot, origin))
 
     def reached(self, action: Action, snapshot: Snapshot, fresh: Snapshot | None) -> Snapshot | None:
         """The newer read when the redrawn target is still what its place answers, else None."""

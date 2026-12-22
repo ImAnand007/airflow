@@ -28,6 +28,7 @@ class WatchCreator(Protocol):
 
 
 FINAL_REASONS = frozenset({"stopped", "query_changed", "selection"})
+UNSETTLED_REASONS = frozenset({"content", "changed_during_read", "changed_during_refresh", "unstable_refresh"})
 
 
 @dataclass(frozen=True)
@@ -126,16 +127,23 @@ class VisualTurn:
                   read: Callable[[], Snapshot]) -> Snapshot | None:
         """The screen the action may run on: this one, or a newer read where it means the same; else None."""
         checked = self._confirmed(action, snapshot, origin, read)
-        is_drawn_over = self.reason == "region" and action.target is not None
-        if is_drawn_over and action.start is not None:
-            return snapshot if self._repaint.keeps_point(self._last, action, snapshot, origin) else None
-
         if checked is not None or self.reason in FINAL_REASONS:
             return checked
+        if action.start is not None:
+            return snapshot if self._keeps_point(action, snapshot, origin) else None
 
+        is_drawn_over = self.reason == "region" and action.target is not None
         last_verb = self._last.verb if self._last is not None else ""
         settled = Recheck(self._structural, self._reads, read, self._is_stopped, last_verb).settled(action, snapshot)
         return self._repaint.reached(action, snapshot, settled) if is_drawn_over else settled
+
+    def _keeps_point(self, action: Action, snapshot: Snapshot, origin: list[float] | None) -> bool:
+        if self.reason == "region":
+            return self._repaint.keeps_point(self._last, action, snapshot, origin)
+        bound, regions = self._bound, regions_for(action, snapshot, origin)
+
+        return bool(bound and regions and self.reason in UNSETTLED_REASONS and self._identity_holds(snapshot, bound)
+                    and bound.watch.is_current(regions) and self._repaint.is_open_to(action, snapshot, origin))
 
     def _confirmed(self, action: Action, snapshot: Snapshot, origin: list[float] | None,
                    read: Callable[[], Snapshot]) -> Snapshot | None:
@@ -281,11 +289,8 @@ class VisualTurn:
                                   on_visual_change=visual_sink(self._reads, context))
 
     def _identity_holds(self, snapshot: Snapshot, bound: _Bound) -> bool:
-        if snapshot.dialog != bound.context.dialog:
-            return False
-
         current = take_context(snapshot)
-        if current is None:
+        if current is None or snapshot.dialog != bound.context.dialog:
             return False
 
         before = bound.context

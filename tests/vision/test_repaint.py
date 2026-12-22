@@ -73,6 +73,38 @@ def test_a_place_that_is_no_longer_the_same_is_refused(changes: dict) -> None:
     assert Board().second(**changes) is None
 
 
+class Noisy(Board):
+    """A page that never stops saying that something in it changed."""
+
+    def __init__(self, is_open: bool = True) -> None:
+        super().__init__()
+        self.turn = VisualTurn(lambda: False, self.factory, self.cache,
+                               Repaint(is_open_point=lambda action, snapshot, origin: is_open))
+        surface = Element(9, "AXWebArea", "canvas", "", frame=[0.0, 0.0, 100.0, 100.0], handle="page", in_web=True)
+        self.page = Snapshot(APP, "Board", [surface], binding=PAGE)
+        record_revision(self.page, self.cache.watch(APP["pid"]), is_stale=True)
+        self.turn.arm(self.page, self.cache)
+        self.turn.begin(TurnScreen(), self.page, view())
+
+    def on_point(self, verb: str = "press") -> Snapshot | None:
+        return self.turn.confirmed(Action(verb, target=9, start=(50, 50)), self.page, None, lambda: self.page)
+
+
+@pytest.mark.parametrize("verb", ["press", "open"])
+def test_a_click_on_a_point_runs_while_its_place_looks_the_same_on_a_page_that_never_rests(verb: str) -> None:
+    board = Noisy()
+
+    assert board.on_point(verb) is board.page
+    assert Noisy(is_open=False).on_point(verb) is None
+
+
+def test_a_click_on_a_point_is_refused_when_its_place_changed_too() -> None:
+    board = Noisy()
+    board.factory.watches[-1].changed_regions.add((26.0, 26.0, 48.0, 48.0))
+
+    assert board.on_point() is None
+
+
 def test_a_place_with_something_over_it_is_refused() -> None:
     assert Board(uncovered=False).second() is None
 
