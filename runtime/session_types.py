@@ -24,6 +24,7 @@ class Report:
     refused: bool = False                             # the user answered no to a confirmation
     answer: str = ""                                  # what the brain has to tell the user (a result, a reply)
     is_answer_unchecked: bool = False                 # it was written before its effect was seen, or its done was sent back
+    sent_back_answers: list[str] = field(default_factory=list)     # those whose done the judge asked to look at again
     error: str = ""
     is_unanswered: bool = False                       # the planner could not be asked: no answer, account or budget
     note: str = ""

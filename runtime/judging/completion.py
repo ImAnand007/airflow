@@ -8,6 +8,7 @@ from ..progress import waiting
 from ..progress.tracker import UNVERIFIED, Progress
 from ..result import DONE, DRY, NOOP, STALE
 from ..textformat import missed_its_text
+from . import restated
 from .core import Judging
 from .evidence import EvidenceRequest, evidence_for
 
@@ -94,7 +95,7 @@ def should_replan(completion: Completion, judging: Judging | None) -> bool:
         return True
     if progress.goal is not None or judging is None:
         return progress.request_finish()
-    if progress.judge_objection_standing:
+    if progress.judge_objection_standing or restated.says_again(report.answer, report.sent_back_answers):
         if _accept_done(progress):
             return True
         if progress.report.finished:
@@ -107,6 +108,7 @@ def should_replan(completion: Completion, judging: Judging | None) -> bool:
     if probability <= judging.not_done_threshold:
         progress.judge_objection_standing = True
         judging.record_objection()
+        report.sent_back_answers.append(report.answer)
         if completion.is_automatic and report.answer:
             report.answer = ""
             progress.history.append("Recheck the requested outcome. Continue if there is a clear next step. "
