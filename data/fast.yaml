@@ -301,7 +301,8 @@ escalation:
 # changes, and then polls the tree and any allowed picture until the screen changes,
 # wait_ceiling_s passes, a task ceiling is reached or the user stops it. While an open-ended task
 # waits, the planner is not called on an unchanged screen before wait_ceiling_s. Every other task,
-# one-shot ones included, gives a wait the short fixed wait_s and may spend at most wait_budget_s in
+# one-shot ones included, gives a wait the short fixed wait_s, or one slice of it when the action before
+# it already showed its effect and nobody else is to answer, and may spend at most wait_budget_s in
 # waits that saw no change before the task ends with "nothing changed while waiting"; a round whose
 # only line came back stale has nothing to wait for, so its next wait ends the task at once. A local
 # recheck's picture is returned to the allowance, so the planner still has one when the screen

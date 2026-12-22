@@ -103,10 +103,12 @@ of the tree has a price (100 ms, what the live logs show for Safari) and the pla
 - `keys-that-stay-used`: four presses of keys that the page disables for good, like the letters of a
   word game.
 
+Median of 11 runs on this machine:
+
 | scenario | own ms | tree walks |
 |---|---|---|
-| `press-then-wait` | 6649 | 31 |
-| `keys-that-stay-used` | 13808 | 45 |
+| `press-then-wait` | 2920 | 19 |
+| `keys-that-stay-used` | 13805 | 45 |
 
 `tests/benchmarks/test_speed_rounds.py` keeps each one under its bound:
 

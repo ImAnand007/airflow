@@ -70,6 +70,7 @@ class RoundState:
     selection: Selection | None = None
     read_back: bool = False
     signature_before: int | None = None
+    before: Snapshot | None = None
 
     def record_action(self, action: Action, watch: tuple[Watch, int] | None,
                       *, is_browser: bool, snapshot: Snapshot | None = None,
@@ -85,9 +86,14 @@ class RoundState:
         self.host_action_ran = True
         self.quiet_watch = watch
         self.read_back = verified if first_action else self.read_back and verified
+        self.before = snapshot
         self.signature_before = signature(snapshot) if snapshot is not None else None
         eligible = watch is not None and safe
         self.can_wait_for_quiet = self.can_wait_for_quiet and eligible
+
+    def read_of_effect(self, now: Snapshot) -> Snapshot | None:
+        """The read when it shows what the last action did, or None when nobody saw that yet."""
+        return now if self.before is not None and settling.shows_effect(self.before, now) else None
 
 
 class ReplanWait:

@@ -4,7 +4,7 @@ import pytest
 
 from benchmark.speed.rounds import RoundScenario, measure_rounds, round_scenarios
 
-OWN_BOUND_MS = {"press-then-wait": 7000.0, "keys-that-stay-used": 14500.0}
+OWN_BOUND_MS = {"press-then-wait": 3500.0, "keys-that-stay-used": 14500.0}
 
 
 @pytest.mark.parametrize("scenario", round_scenarios(), ids=lambda scenario: scenario.name)
