@@ -46,6 +46,10 @@ What moves by itself (a video, a live map, a game):
 - A reply can say when each line runs, such as `wait 0.8` between two keys.
 - The planner is told that the window goes on moving, how long a reply takes there and how it looked moments before, so
   it plans a short series ahead instead of one key at a time.
+- What goes steadily from place to place is measured on the Mac, and the planner is told where it will be when its answer
+  runs instead of having to work it out.
+- A reply can wait for a place: "when the light turns on, press the space bar" is prepared ahead, and the key goes out as
+  soon as that point of the window changes.
 
 Listening and speaking:
 

@@ -864,9 +864,30 @@ as a step. The planner's copy of the picture then says that what it shows moves,
 task, and has under it one or two smaller pictures of the same window about 0.5 and 1 s before (`earlier.py`,
 `telling.py`), and the request asks for one short timed series. Any other window is told and worked as before.
 
+What moves is also measured (`reel.py`, `blobs.py`, `path.py`, `measure.py`). The small views of the last 3 s, those
+taken between two turns included (`between.py`), are compared with what is behind most of the time, and each thing of the
+last one is followed back while it is surely the same. The note of the picture then says in words (`words.py`) how large
+it is, which way and how fast it goes, and where its front is when the first line of the reply runs, for at most three
+things. Nothing is said of what flickers, stops, circles or ticks, nor of a page that scrolls or of a turn just made. A
+thing that goes on evenly is asked for as a plan in one line that begins with `#`, which runs nothing, and then the
+lines; one that goes in steps, as before.
+
 `wait 0.8` holds the next line of a reply for 0.8 s, counted from the line before it, or from the picture when it
 comes first (`runtime/moving/pace.py`). One wait takes up to 10 s and those of a reply up to 20 s together; a longer
 one ends the reply. A plain `wait` still waits for a change.
+
+`wait #N x y` holds the next line until what is drawn at a point of the picture changes, in a quiet window too
+(`placewait.py`, `trap.py`). Everything the line needs is checked before, so a bare key or a click on what is drawn goes
+out right after the look that shows the change, with no planner turn in between; a line that names a control is checked
+again on the changed screen first. Only a few points around the place are captured (`Pixels.grab_window` with a part),
+about as often as the capture allows, and compared in color on this Mac with how the place was once it was still
+(`change.py`): a caret and what the compression leaves are no change, and what is there already has to leave first. With
+what goes there known, the place is looked at a little before or after the point, for the line to land with it there. What
+the watch saw since the picture counts (`already.py`): a change that already came sends the line at once, and what has
+gone by ends the wait. The wait lasts up to 8 s where the window moves and 20 s where it is quiet
+(`limits.py: PlaceLimits`), and ends at once with a stop or another window (`identity.py`). When nothing comes the reply
+ends, its next line is not sent and the planner is told why. In a request that holds a condition it puts the task on
+watch, as `wait "what"` does (`runtime/onwatch.py`).
 
 A point line planned on a picture survives a re-read when the surface is the same element in the same
 frame and the pictured region around its points did not change, so a page that renumbers its elements
