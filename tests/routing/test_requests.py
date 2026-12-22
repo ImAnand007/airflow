@@ -117,6 +117,14 @@ def test_the_planner_decides_on_the_same_requests_when_nobody_held_the_key(text:
     assert outcome.planned == [text] and outcome.ran == []
 
 
+@pytest.mark.parametrize(("text", "code"), _rows("held"))
+def test_a_prohibition_alone_or_a_request_taken_back_is_not_acted_on(text: str, code: str) -> None:
+    outcome = _ask(text, code)
+
+    assert outcome.report.answer
+    assert outcome.planned == [] and outcome.selected == [] and outcome.ran == []
+
+
 @pytest.mark.parametrize(("text", "code"), _rows("selector"))
 def test_one_step_on_the_screen_stays_with_the_local_selector(text: str, code: str) -> None:
     outcome = _ask(text, code)
@@ -152,3 +160,18 @@ def test_the_planner_may_open_what_a_local_guess_may_not() -> None:
     outcome = _ask("search for pizza recipes", "en", guess=UNNAMED_APP)
 
     assert outcome.forbidden == [()]
+
+
+def test_a_limit_said_after_a_part_already_ran_reaches_the_planner_with_that_part() -> None:
+    text = "abrí Notas y no abras Safari"
+    outcome = _ask(text, "es", heard_first="abrí Notas")
+
+    assert outcome.ran == ['open_app "notas"']
+    assert outcome.planned == [text] and outcome.history == [outcome.ran]
+    assert not outcome.report.error and not outcome.report.answer
+
+
+def test_a_dry_run_holds_a_request_with_a_limit_because_no_planner_reads_it() -> None:
+    outcome = _ask("fill in the form but don't send it", "en", is_dry_run=True)
+
+    assert outcome.report.answer and outcome.planned == [] and outcome.ran == []

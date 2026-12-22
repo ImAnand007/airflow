@@ -23,12 +23,12 @@ def plans_in_cloud(live: object) -> bool:
 
 
 def as_one_task(steps: list[Step], fired: dict[int, str], text: str) -> list[Step]:
-    """The ready clauses before the first open one, then the clauses left to run as one task step.
+    """The ready clauses before the first open one, or before the last, then the rest as one task step.
 
     A clause that already ran from a partial transcript is not asked again: the task carries the
     remaining clauses, and the lines that ran travel in the history the session builds for it.
     """
-    first = next(index for index, step in enumerate(steps) if step.status != READY)
+    first = next((index for index, step in enumerate(steps) if step.status != READY), len(steps) - 1)
     left = [step for step in steps[first:] if step.index not in fired]
     if not left:
         return steps

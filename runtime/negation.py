@@ -14,6 +14,10 @@ from .phrases import PhraseIndex
 _DATA = os.path.join(lang.ROOT, "data", "negation.yaml")
 _TOKEN = re.compile(rf"{lang.WORD_PATTERN}(?:['’‘ʼʹ`´]{lang.WORD_PATTERN})*")
 _PAUSE = re.compile(r"[.,;!?]")
+# Up to this many words beside a prohibition ask for nothing: "I don't want", "hold on, don't send it".
+_ASIDE_WORDS = 2
+# The letters two forms of a verb share ("borrá", "borres"); a word no longer than them is a pronoun or an article.
+_STEM_LETTERS = 3
 _APOSTROPHES = str.maketrans({"’": "'", "‘": "'", "ʼ": "'", "ʹ": "'", "`": "'", "´": "'"})
 
 
@@ -123,10 +127,15 @@ def _clauses(text: str, known: _Words) -> Iterator[tuple[str, ...]]:
         yield tuple(clause)
 
 
-def _is_dictation(clause: tuple[str, ...], known: _Words) -> bool:
+def _without_fillers(clause: tuple[str, ...], known: _Words) -> tuple[str, ...]:
     while filler := next((phrase for phrase in known.fillers if clause[:len(phrase)] == phrase), None):
         clause = clause[len(filler):]
 
+    return clause
+
+
+def _is_dictation(clause: tuple[str, ...], known: _Words) -> bool:
+    clause = _without_fillers(clause, known)
     prefix = next((phrase for phrase in known.dictation if clause[:len(phrase)] == phrase), None)
     if not prefix:
         return False
@@ -191,3 +200,53 @@ def guard(text: str, code: str) -> Guard:
             return Guard(True, True, known.dangerous_reply)
 
     return Guard(holds, reply=known.negated_reply if holds else "")
+
+
+def asks_within_limits(text: str, code: str) -> bool:
+    """Whether the words ask for something and also forbid something else, so nothing is taken back.
+
+    It fails closed: a bare "no", a forbidden risk with hardly a word beside it, a risk named after a
+    prohibition and a risk the same words ask for and forbid are not limits.
+    """
+    known = _words(code)
+    text = _normalize(text)
+    if re.search(rf"\b{re.escape(known.correction)}\s*(?:{_PAUSE.pattern}|$)", _fold(text)):
+        return False
+
+    asked: list[str] = []
+    forbidden: list[str] = []
+    for clause in _clauses(text, known):
+        request, limit = _request_and_limit(clause, known)
+        if forbidden and not known.danger.isdisjoint(request):
+            return False
+        asked.extend(request)
+        forbidden.extend(limit)
+
+    aside = 0 if known.danger.isdisjoint(forbidden) else _ASIDE_WORDS
+
+    return bool(forbidden) and len(asked) > aside and not _is_the_same_risk(asked, forbidden, known)
+
+
+def _request_and_limit(clause: tuple[str, ...], known: _Words) -> tuple[tuple[str, ...], tuple[str, ...]]:
+    """What a clause asks for and what it forbids, without the word that negates it."""
+    if _is_dictation(clause, known):
+        return clause, ()
+
+    clause = _without_fillers(clause, known)
+    start = next((index for index in range(len(clause)) if known.negators.width_at(clause, index)), None)
+    if start is None:
+        return clause, ()
+
+    limit = clause[start + known.negators.width_at(clause, start):]
+    only_forbids = start <= _ASIDE_WORDS or not known.danger.isdisjoint(limit)
+
+    return () if only_forbids else clause[:start], limit
+
+
+def _is_the_same_risk(asked: list[str], forbidden: list[str], known: _Words) -> bool:
+    """Whether what is forbidden adds nothing to a risk that was asked for ("send it, don't send it")."""
+    stems = {word[:_STEM_LETTERS] for word in known.danger.intersection(asked)}
+    repeated = {word for word in known.danger.intersection(forbidden) if word[:_STEM_LETTERS] in stems}
+
+    return bool(repeated) and all(word in repeated or word in asked or len(word) <= _STEM_LETTERS
+                                  for word in forbidden)

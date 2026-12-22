@@ -1884,11 +1884,11 @@ class LiveCommand(LiveMemory, ResultNavigation, ScreenNavigation, statusflags.St
 
     def _plans_whole(self, steps: list, text: str, lang: str) -> bool:
         """Whether the rules do not resolve the whole request, so the planner must plan it whole."""
-        if self.cloud is None or self.ex.dry_run:
+        if self.cloud is None or self.ex.dry_run or not steps:
             return False
 
         activity = not any(step.control or step.recipe for step in steps) and activity_like(text, lang)
-        return (self.router.is_task(steps, text, lang) or activity
+        return (self.router.is_task(steps, text, lang) or activity or negation.asks_within_limits(text, lang)
                 or (len(steps) > 1 and not all(step.status == READY for step in steps)))
 
     def _as_task(self, steps: list, text: str, lang: str) -> list:
@@ -2111,8 +2111,9 @@ class LiveCommand(LiveMemory, ResultNavigation, ScreenNavigation, statusflags.St
         return True
 
     def _negated(self, held: negation.Guard, rep: LiveReport) -> bool:
-        """Stop pending actions and clarify what already happened."""
-        if not held.holds:
+        """Stop pending actions and clarify what already happened, unless a planner can keep to what is forbidden."""
+        has_planner = self.cloud is not None and not self.ex.dry_run
+        if not held.holds or (has_planner and negation.asks_within_limits(rep.transcript, rep.lang)):
             return False
 
         self._hold_negation()

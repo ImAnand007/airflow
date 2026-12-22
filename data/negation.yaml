@@ -1,9 +1,11 @@
 # Negation: a spoken request that negates an action is not carried out, it is clarified
-# (runtime/negation.py). The logic only sees a language code; every word lives here, in es and en.
+# (runtime/negation.py), unless it also asks for something else ("fill in the form and don't send it")
+# and a cloud planner is set: it then goes to the planner whole, with what it forbids.
+# The logic only sees a language code; every word lives here, in es and en.
 # `negators`: what negates. `dictation`: verbs that open dictated text, where a "no" is content.
 # `danger`: verbs and objects of the safety gate (sending, deleting, paying, passwords, terminal):
-# when what is negated is one of them, the sentence never reaches a planner. Accents and curly
-# apostrophes do not matter: both sides are folded before comparing.
+# one named after a prohibition, or asked for and then forbidden, keeps the sentence from a planner.
+# Accents and curly apostrophes do not matter: both sides are folded before comparing.
 es:
   negators: ["no", nunca, jamás, jamas, tampoco, ni]
   correction: "no"

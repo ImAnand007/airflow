@@ -119,3 +119,13 @@ def test_a_task_whose_open_clauses_all_ran_is_left_as_it_was() -> None:
     planned = ownplanner.as_one_task(steps, {0: "@brain"}, "do the first thing")
 
     assert planned is steps
+
+
+def test_with_every_clause_resolved_and_part_of_it_done_the_last_one_carries_the_request() -> None:
+    steps = [FastStep(0, "open", READY, 'open_app "Notes"', "open Notes"),
+             FastStep(1, "recipe", READY, None, "write hello and never delete it")]
+
+    planned = ownplanner.as_one_task(steps, {0: 'open_app "Notes"'}, "open Notes, write hello and never delete it")
+
+    assert [(step.index, step.intent, step.text) for step in planned] == [
+        (0, "open", "open Notes"), (1, "task", "open Notes, write hello and never delete it")]
