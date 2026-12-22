@@ -207,7 +207,9 @@ asks for with the `look` line, or the turn after a click or drag on a pictured p
 cropped to the page's drawing surface or the whole window in front, scaled to one pixel per point,
 and marked with rulers and a faint grid; it is not blurred or redacted inside. It goes to the same
 provider as the rest of the request, and the allowance is one picture per turn, shared with sight
-drafts, up to 16 per request or a long task's own turn count. The exact app, window and document are
+drafts, up to 16 per request or a long task's own turn count. When that window moves by itself, such as a
+video or a game, the picture has under it one or two smaller ones of the same window and document, taken up to
+3 seconds before. The exact app, window and document are
 verified, and a picture is checked again against a fresh read before it is sent. With
 `cloud_sees: controls` no planner receives a picture.
 

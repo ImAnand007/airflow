@@ -835,6 +835,22 @@ leaves none when controls came up away from the places it clicked, as those of a
 when the window or the document is another one, or the window moved or changed size. The picture kept
 on this Mac is not changed (`runtime/look.py: PictureRequest.for_planner`).
 
+A window may move by itself: a video, a live map, a simulation, a game (`runtime/moving/`). While the planner
+answers and nothing is done in the window, its small views are compared (`drift.py`): what goes on changing
+from place to place moves by itself, and a caret, a clock, a spinner or an animation that ends does not. The
+answer is taken again on every turn. There, a bare key and a click on what is only drawn go out at once or at the
+time the reply gives them (`rules.py`, `dispatch.py`): only the stop and the identity of the window are checked,
+and nothing waits for the window to be still. A line with a risk, a named control or a text field in its way keeps
+every check, as does any line under a dialog or with the strict guards on. The next picture is taken right away, on the
+read of the turn before at most once in a row, and a timed line is never said to have changed nothing nor learned
+as a step. The planner's copy of the picture then says that what it shows moves, how long a reply has taken in this
+task, and has under it one or two smaller pictures of the same window about 0.5 and 1 s before (`earlier.py`,
+`telling.py`), and the request asks for one short timed series. Any other window is told and worked as before.
+
+`wait 0.8` holds the next line of a reply for 0.8 s, counted from the line before it, or from the picture when it
+comes first (`runtime/moving/pace.py`). One wait takes up to 10 s and those of a reply up to 20 s together; a longer
+one ends the reply. A plain `wait` still waits for a change.
+
 A point line planned on a picture survives a re-read when the surface is the same element in the same
 frame and the pictured region around its points did not change, so a page that renumbers its elements
 does not force the point to be planned again (`runtime/pointfresh.py`).

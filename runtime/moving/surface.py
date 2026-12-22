@@ -1,26 +1,30 @@
 from __future__ import annotations
 
+from collections import deque
 from collections.abc import Callable
 from dataclasses import replace
 from functools import partial
+from statistics import fmean
 from typing import TYPE_CHECKING
 
 from ..desktopstate.guard import StructuralReads, visual_sink
 from ..perception.capture import Source, start_watch
 from ..perception.schema import View
 from ..lookidentity import WINDOW_ROLE
-from ..picturebudget import PictureContext
+from ..picturebudget import PictureContext, take_context
 from ..snapshot import Snapshot
-from . import rules
+from . import rules, telling
 from .drift import Drift
-from .limits import MOST_TURNS_ON_ONE_READ
+from .earlier import EarlierPictures
+from .limits import MOST_TURNS_ON_ONE_READ, REPLIES_MEASURED
 from .pace import Pace
 
 if TYPE_CHECKING:
     from ..actions import Action
+    from ..binding import Binding
     from ..look import Picture
     from ..perception.watch import Watch
-    from ..picturescreen import PictureScreen
+    from ..picturescreen import Captured, PictureScreen
 
 
 class MovingSurface:
@@ -29,24 +33,42 @@ class MovingSurface:
         self.pace = pace
         self.is_moving = False
         self._reads = reads
-        self._drift = Drift()
+        self._drift, self._earlier = Drift(), EarlierPictures()
         self._holds: Callable[[], bool] | None = None     # whether the window of this turn is still the one in front
+        self._shown: tuple[int, Binding] | None = None    # the process and the document the earlier pictures are of
         self._read: Snapshot | None = None                # what this turn was planned on, while only timed lines ran
         self._turns_on_one_read = 0
+        self._replies_in_seconds: deque[float] = deque(maxlen=REPLIES_MEASURED)
 
     def begin(self, snapshot: Snapshot, picture: Picture | None) -> None:
         """Start a turn on the picture its reply is asked on: the times of the reply count from it."""
         self._drift.begin(None)
         self._holds, self._read = None, snapshot
+        context = take_context(snapshot)
+        shown = (context.pid, context.binding) if context is not None else None
+        if shown != self._shown or not self.is_moving:
+            self._earlier.clear()
+        self._shown = shown
 
         observation = picture.observation if picture is not None else None
         self.pace.begin(self.pace.clock() if observation is None else observation.thumbnail.captured_at)
+
+    def told(self, picture: Picture) -> Picture:
+        """The planner's copy of the picture, with what it needs to plan ahead when the window moves by itself."""
+        if not self.is_moving:
+            return picture
+
+        has_room = picture.geometry is not None and not picture.has_trail
+        earlier = self._earlier.before(self.pace.since, picture.geometry) if has_room else []
+        replies = self._replies_in_seconds
+
+        return telling.told(picture, earlier, fmean(replies) if replies else None)
 
     def watch(self, screen: PictureScreen, context: PictureContext, initial: View) -> Watch:
         """The watch of a turn, which also tells whether the window moves while the planner thinks."""
         self._drift.begin(initial)
         self._holds = partial(screen.identity_holds, context)
-        source = Source(context, initial, lambda _, view: self._drift.saw(view))
+        source = Source(context, initial, self._saw)
 
         return start_watch(screen, source, self.pace.stopped, on_visual_change=visual_sink(self._reads, context))
 
@@ -54,6 +76,7 @@ class MovingSurface:
         """Decide on what was seen before the first line of a reply: from here on, its own lines draw too."""
         moves = self._drift.moves()
         self.is_moving = self.is_moving if moves is None else moves
+        self._replies_in_seconds.append(self.pace.clock() - self.pace.since)
 
     def kept_read(self) -> Snapshot | None:
         """The read of the turn before, when only timed lines ran on its window: the next picture is taken right away.
@@ -89,3 +112,8 @@ class MovingSurface:
     def terms(self, is_at_once: bool) -> dict[str, MovingSurface]:
         """What the executor is given of this surface for one line: nothing when it runs with every check."""
         return {"moment": self} if is_at_once else {}
+
+    def _saw(self, captured: Captured, view: View) -> None:
+        self._drift.saw(view)
+        if self.is_moving or self._drift.moves():
+            self._earlier.keep(captured, view)

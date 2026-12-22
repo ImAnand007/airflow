@@ -36,6 +36,7 @@ class Picture:
     observation: View | None = field(default=None, repr=False, compare=False)
     has_trail: bool = field(default=False, repr=False, compare=False)
     is_behind_a_menu: bool = field(default=False, repr=False, compare=False)
+    motion_note: str = field(default="", repr=False, compare=False)     # that what it shows moves by itself
 
     def note(self) -> str:
         """What the planner is told about the picture it is given."""
@@ -47,7 +48,8 @@ class Picture:
                 f"and a faint line crosses it every 50 points: "
                 f"read a place off them and act on it with press #{self.element_id} x y, open #{self.element_id} x y, "
                 f"menu #{self.element_id} x y or drag #{self.element_id} x1 y1 x2 y2.")
-        hints = (clickmark.CLICK_HINT if self.is_click_marked else "", clicktrail.HINT if self.has_trail else "")
+        hints = (clickmark.CLICK_HINT if self.is_click_marked else "", self.motion_note,
+                 clicktrail.HINT if self.has_trail else "")
 
         return " ".join((base, *filter(None, hints)))
 
@@ -86,14 +88,15 @@ def marked_copy(picture: Picture, spot: tuple[int, int] | None, strip: Image.Ima
 
     if spot is not None:
         clickmark.draw_ring(image, spot)
-    data_url = encode_jpeg_data_url(image if strip is None else _over(image, strip))
+    data_url = encode_jpeg_data_url(image if strip is None else with_strip(image, strip))
     preview = replace(picture.preview, source=data_url) if picture.preview is not None else None
 
     return Picture(data_url, picture.element_id, picture.width, picture.height, picture.ms, preview,
                    picture.geometry, spot is not None, has_trail=strip is not None)
 
 
-def _over(image: Image.Image, strip: Image.Image) -> Image.Image:
+def with_strip(image: Image.Image, strip: Image.Image) -> Image.Image:
+    """A picture with a strip of smaller ones under it, which leaves every point of it where it was."""
     from PIL import Image
 
     joined = Image.new("RGB", (max(image.width, strip.width), image.height + strip.height), clicktrail.BACKGROUND)

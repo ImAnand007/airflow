@@ -2,8 +2,10 @@ from __future__ import annotations
 
 from PIL import Image, ImageDraw
 
+from runtime.clickmark import PictureGeometry
 from runtime.frames.encode import grayscale_thumbnail
 from runtime.perception.schema import View
+from runtime.pictureencoding import Picture, encode_jpeg_data_url
 
 
 class Clock:
@@ -40,3 +42,11 @@ def view(image: Image.Image, at: float) -> View:
     frame = (0.0, 0.0, float(image.width), float(image.height))
 
     return View(42, frame, grayscale_thumbnail(image, VIEW_EDGE, at))
+
+
+def picture_of(image: Image.Image, at: float) -> Picture:
+    """A picture of a whole window, taken at this moment."""
+    frame = (0.0, 0.0, float(image.width), float(image.height))
+
+    return Picture(encode_jpeg_data_url(image), 1, image.width, image.height, 1.0,
+                   geometry=PictureGeometry(frame, frame, 1.0), observation=view(image, at))

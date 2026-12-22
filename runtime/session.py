@@ -324,7 +324,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
                 motion.begin(snap, picture)
                 planner_picture = picture or roundpicture.behind_menu(pictures, snap)
                 if picture is not None and replay_picture is None and pictures is not None:
-                    planner_picture = pictures.for_planner(snap, picture)
+                    planner_picture = motion.told(pictures.for_planner(snap, picture))
                     if isinstance(pictures.screen, PictureScreen):
                         visual.begin(pictures.screen, snap, picture.observation)
                 debug.plan(rounds, planning=not drafted and traversal is None)

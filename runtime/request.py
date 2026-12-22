@@ -5,6 +5,7 @@ from dataclasses import replace
 from . import awaited, cellbox, clicktrail, dragresult, drawnmove, drawnwords, erasure, keys, me, relevance, surface
 from .axtree import Element, Snapshot, untrusted_text
 from .pagetext import MAX_CHARS as NOTE_CHARS   # a note is at most a whole page's text; it was cut at 4000, a third of one
+from .moving import telling
 from .progress import effectmark
 from .snapshot import Projection, quote_field
 
@@ -136,6 +137,8 @@ def user_message(lang: str, transcript: str, snap: Snapshot | None, history: lis
         parts.append(stay_on_watch)
     if clicktrail.is_shown(notes):
         parts.append(clicktrail.UNCOVER_TOGETHER)
+    if telling.is_told(notes):
+        parts.append(telling.PLAN_AHEAD)
     if cell_box := cellbox.hint(snap, keys.decimal_separator(),
                                 has_just_chosen=effectmark.has_just_chosen(history)):
         parts.append(cell_box)

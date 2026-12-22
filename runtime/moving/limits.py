@@ -13,3 +13,11 @@ LEAST_TRAVEL_IN_POINTS = 100         # a spinner and a caret stay in their place
 LEAST_AREA_IN_POINTS = 1200
 
 MOST_TURNS_ON_ONE_READ = 1           # turns after a read whose pictures are taken with no new walk of the tree
+REPLIES_MEASURED = 3                 # the last replies of the task, whose mean says how long one takes here
+
+# The smaller earlier pictures that go under a picture of what moves.
+EARLIER_AGES_IN_SECONDS = (0.5, 1.0)
+YOUNGEST_AGE_IN_SECONDS = 0.25       # closer than this, too little has moved to read a speed from it
+OLDEST_AGE_IN_SECONDS = 3.0
+MOST_PICTURES_KEPT = 12
+SHRINK = 2

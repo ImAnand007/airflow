@@ -40,6 +40,13 @@ Spreadsheets and documents:
 - An erase in the text of a page runs although a tab or a row of that page is selected, and the planner is told when one
   was held back and erased nothing.
 
+What moves by itself (a video, a live map, a game):
+
+- Keys and clicks no longer wait for the window to be still, and the next picture is taken right away.
+- A reply can say when each line runs, such as `wait 0.8` between two keys.
+- The planner is told that the window goes on moving, how long a reply takes there and how it looked moments before, so
+  it plans a short series ahead instead of one key at a time.
+
 Listening and speaking:
 
 - "Stop" is heard when it follows the wake phrase or the greeting, and "cancel" stops a task too.
