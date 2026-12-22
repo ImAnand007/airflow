@@ -20,7 +20,7 @@ from .actions import Action
 from .axtree import Element, Snapshot, safety_rules
 from . import canvasedit, drawing
 from .consent import focus_matches, selection_matches
-from .controls import CHOICE_ROLES, reports_enabled, reports_focused
+from .controls import opens_a_menu, reports_enabled, reports_focused
 from .cursor import Cursor, CursorActions
 from .droprisk import grip, offset_matches
 from .focus import integration as focus_integration
@@ -1194,7 +1194,7 @@ class Executor(CursorActions):
         err = AS.AXUIElementPerformAction(el.handle, "AXPress")
         err = err[0] if isinstance(err, tuple) else err
         if err == 0:
-            if el.role in CHOICE_ROLES:
+            if opens_a_menu(el.role, el.kind, el.in_web):
                 opened = self._read_open_menu(a, [el.handle], snap, risk, None)
                 if opened.status == STOPPED:
                     return opened

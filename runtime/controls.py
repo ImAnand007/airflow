@@ -65,6 +65,11 @@ def kind_for(role: str, subrole: str, in_web: bool) -> str | None:
     return None if kind in _PAGE_CONTENT_KINDS and in_web else kind
 
 
+def opens_a_menu(role: str, kind: str, in_web: bool) -> bool:
+    """Whether pressing this control shows a list of options: a choice, or a header of the menu bar a page draws."""
+    return role in CHOICE_ROLES or (kind == "menu" and in_web)
+
+
 def has_value(role: str) -> bool:
     """Whether what this control holds is shown to the planner after "="."""
     return role in TEXT_ROLES or role in NUMBER_ROLES or role in CHOICE_ROLES

@@ -7,7 +7,7 @@ from dataclasses import dataclass, field
 from vendor.opendive.mac import tree as T
 from vendor.opendive.mac.walk import Limits
 
-from . import ax_labels, controlaction, keyboardfield, listitems, liveapps, placed, scope, surface
+from . import ax_labels, controlaction, keyboardfield, listitems, liveapps, menucontrols, placed, scope, surface
 from . import target as command_target, targetwindow, undermenu, widgetstate
 from .ax_labels import label as _label, plain as plain, shortcut as _shortcut, with_regions as _with_regions
 from .binding import EVERY_CHILD, Binding
@@ -111,10 +111,11 @@ def _context_items(reader) -> list[tuple]:
         return []
     ax = reader.ax
     try:
-        menu = None if liveapps.is_menu_window_gone(reader, _CONTEXT.get("window_pid")) else open_menu(ax, owner)
+        is_gone = liveapps.is_menu_window_gone(reader, _CONTEXT.get("window_pid"))
+        menus = [] if is_gone else menucontrols.open_menus(ax, owner)
     except Exception:  # noqa: BLE001  the element is gone with its app
-        menu = None
-    if menu is None:
+        menus = []
+    if not menus:
         _CONTEXT.clear()
         return []
     out: list[tuple] = []
@@ -140,7 +141,8 @@ def _context_items(reader) -> list[tuple]:
             taken += 1
 
     try:
-        read(menu, (), CONTEXT_ITEMS, True)
+        for menu in menus:
+            read(menu, (), CONTEXT_ITEMS, True)
     except Exception:  # noqa: BLE001  it closed while it was being read
         return []
     return out
