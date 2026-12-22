@@ -30,18 +30,18 @@ export const GRAPHS: Graph[] = [
   },
   {
     id: "leaves",
-    height: 320,
+    height: 290,
     first: "pixels",
     border: 668,
     stages: [
-      { id: "voice", x: 78, y: 48 }, { id: "pixels", x: 78, y: 122 }, { id: "secret", x: 78, y: 196 }, { id: "private", x: 78, y: 270 },
-      { id: "speech", x: 250, y: 48 }, { id: "reader", x: 250, y: 122 }, { id: "vault", x: 250, y: 196 }, { id: "list", x: 250, y: 270 },
-      { id: "words", x: 484, y: 48 }, { id: "names", x: 484, y: 122 }, { id: "mask", x: 484, y: 196 }, { id: "stays", x: 484, y: 270 },
+      { id: "voice", x: 78, y: 48 }, { id: "pixels", x: 78, y: 122 }, { id: "secret", x: 78, y: 196 },
+      { id: "speech", x: 250, y: 48 }, { id: "reader", x: 250, y: 122 }, { id: "vault", x: 250, y: 196 },
+      { id: "words", x: 484, y: 48 }, { id: "names", x: 484, y: 122 }, { id: "mask", x: 484, y: 196 },
       { id: "typed", x: 596, y: 240 }, { id: "planner", x: 790, y: 122 },
     ],
     links: [
       ["voice", "speech"], ["speech", "words"], ["pixels", "reader"], ["reader", "names"], ["secret", "vault"],
-      ["vault", "mask"], ["vault", "typed"], ["private", "list"], ["list", "stays"], ["words", "planner"],
+      ["vault", "mask"], ["vault", "typed"], ["words", "planner"],
       ["names", "planner"], ["mask", "planner"],
     ],
   },
