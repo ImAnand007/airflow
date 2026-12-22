@@ -1392,8 +1392,8 @@ class Executor(CursorActions):
         if self._type_text(text) is False:
             return Result(STOPPED, a.line(), "stopped while typing")
 
-        return Result(DONE, a.line(), livefield.text_detail(self, a, el, snap, risk), fallback=fallback,
-                      risk=risk.kind if risk else None)
+        return Result(DONE, a.line(), livefield.text_detail(self, replace(a, text=text), el, snap, risk),
+                      fallback=fallback, risk=risk.kind if risk else None)
 
     @staticmethod
     def _localised(text: str) -> str:

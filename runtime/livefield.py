@@ -14,6 +14,7 @@ from .stopflag import StopFlag
 
 FIELD_DETAIL_CHARS = 80     # what the caller is told a written field now holds: enough to name it
 LONGEST_FOCUS_IN_SECONDS = 0.08     # what a control is given to say it has the keyboard
+LONGEST_SHOW_IN_SECONDS = 0.2     # what an app is given to show the keys it was sent before its field is read back
 POLL_IN_SECONDS = 0.01
 EVERYWHERE_ROLES = frozenset({"AXApplication", "AXWindow", "AXWebArea"})     # said when no control has the keyboard
 MOVING_CHARACTERS = frozenset("\n\t")     # these are keys of their own: they go to the next line or cell
@@ -97,7 +98,7 @@ def write(host: LiveFieldHost, action: Action, element: Element | None, snapshot
 
 def text_detail(host: LiveFieldHost, action: Action, element: Element | None, snapshot: Snapshot | None,
                 risk: Risk | None) -> str:
-    """What a bare type left in the live field, so a value that came out wrong is visible."""
+    """What a bare type left in the live field once the app could show it, so a value that came out wrong is seen."""
     handle = element.handle if element is not None else None
     if action.target is not None or element is None or handle is None:
         return ""
@@ -108,9 +109,19 @@ def text_detail(host: LiveFieldHost, action: Action, element: Element | None, sn
     if handle != host._live_focused_handle(snapshot):
         return ""
 
-    held = backgroundedit.attribute_text(_accessibility(host), handle, "AXValue")
+    held = _held_once_shown(host, handle, action.text or "")
 
     return "" if held is None else f'the focused field now holds "{quote_field(held, FIELD_DETAIL_CHARS)}"'
+
+
+def _held_once_shown(host: LiveFieldHost, handle: object, text: str) -> str | None:
+    """What a field holds as soon as the typed text is in it, or at the end of the time it is given to show it."""
+    deadline = time.monotonic() + LONGEST_SHOW_IN_SECONDS
+    while True:
+        held = backgroundedit.attribute_text(_accessibility(host), handle, "AXValue")
+        if held is None or text in held or time.monotonic() >= deadline or host.stop.is_set():
+            return held
+        time.sleep(POLL_IN_SECONDS)
 
 
 def has_an_unnamed_place(host: LiveFieldHost, snapshot: Snapshot | None) -> bool:
