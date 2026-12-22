@@ -440,7 +440,9 @@ fast:
   text_formats:
     names: [negrita, negritas, cursiva, cursivas, itálica, itálicas, subrayado, subrayada, subrayá, subrayar, subraye,
             subrayame, tachado]
-    beside: [botón, opción, formato, letra, texto, estilo, lo, que, está, seleccionado, seleccionada, selección]
+    beside: [botón, opción, formato, letra, texto, estilo, lo, que, está, seleccionado, seleccionada, selección,
+             me, podés, puedes, podrías, poner, ponerlo, ponerla, ponerle, ponés, pones, pongas, activar, actives,
+             quitar, quitarle, sacar, sacarle, desactivar, usar, aplicar, clic]
     one_word: [palabra]
     # What else is done to words already written, and what one of those verbs is said of when it is not of words. One
     # find selects one place, so a request about every place says one of `whole`.

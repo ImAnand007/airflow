@@ -22,6 +22,11 @@ PRESSED = 'press checkbox "Bold (⌘B)"'
     ("es", "poné esto en negrita", False), ("es", "apretá el botón negrita", False), ("es", "subrayalo", False),
     ("es", "poné en negrita lo que está seleccionado", False), ("es", "poné el título más arriba", False),
     ("en", "turn on bold", False), ("en", "turn bold off", False), ("en", "bold", False), ("en", "make it bold", False),
+    ("es", "podés poner negrita", False), ("es", "podés ponerlo en negrita", False),
+    ("es", "me ponés esto en negrita", False), ("es", "volvé a poner negrita", False),
+    ("en", "can you make it bold", False), ("en", "could you make this bold", False),
+    ("es", "me podés poner el título en negrita", True), ("es", "quiero el título en negrita", True),
+    ("en", "could you make the title bold", True), ("en", "i want the title in bold", True),
     ("en", "bold the selection", False), ("en", "open the title", False), ("fr", "mets le titre en gras", False), ("en", "", False)])
 def test_a_format_said_with_the_text_it_is_for_is_more_than_one_press(code: str, text: str, is_named: bool) -> None:
     assert names_its_text(text, code) is is_named

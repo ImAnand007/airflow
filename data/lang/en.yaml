@@ -389,7 +389,8 @@ fast:
   # Formats of a text. One said with anything else than these words says which text it is for.
   text_formats:
     names: [bold, bolded, boldface, italic, italics, italicize, underline, underlined, strikethrough]
-    beside: [button, option, format, text, style, turn, can, you, "on", "off", what, is, selected, selection]
+    beside: [button, option, format, text, style, turn, can, you, "on", "off", what, is, selected, selection,
+             could, would, will, want, need, make, making, put, set, use, apply, add, remove]
     one_word: [word]
     # What else is done to words already written, and what one of those verbs is said of when it is not of words. One
     # find selects one place, so a request about every place says one of `whole`.
