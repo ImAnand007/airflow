@@ -668,7 +668,32 @@ spend at most `long_task.wait_budget_s` in waits that saw no change before it en
 changed while waiting"; a wait that sees the screen change resets that debt. A `wait` right after an
 action whose effect was already seen is one slice (0.25 s) that checks the screen holds still, unless
 somebody else may answer: an open-ended task, a request that names a game or activity, or one whose
-planner had to wait again twice (`runtime/turnwaits.py: awaits_others`). The stop flag remains active throughout. A repeated action cycle or missing field readback
+planner had to wait again twice (`runtime/turnwaits.py: awaits_others`).
+
+A request may depend on something that has not happened yet ("if she declines, page the backup",
+"avisame cuando termine la descarga"). The planner decides that, not the words: it replies
+`wait "what it waits for"`, and that line puts the task on watch (`runtime/onwatch.py`). It knows the
+line from one paragraph after the command, added only when the words hold a condition or a time
+(`runtime/awaited.py`, `data/lang/*.yaml: awaited`); a question with those words is still answered at
+once. A request with a condition that the rules leave open is planned whole, because neither the
+selector nor a learned step can check the condition. While the task is on watch:
+
+- The screen is read locally every 0.25 s (`runtime/otherside.py`). A change of words or controls goes
+  to the planner at once, one of figures or pixels alone every `long_task.watch_figures_s`, and a
+  screen that stays the same every `long_task.wait_ceiling_s`, or every `long_task.watch_clock_s` when
+  an hour was named, because the time of day that ticks counts as no change.
+- What came and went is kept with its second, twelve texts at most (`runtime/sightings.py`), and told
+  to the planner as a note, unless it sees only the names of controls. Nothing is read during the
+  planner's own reply.
+- A `done` or an answer right after the planner's own wait gets one reminder that it is on watch. What
+  the planner says next stands, so it ends the task as always.
+- Waits and lines dropped because the screen moved do not add up to the limits that end a task. The
+  time and cost limits, a stop and a closed window do end it.
+- Nothing is learned from the task: its steps alone would run before the thing happens.
+
+A live conversation hands such a request to the same loop with its `task` tool.
+
+The stop flag remains active throughout. A repeated action cycle or missing field readback
 can stop the task even when turns remain. A cloud task never ends without a reason
 (`runtime/taskends.py`, `runtime/session.py`, `runtime/closing.py`): a chained line the
 destination check dropped and a reply that ends without `done` get another round, a reply with no

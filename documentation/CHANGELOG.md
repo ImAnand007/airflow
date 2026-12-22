@@ -73,6 +73,10 @@ Acting on the screen:
 
 Tasks:
 
+- A request that depends on something that has not happened yet, such as "if Ana declines, write to Juan" or "tell me
+  when the download finishes", goes on until it happens instead of ending with "it has not happened". The planner says
+  what it waits for with `wait "..."`, the screen is read on the Mac meanwhile, and the planner is asked as soon as more
+  than a figure changes, with a short list of what came and went. A question about how things are now is answered at once.
 - A task that fails no longer says the success it had told ahead.
 - A paste by its shortcut or its menu item counts as having written.
 - A question ends as soon as the planner gives the same answer twice with no action in between. When the check could not
