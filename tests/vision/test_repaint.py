@@ -5,7 +5,7 @@ from dataclasses import replace
 import pytest
 
 from runtime import hitcheck
-from runtime.actions import Action
+from runtime.actions import Action, parse_line
 from runtime.binding import Binding
 from runtime.desktopstate.guard import record_revision
 from runtime.perception.regions import regions_for
@@ -79,29 +79,44 @@ def test_a_place_that_is_no_longer_the_same_is_refused(changes: dict) -> None:
 class Noisy(Board):
     """A page that never stops saying that something in it changed."""
 
-    def __init__(self, is_open: bool = True) -> None:
+    def __init__(self, is_open: bool = True, is_stale: bool = True) -> None:
         super().__init__()
         self.turn = VisualTurn(lambda: False, self.factory, self.cache,
                                Repaint(is_open_point=lambda action, snapshot, origin: is_open))
         surface = Element(9, "AXWebArea", "canvas", "", frame=[0.0, 0.0, 100.0, 100.0], handle="page", in_web=True)
         self.page = Snapshot(APP, "Board", [surface], binding=PAGE)
-        record_revision(self.page, self.cache.watch(APP["pid"]), is_stale=True)
+        record_revision(self.page, self.cache.watch(APP["pid"]), is_stale=is_stale)
         self.turn.arm(self.page, self.cache)
         self.turn.begin(TurnScreen(), self.page, view())
 
-    def on_point(self, verb: str = "press") -> Snapshot | None:
-        return self.turn.confirmed(Action(verb, target=9, start=(50, 50)), self.page, None, lambda: self.page)
+    def on_point(self, line: str = "press #9 50 50") -> Snapshot | None:
+        return self.turn.confirmed(parse_line(line), self.page, None, lambda: self.page)
 
 
-@pytest.mark.parametrize("verb", ["press", "open", "menu"])
+@pytest.mark.parametrize("line", ["press #9 50 50", "open #9 50 50", "menu #9 50 50"])
 def test_a_click_on_a_point_runs_while_its_place_looks_the_same_on_a_page_that_never_rests(
-        verb: str, monkeypatch: pytest.MonkeyPatch) -> None:
+        line: str, monkeypatch: pytest.MonkeyPatch) -> None:
     board, named = Noisy(), Noisy(is_open=False)
 
-    assert board.on_point(verb) is board.page and named.on_point(verb) is named.page
+    assert board.on_point(line) is board.page and named.on_point(line) is named.page
 
     monkeypatch.setenv("AIRFLOW_STRICT", "1")
-    assert Noisy().on_point(verb) is not None and Noisy(is_open=False).on_point(verb) is None
+    assert Noisy().on_point(line) is not None and Noisy(is_open=False).on_point(line) is None
+
+
+@pytest.mark.parametrize("line", ["menu #9 50 50", "drag #9 50 50 80 80"])
+@pytest.mark.parametrize(("notice", "runs"), [
+    ("AXValueChanged", True), ("AXMainWindowChanged", True), ("AXSheetCreated", False)])
+def test_a_line_on_a_point_runs_where_its_place_looks_the_same_whatever_else_changed_on_the_page(
+        line: str, notice: str, runs: bool, monkeypatch: pytest.MonkeyPatch) -> None:
+    board, strict = Noisy(is_stale=False), Noisy(is_stale=False)
+    for each in (board, strict):
+        each.streams.latest().emit(notice)
+
+    assert (board.on_point(line) is board.page) is runs
+
+    monkeypatch.setenv("AIRFLOW_STRICT", "1")
+    assert strict.on_point(line) is None
 
 
 @pytest.mark.parametrize(("is_strict", "is_redrawn", "runs"), [
@@ -129,10 +144,10 @@ def test_a_click_that_is_asked_for_again_after_a_refusal_runs(verb: str, monkeyp
     for each in (board, strict):
         each.factory.watches[-1].changed_regions.add((26.0, 26.0, 48.0, 48.0))
 
-    assert board.on_point(verb) is None and board.on_point(verb) is board.page
-    assert strict.on_point(verb) is None
+    assert board.on_point(f"{verb} #9 50 50") is None and board.on_point(f"{verb} #9 50 50") is board.page
+    assert strict.on_point(f"{verb} #9 50 50") is None
     monkeypatch.setenv("AIRFLOW_STRICT", "1")
-    assert strict.on_point(verb) is None
+    assert strict.on_point(f"{verb} #9 50 50") is None
 
 
 def test_a_click_on_a_point_is_refused_when_its_place_changed_too() -> None:
