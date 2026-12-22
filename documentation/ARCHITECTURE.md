@@ -741,7 +741,7 @@ id runs while that id still names the same element in a fresh read (`is_same_ele
 planned again with the lines that ran.
 
 `runtime/snapshot.py` defines the visible part of a screen for both full prompts and deltas.
-`runtime/treediff.py` pairs duplicate labels by occurrence (the per-task conversation is
+`runtime/treediff.py` pairs duplicate labels by the item they are in, then by occurrence (the per-task conversation is
 `runtime/conversation.py`, shipped off); the conversation resets when page evidence is withdrawn,
 drops its previous screen when the screen is withheld, and tracks notes by content. Execution separately checks identity,
 including handles and changed control states. A coordinate action needs fresh planning after

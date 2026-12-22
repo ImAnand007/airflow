@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import pytest
 
+from runtime import treediff
 from runtime.historyprivacy import named
 from runtime.items.limits import ALL_CHARACTERS, FEWEST_CHARACTERS, MOST_CHARACTERS
 from runtime.privacy import has_sensitive_content
@@ -74,6 +75,14 @@ def test_the_history_says_which_of_the_controls_was_pressed() -> None:
     pressed = people("Ana Lopez", "Bo Reyes").get(2)
 
     assert named("press #2", pressed) == 'press #2 (button "Actions" in "Bo Reyes")'
+
+
+def test_an_item_that_goes_is_told_as_that_one_and_not_as_the_last_of_its_name() -> None:
+    before, after = people("Ana Lopez", "Bo Reyes", "Cy Young"), people("Bo Reyes", "Cy Young")
+
+    changes = treediff.render(treediff.diff(before, after), after)
+
+    assert '- button "Actions" in "Ana Lopez"' in changes and '- button "Actions" in "Cy' not in changes
 
 
 def test_sensitive_words_of_an_item_make_the_screen_sensitive() -> None:

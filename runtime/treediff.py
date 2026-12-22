@@ -72,11 +72,12 @@ def diff(before: Snapshot, after: Snapshot, private: bool = False, values: bool 
     if select is not None:
         selected_window = [element for element in after_elements
                            if not after_projection.is_skipped(element)]
-    remaining = _indexed(before_elements)
+    shows_items = after_projection.shows_values
+    remaining = _indexed(before_elements, shows_items)
     added = []
     changed = []
     renumbered = False
-    for key, new in _indexed(after_elements).items():
+    for key, new in _indexed(after_elements, shows_items).items():
         old = remaining.pop(key, None)
         if old is None:
             added.append(new)
@@ -143,14 +144,14 @@ def _projected_readable(snapshot: Snapshot, projection: Projection) -> tuple[lis
     return elements, projection.texts(snapshot.texts)
 
 
-def _indexed(elements: list[Element]) -> dict[tuple[Identity, int], Element]:
-    """Keep reading order and match repeated labels by occurrence."""
+def _indexed(elements: list[Element], shows_items: bool) -> dict[tuple[Identity, str, int], Element]:
+    """Keep reading order and match repeated labels by the item they are in, then by occurrence."""
     indexed = {}
-    counts: dict[Identity, int] = {}
+    counts: dict[tuple[Identity, str], int] = {}
     for element in elements:
-        key = identity(element)
+        key = identity(element), element.item if shows_items else ""
         occurrence = counts.get(key, 0)
-        indexed[key, occurrence] = element
+        indexed[*key, occurrence] = element
         counts[key] = occurrence + 1
     return indexed
 
