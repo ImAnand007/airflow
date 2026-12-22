@@ -84,7 +84,7 @@ def records(identifier: str, form: Form, request: tuple[str, str]) -> list[Chall
     language, command = request
     steps = [Action("open", form.selected).line()]
     steps.extend(Action("type", index, text).line() for index, text in enumerate(form.expected, FIRST_FIELD))
-    public_codes = (steps[0], steps[1])
+    public_codes = (steps[0], Action("press", form.selected).line(), steps[1])
     steps.append(SAVE.line())
     if form.effect == "draft":
         return [Challenge(identifier, form.effect, language, command, partial(Records, form, False),

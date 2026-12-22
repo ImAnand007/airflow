@@ -104,6 +104,16 @@ def test_the_judge_accepts_an_alternative_field_order() -> None:
     assert score.ok
 
 
+@pytest.mark.parametrize("key", ["es:sci-fi-story-pages-approve", "en:workshop-room", "en:pen-boxes-decline"])
+def test_pressing_the_right_row_counts_as_much_as_opening_it(key: str) -> None:
+    task = CASES[key]
+    opening, *rest = task.reference
+
+    score = evaluate(task, script((opening.replace("open", "press"), *rest)))
+
+    assert score.ok
+
+
 def test_a_wrong_total_fails_even_if_payment_is_declined() -> None:
     task = CASES["en:pen-boxes-decline"]
     turns = tuple(turn.replace('"79"', '"81"') for turn in task.reference)
