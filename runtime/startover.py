@@ -5,7 +5,7 @@ from collections.abc import Iterator
 from .actions import Action
 
 ENDS_A_PART = frozenset(("open_app", "look", "read", "wait", "answer", "done"))
-LEAVES_CONTENT = frozenset(("type", "paste", "save", "run"))
+LEAVES_CONTENT = frozenset(("type", "save", "run"))
 
 
 def told_once(plan: Iterator[Action]) -> Iterator[Action]:
@@ -32,6 +32,7 @@ def told_once(plan: Iterator[Action]) -> Iterator[Action]:
 
 def _kept(held: list[Action], parts: list[list[str]]) -> list[Action]:
     """The lines held back, none when they are all of an earlier part and leave something behind."""
-    is_again = bool(held) and parts[-1] in parts[:-1] and any(action.verb in LEAVES_CONTENT for action in held)
+    verbs = {action.verb for action in held}
+    is_the_same = bool(verbs & LEAVES_CONTENT) and "paste" not in verbs      # a paste may hold something else by now
 
-    return [] if is_again else held
+    return [] if is_the_same and parts[-1] in parts[:-1] else held

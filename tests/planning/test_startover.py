@@ -24,6 +24,7 @@ def test_a_reply_that_starts_over_does_each_part_once(ending: str) -> None:
     f'{FOLDER}\n{NOTE}\nopen_app "Files"\nkey cmd+shift+n\ntype "Trip"',
     'open_app "Player"\nkey space\nopen_app "Notes"\nopen_app "Player"\nkey space',
     'open_app "Notes"\nkey cmd+n\ntype "Trip"\nopen_app "Editor"\nkey cmd+n\ntype "Trip"',
+    'open_app "Notes"\ntype "- "\npaste\nopen_app "Page"\nkey cmd+c\nopen_app "Notes"\ntype "- "\npaste',
     "key left\nkey up\nkey left\nkey up",
     'type "ha"\nkey enter\ntype "ha"\nkey enter',
 ])
