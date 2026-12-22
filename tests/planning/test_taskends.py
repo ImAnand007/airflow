@@ -4,7 +4,7 @@ import pytest
 
 from runtime.actions import parse_line
 from runtime.chain import STALE_CHAIN
-from runtime.executor import STALE
+from runtime.executor import DONE, FAILED, NOOP, STALE
 from runtime.fast import config
 from runtime.judging.completion import ACT_FIRST, NOTHING_DONE
 from runtime.longtask import AutomaticTurns
@@ -50,6 +50,14 @@ def test_a_dropped_line_stops_a_planner_that_cannot_be_asked_again() -> None:
 
 def test_a_cloud_reply_that_ends_without_done_is_asked_again() -> None:
     assert TaskEnds().round_ended(ending(new_report()))
+
+
+@pytest.mark.parametrize(("status", "goes_on"), [(DONE, True), (NOOP, True), (FAILED, False)])
+def test_a_reply_that_ends_on_a_line_with_nothing_to_do_on_the_mac_is_asked_again(status: str, goes_on: bool) -> None:
+    report = new_report()
+    report.actions.append({"line": 'note "the first is amber"', "status": status})
+
+    assert TaskEnds().round_ended(ending(report)) is goes_on
 
 
 def test_a_local_planner_that_runs_out_of_lines_is_not_asked_again() -> None:

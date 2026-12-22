@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING
 from . import puthere
 from .actions import Action
 from .chain import STALE_CHAIN
-from .executor import DONE, STALE
+from .executor import DONE, NOOP, STALE
 from .switching import already_seen
 
 if TYPE_CHECKING:
@@ -145,7 +145,7 @@ def _last_line_ran(report: Report) -> bool:
     if not report.actions:
         return True
 
-    return report.actions[-1].get("status") == DONE
+    return report.actions[-1].get("status") in (DONE, NOOP)
 
 
 def _dropped_this_round(report: Report) -> bool:
