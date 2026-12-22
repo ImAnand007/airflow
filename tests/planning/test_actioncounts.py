@@ -19,7 +19,8 @@ def test_a_planner_can_account_for_completed_presses_past_the_history_limit(cont
     history = planner.turns[-1]["history"]
     receipt = next(line for line in history if "press=50" in line)
     assert len(history) == 42
-    assert history.count("press #1" if controls else 'press #1 (button "Control 1")') == 40
+    pressed = "press #1" if controls else 'press #1 (button "Control 1")'
+    assert len([line for line in history if line.split("   -> ")[0] == pressed]) == 40
     assert "verify" in receipt.lower()
 
 

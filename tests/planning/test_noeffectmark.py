@@ -29,12 +29,12 @@ def test_every_line_of_a_reply_that_changed_nothing_is_marked() -> None:
     ]
 
 
-def test_a_line_that_changed_the_screen_keeps_its_result_entry() -> None:
+def test_a_line_that_changed_the_screen_says_what_it_brought_up() -> None:
     replay = Replay([["Start"], ["Completed"]], ["press #1", "done"])
 
     replay.handle("Try", "en")
 
-    assert replay.brain.histories[1][0] == 'press #1 (button "1")'
+    assert replay.brain.histories[1][0] == 'press #1 (button "1")   -> brought up: Completed'
 
 
 def test_a_repeated_pair_that_changed_nothing_still_ends_the_task() -> None:

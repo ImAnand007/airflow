@@ -13,7 +13,7 @@ from ..look import Picture, always
 from ..rows import is_forward_scroll
 from . import edits, readouts
 from .cycles import CYCLE, repeated_cycle
-from .effectmark import mark_no_effect, unmark_no_effect
+from .effectmark import mark_no_effect, tell_effect, unmark_no_effect
 from .fingerprint import screen_fingerprint
 from .goals import Goal, Outcome, is_rejected
 from .identity import Identities, readback_origin
@@ -35,9 +35,9 @@ class Progress:
         self.reached = False
         self.current: Screen | None = None
         self._last: Action | None = None
+        self._ran: tuple[Action | None, Snapshot | None] = (None, None)
         self._gesture: Gesture | None = None
-        self._entry: int | None = None
-        self._marked: int | None = None
+        self._entry = self._marked = None
         self._origin: Screen | None = None
         self._counter: int | None = None
         self._delayed = self._can_confirm = False
@@ -52,8 +52,7 @@ class Progress:
         self._feedback, self._challenged, self._follows_unseen = "", False, False
         self.cycle_steps = self._goal_reminders = 0
         self.judge_objection_standing = False
-        self._no_effect_run = 0
-        self._missed_line, self._missed_run = "", 0
+        self._missed_line, self._missed_run, self._no_effect_run = "", 0, 0
 
     @property
     def ineffective_run(self) -> int:
@@ -167,6 +166,7 @@ class Progress:
             self._feedback = REJECTED
         elif change:
             unmark_no_effect(self.history, self._marked)
+            tell_effect(self.history, self._marked if entry is None else entry, *self._ran, snapshot)
             self._marked = None
             self._feedback = ""
             self._challenged = False
@@ -233,7 +233,7 @@ class Progress:
         self._gesture = detail.surface.gesture(action) if detail else None
         self._origin = self.current if self._gesture else None
         self._follows_unseen = self._last is not None       # the step before waits for a picture to be judged
-        self._last, self._entry = action, entry
+        self._last, self._entry, self._ran = action, entry, (action, snapshot)
         self._marked, self._goal_reminders = None, 0
         self._attempts.append((self._identities.action(action, snapshot), self._fingerprint()))
 

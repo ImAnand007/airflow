@@ -69,8 +69,9 @@ def test_a_different_step_can_recover_after_the_previous_one_changed_nothing() -
     assert replay.ex.lines == ["press #1", "press #2"]
 
 
-def test_screen_changes_are_reported_without_copying_content_into_the_history() -> None:
+def test_screen_changes_copy_no_content_for_a_planner_that_only_sees_controls() -> None:
     replay = Replay([["Empty"], ["Private label"]], ["press #1", "done"])
+    replay.brain.sees_content = False
 
     report = replay.handle("Check the result", "en")
 
