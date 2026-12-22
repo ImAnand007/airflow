@@ -17,6 +17,7 @@ MAXIMUM_EVENT_CHARACTERS = 64 * 1024
 MAXIMUM_REPLY_CHARACTERS = 256 * 1024
 MAXIMUM_REFUSAL_CHARACTERS = 200
 REASONING_MENTION = "reasoning"
+PICTURE_REFUSAL = "image input is not supported"     # llama.cpp says it with a 500, as if the server had failed
 TRUNCATED_FINISH_REASON = "length"
 CUT_FINISH_REASONS = frozenset({TRUNCATED_FINISH_REASON, "content_filter", "error"})
 _INCOMPLETE = object()
@@ -60,6 +61,13 @@ def refusal_mentions_reasoning(response: httpx.Response) -> bool:
     message = _message_of(response)
 
     return message is not None and REASONING_MENTION in message.lower()
+
+
+def refuses_pictures(response: httpx.Response) -> bool:
+    """Whether the server itself says that the model it serves reads no pictures, whatever the status."""
+    message = _message_of(response)
+
+    return message is not None and PICTURE_REFUSAL in message.lower()
 
 
 def _without_line_ending(line: str) -> str:

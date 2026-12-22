@@ -6,8 +6,9 @@ from typing import TYPE_CHECKING
 import httpx
 
 from . import model_options
-from .completions import ReplyCut, refusal_mentions_reasoning, refusal_reason
+from .completions import ReplyCut, refusal_mentions_reasoning, refusal_reason, refuses_pictures
 from .errors import BrainError
+from .providers import registry
 
 if TYPE_CHECKING:
     from .planner import Call
@@ -48,8 +49,10 @@ def refusal_error(response: httpx.Response, provider: str) -> BrainError:
 
 def next_attempt(call: Call, attempt: Attempt, refused: Refused) -> Attempt:
     """The one retry a refusal allows, or the first refusal raised when none is left."""
+    vendor = registry.vendor_for(call.provider)
+    reads_no_pictures = vendor is not None and vendor.is_local and refuses_pictures(refused.response)
     decision = model_options.Refusal(refused.response.status_code, refused.body, call.has_picture,
-                                     attempt.reasoning_error is not None).retry()
+                                     attempt.reasoning_error is not None, reads_no_pictures).retry()
     if decision is model_options.Retry.WITH_REASONING:
         error = refusal_error(refused.response, call.provider)
         return replace(attempt, reasoning_error=error,

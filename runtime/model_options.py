@@ -30,11 +30,14 @@ class Refusal:
     body: dict[str, object]
     has_picture: bool
     has_retried_reasoning: bool
+    refuses_pictures: bool = False
 
     def retry(self) -> Retry:
         """What the next attempt should change, NONE when nothing is left to try: what keeps the
         picture is tried first, and a retry without it proves the model reads none only once it is
         accepted."""
+        if self.has_picture and self.refuses_pictures:
+            return Retry.WITHOUT_PICTURE
         if self.status_code != REFUSAL_STATUS:
             return Retry.NONE
         if is_reasoning_refusal(self.status_code, self.body) and not self.has_retried_reasoning:
