@@ -80,6 +80,8 @@ def splits_search(pack: _Pack, tokens: list[str], start: int, search_roots: Sear
         position += width
     if position >= len(tokens):
         return False
+    if pack.search_breaks.width_at(tokens, position):
+        return True
 
     site = site_prefix_length(pack, tokens[position:], search_roots)
     offsets = (position + site, position) if site else (position,)

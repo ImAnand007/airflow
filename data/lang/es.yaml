@@ -330,8 +330,8 @@ fast:
     high: ["mayor precio", "precio más alto", "más caro", "más caros", "más cara", "más caras", "de mayor a menor", "precio descendente"]
   # Request frames that may wrap a price order with no other action. Any other words around
   # the order mean the clause is doing something else ("borrá el más barato").
-  sort_frames: [ordená por, ordenar por, ordenalo por, ordenalos por, ordená, ordenar,
-                ordenalo, ordenalos, mostrame, mostrá, mostrar, muéstrame, muestra, dame,
+  sort_frames: [ordená por, ordenar por, ordenalo por, ordenalos por, ordenala por, ordenalas por, ordená,
+                ordenar, ordenalo, ordenalos, ordenala, ordenalas, mostrame, mostrá, mostrar, muéstrame, muestra, dame,
                 listá, listar]
   # "La web" said as the place to search is not part of what is searched for. / "The web" as the
   # place to search.
@@ -409,6 +409,14 @@ fast:
     cmd+t: [pestaña, pestañas, pestana, pestanas, página, páginas, pagina, paginas]
   search_articles: [el, la, los, las, un, una, mi, mis]
   indefinite_articles: [un, una]
+  # What asks for one more thing after a search ("buscá el clima y decime si llueve"). Each one speaks to
+  # Freefall or acts on what was found, so it is never part of what is searched for.
+  search_breaks: [decime, decinos, contame, explicame, avisame, leeme, leelo, resumime, resumilo, resumila,
+                  traducime, traducilo, traducila, mandame, mandale, mandalo, mandaselo, mandasela, enviaselo,
+                  copialo, copiala, pegalo, pegala, guardalo, guardala, anotalo, anotala, ponelo, ponela,
+                  ordenalo, ordenala, ordenalos, ordenalas, filtralo, filtralos, "filtrá por",
+                  agregalo, agregala, "cerrá la", "cerrá el", "hacé clic", "sacá una captura",
+                  "subí el volumen", "bajá el volumen"]
   search_prefixes: ["juego sobre", "juego llamado", "algo sobre", "cómics sobre", "cómics de",
                     "historietas de", "música de", "sobre", "acerca de"]
   search_sections: [books]

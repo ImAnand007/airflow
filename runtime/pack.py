@@ -154,7 +154,8 @@ class _Pack:
         self.about_words = _phrases(f.get("about_words"))
         self.media_verbs = _phrases(f.get("media_verbs"))
         known_verbs = {phrase for phrase, _ in self.verbs}
-        self.verbs.extend((phrase, "other") for phrase in self.media_verbs if phrase not in known_verbs)
+        self.search_breaks = _phrases(f.get("search_breaks"))
+        self.verbs.extend((phrase, "other") for phrase in {*self.media_verbs, *self.search_breaks} - known_verbs)
         self.verbs.sort(key=lambda x: len(x[0]), reverse=True)
         self.verb_index = VerbIndex(self.verbs)
         self.folder_words = {L.fold(str(w)) for w in f.get("folder_words") or []}

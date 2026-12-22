@@ -386,6 +386,12 @@ fast:
     cmd+t: [tab, tabs, page, pages]
   search_articles: [the, a, an, my]
   indefinite_articles: [a, an]
+  # What asks for one more thing after a search ("search for the weather and tell me if it rains"). Each one
+  # speaks to Freefall or acts on what was found, so it is never part of what is searched for.
+  search_breaks: ["tell me", "let me know", "read it", "read me", "summarize it", "summarise it", "summarize them",
+                  "translate it", "send it", "send me", "copy it", "paste it", "save it", "write it down",
+                  "sort it by", "sort them by", "filter it by", "filter them by", "add it to", "close the",
+                  "take a screenshot", "turn the volume up", "turn the volume down"]
   search_prefixes: ["game about", "game called", "comics about", "music by", "about"]
   search_sections: [books]
   search_connectors: ["on", "for", "about", "of"]

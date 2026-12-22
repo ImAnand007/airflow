@@ -301,7 +301,7 @@ class Router:
             if (control is not None or (more and not names_a_result)) and intent not in ("scroll", "window"):
                 intent, vlen = "player", 0                   # a video page's own control, where one is in front
             if out and (intent == "none" or (intent == "other" and self._is_video_clause(p, out[-1][2])
-                                             and not names_a_result)):
+                                             and not (names_a_result or p.search_breaks.width_at(tok, a)))):
                 pi, pv, pt, pr, pa = out[-1]
                 lo = a - 1 if a > 0 else a
                 merged_after = (quoted.include_quotation(text, found[lo].start(), found[b - 1].end())
