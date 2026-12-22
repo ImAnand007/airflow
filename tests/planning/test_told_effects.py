@@ -133,6 +133,12 @@ def test_an_hour_that_a_step_brought_up_is_told() -> None:
     assert told("press #2", screen(BACK), screen(BACK, texts=("3:00 PM",))) == "press #2   -> brought up: 3:00 PM"
 
 
+def test_an_hour_that_a_step_put_in_place_of_another_is_told() -> None:
+    before, after = screen(BACK, texts=("Starts 3:00 PM",)), screen(BACK, texts=("Starts 4:30 PM", "Moved"))
+
+    assert told("press #2", before, after) == "press #2   -> brought up: Starts 4:30 PM, Moved"
+
+
 def test_a_clock_that_some_reads_miss_does_not_pass_for_an_effect() -> None:
     assert told("press #2", screen(BACK, texts=("Alerts", "18:58:32")), screen(BACK, texts=("Alerts",))) == (
         f"press #2{NO_EFFECT_MARK}")

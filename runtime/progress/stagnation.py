@@ -45,13 +45,20 @@ def holds_a_time(text: str) -> bool:
 
 def news(before: Snapshot, after: Snapshot) -> list[str]:
     """The texts of the later read that the earlier one does not have, where what a clock shows is none."""
-    known = set(calm(before).texts)
+    known = set(map(_calm_ticking_text, before.texts))
 
-    return [text for text in after.texts if (told := _calm_text(text)) not in known and not is_only_a_clock(told)]
+    return [text for text in after.texts
+            if (told := _calm_ticking_text(text)) not in known and not is_only_a_clock(told)]
 
 
 def _calm_text(text: str) -> str:
     return TIME_PATTERN.sub(lambda time: CLOCK_TOKEN if SECONDS.search(time[0]) else TIME_TOKEN, text)
+
+
+def _calm_ticking_text(text: str) -> str:
+    calmed = _calm_text(text)
+
+    return calmed if CLOCK_TOKEN in calmed else text
 
 
 def _calm_element(element: Element) -> Element:
