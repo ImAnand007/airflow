@@ -52,6 +52,16 @@ es:
     - volvé al tope
     - volver arriba
     - volver al principio
+    - andá al inicio de la página
+    - andá al principio de la página
+    - ir al inicio de la página
+    - ir al principio de la página
+    - volvé al inicio de la página
+    - volvé al principio de la página
+    - ve al inicio de la página
+    - ve al principio de la página
+    - llevame al inicio de la página
+    - llevame al principio de la página
     - al principio
     - principio de la página
     - inicio de la página
@@ -60,17 +70,38 @@ es:
     - scrolleá arriba de todo
     - subí hasta arriba
     - subí arriba de todo
+    - subí hasta arriba de todo
+    - subí al principio
+    - subí al principio de la página
+    - subí al inicio de la página
+    - subí hasta el principio
+    - subí hasta el principio de la página
+    - subí hasta el inicio de la página
   bottom:
     - andá abajo de todo
     - andá al final
     - andá al fondo
+    - andá al final de la página
+    - andá hasta el final
+    - andá hasta el final de la página
     - bajá al final
     - bajá hasta abajo
+    - bajá hasta abajo de todo
+    - bajá hasta el final
+    - bajá hasta el final de la página
+    - bajá hasta el fondo
+    - bajá hasta el fondo de la página
+    - bajá al final de la página
     - bajá abajo de todo
     - volvé al final
     - volver al final
     - ir al final
+    - ir al final de la página
+    - ve al final de la página
+    - llevame al final de la página
     - scrolleá hasta abajo
+    - scrolleá hasta el final
+    - scrolleá hasta el final de la página
     - scrolleá abajo de todo
     - abajo de todo
     - al final

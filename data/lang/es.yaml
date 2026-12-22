@@ -317,6 +317,12 @@ fast:
     # time it is planned again.
     - say: ["eso estuvo mal", "eso está mal", "no era eso", "eso no era", "ahí no era", "olvidá eso", "olvidate de eso", "no lo recuerdes", "no era ahí"]
       do: ["@forget", 'answer "Listo, lo olvidé. La próxima vez lo busco de nuevo."']
+    # "Bajar" and "subir" scroll while the sentence goes on, so these are known only as whole sentences and
+    # not in data/scroll.yaml, where a longer phrase makes the shorter one wait.
+    - say: ["bajar hasta el final", "bajar hasta el final de la página", "bajar hasta abajo", "bajar hasta abajo de todo"]
+      do: ["scroll bottom"]
+    - say: ["subir hasta el principio", "subir hasta el principio de la página", "subir hasta arriba", "subir hasta arriba de todo"]
+      do: ["scroll top"]
     # What is playing and the volume: the keys of the top row, which act on the whole Mac whatever
     # app is in front.
     - say: ["pausá", "pausa", "pausar", "pausalo", "pausala", "poné pausa", "ponele pausa", "pausá el video", "pausá la música", "pausá la canción", "pará la música", "pará el video",

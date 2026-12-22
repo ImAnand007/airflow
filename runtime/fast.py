@@ -961,6 +961,9 @@ class Router:
             last = i == len(cl) - 1
             closed = final or not last
             said = quoted.as_written(text, _TOKEN, raw)
+            is_unfinished = intent == "scroll" and closed and self._scroll_step(p, tok, closed)[0] == BRAIN
+            if is_unfinished and self._verb(p, tok, 0)[0] == "open":
+                intent, vlen = self._verb(p, tok, 0)          # "andá al inicio" that never got to "de la página"
             prefix = self._leading_site(p, tok, 0, min(vlen, len(tok))) if vlen else None
             leading_site = prefix[1] if prefix and prefix[0] < vlen else None
             if (intent == "other" and playback.matches_media_verb(p, tok[:vlen])
@@ -982,13 +985,10 @@ class Router:
             ordered = site_sort_url(self._results_page(steps, site), how) if how else None
             people = (self._people_step(p, tok, raw, vlen, after, site, closed, intent)
                       if intent in ("open", "want", "search", "none") else None)
-            if people is not None:
-                # "buscame el perfil de X en Y": one address, the way the site's search is built,
-                # so "y abrí el primero" keeps working on the results it leaves.
+            if people is not None:            # one address, so "y abrí el primero" works on what it leaves
                 status, line = people
             elif ordered:
-                # "sort by lowest price", "show me the cheapest", on a shop whose way of ordering is
-                # known: the same results in that order, by their address, with nothing to click.
+                # "show me the cheapest" where the way of ordering is known: the same results, by address
                 status, line = READY, f'open_url "{ordered}"'
             elif domain and domain.group(1).lower().rsplit(".", 1)[-1] in _TLDS:
                 # "abrí example.com": an address needs no catalogue (and none of its words is a name to look up)
