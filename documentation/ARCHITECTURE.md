@@ -890,7 +890,8 @@ on this Mac is not changed (`runtime/look.py: PictureRequest.for_planner`).
 
 A window may move by itself: a video, a live map, a simulation, a game (`runtime/moving/`). While the planner
 answers and nothing is done in the window, its small views are compared (`drift.py`): what goes on changing
-from place to place moves by itself, and a caret, a clock, a spinner or an animation that ends does not. The
+from place to place moves by itself, and a caret, a spinner, an animation that ends or the clocks of a page, even right
+after the page was drawn, do not (`tracks.py`). The
 answer is taken again on every turn. There, a bare key and a click on what is only drawn go out at once or at the
 time the reply gives them (`rules.py`, `dispatch.py`): only the stop and the identity of the window are checked,
 and nothing waits for the window to be still. A line with a risk, a named control or a text field in its way keeps

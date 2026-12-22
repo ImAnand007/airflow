@@ -80,6 +80,27 @@ def test_a_window_that_changed_its_size_is_compared_from_there_on() -> None:
     assert drift.moves() is None
 
 
+def clocks_of_a_page(at: float) -> tuple[Box, ...]:
+    """A clock at each side of a page, which tick at another moment."""
+    return ((900, 20, 8 + 3 * (int(at) % 5), 14), (300, 60, 8 + 3 * (int(at + 0.5) % 5), 14))
+
+
+def page_that_was_just_drawn(at: float) -> tuple[Box, ...]:
+    return ((200, 300, 700, 300), *clocks_of_a_page(at)) if at >= 0.8 else clocks_of_a_page(at)
+
+
+def video(at: float) -> tuple[Box, ...]:
+    return tuple((200 + 90 * index, 300, 70, 40 + 60 * ((round(at / EVERY) + index) % 3)) for index in range(6))
+
+
+@pytest.mark.parametrize(("draw", "moves"), [(page_that_was_just_drawn, False), (video, True)])
+def test_a_page_that_was_drawn_once_with_its_clocks_is_not_one_that_moves(
+        draw: Callable[[float], tuple[Box, ...]], moves: bool) -> None:
+    drift = watched(draw, 2.8)
+
+    assert (drift.moves(), drift.goes_on()) == (moves, moves)
+
+
 def small_and_slow(at: float) -> tuple[Box, ...]:
     return ((300 + 20 * at, 320, 20, 9),)
 
@@ -89,7 +110,8 @@ def blinking(at: float) -> tuple[Box, ...]:
 
 
 @pytest.mark.parametrize(("draw", "goes_on"), [
-    (crawling, [True, True, True]), (small_and_slow, [True, False, False]), (blinking, [True, False, False]),
+    (crawling, [True, True, True]), (small_and_slow, [True, False, False]), (blinking, [False, False, False]),
+    (clocks_of_a_page, [False, False, False]),
     (lambda at: (), [False, False, False]), (ended_animation, [False, False, False])])
 def test_a_window_that_moved_is_given_a_second_turn_and_not_a_third(
         draw: Callable[[float], tuple[Box, ...]], goes_on: list[bool]) -> None:

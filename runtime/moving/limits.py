@@ -14,6 +14,8 @@ FIRST_LOOK_IN_SECONDS = 0.6          # what the first turn of an open-ended task
 SHARE_OF_STEPS = 0.3                 # a clock moves in one of five views, a falling piece in two
 LEAST_TRAVEL_IN_POINTS = 100         # a spinner and a caret stay in their place
 LEAST_AREA_IN_POINTS = 1200
+MOST_BETWEEN_STEPS_IN_POINTS = 40    # from one view to the next, for a small thing that goes on its way
+LEAST_WAY_OF_A_TRACK_IN_POINTS = 24  # a clock, a spinner and a caret are drawn again closer than this to where they were
 
 MOST_TURNS_ON_ONE_READ = 1           # turns after a read whose pictures are taken with no new walk of the tree
 FIRST_REPLY_IN_SECONDS = 1.0         # until one was timed in the task

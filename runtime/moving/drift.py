@@ -3,11 +3,13 @@ from __future__ import annotations
 import threading
 from collections import deque
 from dataclasses import dataclass
+from functools import reduce
 from typing import TYPE_CHECKING
 
 from ..perception.motion import MEANINGFUL_CHANGE_LEVELS
 from ..perception.schema import View
 from .limits import (LEAST_AREA_IN_POINTS, LEAST_STEPS, LEAST_TRAVEL_IN_POINTS, RECENT_IN_SECONDS, SHARE_OF_STEPS)
+from .tracks import Tracks
 
 if TYPE_CHECKING:
     from PIL import Image
@@ -26,6 +28,8 @@ class Drift:
         """Compare the views of a window while nothing is done in it."""
         self._lock = threading.Lock()
         self._steps: deque[tuple[float, bool]] = deque(maxlen=MOST_STEPS)
+        self._recent: list[tuple[float, Image.Image]] = []      # what each of the last views drew again
+        self._tracks = Tracks()
         self._last: _Seen | None = None
         self._drawn: Image.Image | None = None
         self._is_in_doubt = False
@@ -48,6 +52,7 @@ class Drift:
             seen = _Seen(view, _image(view))
             step = ImageChops.difference(seen.image, last.image).point(_as_mask)
             self._steps.append((view.thumbnail.captured_at, step.getbbox() is not None))
+            self._follow(step, view)
             self._drawn = step if self._drawn is None else ImageChops.lighter(self._drawn, step)
             self._last = seen
 
@@ -57,7 +62,7 @@ class Drift:
             if len(self._steps) < LEAST_STEPS or self._last is None or self._drawn is None:
                 return None
 
-            return self._is_restless() and _goes_far(self._drawn, self._last.view)
+            return self._is_restless() and _goes_far(self._drawn, self._last.view) and self._gets_somewhere()
 
     def moves_after_a_turn(self, was_moving: bool) -> bool:
         """Whether the window counts as one that moves from here on.
@@ -72,16 +77,44 @@ class Drift:
         with self._lock:
             has_a_doubt, self._is_in_doubt = self._is_in_doubt, not moves
 
-            return moves or was_moving and not has_a_doubt and self._is_restless()
+            return moves or was_moving and not has_a_doubt and self._is_restless() and self._gets_somewhere()
 
     def _is_restless(self) -> bool:
-        since = self._steps[-1][0] - RECENT_IN_SECONDS
-        recent = [has_moved for at, has_moved in self._steps if at >= since]
+        recent = [has_moved for at, has_moved in self._steps if at >= self._since()]
 
         return sum(recent) >= SHARE_OF_STEPS * len(recent)
 
+    def _gets_somewhere(self) -> bool:
+        """Whether what was drawn again lately goes from place to place, or covers some ground more than once.
+
+        Two clocks of a page are as restless as something that moves, and one large redraw comes with every new page.
+        """
+        return self._tracks.go_somewhere(self._since()) or self._covers_ground_again()
+
+    def _covers_ground_again(self) -> bool:
+        from PIL import ImageChops
+
+        drawn = sorted((step for _, step in self._recent), key=lambda step: step.histogram()[255])[:-1]
+
+        return bool(drawn) and _goes_far(reduce(ImageChops.lighter, drawn), self._last.view)
+
+    def _since(self) -> float:
+        return self._steps[-1][0] - RECENT_IN_SECONDS
+
+    def _follow(self, step: Image.Image, view: View) -> None:
+        self._recent = [(at, drawn) for at, drawn in self._recent if at >= self._since()]
+        bounds = step.getbbox()
+        if bounds is None:
+            return
+
+        across, down = view.frame[2] / step.width, view.frame[3] / step.height
+        self._recent.append((view.thumbnail.captured_at, step))
+        self._tracks.add(((bounds[0] + bounds[2]) / 2 * across, (bounds[1] + bounds[3]) / 2 * down),
+                         view.thumbnail.captured_at)
+
     def _start(self, view: View | None) -> None:
         self._steps.clear()
+        self._recent, self._tracks = [], Tracks()
         self._last, self._drawn = _Seen(view, _image(view)) if view is not None else None, None
 
 
