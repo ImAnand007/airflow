@@ -193,20 +193,7 @@ class IntentReview:
         if references.unresolved(action, screen, self.terms):
             return False
 
-        items = [item for item in screen.elements if _candidate(item)]
-        items.sort(key=lambda item: (item.id != action.target, not _named(self.text, item.label)))
-        items = items[:MAXIMUM_LABELS]
-        labels = [item.label.strip() for item in items]
-        app = str(screen.app.get("name") or screen.app.get("bundle_id") or "")
-        labels.extend([app[:MAXIMUM_LENGTH] or action.verb, _proposal(action)[:MAXIMUM_LENGTH]])
-        try:
-            scores = self.brain.similarities(self.text[:MAXIMUM_REQUEST], labels)
-        except (RuntimeError, ValueError, OSError):
-            return False
-        if len(scores) != len(labels) or not all(math.isfinite(score) for score in scores):
-            return False
-
-        if self._conflict(action, items, scores):
+        if self._contradicts(action, screen):
             return False
         if self.can_remember and action.target is not None and turncontext.eligible(screen, self.text):
             selected = screen.get(action.target)
@@ -214,26 +201,52 @@ class IntentReview:
                 self.anchor = turncontext.Anchor.capture(screen, selected)
         return True
 
-    def _conflict(self, action: Action, items: list[Element], scores: list[float]) -> bool:
+    def _contradicts(self, action: Action, screen: Snapshot) -> bool:
+        """Whether the request names another control much better. The encoder is asked only when it can decide."""
         if len(self.steps) != 1 or self.steps[0].intent in NAMES_NO_CONTROL:
             return False
         if action.verb == "open_app" and self.destination and self.steps[0].status == BRAIN:
             if words(action.text or "") != words(self.destination):
                 return True
-        if not items or action.start is not None:
+
+        opens_destination = action.verb in ("open_app", "open_url") and bool(self.destination)
+        items = self._controls(action, screen)
+        rivals = self._rivals(items, opens_destination)
+        if action.start is not None or self.steps[0].ordinal or not rivals:
             return False
-        if action.verb in ("open_app", "open_url") and self.destination:
-            selected = scores[-1]
-        elif action.target == items[0].id:
-            selected = scores[0]
-        else:
+        if not opens_destination and action.target != items[0].id:
             return False
 
+        scores = self._scores(action, items, screen)
+        if scores is None:
+            return True
         best = max(range(len(items)), key=scores.__getitem__)
-        if _holds(items[0], items[best]):
-            return False
-        return (scores[best] >= MINIMUM_CONFLICT and scores[best] - selected >= MINIMUM_LEAD
-                and _named(self.text, items[best].label) and not self.steps[0].ordinal)
+        selected = scores[-1] if opens_destination else scores[0]
+        return best in rivals and scores[best] >= MINIMUM_CONFLICT and scores[best] - selected >= MINIMUM_LEAD
+
+    def _controls(self, action: Action, screen: Snapshot) -> list[Element]:
+        """The controls worth comparing: the one acted on, then those the request names, then the rest."""
+        items = [item for item in screen.elements if _candidate(item)]
+        items.sort(key=lambda item: (item.id != action.target, not _named(self.text, item.label)))
+
+        return items[:MAXIMUM_LABELS]
+
+    def _rivals(self, items: list[Element], opens_destination: bool) -> set[int]:
+        """The places of the other controls that the request names in full."""
+        return {index for index, item in enumerate(items) if (index or opens_destination)
+                and _named(self.text, item.label) and not _holds(items[0], item)}
+
+    def _scores(self, action: Action, items: list[Element], screen: Snapshot) -> list[float] | None:
+        """How close the request is to each control, the app and the proposal; None when they cannot be compared."""
+        app = str(screen.app.get("name") or screen.app.get("bundle_id") or "")
+        labels = [item.label.strip() for item in items]
+        labels.extend([app[:MAXIMUM_LENGTH] or action.verb, _proposal(action)[:MAXIMUM_LENGTH]])
+        try:
+            scores = self.brain.similarities(self.text[:MAXIMUM_REQUEST], labels)
+        except (RuntimeError, ValueError, OSError):
+            return None
+
+        return scores if len(scores) == len(labels) and all(math.isfinite(score) for score in scores) else None
 
     def complete(self, report: LiveReport, router: Router, stopped: bool) -> None:
         """Advance conversation focus only after the action has completed."""

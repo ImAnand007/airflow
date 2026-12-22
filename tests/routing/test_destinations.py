@@ -84,7 +84,7 @@ def test_exact_navigation_precedes_an_approximate_launch(assistant: Commands, co
     assistant.snapshot.add([sidebar("Home", 1), sidebar(label, 5)])
     assistant.finish(text, code)
     assert assistant.ex.lines == ["press #5"]
-    assert assistant.session.brain.comparisons
+    assert not assistant.session.brain.comparisons      # no other control is named, so there is nothing to weigh
 
 
 def test_partial_never_opens_a_destination(assistant: Commands) -> None:

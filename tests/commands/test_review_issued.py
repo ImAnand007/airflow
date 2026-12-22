@@ -5,6 +5,8 @@ reader no longer matches, which is exactly the state a page that is still loadin
 """
 from __future__ import annotations
 
+import pytest
+
 from runtime.actions import Action
 from runtime.binding import Binding
 from runtime.fast import BRAIN, READY, Router, Step
@@ -119,3 +121,32 @@ def test_a_control_is_not_vetoed_for_a_request_that_asks_for_a_result_and_not_fo
 
     assert allows("solve the sudoku")
     assert not allows("press sudoku")
+
+
+class CountingBrain(NamingBrain):
+    def __init__(self, name: str) -> None:
+        super().__init__(name)
+        self.asked = 0
+
+    def similarities(self, text: str, labels: list[str]) -> list[float]:
+        self.asked += 1
+        return super().similarities(text, labels)
+
+
+@pytest.mark.parametrize(("intent", "named", "is_allowed", "asked"), [
+    ("press", "Archive", False, 1),
+    ("press", "Drafts", True, 0),
+    ("task", "Archive", True, 0),
+])
+def test_the_encoder_is_asked_only_when_the_request_may_name_another_control(
+        intent: str, named: str, is_allowed: bool, asked: int) -> None:
+    shown = Snapshot(app={"pid": 7, "name": "Mail"}, window="Inbox", elements=[
+        Element(number, "AXButton", "button", label, handle=label, frame=[10, 40 * number, 80, 30])
+        for number, label in enumerate(("Reply", named), 1)])
+    brain = CountingBrain(named)
+    review = IntentReview(lambda: shown)
+    review.begin(brain, Reader(), "press archive", "en")
+    review.steps = [Step(0, intent, BRAIN, None, "press archive")]
+
+    assert review.allows(Action("press", target=1), shown) is is_allowed
+    assert brain.asked == asked
