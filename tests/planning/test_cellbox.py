@@ -19,7 +19,7 @@ def window(value: str, kind: str = "textfield", **attributes: object) -> Snapsho
 def test_a_planner_shown_the_box_of_the_current_cell_is_told_to_reach_cells_by_address(value: str) -> None:
     told = user_message("en", "put 5 in C3", window(value), [])
 
-    assert told.endswith(cellbox.REACH_BY_ADDRESS.format(id=7)) and 'type #7 "B5"' in told
+    assert cellbox.REACH_BY_ADDRESS.format(id=7) in told and 'type #7 "B5"' in told
 
 
 @pytest.mark.parametrize("screen", [
@@ -37,4 +37,10 @@ def test_a_planner_shown_cells_named_by_their_address_is_told_to_press_them_by_i
     cells = [Element(number, "AXCell", "cell", label, handle=label) for number, label in enumerate(labels, start=1)]
     screen = Snapshot(app=dict(APP), window="Budget", elements=cells)
 
-    assert (cellbox.hint(screen) == cellbox.REACH_BY_ID) is is_told
+    assert (cellbox.REACH_BY_ID in cellbox.hint(screen)) is is_told
+
+
+def test_a_planner_shown_a_sheet_is_told_to_fill_a_column_in_one_line() -> None:
+    told = user_message("en", "add a column with twice each price", window("C1"), [])
+
+    assert r'type "=B2*2\n=B3*2\n=B4*2", then key enter' in told

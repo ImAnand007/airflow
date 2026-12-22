@@ -11,11 +11,23 @@ REACH_BY_ADDRESS = ('The field #{id} holds the address of the current cell of th
                     'address, never by a point: type #{id} "B5", then key enter, then type "the value" and key enter.')
 REACH_BY_ID = ('The cells of this spreadsheet are in the list, named by their address. Press the cell by its id, never '
                'by a point, then type "the value" and key enter: a cell left open keeps nothing.')
+FILL_DOWN = 'Fill cells one below another with one line: type "=B2*2\\n=B3*2\\n=B4*2", then key enter.'
 LEAST_LISTED_CELLS = 4
 
 
 def hint(snapshot: Snapshot | None) -> str:
-    """How to reach a cell when a field of the window holds the address of the current one, or an empty text."""
+    """How to reach and fill the cells of the sheet in front, or an empty text when there is none."""
+    reach = _reach(snapshot)
+
+    return f"{reach} {FILL_DOWN}" if reach else ""
+
+
+def is_a_sheet(snapshot: Snapshot | None) -> bool:
+    """Whether the window in front is a sheet whose cells are known by their address."""
+    return bool(_reach(snapshot))
+
+
+def _reach(snapshot: Snapshot | None) -> str:
     for element in snapshot.elements if snapshot is not None else ():
         if holds_an_address(element) and element.enabled and element.handle is not None:
             return REACH_BY_ADDRESS.format(id=element.id)
