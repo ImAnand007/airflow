@@ -1,8 +1,8 @@
 """Installed apps by any of their names, so "Notas", "Notes" and "notes.app" all resolve.
 
 The index holds, for every .app bundle in the usual folders, its file name and its
-localized display name. Matching is accent- and case-insensitive, exact first, then fuzzy
-(speech recognition misspells names: "espotifai").
+localized display name. Matching is accent- and case-insensitive, exact first, then by a
+whole part of the name, then fuzzy (speech recognition misspells names: "espotifai").
 """
 from __future__ import annotations
 
@@ -17,6 +17,8 @@ APP_DIRS = ("/Applications", "/System/Applications", "/System/Applications/Utili
             "/Applications/Utilities", os.path.expanduser("~/Applications"))
 # The folder the system is asked about when its folder app is looked for: any folder would do.
 FOLDER_TO_OPEN = "~"
+# A shorter word names no app by a part of its name.
+MINIMUM_PARTIAL_LETTERS = 4
 
 
 def _system_folder_app() -> list[str]:
@@ -97,6 +99,24 @@ def _localized_names(app_path: str) -> set:
     return out
 
 
+def _names_holding(said: str, installed: dict[str, str]) -> list[str]:
+    """The installed names that hold the said words whole after another word, shortest first.
+
+    There are none when a name begins with what was said ("photo", with "photos" beside "photo booth").
+    """
+    if len(said) < MINIMUM_PARTIAL_LETTERS or any(name.startswith(said) for name in installed):
+        return []
+
+    return sorted((name for name in installed if f" {said} " in f"{name} "), key=len)
+
+
+def _is_one_app(names: list[str], installed: dict[str, str]) -> bool:
+    """Whether every name is the first one's app or adds words to it ("google chrome canary")."""
+    first = names[0]
+
+    return all(installed[name] == installed[first] or name.startswith(first + " ") for name in names)
+
+
 def resolve(name: str, cutoff: float = 0.72, prefix: bool = True) -> tuple[str, str] | None:
     """(bundle path, how) for a spoken or written app name; None when nothing is close."""
     idx = index()
@@ -105,10 +125,13 @@ def resolve(name: str, cutoff: float = 0.72, prefix: bool = True) -> tuple[str, 
         k = k[:-4]
     if k in idx:
         return idx[k], "exact"
-    hit = [n for n in idx if n.startswith(k) or k.startswith(n)] if prefix and len(k) >= 4 else []
+    hit = [n for n in idx if n.startswith(k) or k.startswith(n)] if prefix and len(k) >= MINIMUM_PARTIAL_LETTERS else []
     if len(hit) == 1:
         return idx[hit[0]], "prefix"
-    close = difflib.get_close_matches(k, list(idx), n=1, cutoff=cutoff)
+    holding = _names_holding(k, idx)
+    if holding and _is_one_app(holding, idx):
+        return idx[holding[0]], "word"
+    close = difflib.get_close_matches(k, holding or list(idx), n=1, cutoff=cutoff)
     if close:
         return idx[close[0]], "fuzzy"
     return None
