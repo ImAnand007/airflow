@@ -1,13 +1,14 @@
 from __future__ import annotations
 
-from collections.abc import Iterable, Iterator, Mapping
+from collections.abc import Collection, Iterable, Iterator, Mapping
+from pathlib import PurePosixPath
 
 from ..actions import Action
 from ..actiontext import escape
 from ..lang import available, document, fold
 from .controls import CONTENT_KINDS
 from .parameters import FIELD_KINDS, named_values
-from .phrasing import captured, naming_words, places, spoken, template
+from .phrasing import captured, hole_for, naming_words, places, spoken, template
 from .schema import Episode, Performed
 
 # "play {text}" would take any sentence that starts with its verb, whatever it asks to play.
@@ -21,11 +22,15 @@ def is_said(value: str, request: str) -> bool:
 
 
 def name_in(value: str, episode: Episode) -> str:
-    """The name in a value that is a phrase of the sentence: "Lima" of "Trip to Lima" in "plan the trip to Lima".
+    """The name in a value that says more: the file of a path, or the one in a phrase of the sentence, "Lima" of
+    "Trip to Lima" in "plan the trip to Lima".
 
-    Only after a determiner, and only for what several things of the task are named after. The words of a text
-    that was written once are the user's, and are not kept.
+    In a phrase, only after a determiner and only for what several things of the task are named after. The words
+    of a text that was written once are the user's, and are not kept.
     """
+    if "/" in value:
+        return _file_in(value, episode)
+
     sentence, words = spoken(episode.request), spoken(value)
     found = places([word.folded for word in words], [word.folded for word in sentence])
     if len(found) != 1 or not found[0]:
@@ -46,7 +51,8 @@ def with_names(holes: Mapping[str, str], episode: Episode) -> dict[str, str]:
     """The holes with the name in each value as one of its own, under the same name as the value."""
     named: dict[str, str] = {}
     for value, name in holes.items():
-        named[value] = named.setdefault(name_in(value, episode), named.get(value, name))
+        said = name_in(value, episode)
+        named[value] = named.setdefault(said, named.get(value, name if said == value else hole_for(said, name)))
 
     return named
 
@@ -64,6 +70,9 @@ def worded(value: str, holes: Mapping[str, str]) -> str | None:
     core = _core(value, holes)
     if core is None:
         return "{" + holes[value] + "}"
+    if "/" in value:
+        folder, slash, file = value.rpartition("/")
+        return folder + slash + file.replace(core, "{" + holes[core] + "}", 1)
 
     is_plain = " ".join(word.text for word in spoken(value)) == value
     return with_holes(value, {core: holes[core]}) if is_plain else None
@@ -126,9 +135,25 @@ def listed(lang: str, *names: str) -> set[str]:
     return {fold(str(word)) for name in names for word in fast.get(name) or ()}
 
 
+def folders_at(places: Collection[str], lang: str) -> list[str]:
+    """What a language calls the folders that are at these paths."""
+    return [str(name) for name, place in document(lang)["fast"]["folders"].items() if place in places]
+
+
 def _core(value: str, holes: Mapping[str, str]) -> str | None:
     """The name in this value that has its hole, None for a value that is one itself."""
     return next((name for name in holes if holes[name] == holes[value] and len(name) < len(value)), None)
+
+
+def _file_in(path: str, episode: Episode) -> str:
+    """The name of a file as the sentence says it, with or without its extension, else the whole path.
+
+    Only in a folder that every user has: the name of any other one belongs to the user, and is not kept.
+    """
+    file = PurePosixPath(path)
+    is_common = bool(folders_at({str(file.parent)}, episode.lang))
+
+    return next((name for name in (file.name, file.stem) if is_common and is_said(name, episode.request)), path)
 
 
 def _repeated(actions: Iterable[Action]) -> frozenset[str]:

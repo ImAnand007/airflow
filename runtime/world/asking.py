@@ -4,6 +4,7 @@ import re
 from collections.abc import Mapping
 from dataclasses import replace
 from itertools import pairwise
+from pathlib import PurePosixPath
 
 from ..actions import Action
 from ..grounding import words
@@ -13,7 +14,7 @@ from .controls import CONTENT_KINDS
 from .parameters import TEXT_NAMES, unused
 from .phrasing import NUMBER, captured, hole_for, phrases, spoken, template
 from .privacy import PERSONAL, is_content, mentions
-from .said import is_said, listed, says_enough, with_holes, with_names, worded
+from .said import folders_at, is_said, listed, says_enough, with_holes, with_names, worded
 from .schema import Episode, Request, Skill
 
 MAX_PLACE_WORDS = 4                          # of a place in an app: "Privacy & Security", not the title of a message
@@ -112,6 +113,8 @@ def _is_accounted_for(ask: str, episode: Episode) -> bool:
     a volume that was close to the one asked for may not be so next time. An app is said by the name the
     system shows or by the one its identifier ends in, which no language changes."""
     used = " ".join(f"{step.app_name} {step.action.label} {step.action.text}" for step in episode.steps)
+    places = {str(PurePosixPath(step.action.text or "").parent) for step in episode.steps}
+    used = " ".join([used, *folders_at(places, episode.lang)])
     apps = {word for step in episode.steps for word in words(step.app.rpartition(".")[2]).split()}
     folders = listed(episode.lang, "folders")
     said = [word for word in spoken(ask)[1:] if not word.text.startswith("{")]

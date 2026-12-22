@@ -15,7 +15,7 @@ FILE = "file"
 PLAIN = "name"
 # One more instruction at the end of a sentence ("... in Documents") adds at least two words to the value.
 MAX_VALUE_WORDS = 2
-MAX_DICTATED_WORDS = 12              # of a text at the end of a sentence, after "that says"
+MAX_DICTATED_WORDS = 12              # of a text after "that says"
 EMPTY_WORDS = ("articles", "conjunctions", "determiners", "fillers", "months", "reference_joins", "repeat_words",
                "search_connectors", "search_references", "secret_nonvalues", "secret_value_breaks", "weekdays")
 
@@ -122,8 +122,10 @@ def values_in(request: tuple[tuple[Words, ...], Words], sentence: Sentence) -> d
         return None
 
     values = {name: _value(sentence, hole) for name, hole in zip(names, holes, strict=True)}
-    if names and not runs[-1] and _ends_in(runs[-2], phrases(sentence.lang, "world", "dictation")):
-        values[names[-1]] = values[names[-1]] or _dictated(sentence, holes[-1])
+    dictation = phrases(sentence.lang, "world", "dictation")
+    for name, hole, before in zip(names, holes, runs, strict=False):
+        if not values[name] and _ends_in(before, dictation):
+            values[name] = _dictated(sentence, hole)
     has_all = all(value and _fits(name, value) for name, value in values.items())
 
     return values if has_all else None

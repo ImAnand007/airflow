@@ -44,6 +44,7 @@ All notable changes to Freefall are documented in this file. The format is based
   place in "plan the trip to Lima". What a cloud planner taught runs with a local model too.
 - **A learned request is known in other words.** "Can you make me a folder called Trips, please?" runs what
   "create a folder named Taxes" taught, and a dictated text ("a note that says ...") is one more value.
+  So is the name of a file in a common folder: "save it as groceries in Documents" also serves the next file.
 - **Text with no place named goes to the page**, not to the address field above it.
 - **The spending limit of a request is a setting.** One request may spend US$10 instead of US$1 as shipped, and
   Settings > Behavior changes the amount or removes the limit (`most_usd`) without a relaunch.
