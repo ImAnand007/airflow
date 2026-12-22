@@ -527,7 +527,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
                         break
                     copy_line = f"{res.action}   -> {res.status}" if action.verb == "copy" and not cloud else ""
                     effect = res.detail[:DETAIL_CHARS] if res.detail and (not cloud or sees) and not copy_line else ""   # a file's name is content
-                    entry = copy_line or res.action + (f"   -> {effect}" if effect else "")
+                    entry = copy_line or historyprivacy.named(res.action, touched if cloud and sees else None) + (f"   -> {effect}" if effect else "")
                     completed = action.verb if res.status == DONE and not is_dry_run else None
                     projection.append_result(entry, completed)
                     previous = key

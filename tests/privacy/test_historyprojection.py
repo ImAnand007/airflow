@@ -1,10 +1,13 @@
 from __future__ import annotations
 
+from dataclasses import replace
+
 import pytest
 
 from runtime import historyprivacy, longtask, puthere
 from runtime.progress.effectmark import NO_EFFECT_MARK
 from runtime.progress.tracker import NO_EFFECT
+from runtime.snapshot import Element
 
 
 @pytest.mark.parametrize("controls", [True, False])
@@ -52,3 +55,11 @@ def test_the_corrective_line_passes_the_projection_in_controls_mode() -> None:
     projection = historyprivacy.PlannerHistory(entries, controls=True)
 
     assert projection.view() == ["press #1", puthere.CORRECTIVE]
+
+
+def test_a_control_is_named_in_the_history_unless_it_is_secure() -> None:
+    button = Element(3, "AXButton", "button", "Send")
+
+    assert historyprivacy.named("press #3", button) == 'press #3 (button "Send")'
+    assert historyprivacy.named("press #3", replace(button, secure=True)) == "press #3"
+    assert historyprivacy.named("press #3", None) == "press #3"

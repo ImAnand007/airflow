@@ -105,7 +105,7 @@ def test_a_successful_action_tells_the_planner_what_it_did() -> None:
 
     session.handle("edit", "en", first_snap=_screen(), first_plan=parse("press #2"))
 
-    assert "press #2   -> the field now holds it" in session.brain.turns[0]
+    assert 'press #2 (textfield "Text")   -> the field now holds it' in session.brain.turns[0]
 
 
 def test_a_three_line_reply_with_a_shortcut_in_the_middle_runs_whole() -> None:

@@ -6,11 +6,13 @@ from collections.abc import Iterable
 from . import longtask, look, puthere
 from .actions import VERBS, Action, ParseError, parse_line
 from .progress import effectmark, tracker
+from .snapshot import Element
 from .progress.messages import CHANGES, GOAL_PENDING
 from .switching import ALREADY_SEEN
 from .taskends import KEEP_ACTING, STALE_REPLAN
 
 _SEPARATOR = "   -> "
+MAX_NAME_CHARACTERS = 60
 READ_HINT = "read   -> the text is in the notes"
 LOOK_HINTS = tuple(
     f"look   -> {text}" for text in (look.ATTACHED, look.NOT_TAKEN, look.TURNED_OFF)
@@ -135,6 +137,14 @@ def safe_controls_line(line: str) -> str | None:
     classified = _classify(line)
 
     return None if classified is None else classified[0]
+
+
+def named(line: str, element: Element | None) -> str:
+    """An action with the control it was done on: its number belongs to another one on the next read."""
+    if element is None or element.secure or not element.label or "\n" in element.label:
+        return line
+
+    return f'{line} ({element.kind} "{element.label[:MAX_NAME_CHARACTERS]}")'
 
 
 def redact_history(history: Iterable[str]) -> list[str]:
