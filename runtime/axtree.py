@@ -68,8 +68,6 @@ _MENU: dict = {}
 # The menu a secondary click shows hangs from the element it was asked of, outside the window walk.
 # The executor notes that owner; every read lists the menu's items while it stays open.
 _CONTEXT: dict = {}
-CONTEXT_ITEMS = 60          # of the menu, and of all its submenus together
-CONTEXT_SUB_ITEMS = 12      # of one submenu ("Open With" can list every app)
 
 
 def note_context_menu(owner, asked=None, window_pid: int | None = None) -> None:
@@ -118,34 +116,11 @@ def _context_items(reader) -> list[tuple]:
     if not menus:
         _CONTEXT.clear()
         return []
-    out: list[tuple] = []
-
-    def read(menu, path: tuple, limit: int, deeper: bool) -> None:
-        taken = 0
-        for item in ax.attr_raw(menu, "AXChildren") or ():
-            if len(out) >= CONTEXT_ITEMS or taken >= limit:
-                return
-            raw = ax.attrs(item, ("AXRole", "AXTitle", "AXEnabled", "AXMenuItemMarkChar")) or {}
-            title = plain(raw.get("AXTitle"))
-            if raw.get("AXRole") != "AXMenuItem" or not title:
-                continue                                # a separator
-            primary = ax.attr_raw(item, "AXMenuItemPrimaryUIElement")
-            if primary is not None and primary != item:
-                continue                                # the variant a held key shows in its place
-            sub = open_menu(ax, item) if deeper else None
-            if sub is not None:
-                read(sub, path + (title,), CONTEXT_SUB_ITEMS, False)
-                continue
-            out.append((path + (title,), item, reports_enabled(raw.get("AXEnabled")),
-                        bool(str(raw.get("AXMenuItemMarkChar") or "").strip())))
-            taken += 1
 
     try:
-        for menu in menus:
-            read(menu, (), CONTEXT_ITEMS, True)
+        return menucontrols.items(ax, menus)
     except Exception:  # noqa: BLE001  it closed while it was being read
         return []
-    return out
 
 
 def forget_menus(is_in_page: bool = False) -> None:

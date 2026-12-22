@@ -5,7 +5,7 @@ recorded, and no menu, document or window of this machine is touched.
 """
 import pytest
 
-from runtime import axtree, keys
+from runtime import axtree, keys, menucontrols
 from runtime.actions import ParseError, TREE_CHANGING, parse_line
 from runtime.axtree import Element, Snapshot
 from runtime.executor import DONE, FAILED, REFUSED, STALE, STOPPED, Executor
@@ -304,8 +304,8 @@ def test_a_long_submenu_and_a_long_menu_are_cut():
         got = axtree._context_items(FakeReader(nodes))
     finally:
         axtree.forget_context_menu()
-    assert len([p for p, *_ in got if p[0] == "Abrir con"]) == axtree.CONTEXT_SUB_ITEMS
-    assert len(got) == axtree.CONTEXT_ITEMS
+    assert len([p for p, *_ in got if p[0] == "Abrir con"]) == menucontrols.MOST_SUBMENU_ITEMS
+    assert len(got) == menucontrols.MOST_ITEMS
 
 
 def menu_snapshot():

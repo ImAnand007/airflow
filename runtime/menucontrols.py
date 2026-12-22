@@ -11,10 +11,14 @@ from .controls import is_on, reports_enabled, short_kind
 from .snapshot import Element
 
 MENU_ROLE = "AXMenu"
+ITEM_ROLE = "AXMenuItem"
 CONTROL_ROLES = frozenset({"AXButton", "AXCheckBox", "AXRadioButton", "AXCell"})
-LISTED_APART_ROLES = frozenset({MENU_ROLE, "AXMenuItem", "AXStaticText"})
+LISTED_APART_ROLES = frozenset({MENU_ROLE, ITEM_ROLE, "AXStaticText"})
 READ_ATTRIBUTES = ("AXRole", "AXTitle", "AXDescription", "AXEnabled", "AXValue", "AXFrame", "AXPosition", "AXSize",
                    "AXChildren")
+ITEM_ATTRIBUTES = ("AXRole", "AXTitle", "AXEnabled", "AXMenuItemMarkChar")
+MOST_ITEMS = 60         # of the menu, and of all its submenus together
+MOST_SUBMENU_ITEMS = 12     # of one submenu ("Open With" can list every app)
 MOST_CONTROLS = 120     # a palette of colours has about a hundred
 MOST_READS = 300        # its rows and the groups around them included
 
@@ -41,6 +45,43 @@ def open_menus(accessibility: MenuAccessibility, owner: object) -> list[object]:
     found = [child for child in children or () if accessibility.attr(child, "AXRole") == MENU_ROLE]
 
     return [owner] if is_a_menu and owner not in found else found
+
+
+def items(accessibility: MenuAccessibility, menus: list[object]) -> list[tuple]:
+    """(path, handle, enabled, marked) per item of the open menus, with one level of the submenus inside them."""
+    found: list[tuple] = []
+    for menu in menus:
+        _read_items(accessibility, menu, (), found)
+
+    return found
+
+
+def _read_items(accessibility: MenuAccessibility, menu: object, path: tuple[str, ...], found: list[tuple]) -> None:
+    room = min(MOST_ITEMS - len(found), MOST_SUBMENU_ITEMS if path else MOST_ITEMS)
+    last = len(found) + room
+
+    for handle in accessibility.attr_raw(menu, "AXChildren") or ():
+        if len(found) >= last:
+            return
+
+        attributes = accessibility.attrs(handle, ITEM_ATTRIBUTES) or {}
+        title = plain(attributes.get("AXTitle"))
+        if attributes.get("AXRole") != ITEM_ROLE or not title or _is_variant(accessibility, handle):
+            continue
+
+        submenu = None if path else next(iter(open_menus(accessibility, handle)), None)
+        if submenu is not None:
+            _read_items(accessibility, submenu, (title,), found)
+            continue
+
+        is_marked = bool(str(attributes.get("AXMenuItemMarkChar") or "").strip())
+        found.append((path + (title,), handle, reports_enabled(attributes.get("AXEnabled")), is_marked))
+
+
+def _is_variant(accessibility: MenuAccessibility, item: object) -> bool:
+    """Whether an item is the one that a held key shows in the place of another."""
+    primary = accessibility.attr_raw(item, "AXMenuItemPrimaryUIElement")
+    return primary is not None and primary != item
 
 
 def listed(accessibility: MenuAccessibility, owner: object, first_id: int) -> list[Element]:
