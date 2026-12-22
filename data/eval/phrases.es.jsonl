@@ -191,7 +191,7 @@
 {"say": "volvé a la pestaña anterior", "site": null, "expect": [{"status": "ready"}], "group": "command"}
 {"say": "agregá al carrito", "site": null, "expect": [{"status": "brain"}], "group": "brain"}
 {"say": "abrime la pestaña de ofertas", "site": null, "expect": [{"status": "brain"}], "group": "brain"}
-{"say": "enviá el mensaje", "site": null, "expect": [{"status": "brain"}], "group": "brain"}
+{"say": "enviá el mensaje", "site": null, "expect": [{"status": "ready"}], "group": "command"}
 {"say": "borrá este archivo", "site": null, "expect": [{"status": "brain"}], "group": "brain"}
 {"say": "cambiá a vista de lista", "site": null, "expect": [{"status": "brain"}], "group": "brain"}
 {"say": "ordená por nombre", "site": null, "expect": [{"status": "brain"}], "group": "brain"}

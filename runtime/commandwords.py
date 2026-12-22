@@ -27,6 +27,7 @@ class Command:
     page_lines: tuple[str, ...] = ()    # what is done instead with a web page in front
     where: str = ""                     # the only place it is known in: a page or an app
     is_early: bool = False              # may run while the person is still speaking
+    needs: str = ""                     # what has to be in front for it (runtime/writtenhere.py)
     is_new: bool = False                # makes one more, so "the new window" that is there is not it
 
     def lines_in(self, is_page: bool) -> tuple[str, ...]:
@@ -159,4 +160,5 @@ def _commands() -> list[Command]:
     described: Mapping[str, Mapping] = config().get("commands") or {}
 
     return [Command(name, tuple(about["do"]), tuple(about.get("page") or ()), str(about.get("where") or ""),
-                    bool(about.get("early")), bool(about.get("new"))) for name, about in described.items()]
+                    bool(about.get("early")), str(about.get("needs") or ""), bool(about.get("new")))
+            for name, about in described.items()]

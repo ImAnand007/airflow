@@ -303,6 +303,28 @@ fast:
             calculá, calcula, calcular, sumá, suma, sumar, restá, resta, restar, multiplicá, multiplica, multiplicar, dividí, divide, dividir, mostrá, mostrame, muestra, mostrar, marcá, marca, marcar, tildá, tilda, tildar, desmarcá, desmarcar,
             presioná, presiona, presionar, cliqueá, clickeá, clic, seleccionar, selecciona, copiar, copia, pegar, pega, guardar, guarda, cerrar, borrar, mandar, enviá, envía, enviar, iniciá, inicia, iniciar, detené, detener, frená, frenar,
             descargá, descarga, descargar, compartí, comparte, compartir, renombrá, renombrar, duplicá, duplicar, exportá, exportar, importá, importar, imprimí, imprimir, deshacé, deshacer, rehacé, rehacer, actualizá, actualizar, recargá, recargar]
+  # What is written down as it is said (runtime/dictation.py). After one of `type` comes the text; after one of `write`
+  # only when it opens like something said to somebody, because "escribí instrucciones para el horno" asks for a text to
+  # be made up, and so does either of them with a word of `composed` near its beginning. A word of `fields` says where
+  # it goes, which a model finds.
+  dictation:
+    type: [tipeá, tipear, tipea, tipeame, dictá, dictar, teclá, teclear, "escribí textual", "escribí tal cual"]
+    write: [escribí, escribir, escribe, escribime, escribís, escribas]
+    openings: [hola, buenas, "buen día", "buenos días", "buenas tardes", "buenas noches", che, gracias,
+               "muchas gracias", dale, ok, okey, listo, perfecto, genial, bueno, sí, "no", ya, hoy, mañana, ayer,
+               ahora, después, "más tarde", yo, vos, te, me, nos, les, "se me", estoy, estamos, estás, voy, vamos,
+               llego, llegamos, salgo, salimos, tengo, tenés, tenemos, quiero, querés, puedo, podés, podemos,
+               necesito, creo, avisame, avisanos, decime, llamame, esperame, pasame, mandame, fijate, "nos vemos",
+               qué, cómo, cuándo, dónde, cuánto, quién, "por qué", perdón, disculpá, feliz, felicitaciones, abrazo,
+               beso, besos, saludos, chau]
+    composed: [mail, mails, correo, email, mensaje, mensajes, carta, cartas, texto, poema, cuento, historia,
+               resumen, informe, ensayo, artículo, lista, nota, notas, código, función, programa, script, párrafo,
+               descripción, presentación, discurso, canción, chiste, respuesta, comentario, publicación, post,
+               tweet, fórmula, consulta]
+    fields: [campo, casilla, casillero, cuadro, buscador, barra, título, asunto, celda, documento, chat,
+             contraseña, clave]
+    send: ["y mandalo", "y mandáselo", "y mandaselo", "y envialo", "y enviá", "y mandá", "y enviáselo",
+           "y dale enter", "y apretá enter", "y poné enter"]
   # A note said this way names no place for it: with a sheet in front it is written there.
   jot_words: [anotá, anotame, anotar]
   # Tasks that are always done the same way: the whole sentence (with {text} at the end for what
@@ -1560,6 +1582,7 @@ commands:
     document_new:
       - "[<open>|creá|crear|creame|empezá] (documento nuevo|nuevo documento|archivo nuevo|nuevo archivo)"
       - "(creá|crear|creame) (documento|archivo)"
+    send: ["(mandalo|mandala|mandá|mandar|envialo|enviala|enviá|enviar) [mensaje]"]
     key_enter: ["[<press>] [tecla] (enter|intro|return)"]
     key_escape: ["[<press>] [tecla] (escape|esc)"]
     key_tab: ["<press> [tecla] (tab|tabulador)"]

@@ -1,10 +1,13 @@
 from __future__ import annotations
 
 import time
+from dataclasses import replace
 
+from . import writtenhere
 from .actions import parse_line
 from .describe import line_description
 from .executor import REFUSED
+from .fast import BRAIN
 from .host.events import MEDIA
 from .live_results import _action_verb, _failure_summary, _first_failed_result
 from .session_types import Report
@@ -46,6 +49,9 @@ class RecipeRunner:
                 return
             self.session.reader.pump(0.35)
         elif acts and self.submitted > 0 and not self._stands_on_what_ran():
+            return
+        if step.needs and not writtenhere.is_there(step.needs, self._screen()):
+            self._brain_clause(replace(step, status=BRAIN, recipe=(), needs=""), lang)
             return
         t0 = self.t_ref if self.t_ref is not None else time.perf_counter()
         rep = Report(lang=lang, transcript=step.text)

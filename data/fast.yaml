@@ -435,6 +435,7 @@ listening:
 # keeps a command to a page or to an app. A `new` one is not said of what is there already ("the new window").
 # One marked `early` is undone at no cost, so it may run while the person is still speaking: once the next step
 # begins, or after the pause of `soft_close_ms`. Every other one waits for the end of the sentence.
+# `needs` names what has to be in front: a text whose Enter sends it.
 # grown_close_ms: the pause that closes words that could still go on ("bajá", "bajá el volumen").
 grown_close_ms: 240
 commands:
@@ -483,6 +484,7 @@ commands:
   save: {do: ["key cmd+s"], where: app}
   print: {do: ["key cmd+p"]}
   document_new: {do: ["key cmd+n"], where: app, new: true}
+  send: {do: ["key enter"], needs: send}
   key_enter: {do: ["key enter"]}
   key_escape: {do: ["key escape"]}
   key_tab: {do: ["key tab"]}

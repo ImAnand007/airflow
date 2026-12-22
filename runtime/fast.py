@@ -9,7 +9,7 @@ from dataclasses import dataclass
 import yaml
 
 from . import aboutsearch, apps, environment, negation, ownsearch, playback, quoted, references, routing
-from . import appswitch, awaited, clausewords, commandwords, jotted, lang as L, searchgrammar, visible
+from . import appswitch, awaited, clausewords, commandwords, dictation, jotted, lang as L, searchgrammar, visible
 from .pack import (
     PackSource,
     _Pack,
@@ -73,6 +73,7 @@ class Step:
     reference: references.Reference | None = None
     is_unplaced: bool = False                      # a web search or a note whose request names no place for it
     is_early: bool = False                         # a known task that may run before the sentence ends
+    needs: str = ""                                # what the screen has to show for it (runtime/writtenhere.py)
     is_media: bool = False                         # what is played is a song or a video, never a game
 
     @property
@@ -904,6 +905,9 @@ class Router:
                 lines = (_app_line(path), *lines[1:])
             if lines:
                 return [Step(0, "recipe", READY, None, text, recipe=lines, is_unplaced=jotted.is_jotted(p, text))]
+        if final and (lines := dictation.written(p, text, len(cl))):
+            needs = "send" if dictation.SEND in lines else "text"
+            return [Step(0, "recipe", READY, None, text, recipe=lines, needs=needs)]
         if reference := references.detect(p, cl, text):
             return [Step(0, "reference", BRAIN if final else WAIT, None, text, reference=reference)]
         if final:
@@ -945,8 +949,8 @@ class Router:
                 lines = (self._command_lines(heard.command, bool(site or browser), last) if heard.command
                          else self._app_closed(p, tok))
                 if lines and (closed or grown or not heard.can_become_another):
-                    steps.append(Step(i, "recipe", READY, None, said, recipe=lines,
-                                      is_early=heard.command is not None and heard.command.is_early))
+                    is_early, needs = (heard.command.is_early, heard.command.needs) if heard.command else (False, "")
+                    steps.append(Step(i, "recipe", READY, None, said, recipe=lines, is_early=is_early, needs=needs))
                     if commandwords.leaves_the_page(lines, bool(site)):
                         site, browser = None, True
                     continue

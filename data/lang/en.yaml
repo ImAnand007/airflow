@@ -259,6 +259,25 @@ fast:
     other: [draw, sketch, diagram, type, write, close, send, delete, create, make, turn, switch, select, copy, paste, save,
             add, click, press, pause, mute, set, change, enable, disable, put,
             calculate, compute, subtract, multiply, divide, show, check, uncheck, tick, tap, choose, pick, start, stop, download, share, rename, duplicate, export, import, print, undo, redo, refresh, reload, sort, filter, toggle, remove, insert, edit, move, resize]
+  # What is written down as it is said (runtime/dictation.py). After one of `type` comes the text; after one of `write`
+  # only when it opens like something said to somebody, because "write instructions for the oven" asks for a text to be
+  # made up, and so does either of them with a word of `composed` near its beginning. A word of `fields` says where it
+  # goes, which a model finds.
+  dictation:
+    type: [type, typing, "type in", "type out", dictate, "write exactly"]
+    write: [write, "write down"]
+    openings: [hi, hey, hello, "good morning", "good afternoon", "good evening", "good night", thanks, "thank you",
+               ok, okay, sure, great, perfect, yes, yeah, "no", nope, sorry, "i'm", im, "i'll", "i've", "i'd", i,
+               we, "we're", "we'll", you, "you're", "it's", "that's", "that sounds", "there's", "let's", "let me",
+               "see you", "talk to you", "sounds good", "on my way", "be there", "running late", what, when, where,
+               how, who, why, "are you", "do you", "did you", "can you", "could you", "will you", today, tomorrow,
+               tonight, later, happy, congrats, congratulations, love, bye, please]
+    composed: [mail, email, emails, message, messages, letter, letters, text, poem, story, summary, report, essay,
+               article, list, note, notes, code, function, program, script, paragraph, description, speech, song,
+               joke, reply, response, comment, post, tweet, formula, query, something, instructions]
+    fields: [field, box, "searchbox", bar, title, subject, cell, document, password, passcode]
+    send: ["and send it", "and send", "and send that", "and send this", "and hit enter", "and press enter",
+           "and hit send", "then send it", "and then send it"]
   # A note said this way names no place for it: with a sheet in front it is written there.
   jot_words: [note down, jot down]
   # Tasks that are always done the same way: the whole sentence ({text} at the end for what is dictated) and its lines.
@@ -1360,6 +1379,7 @@ commands:
     document_new:
       - "[<open>] [blank|new blank] new (document|file|doc)"
       - "<open> blank document"
+    send: ["send [it|this|that|message]"]
     key_enter: ["[<press>] (enter|return) [key]"]
     key_escape: ["[<press>] (escape|esc) [key]"]
     key_tab: ["<press> tab [key]"]

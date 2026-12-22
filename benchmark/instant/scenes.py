@@ -11,7 +11,7 @@ from runtime.fast import config
 from runtime.lang import fold
 from vendor.opendive.mac.ax import MacReader
 
-PROCESS_ID = 4242
+PROCESS_ID, WINDOW_NUMBER = 4242, 7
 WINDOW = [0.0, 0.0, 1200.0, 900.0]
 ROLES = {"button": "AXButton", "link": "AXLink", "checkbox": "AXCheckBox", "row": "AXRow", "popup": "AXPopUpButton",
          "field": "AXTextField", "focus": "AXTextArea"}
@@ -74,7 +74,7 @@ class Screen:
         self.nodes = {"app": {"AXFocusedWindow": "window", "AXMenuBar": None}}
         inside = self._add("window", 0)
         self.nodes["window"] = {"AXRole": "AXWindow", "AXSubrole": "AXStandardWindow", "AXTitle": self.name,
-                                "AXFrame": WINDOW, "AXChildren": inside}
+                                "AXFrame": WINDOW, "AXWindowNumber": WINDOW_NUMBER, "AXChildren": inside}
         if not self.address:
             return
 

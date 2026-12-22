@@ -150,7 +150,7 @@
 {"say": "go back to the previous tab", "site": null, "expect": [{"status": "ready"}], "group": "command"}
 {"say": "add to cart", "site": null, "expect": [{"status": "brain"}], "group": "brain"}
 {"say": "open the deals tab", "site": null, "expect": [{"status": "brain"}], "group": "brain"}
-{"say": "send the message", "site": null, "expect": [{"status": "brain"}], "group": "brain"}
+{"say": "send the message", "site": null, "expect": [{"status": "ready"}], "group": "command"}
 {"say": "delete this file", "site": null, "expect": [{"status": "brain"}], "group": "brain"}
 {"say": "switch to list view", "site": null, "expect": [{"status": "brain"}], "group": "brain"}
 {"say": "sort by name", "site": null, "expect": [{"status": "brain"}], "group": "brain"}

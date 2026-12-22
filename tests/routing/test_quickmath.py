@@ -94,7 +94,7 @@ def test_numbers_outside_a_safe_math_frame_are_not_math(code: str, text: str) ->
     steps = router().parse(text, code, final=True)
 
     assert all(step.intent != "math" for step in steps)
-    assert all(step.recipe == () for step in steps)
+    assert not any(line.startswith("answer ") for step in steps for line in step.recipe)
 
 
 def test_a_calculator_sum_opens_and_types_through_the_fake_host() -> None:
