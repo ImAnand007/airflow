@@ -4,7 +4,7 @@ import time
 from collections.abc import Callable
 from typing import Protocol
 
-from . import backgroundedit, controlaction, strictness
+from . import backgroundedit, clickedagain, controlaction, strictness
 from . import target as command_target
 from .actions import Action
 from .axtree import Element, Snapshot, quote_field, safety_rules
@@ -48,6 +48,7 @@ def wait_for_focus(host: LiveFieldHost, element: Element, snapshot: Snapshot | N
     deadline = time.monotonic() + LONGEST_FOCUS_IN_SECONDS
     while element.handle is None or element.handle != host._live_focused_handle(snapshot):
         if time.monotonic() >= deadline or host.stop.is_set():
+            clickedagain.find_again(host.reader, element, snapshot)
             return
         time.sleep(POLL_IN_SECONDS)
 

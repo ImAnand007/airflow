@@ -87,3 +87,37 @@ def test_a_press_follows_the_press_that_selected_a_place(planned: Snapshot, seco
 ])
 def test_another_selection_still_ends_the_reply(fresh: Snapshot, first: str, second: str) -> None:
     assert not follows(grid(), fresh, first, second)
+
+
+def drawn_again(snapshot: Snapshot, **changes: object) -> Snapshot:
+    """The same page after it built its grid again: every place is new to the system."""
+    return replace(snapshot, elements=[replace(element, handle=f"{element.handle} again", **changes)
+                                       if element.kind == "cell" else element for element in snapshot.elements])
+
+
+def placed(snapshot: Snapshot) -> Snapshot:
+    return replace(snapshot, elements=[replace(element, frame=[0.0, 20.0 * element.id, 80.0, 20.0])
+                                       for element in snapshot.elements])
+
+
+@pytest.mark.parametrize("second", ['type #1 "250"', "press #2", "press #5"])
+def test_a_line_goes_on_in_a_grid_that_the_press_drew_again(second: str) -> None:
+    assert follows(placed(grid()), drawn_again(placed(grid(1))), "press #1", second)
+
+
+def test_a_text_follows_the_press_on_its_own_place() -> None:
+    assert follows(grid(), grid(1), "press #1", 'type #1 "250"')
+
+
+@pytest.mark.parametrize("fresh", [
+    drawn_again(placed(grid(1)), label="Remove"), drawn_again(placed(grid(1)), frame=[9.0, 9.0, 80.0, 20.0]),
+    drawn_again(grid(1))])
+def test_a_control_that_cannot_be_told_from_another_is_not_taken_for_the_one_before(fresh: Snapshot) -> None:
+    assert not follows(placed(grid()), fresh, "press #1", "press #2")
+
+
+def test_equal_names_in_a_list_that_moved_up_are_not_taken_for_the_same_control() -> None:
+    planned = placed(replace(grid(), elements=[replace(element, label="Remove") if element.kind == "cell" else element
+                                               for element in grid().elements]))
+
+    assert not follows(planned, drawn_again(planned), "press #5", "press #2")

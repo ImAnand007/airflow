@@ -4,6 +4,7 @@ import threading
 from collections.abc import Iterator
 from dataclasses import dataclass, field
 
+from . import redrawn
 from .actions import Action
 from .surface import SURFACE_KIND
 from .snapshot import Element, Snapshot
@@ -96,6 +97,7 @@ def is_same_element(planned: Snapshot | None, fresh: Snapshot, action: Action) -
     if action.start is not None or planned is None:
         return False
 
+    planned = redrawn.carried(planned, fresh)
     if not is_same_window(planned, fresh) or not selection_matches(planned, fresh):
         return False
     if action.target is None and not focus_matches(planned, fresh):

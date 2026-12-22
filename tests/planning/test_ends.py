@@ -19,10 +19,10 @@ from tests.support.longtask_fakes import BoardSession, Planner, board
 
 
 def _renumbered() -> Snapshot:
-    """The board with its second element read under another handle, as a page that changed would."""
+    """The board with another control where its second element was, as a page that changed would have."""
     shown = board()
     elements = list(shown.elements)
-    elements[1] = replace(elements[1], handle="elsewhere")
+    elements[1] = replace(elements[1], label="Something else", handle="elsewhere")
 
     return replace(shown, elements=elements)
 

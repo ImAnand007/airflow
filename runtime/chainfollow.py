@@ -5,10 +5,10 @@ from collections.abc import Callable, Iterator
 from dataclasses import dataclass, replace
 from typing import Protocol
 
-from . import livefield, settling
+from . import livefield, redrawn, settling
 from .actions import Action, DIRECTIONS
 from .axtree import Snapshot
-from .chain import STALE_CHAIN, can_chain_points, follows, misses_a_new_field
+from .chain import STALE_CHAIN, TEXT_VERBS, can_chain_points, follows, misses_a_new_field
 from .consent import SELECTABLE_KINDS
 from .executor import STALE
 from .look import Picture, PictureRequest
@@ -249,10 +249,10 @@ def _kept_action(state: ChainState, fresh: Snapshot, next_action: Action) -> tup
 
 def _with_pressed_selected(state: ChainState, next_action: Action) -> Snapshot | None:
     """The planned screen as the last press leaves it, when it pressed one other row or cell of a list."""
-    planned, pressed = state.reply.snapshot, state.snapshot.get(state.action.target)
+    planned, pressed = redrawn.carried(state.reply.snapshot, state.snapshot), state.snapshot.get(state.action.target)
     if planned is None or pressed is None or state.action.verb != "press" or state.action.start is not None:
         return None
-    if pressed.kind not in SELECTABLE_KINDS or next_action.target == pressed.id:
+    if pressed.kind not in SELECTABLE_KINDS or next_action.target == pressed.id and next_action.verb not in TEXT_VERBS:
         return None
 
     return replace(planned, elements=[
