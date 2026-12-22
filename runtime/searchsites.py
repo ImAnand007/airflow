@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import urllib.parse
 from typing import TYPE_CHECKING
 
 from . import lang as L
@@ -143,3 +144,15 @@ def named_site_search(context: PlaybackContext, after: str) -> str | None:
     cleaned, _ = query(context.pack, words, is_play_site(url, context.catalogue), literal=bool(quoted_indices))
 
     return context.catalogue.search_url(url, cleaned) if cleaned else None
+
+
+def named_site(context: PlaybackContext, after: str) -> str | None:
+    """The address of the site the clause names, else None."""
+    return split_named_site(context, *site_tokens(after))[0]
+
+
+def is_unasked_web_search(search: str, web_search: str, asked_site: str | None) -> bool:
+    """Whether a search goes to the whole web although the request asked for no web search engine."""
+    engine = urllib.parse.urlparse(web_search).netloc
+
+    return urllib.parse.urlparse(search).netloc == engine and urllib.parse.urlparse(asked_site or "").netloc != engine

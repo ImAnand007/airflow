@@ -82,6 +82,10 @@ A closed set from `data/fast.yaml`, with or without an article, plus `navegador`
 The verb comes first; the text after it is the query, with leading articles dropped, and the
 search goes to Google.
 
+A paper, a message or a file of the user ("find my tax return", "buscá mi pasaporte") is `brain`
+instead, unless the request names the web or a site with its own search. The packs list them in
+`own_things`; what is not listed is searched.
+
 | say | steps |
 |---|---|
 | `buscá vuelos a Bariloche` | `open_url "https://www.google.com/search?q=vuelos+a+Bariloche"` |

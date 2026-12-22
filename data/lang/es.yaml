@@ -455,6 +455,21 @@ fast:
   # ("un video del ciclo" -> "el ciclo").
   contractions: {del: [de, el], al: [a, el]}
   web_place: ["en la web", "en internet", "por internet", "en línea", "en la red"]
+  # What only the user has, on this Mac or in an account (runtime/ownthings.py): "buscá mi pasaporte" is
+  # never a search of the whole web. Anything that is not listed is still searched.
+  own_things:
+    owners: [mi, mis]
+    things: [mail, mails, email, emails, correo, correos, mensaje, mensajes, currículum, currículo, cv, pasaporte,
+             "declaración de impuestos", "partida de nacimiento", "tarjeta de embarque", "resumen del banco",
+             "resumen bancario", contrato, contratos, factura, facturas, recibo, recibos, comprobante, comprobantes,
+             planilla, planillas, presentación, presentaciones, documento, documentos, archivo, archivos,
+             carpeta, carpetas, descargas, fotos, captura, capturas, notas, contraseñas]
+    joins: [de, del, a, sobre, con, para, llamado, llamada, llamados, llamadas, que, en]
+    openings: ["en mi mac", "en mi compu", "en mi computadora", "en mi notebook",
+               "el archivo llamado", "el archivo que se llama", "un archivo llamado", "un archivo que se llama",
+               "archivos llamados", "archivos que se llamen", "el documento llamado", "el documento que se llama",
+               "la carpeta llamada", "la carpeta que se llama"]
+    web_verbs: [googleá, googlear]
   play_generic: [música, "algo de música", "un poco de música", "mi música", canciones, "algo"]
   play_controls: [siguiente, anterior, próximo, próxima, proximo, proxima, este, esta, esto, eso, ese, esa, mismo, misma, todo, todos, pausa, aleatorio]
   # The page player's own shortcuts (data/sites.yaml: player_keys). When that page is in front,

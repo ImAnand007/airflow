@@ -423,6 +423,20 @@ fast:
                          would it be possible for you to, could you be so kind as to]
   contractions: {}
   web_place: ["the web for", "the internet for", "on the web", "on the internet", "online", "online for"]
+  # What only the user has, on this Mac or in an account (runtime/ownthings.py): "find my tax return" is
+  # never a search of the whole web. Anything that is not listed is still searched.
+  own_things:
+    owners: [my]
+    things: [email, emails, inbox, message, messages, "text messages", resume, cv, passport, "passport scan",
+             "tax return", "tax returns", "birth certificate", "boarding pass", "bank statement", "bank statements",
+             contract, contracts, lease, invoice, invoices, receipt, receipts, spreadsheet, spreadsheets,
+             presentation, presentations, document, documents, file, files, folder, folders, downloads,
+             photos, pictures, screenshot, screenshots, notes, passwords]
+    joins: [from, to, about, called, named, for, with, of, that, "on", in]
+    openings: ["my mac for", "my computer for", "my laptop for", "my desktop for",
+               "the file called", "the file named", "a file called", "a file named", "files called", "files named",
+               "the document called", "the document named", "the folder called", "the folder named"]
+    web_verbs: [google, googling]
   play_generic: [music, "some music", "my music", songs, something]
   play_controls: [next, previous, last, this, that, it, again, all, shuffle, everything]
   # The page player's own shortcuts (data/sites.yaml: player_keys). When such a page is in front

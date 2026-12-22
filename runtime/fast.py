@@ -1014,18 +1014,18 @@ class Router:
                 destination = leading_site or (config().get("play_site") if video else site)
                 here = site_search_url(destination, q) if q else None
                 named = playback.named_site_search(context, after) if q else None
+                known = named or here                         # a site named in the clause wins over the one in front
+                web = config()["search_url"].format(q=urllib.parse.quote_plus(q))
+                asked = playback.named_site(context, after) or leading_site or (site if opened else None)
+                is_own = query_words == after.split() and p.own_things.are_searched(tok, vlen)
                 if not (closed and q):
                     status, line = (BRAIN if closed else WAIT), None
-                elif named is not None:                       # a site named in the clause wins over the one in front
-                    status, line = READY, f'open_url "{named}"'
-                elif here:                                    # search inside the site that is open
-                    status, line = READY, f'open_url "{here}"'
-                elif browser:                                 # a browser is open and nothing else: a web search
-                    status, line = READY, 'open_url "' + config()["search_url"].format(q=urllib.parse.quote_plus(q)) + '"'
-                elif opened or site:                          # something is open but we do not know how it searches
-                    status, line = BRAIN, None
-                else:
-                    status, line = READY, 'open_url "' + config()["search_url"].format(q=urllib.parse.quote_plus(q)) + '"'
+                elif is_own and playback.is_unasked_web_search(known or web, web, asked):
+                    status, line = BRAIN, None                # the web does not have what only the user has
+                elif not known and (opened or site) and not browser:
+                    status, line = BRAIN, None                # something is open but we do not know how it searches
+                else:                                         # a web search when no site is open, or only a browser
+                    status, line = READY, f'open_url "{known or web}"'
             elif intent == "play":
                 after_tokens, after_quoted = playback.site_tokens(after)
                 named_url, words = playback.split_named_site(context, after_tokens, after_quoted)

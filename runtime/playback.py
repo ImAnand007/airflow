@@ -8,7 +8,8 @@ from typing import Protocol
 
 from . import identifiers, lang as L
 from .phrases import PhraseIndex
-from .searchsites import (named_site_search as named_site_search, site_tokens as site_tokens,
+from .searchsites import (is_unasked_web_search as is_unasked_web_search, named_site as named_site,
+                          named_site_search as named_site_search, site_tokens as site_tokens,
                           split_named_site as split_named_site)
 
 TOKEN = re.compile(rf"{L.WORD_PATTERN}(?:['’]{L.WORD_PATTERN})*")

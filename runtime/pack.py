@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from . import lang as L
 from . import routing
 from .barescroll import DIRECTIONS, BareScroll, verb_phrases
+from .ownthings import OwnThings
 from .phrases import PhraseIndex
 from .playback import TOKEN as _TOKEN, starts as _starts
 from .scrollgrammar import ScrollGrammar
@@ -199,6 +200,14 @@ class _Pack:
         # "the web" said as the place to search is not part of what is searched for
         self.web_place = sorted(
             (tuple(L.fold(str(x)).split()) for x in f.get("web_place") or []), key=len, reverse=True)
+        own_things = f.get("own_things") or {}
+        self.own_things = OwnThings(
+            owners=frozenset(L.fold(str(word)) for word in own_things.get("owners") or []),
+            things=_phrases(own_things.get("things")),
+            joins=_phrases([*(own_things.get("joins") or []), *(f.get("fillers") or [])]),
+            openings=_phrases(own_things.get("openings")),
+            web_verbs=frozenset(L.fold(str(word)) for word in own_things.get("web_verbs") or []),
+        )
         self.sort_words = {how: _content_phrases(words, self.fillers, self.articles)
                            for how, words in (f.get("sort_words") or {}).items()}
         self.sort_frames = _content_phrases(f.get("sort_frames"), self.fillers, self.articles)
