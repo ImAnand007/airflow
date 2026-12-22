@@ -21,27 +21,38 @@ GO_ON = ('The item chosen last from a menu was carried out: do not insert, sort 
 REACH_BY_ID = ('The cells of this spreadsheet are in the list, named by their address. Press the cell by its id, never '
                'by a point, then type "the value" and key enter: a cell left open keeps nothing.')
 FILL_DOWN = 'Fill cells one below another with one line: type "=B2*2\\n=B3*2\\n=B4*2", then key enter.'
+MARKS = ('This sheet takes the marks of the system: type "=B2*1{mark}5", never "=B2*1{other}5", also where the command '
+         'says 1{other}5, and "=SUM(B2{separator}C2)". If the cells show an error, use the other marks: "=B2*1{other}5" '
+         'and "=SUM(B2{other_separator}C2)".')
 LEAST_LISTED_CELLS = 4
 
 
-def hint(snapshot: Snapshot | None, *, has_just_chosen: bool = False) -> str:
+def hint(snapshot: Snapshot | None, decimal_mark: str, *, has_just_chosen: bool = False) -> str:
     """How to reach and fill the cells of the sheet in front, or an empty text when there is none.
 
     Told again how to insert right after it inserted a row, a planner inserts another one.
 
     Args:
-        snapshot: The window in front.
+        snapshot: The read of the window in front.
+        decimal_mark: The mark of the system, which a sheet uses unless its own settings say otherwise.
         has_just_chosen: Whether the last thing done was to choose an item of a menu.
     """
     reach = _reach(snapshot)
     going_on = GO_ON if has_just_chosen else SELECT_FIRST
 
-    return f"{reach.format(next=going_on)} {FILL_DOWN}" if reach else ""
+    return f"{reach.format(next=going_on)} {_marks(decimal_mark)} {FILL_DOWN}" if reach else ""
 
 
 def is_a_sheet(snapshot: Snapshot | None) -> bool:
     """Whether the window in front is a sheet whose cells are known by their address."""
     return bool(_reach(snapshot))
+
+
+def _marks(decimal_mark: str) -> str:
+    """How numbers and arguments are written: a sheet whose decimal mark is a comma separates arguments by semicolons."""
+    other, separator, other_separator = (",", ",", ";") if decimal_mark == "." else (".", ";", ",")
+
+    return MARKS.format(mark=decimal_mark, other=other, separator=separator, other_separator=other_separator)
 
 
 def _reach(snapshot: Snapshot | None) -> str:
