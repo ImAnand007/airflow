@@ -4,6 +4,7 @@ import argparse
 import sys
 from collections.abc import Sequence
 
+from . import wire
 from .enums import Mode
 from .facade import ServiceFacade
 from .server import Server
@@ -36,7 +37,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     records = reserve_stdout()
     mode = Mode.ACT if arguments.live else Mode.DRY_RUN
     facade = ServiceFacade(_service(arguments), mode=mode)
-    return Server(build_tools(facade), sys.stdin, records, error_writer=sys.stderr).serve()
+    return Server(build_tools(facade), wire.utf8_lines(sys.stdin), records, error_writer=sys.stderr).serve()
 
 
 if __name__ == "__main__":

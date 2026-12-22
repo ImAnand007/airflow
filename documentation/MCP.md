@@ -61,12 +61,12 @@ picture also needs Screen Recording.
 `-32602`. Without it, or with `auto`, a task or a question is read in the language it is written in,
 unless `--lang` fixed one.
 
-An unknown method gets `-32601`, malformed parameters `-32602`, a line that is not JSON `-32700`,
-a message that is not a valid JSON-RPC request `-32600` and a message over one mebibyte `-32700`.
-An action that fails, a malformed line and an unknown task answer with `isError: true` and the
-reason in its text, so the agent can correct itself; an unexpected handler error answers with
-`-32603`. When Freefall cannot start, because a permission, a guard or the local model is missing,
-the error says which one.
+An unknown method gets `-32601`, malformed parameters `-32602`, a line that is not UTF-8 or not JSON
+or that is nested too deeply `-32700`, a message that is not a valid JSON-RPC request `-32600` and a
+message over one mebibyte `-32700`. An action that fails, a malformed line and an unknown task
+answer with `isError: true` and the reason in its text, so the agent can correct itself; an
+unexpected handler error answers with `-32603`. When Freefall cannot start, because a permission, a
+guard or the local model is missing, the error says which one.
 
 ## Action batches
 

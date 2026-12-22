@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 from collections.abc import Iterable
 from dataclasses import dataclass
+from io import TextIOWrapper
 from typing import IO
 
 MAX_MESSAGE_BYTES = 1024 * 1024
@@ -34,6 +35,13 @@ class Message:
     parameters: object = None
 
 
+def utf8_lines(stream: TextIOWrapper) -> TextIOWrapper:
+    """Read a stream as UTF-8 so that bytes that are not spoil only their own line, which `decode` rejects."""
+    stream.reconfigure(encoding="utf-8", errors="surrogateescape")
+
+    return stream
+
+
 def read_message(reader: Iterable[str]) -> Message | None:
     """Read one newline-delimited message; None when the input has ended.
 
@@ -57,13 +65,20 @@ def read_message(reader: Iterable[str]) -> Message | None:
 
 def decode(text: str) -> Message:
     """One line of JSON as a request or a notification."""
-    if len(text.encode("utf-8")) > MAX_MESSAGE_BYTES:
+    try:
+        size_in_bytes = len(text.encode("utf-8"))
+    except UnicodeEncodeError as error:
+        raise RpcError(PARSE_ERROR, "the message is not UTF-8") from error
+
+    if size_in_bytes > MAX_MESSAGE_BYTES:
         raise RpcError(PARSE_ERROR, f"a message is at most {MAX_MESSAGE_BYTES} bytes")
 
     try:
         raw = json.loads(text)
     except ValueError as error:
         raise RpcError(PARSE_ERROR, "the message is not JSON") from error
+    except RecursionError as error:
+        raise RpcError(PARSE_ERROR, "the message is nested too deeply") from error
 
     if not isinstance(raw, dict):
         raise RpcError(INVALID_REQUEST, "a message must be a JSON object")
