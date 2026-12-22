@@ -8,6 +8,7 @@ import SwiftUI
     private let item: NSStatusItem
     private let guide: Guide
     private let windows: Windows
+    private let welcome = WelcomeRecord(flags: UserDefaults.standard)
     private let layer = ScreenLayer()
     private let popover = NSPopover()
     private let dismissal = PopoverDismissal()
@@ -62,6 +63,7 @@ import SwiftUI
         }
         windows.closed = { [weak self] in
             guard let self else { return }
+            welcome.close()
             if !shouldStart {
                 skipped = true
             }
@@ -69,10 +71,7 @@ import SwiftUI
         }
         guide.quit = { [weak self] in self?.quit() }
         guide.setup.changed = { [weak self] in self?.progress() }
-        if guide.needsWelcome(previouslyShown: UserDefaults.standard.bool(forKey: "FreefallDidShowSetup")) {
-            showSetup()
-            UserDefaults.standard.set(true, forKey: "FreefallDidShowSetup")
-        }
+        welcome.open(for: guide) { showSetup() }
         guide.setup.chooseExtrasIndividually()
         guide.setup.start()
         progress()

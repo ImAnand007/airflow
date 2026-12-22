@@ -28,9 +28,9 @@ browser breaks them.
 
 ## First launch
 
-Freefall opens the six-step guide on first launch. It lists the four permissions, with Screen
-Recording optional: grant Microphone, Accessibility and Input Monitoring, then practice with the
-on-screen key, Space or right Option. Press Escape twice to stop.
+Freefall opens the six-step guide on first launch, and again until you close it once. It lists the
+four permissions, with Screen Recording optional: grant Microphone, Accessibility and Input
+Monitoring, then practice with the on-screen key, Space or right Option. Press Escape twice to stop.
 Practice uses simulated pages and local responses. Reopening **How to use** stops the listener
 before the window appears. Closing with Command-W restores the previous listening mode.
 
