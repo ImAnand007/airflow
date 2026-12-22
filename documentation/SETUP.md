@@ -173,7 +173,7 @@ finishes dictation. Double Escape stops the current command; Ctrl+C quits the te
 
 Current runtime flags:
 
-- `--lang auto` or a code in `data/lang` (`es`, `en`).
+- `--lang auto` or the code of any of the 25 packs in `data/lang` (`es`, `en`, `pt`, ...).
 - `--text "command"` or `--audio file.wav`: run one command and exit; without `--dry-run`, requires
   the healthy stop guards.
 - `--dry-run`: plan and check without acting; requires Accessibility and a brain, and skips the

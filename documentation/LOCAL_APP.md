@@ -87,7 +87,7 @@ promise of exclusion from macOS screen sharing or screen capture.
 The first launch opens the six-step guide and starts the core from the checkout. macOS asks for
 the permissions the client needs as it uses them:
 
-- Microphone and Speech Recognition for listening and transcription.
+- Microphone for listening. The core transcribes on this Mac and does not use Speech Recognition.
 - Accessibility for the core to read and act on the front app.
 - Input Monitoring for the safety shortcuts (the hold-to-talk key and double Escape). It is
   mandatory, and the development app menu presents it with the other permissions and opens the
