@@ -625,6 +625,9 @@ README carries the measured table and its conditions.
 - `runtime/ownsearch.py` tells a search inside the person's own mail, notes, chats or files ("search in my mail
   for the invoice") from a web search, with the closed lists of `own_places` in each language pack; the
   planner takes it. A searchable site that is named or open wins.
+- `runtime/frontsearch.py` leaves to the planner a search that names no web, engine or site (`Step.is_unplaced`,
+  set in `runtime/fast.py`) when the app in front is not a browser and its window shows a search field. It holds from
+  the first partial transcript. With no planner, in a browser or with no search field, the results page opens at once.
 - `runtime/reconcile.py` is pure: it compares final `Step` entries with `FiredClauses` (fired line,
   words, whether the brain acted) and returns misfires plus `released_clause` or `should_halt`.
 - `runtime/wiretypes.py` holds frozen protocol records, allowed values and `MAX_RECORD_BYTES`;

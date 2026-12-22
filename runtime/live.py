@@ -48,7 +48,7 @@ from .guide import gate
 from .historyclear import clear_learnt
 from . import addressing, announcing, canvasedit, contextanswer, longtask, orientation
 from . import browserread, localdraft, look, marks, me, negation, outcome, plancontext, proper, recent, surface, surfacewords
-from . import ownplanner, quantity, references, screenwords
+from . import frontsearch, ownplanner, quantity, references, screenwords
 from . import routines, statusflags, target as command_target, targetwindow
 from .voice_preparation import VoicePreparation
 from .world import voice as world_voice
@@ -1889,7 +1889,7 @@ class LiveCommand(LiveMemory, ResultNavigation, ScreenNavigation, statusflags.St
 
         activity = not any(step.control or step.recipe for step in steps) and activity_like(text, lang)
         return (self.router.is_task(steps, text, lang) or activity or negation.asks_within_limits(text, lang)
-                or ownplanner.outgrows_a_step(steps, self.deliberate))
+                or ownplanner.outgrows_a_step(steps, self.deliberate) or frontsearch.is_wanted(self, steps))
 
     def _as_task(self, steps: list, text: str, lang: str) -> list:
         """What the rules do not resolve goes to the planner as one task; with no planner their own clauses run."""
@@ -1901,7 +1901,7 @@ class LiveCommand(LiveMemory, ResultNavigation, ScreenNavigation, statusflags.St
                 and activity_like(text, lang) and self.router.is_task(steps, text, lang)):
             return steps
         if self.fired or self.cloud is None:
-            return ownplanner.as_one_task(steps, self.fired, text)
+            return ownplanner.as_one_task(frontsearch.leave_open(self, steps), self.fired, text)
 
         return [Step(steps[0].index, "task", BRAIN, None, text)]
 

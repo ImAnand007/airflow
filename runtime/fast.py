@@ -70,6 +70,7 @@ class Step:
     repeat: bool = False   # said with "until I tell you to stop": the line runs again and again (runtime/repetition.py)
     control: routing.Request | None = None
     reference: references.Reference | None = None
+    is_unplaced: bool = False                      # a web search whose request names no web, engine or site
 
 
 def _near(word: str, verb: str) -> bool:
@@ -976,7 +977,7 @@ class Router:
                 steps.append(Step(i, "control", BRAIN if closed else WAIT, None, said, control=requests[i]))
                 continue
             remembered = ""
-            follow = 0
+            follow, is_unplaced = 0, False
             domain = _DOMAIN.search(after) if intent in ("open", "want") else None
             extra = self._clean(p, tok[vlen:]) if domain else []
             if domain and len(extra) > domain.group(1).count(".") + 1:
@@ -1013,8 +1014,8 @@ class Router:
                 known = named or here                         # a site named in the clause wins over the one in front
                 web = config()["search_url"].format(q=urllib.parse.quote_plus(q))
                 asked = playback.named_site(context, after) or leading_site or (site if opened else None)
-                is_own = (query_words == after.split() and p.own_things.are_searched(tok, vlen)
-                          and playback.is_unasked_web_search(known or web, web, asked))
+                is_unasked = query_words == after.split() and playback.is_unasked_web_search(known or web, web, asked)
+                is_own = is_unasked and p.own_things.are_searched(tok, vlen)
                 is_web_search = not here or (here == web and not opened and not leading_site)
                 if not (closed and q):
                     status, line = (BRAIN if closed else WAIT), None
@@ -1024,6 +1025,7 @@ class Router:
                     status, line = BRAIN, None                # something is open but we do not know how it searches
                 else:                                         # a web search when no site is open, or only a browser
                     status, line = READY, f'open_url "{known or web}"'
+                    is_unplaced = is_unasked and not (opened or site) and p.own_things.web_verbs.isdisjoint(tok[:vlen])
             elif intent == "play":
                 after_tokens, after_quoted = playback.site_tokens(after)
                 named_url, words = playback.split_named_site(context, after_tokens, after_quoted)
@@ -1089,6 +1091,6 @@ class Router:
             elif status == BRAIN:
                 opened = True
             step_intent = "none" if intent == "want" and status != READY else ("open" if intent == "want" else intent)
-            steps.append(Step(i, step_intent, status, line, said, ordinal,
-                              remembered if status == READY else "", follow if status == READY else 0))
+            steps.append(Step(i, step_intent, status, line, said, ordinal, remembered if status == READY else "",
+                              follow if status == READY else 0, is_unplaced=is_unplaced))
         return steps

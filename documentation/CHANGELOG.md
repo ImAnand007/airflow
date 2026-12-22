@@ -40,6 +40,8 @@ Understanding a request:
 
 - A password said together with its field ("type X in the password field") is hidden from the planner, logs and history.
 - More requests for what only you have, such as your mail or your files, are no longer looked up on the web.
+- A search said over an app that has its own search field, such as a map or a font manager, is planned: it is made in
+  that app when that is where it belongs, and on the web when it is not.
 - What is asked after a search is carried out instead of becoming part of the search.
 - A site inside another one is searched by its own address.
 - A note leaves out the words that introduce it, and words that only say what it is about are not typed.
