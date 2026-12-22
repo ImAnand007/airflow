@@ -109,6 +109,13 @@ def test_one_step_on_the_screen_stays_with_the_local_selector(text: str, code: s
     assert outcome.selected == [text] and outcome.planned == []
 
 
+@pytest.mark.parametrize(("text", "code"), _rows("rules"))
+def test_what_the_rules_know_asks_no_model(text: str, code: str) -> None:
+    outcome = _ask(text, code)
+
+    assert outcome.ran and outcome.selected == [] and outcome.planned == []
+
+
 @pytest.mark.parametrize(("text", "code"), _rows("selector"))
 def test_an_app_the_request_does_not_name_is_never_opened_on_a_local_guess(text: str, code: str) -> None:
     outcome = _ask(text, code, guess=UNNAMED_APP)

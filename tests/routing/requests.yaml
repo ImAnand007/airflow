@@ -5,3 +5,6 @@
 selector:
   es: [buscá recetas de pizza, cambiá a vista de lista, poné la calculadora científica, agregá a favoritos]
   en: [search for pizza recipes, switch to list view, add to favorites]
+rules:
+  es: [abrí Notas, abrir la calculadora, bajá, subí el volumen, siguiente canción, cerrá la pestaña, abrí Safari y abrí Notas, anotá no tengo tiempo]
+  en: [open Notes, scroll down, close the tab, turn up the volume, next song, open Safari and open Notes]

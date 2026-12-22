@@ -1887,7 +1887,7 @@ class LiveCommand(LiveMemory, ResultNavigation, ScreenNavigation, statusflags.St
         if self.cloud is None or self.ex.dry_run:
             return False
 
-        activity = not any(step.control for step in steps) and activity_like(text, lang)
+        activity = not any(step.control or step.recipe for step in steps) and activity_like(text, lang)
         return (self.router.is_task(steps, text, lang) or activity
                 or (len(steps) > 1 and not all(step.status == READY for step in steps)))
 
