@@ -6,6 +6,7 @@ from runtime import axtree, scope
 from runtime.axtree import Element, Snapshot
 from runtime.ready import has_content, wait_page
 from runtime.session import should_read_pixels
+from vendor.opendive.mac.walk import Limits
 
 PAGE_CONTROLS = ("close", "minimize", "zoom", "toolbar", "scroll")
 
@@ -156,3 +157,31 @@ def test_the_pixels_of_a_window_under_a_sheet_are_not_read():
     assert not should_read_pixels(sheet_read(elements=2), look=False, dry_run=False)
     assert should_read_pixels(Snapshot(app={}, elements=[]), look=False, dry_run=False)
     assert should_read_pixels(sheet_read(elements=2), look=True, dry_run=False)
+
+
+class StalledAX(F.CountingAX):
+    """An app that answers for its window and then for nothing else: each question takes its whole timeout."""
+
+    TIMEOUT_IN_SECONDS = 1.0
+
+    def __init__(self, nodes):
+        super().__init__(nodes)
+        self.time = 0.0
+
+    def attrs(self, element, names):
+        if element == "window":
+            return super().attrs(element, names)
+        self.time += self.TIMEOUT_IN_SECONDS
+        return {}
+
+
+def test_an_app_that_stops_answering_does_not_hold_the_read_past_its_budget():
+    nodes = F.heavy_page()
+    nodes["window"]["AXChildren"] = [f"control {index}" for index in range(40)]
+    ax = StalledAX(nodes)
+    limits = Limits(max_nodes=1500, budget_s=1.5)
+
+    tree, stats = axtree._walk_window(ax, "window", limits, clock=lambda: ax.time)
+
+    assert ax.time <= limits.budget_s + ax.TIMEOUT_IN_SECONDS
+    assert stats["truncated"] == "time" and tree["title"] == "A heavy page"

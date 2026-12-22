@@ -478,6 +478,10 @@ def _walk_window(backend, window, limits=None, clock=time.perf_counter, keep_han
     scoped: list = [""]
     announced: set[object] = set()              # selection handles containers named in AXSelectedChildren
     careful = _CarefulBackend(backend, web, probed)
+    started = clock()
+
+    def probe(kid) -> dict | None:             # once the time is up nothing more is asked: a stalled app times out on each
+        return None if clock() - started > limits.budget_s else _probe(careful, kid)
 
     def visit(node: dict, raw: dict, depth: int, state):
         if depth == 0:
@@ -496,7 +500,7 @@ def _walk_window(backend, window, limits=None, clock=time.perf_counter, keep_han
     def children_of(node: dict, raw: dict):
         kids = W.window_children(node, raw)
         if node is root[0] and isinstance(kids, (list, tuple)):
-            attributes = [_probe(careful, kid) for kid in kids[:limits.max_children]]
+            attributes = [probe(kid) for kid in kids[:limits.max_children]]
             kids, scoped[0] = scope.top_of_window(attributes, probed, kids)
         ctx, last[0] = last[0], None
         if ctx is not None and isinstance(kids, (list, tuple)):
