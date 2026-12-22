@@ -4,10 +4,15 @@ import threading
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, replace
+from typing import TYPE_CHECKING
 
-from . import pinning, successor
+from . import handover, pinning, successor
 from . import targetwindow
 from .liveapps import app_exited, running_app, window_is_live
+
+if TYPE_CHECKING:
+    from .actions import Action
+    from .snapshot import Snapshot
 
 WINDOW_CLOSED = "its window was closed"
 DEFAULT_WINDOW_GRACE_IN_SECONDS = 0.8
@@ -120,6 +125,7 @@ def clear() -> None:
     with _LOCK:
         _PINNED, _READER, _CLOSED, _CLOSED_APP, _WINDOWLESS_SINCE = None, None, False, None, None
         successor.forget()
+        handover.forget()
 
 
 def is_enabled() -> bool:
@@ -173,11 +179,19 @@ def actual_front(reader) -> dict | None:
         return None
 
 
+def expect(action: Action, snapshot: Snapshot | None, reader: object, is_stopped: Callable[[], bool]) -> None:
+    """Note what the action about to run may do to the app and the window of the command."""
+    successor.expect(action, snapshot, is_stopped)
+    handover.expect(action, current(), reader)
+
+
 def pinned_front(reader) -> dict | None:
     """The app a read answers: the pinned one while its window lives, else None."""
     pinned = current()
     if pinned is None:
         return None
+    if (opened := handover.opened_app(reader, pinned)) is not None:
+        pinned = _bind(reader, opened)
     if pinned.is_alive(reader):
         successor.found()
         return pinned.application()

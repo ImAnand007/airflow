@@ -15,7 +15,7 @@ from . import fileguard, linebreaks, livefield, menushortcut, savepanel, strictn
 from . import clickmark, clipboard_shortcuts, handback, hitcheck, host, keys, liveapps, point
 from .background import Events, Ports, Request, as_result, deliver, key_request, press_request, scroll_request, typing_request, verify
 from . import lang as L, livecontrol, me, pasteguard, pointfresh, pointrules, seencheck, selection as text_selection, surface
-from . import successor, target as command_target, targetwindow, valuecontrol, vision
+from . import target as command_target, targetwindow, valuecontrol, vision
 from .actions import Action
 from .axtree import Element, Snapshot, safety_rules
 from . import canvasedit, drawing
@@ -312,7 +312,7 @@ class Executor(CursorActions):
         stop = targetwindow.window_gone_stop(self.reader, self._app_key(a))
         if stop is not None:
             return Result(FAILED, line, stop)
-        successor.expect(a, snap, self._is_stopped)
+        command_target.expect(a, snap, self.reader, self._is_stopped)
         if self.review is not None and a.verb not in ("read", "look", "done", "wait", "answer", "confirm"):
             if not self.review.allows(a, snap):
                 return Result(FAILED, line, "the proposed action does not match the request or current screen")
