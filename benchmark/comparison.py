@@ -9,7 +9,7 @@ MIN_RUNS = 3
 
 # The metrics a run may report. The outcome ones measure what the task itself achieved; the stage
 # ones measure the setup or a redirect, which must never be folded into the outcome.
-OUTCOME_METRICS = ("seconds", "ms_first_action", "ms_done", "cost_usd", "confirmations",
+OUTCOME_METRICS = ("seconds", "moves", "ms_first_action", "ms_done", "cost_usd", "confirmations",
                    "false_activations", "no_effect_steps")
 STAGE_METRICS = ("setup_seconds", "setup_failed", "redirect_count")
 
