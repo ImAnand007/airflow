@@ -93,8 +93,7 @@ def _is_plain(action: Action, snapshot: Snapshot, last: Action | None) -> bool:
     if is_erase(action) and strictness.is_strict():
         return False
     is_in_a_page = _is_in_a_page(snapshot)
-    is_free = is_in_a_page and not (strictness.is_strict() or _follows_a_text(last)) or _ends_a_line_of_a_document(
-        action, snapshot)
+    is_free = not (strictness.is_strict() or _follows_a_text(last)) or _ends_a_line_of_a_document(action, snapshot)
     if not is_free and (editor.names_textarea(action, snapshot) or _presses_enter(action) and is_in_a_page):
         return False
 

@@ -148,14 +148,18 @@ def test_enter_rejects_a_lossy_native_value_even_when_display_text_matches(chang
     assert scenario.watch.stable_regions == []
 
 
-def test_enter_requires_edit_readback_before_the_stable_refresh() -> None:
+@pytest.mark.parametrize(("is_strict", "written", "runs"), [
+    (True, "draft sample", False), (False, "draft sample", True), (False, "another draft", False)])
+def test_enter_with_no_edit_before_it_runs_only_on_the_text_that_was_planned(
+        is_strict: bool, written: str, runs: bool, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("AIRFLOW_STRICT", str(int(is_strict)))
     scenario = Scenario(element=editor(value="draft sample"))
     snapshot = scenario.snapshot()
-    fresh = scenario.snapshot()
+    fresh = scenario.snapshot(editor_element=replace(scenario.editor, value=written))
 
     confirmed = confirm(scenario, ENTER, snapshot, fresh)
 
-    assert confirmed is None
+    assert (confirmed is fresh) is runs
     assert scenario.watch.stable_regions == []
 
 
