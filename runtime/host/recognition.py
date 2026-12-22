@@ -9,6 +9,7 @@ from .levels import (ACCURATE_LEVEL as ACCURATE_LEVEL, FAST_LEVEL as FAST_LEVEL,
                      Label as Label, RecognitionPass as RecognitionPass, TextReader as TextReader,
                      UI_LEVEL as UI_LEVEL, recognize_levels as recognize_levels)
 from .ocr_scale import ScaledImage
+from .windowstack import floating_with_the_focus, windows_of
 
 
 class ScreenAccess(Protocol):
@@ -50,22 +51,17 @@ def available() -> bool:
 def window_of(pid: int) -> tuple[int, list[float]] | None:
     """(window id, [x, y, w, h] in screen points) of the window of a process that is being worked
     in: of its normal windows, the one accessibility calls its focused window, else the frontmost.
-    A browser in full screen keeps its toolbar in windows of their own, in front of the page."""
+    A browser in full screen keeps its toolbar in windows of their own, in front of the page. A window
+    that floats over the others, such as an offer or a panel, counts only while it is the focused one."""
     if is_screen_access_denied():
         return None
 
     import Quartz
     infos = Quartz.CGWindowListCopyWindowInfo(Quartz.kCGWindowListOptionOnScreenOnly | Quartz.kCGWindowListExcludeDesktopElements,
                                               Quartz.kCGNullWindowID) or []
-    candidates = []
-    for w in infos:                                    # front to back
-        if w.get("kCGWindowOwnerPID") != pid or w.get("kCGWindowLayer") != 0:
-            continue
-        b = w.get("kCGWindowBounds") or {}
-        frame = [float(b.get("X", 0)), float(b.get("Y", 0)), float(b.get("Width", 0)), float(b.get("Height", 0))]
-        if frame[2] >= 80 and frame[3] >= 60:
-            candidates.append((int(w.get("kCGWindowNumber")), frame))
-    return the_focused(candidates, focused_frame(pid) if len(candidates) > 1 else None)
+    candidates, floating = windows_of(infos, pid)
+    focused = focused_frame(pid) if floating or len(candidates) > 1 else None
+    return floating_with_the_focus(floating, focused) or the_focused(candidates, focused)
 
 
 def the_focused(candidates: list[tuple[int, list[float]]], focused: list[float] | None) -> tuple[int, list[float]] | None:
