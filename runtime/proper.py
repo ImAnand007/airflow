@@ -188,7 +188,8 @@ def _candidates(tokens: list, hearing: Hearing, search: _Search) -> _Found:
                 continue
             at = start + difference
             too_short = len(tokens[at].group()) < search.limits.min_letters
-            if at in search.blocked or window[difference] in hearing.known or too_short:
+            is_number = _differs_in_number(window[difference], parts[difference], hearing.code)
+            if at in search.blocked or window[difference] in hearing.known or too_short or is_number:
                 continue
             found.setdefault((start, len(parts)), []).append(name)
 
@@ -236,6 +237,14 @@ def _one_letter_off(window: list[str], parts: list[str]) -> int | None:
         return None
 
     return different[0] if _near(window[different[0]], parts[different[0]]) else None
+
+
+def _differs_in_number(heard: str, name: str, code: str) -> bool:
+    """Whether one is the plural of the other: "a document" was not misheard because "Documents" shows."""
+    singular, plural = sorted((heard, name), key=len)
+
+    return any(singular + ending == plural and not singular.endswith(ending)
+               for ending in _section(code).get("plural") or ())
 
 
 def _near(heard: str, name: str) -> bool:

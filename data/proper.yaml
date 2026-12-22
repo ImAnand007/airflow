@@ -4,6 +4,8 @@
 # only sees a language code; both languages are filled in and accents do not matter (both sides are
 # folded before comparing).
 es:
+  # What a word ends in when it is the plural of another: one is not the other misheard.
+  plural: [s]
   # What opens dictated text: everything after it is the user's own words.
   dictation: [escribí una nota que diga, escribir una nota que diga, escribí, escribime, escribe,
               escribir, anotá, anota, anotar, anotame, dictá, dicta, dictar, dictame,
@@ -21,6 +23,7 @@ es:
           confirmar, confirmá, habilitar, habilitá, instalar, instalá, ejecutar, ejecutá,
           terminal, consola]
 en:
+  plural: [s]
   dictation: [write a note saying, write a note that says, write, type, note, dictate, transcribe,
               "jot down", make a note, create a note, new note, take a note]
   recipient: [send, email, mail, reply, forward, message, share, "send it to", "write to", recipient]

@@ -35,6 +35,14 @@ def test_a_word_that_is_already_a_command_is_not_rewritten() -> None:
     assert result.corrections == ()
 
 
+@pytest.mark.parametrize("text, code, name", [
+    ("creá un documento en el editor", "es", "Documentos"), ("make a document in the editor", "en", "Documents"),
+    ("mostrame las fotos", "es", "Foto"),
+])
+def test_the_singular_or_the_plural_of_a_name_was_not_misheard(text: str, code: str, name: str) -> None:
+    assert correct(Hearing(text, code, (name,)), LIMITS).text == text
+
+
 def test_an_unknown_word_is_left_as_it_was_heard() -> None:
     assert correct(Hearing("mandá un saludo", "es", ("Bariloche",), KNOWN), LIMITS).text == "mandá un saludo"
 
