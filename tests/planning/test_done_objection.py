@@ -2,8 +2,12 @@ from __future__ import annotations
 
 from types import SimpleNamespace
 
+import pytest
+
 from runtime.judging.completion import NOT_DONE
 from runtime.judging.restated import says_again
+from runtime.longtask import AutomaticTurns
+from runtime.session_types import Report
 from tests.planning.test_judging_completion import Judge, JudgedBoard
 from tests.planning.test_longtask import Planner
 
@@ -44,25 +48,46 @@ def test_a_new_action_between_two_dones_allows_a_second_objection() -> None:
     assert report.judge_objections == 2 and report.judge_overruled == 1
 
 
-CLOSED = 'answer "The office closed at 16:00, so I cannot book the room."'
-CLOSED_AGAIN = 'answer "The office closed at 16:00, so I could not book the room."'
-STILL_CLOSED = f"press #1\n{CLOSED_AGAIN}\ndone"
+CLOSED = 'press #2\nanswer "The office closed at 16:00, so I cannot book the room."\ndone'
+STILL_CLOSED = 'press #1\nanswer "The office closed at 16:00, so I could not book the room."\ndone'
 
 
-def test_a_done_that_tells_again_what_was_sent_back_stands_after_another_look() -> None:
-    planner = Planner([f"press #2\n{CLOSED}\ndone", STILL_CLOSED, STILL_CLOSED, STILL_CLOSED])
-    session = JudgedBoard(planner, Judge({"task_done": 0.1}), rounds=8)
+def _handle(replies: list[str], request: str, language: str = "en") -> tuple[Planner, Report]:
+    planner = Planner(replies)
+    session = JudgedBoard(planner, Judge({"task_done": 0.1}))
     session.ex.confirmer, session.ex.review = "direct", SimpleNamespace(allows=lambda action, snapshot: True)
 
-    report = session.handle("book the room", "en")
+    return planner, session.handle(request, language, max_rounds=AutomaticTurns(12))
 
-    assert report.finished and len(planner.turns) == 3
-    assert report.judge_objections == 1 and report.judge_overruled == 1
+
+def test_a_done_that_tells_again_what_was_sent_back_twice_stands() -> None:
+    planner, report = _handle([CLOSED, *[STILL_CLOSED] * 9], "book the room")
+
+    assert report.finished and report.judge_objections == 2 and report.judge_overruled == 1
+    assert len(planner.turns) == 4
     assert report.answer == "The office closed at 16:00, so I could not book the room."
 
 
+@pytest.mark.parametrize(("language", "sent"), [("en", "Sent the report to"), ("es", "Le mandé el informe a")])
+def test_the_done_of_each_part_of_a_task_is_checked(language: str, sent: str) -> None:
+    parts = [reply for name in ("Ana", "Luis") for reply in (f'press #1\nanswer "{sent} {name}."', "done")]
+
+    _, report = _handle([*parts, "done"], "send the report to Ana, Luis and Marta", language)
+
+    assert report.judge_objections == 2
+
+
+def test_the_words_of_a_short_task_do_not_pass_for_an_outcome_told_again() -> None:
+    planner = Planner(['press #1\nanswer "Moved the file."', "done", "press #2", "done", "press #1", "done", "done"])
+    session = JudgedBoard(planner, Judge({"task_done": 0.1}), rounds=8)
+
+    report = session.handle("move the file and close it", "en")
+
+    assert report.judge_objections == 3
+
+
 def test_an_answer_with_another_figure_or_outcome_is_checked_on_its_own() -> None:
-    assert says_again("Moved 3 of the 10 files.", ["Moved 3 of the 10 files"])
-    assert not says_again("Moved 4 of the 10 files.", ["Moved 3 of the 10 files."])
-    assert not says_again("Everything is booked.", ["The office is closed."])
-    assert not says_again("", [""])
+    assert says_again("Moved 3 of the 10 files.", ["Moved 3 of the 10 files"] * 2)
+    assert not says_again("Moved 4 of the 10 files.", ["Moved 3 of the 10 files."] * 2)
+    assert not says_again("Everything is booked.", ["The office is closed."] * 2)
+    assert not says_again("", ["", ""])

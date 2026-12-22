@@ -108,8 +108,8 @@ def should_replan(completion: Completion, judging: Judging | None) -> bool:
     if probability <= judging.not_done_threshold:
         progress.judge_objection_standing = True
         judging.record_objection()
-        report.sent_back_answers.append(report.answer)
         if completion.is_automatic and report.answer:
+            report.sent_back_answers.append(report.answer)
             report.answer = ""
             progress.history.append("Recheck the requested outcome. Continue if there is a clear next step. "
                                     "If blocked, give the specific reason in a new answer.")
