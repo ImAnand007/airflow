@@ -215,20 +215,15 @@ def parse_line(line: str) -> Action | None:
     elif verb in ("open", "focus", "menu", "press"):
         if target is None or text is not None:
             raise ParseError(f"{verb} needs #N: {shown}")
-    elif verb == "select_text":
-        # `select_text "words"`: select exactly those words in the text that has the keyboard,
-        # or in #N. What comes next (a key, a type, a copy) acts on them.
+    elif verb in ("select_text", "note"):
         if not text:
-            raise ParseError(f"select_text needs a quoted text: {shown}")
+            raise ParseError(f"{verb} needs a quoted text: {shown}")
     elif verb == "type":
         if text is None:
             raise ParseError(f"type needs a quoted text: {shown}")
     elif verb == "draw":
         if shape is None or target is None:
             raise ParseError(f"draw needs a shape and #N: {shown}")
-    elif verb == "note":
-        if not text:
-            raise ParseError(f"note needs a quoted text: {shown}")
     elif verb in ("run", "again"):
         raise ParseError(f"{verb} needs quoted values and nothing else: {shown}")
     elif verb in ("drag", "steer"):

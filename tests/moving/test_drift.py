@@ -98,7 +98,7 @@ def test_a_page_that_was_drawn_once_with_its_clocks_is_not_one_that_moves(
         draw: Callable[[float], tuple[Box, ...]], moves: bool) -> None:
     drift = watched(draw, 2.8)
 
-    assert (drift.moves(), drift.goes_on()) == (moves, moves)
+    assert (drift.moves(), drift.moves_after_a_turn(True)) == (moves, moves)
 
 
 def small_and_slow(at: float) -> tuple[Box, ...]:

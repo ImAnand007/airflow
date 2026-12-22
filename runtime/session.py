@@ -7,7 +7,7 @@ from dataclasses import replace
 
 from . import axtree, chainfollow, clickmark, dictated, historyprivacy, longtask, look as looking
 from . import briefing, onwatch, planhints, plandispatch, replanwait, roundpicture, settling, surface, vision
-from . import callrecord, diagnostics, environment, fast, hitcheck, otherside, target as command_target
+from . import callrecord, diagnostics, environment, fast, hitcheck, otherside, routing, target as command_target
 from .appnotes import select
 from .perception.repaint import Repaint
 from .perception.turn import VisualTurn
@@ -39,7 +39,6 @@ from .progress.reading import Recognizer, read_goal_text
 from .progress.tracker import Progress, STUCK, UNVERIFIED
 from .progress.traversal import Traversal
 from .recall.delivery import RecallDelivery, RecallTurn
-from .routing import activity_like
 from .revision import STALE_READ, SUPERSEDED, Revision, followed, is_stale, located, next_reply, why_stale
 from .rows import is_forward_scroll
 from .session_policy import load_app_notes, load_waits as _waits, log_fields, recognize_lines as recognize_lines
@@ -332,7 +331,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
                     planner_picture = motion.told(pictures.for_planner(snap, picture))
                     if isinstance(pictures.screen, PictureScreen):
                         visual.begin(pictures.screen, snap, picture.observation)
-                        planner_picture = motion.first_look(planner_picture, activity_like(transcript, lang))
+                        planner_picture = motion.first_look(planner_picture, routing.activity_like(transcript, lang))
                 debug.plan(rounds, planning=not drafted and traversal is None)
                 plan, pending_plan = plandispatch.open_plan(plandispatch.PlanCall(
                     planner=self.brain, lang=lang, transcript=transcript,
