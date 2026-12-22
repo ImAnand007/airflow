@@ -16,6 +16,7 @@ from runtime.moving import telling
 from runtime.watchadvice import WatchNote
 
 LIVE, PLAIN = "if Ana declines, call Luis", "open the settings"
+GAME = "play the game until you win"
 QUIET, NEWS = WatchNote("On watch for 9 s.", "", is_quiet=True), WatchNote("On watch for 9 s.", "")
 MOVES = f"{PICTURE_NOTE} #1. {telling.MOVES}"
 
@@ -74,9 +75,12 @@ def test_a_request_that_has_to_act_in_time_takes_the_precise_model_but_on_quiet_
     assert model_of(tmp_path, request(notes=[QUIET])) == model_of(tmp_path, request(PLAIN)) == fast
 
 
-def test_what_moves_by_itself_keeps_the_model_that_answers_first_unless_the_task_is_on_watch(tmp_path: Path) -> None:
-    assert model_of(tmp_path, request(notes=[MOVES])) == tier_model("key", FAST)
-    assert model_of(tmp_path, request(notes=[NEWS, MOVES])) == recommended("key", "precise")
+def test_an_activity_on_what_moves_keeps_the_model_that_answers_first_unless_it_is_on_watch(tmp_path: Path) -> None:
+    fast, precise = tier_model("key", FAST), recommended("key", "precise")
+
+    assert model_of(tmp_path, request(GAME, notes=[MOVES])) == fast
+    assert model_of(tmp_path, request(GAME, notes=[NEWS, MOVES])) == precise
+    assert model_of(tmp_path, request(notes=[MOVES])) == precise
 
 
 def test_the_choice_of_the_person_wins_for_a_live_request(tmp_path: Path) -> None:

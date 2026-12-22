@@ -153,13 +153,19 @@ class Routing:
         (runtime/routing.py: activity_like). What moves by itself does not wait for a slower and better answer."""
         return not telling.is_told(request.notes) and activity_like(request.transcript, request.language)
 
+    @staticmethod
+    def _is_steered(request: Request) -> bool:
+        """Whether an open-ended activity runs in a window that moves by itself: a late answer there is a wrong one."""
+        return (telling.is_told(request.notes) and not watchadvice.is_on(request.notes)
+                and activity_like(request.transcript, request.language))
+
     def _live_model(self, request: Request) -> str:
         """The account's precise recommendation for a request that has to act in time on what has not happened yet: there
         is no second try. Empty for every other request, for a turn that brings no news and for a choice of the user."""
         policy = self.policy
         if policy.profile == "fast" or policy.visual_model or policy.complex_model:
             return ""
-        if watchadvice.is_quiet(request.notes) or telling.is_told(request.notes) and not watchadvice.is_on(request.notes):
+        if watchadvice.is_quiet(request.notes) or self._is_steered(request):
             return ""
         if not awaited.is_live(request.transcript, request.language):
             return ""

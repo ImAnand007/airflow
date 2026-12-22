@@ -28,6 +28,7 @@ class Drift:
         self._steps: deque[tuple[float, bool]] = deque(maxlen=MOST_STEPS)
         self._last: _Seen | None = None
         self._drawn: Image.Image | None = None
+        self._is_in_doubt = False
 
     def begin(self, view: View | None) -> None:
         """Forget what was seen before, and compare from this view on."""
@@ -58,10 +59,20 @@ class Drift:
 
             return self._is_restless() and _goes_far(self._drawn, self._last.view)
 
-    def goes_on(self) -> bool:
-        """Whether a window that was moving still does, however small what moves now is and however short its way."""
+    def moves_after_a_turn(self, was_moving: bool) -> bool:
+        """Whether the window counts as one that moves from here on.
+
+        A small thing may go little way in one turn, so one that moved is given a second turn; a clock, which goes on
+        for ever in its place, is not given a third.
+        """
+        moves = self.moves()
+        if moves is None:
+            return was_moving
+
         with self._lock:
-            return len(self._steps) < LEAST_STEPS or self._is_restless()
+            has_a_doubt, self._is_in_doubt = self._is_in_doubt, not moves
+
+            return moves or was_moving and not has_a_doubt and self._is_restless()
 
     def _is_restless(self) -> bool:
         since = self._steps[-1][0] - RECENT_IN_SECONDS

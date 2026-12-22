@@ -13,12 +13,16 @@ EVERY = 0.2
 
 def watched(draw: Callable[[float], tuple[Box, ...]], seconds: float) -> Drift:
     drift = Drift()
+    watch(drift, draw, seconds)
+
+    return drift
+
+
+def watch(drift: Drift, draw: Callable[[float], tuple[Box, ...]], seconds: float) -> None:
     drift.begin(view(scene(*draw(0.0)), 0.0))
     for number in range(1, round(seconds / EVERY) + 1):
         at = number * EVERY
         drift.saw(view(scene(*draw(at)), at))
-
-    return drift
 
 
 def crawling(at: float) -> tuple[Box, ...]:
@@ -80,7 +84,19 @@ def small_and_slow(at: float) -> tuple[Box, ...]:
     return ((300 + 20 * at, 320, 20, 9),)
 
 
+def blinking(at: float) -> tuple[Box, ...]:
+    return ((900, 20, 40, 30),) if round(at / EVERY) % 2 else ()
+
+
 @pytest.mark.parametrize(("draw", "goes_on"), [
-    (crawling, True), (small_and_slow, True), (lambda at: (), False), (ended_animation, False)])
-def test_a_window_that_was_moving_goes_on_until_it_is_still(draw: Callable[[float], tuple[Box, ...]], goes_on: bool) -> None:
-    assert watched(draw, 2.8).goes_on() is goes_on
+    (crawling, [True, True, True]), (small_and_slow, [True, False, False]), (blinking, [True, False, False]),
+    (lambda at: (), [False, False, False]), (ended_animation, [False, False, False])])
+def test_a_window_that_moved_is_given_a_second_turn_and_not_a_third(
+        draw: Callable[[float], tuple[Box, ...]], goes_on: list[bool]) -> None:
+    drift, is_moving, told = Drift(), True, []
+    for _ in goes_on:
+        watch(drift, draw, 2.8)
+        is_moving = drift.moves_after_a_turn(is_moving)
+        told.append(is_moving)
+
+    assert told == goes_on
