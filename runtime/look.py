@@ -93,13 +93,13 @@ class _Cached:
 class PictureRequest:
     def __init__(self, screen: Screen, budget: PictureBudget,
                  prepare: Callable[[object, list[float], Element, float], Picture] = _picture) -> None:
-        self.screen = screen
-        self.budget = budget
+        self.screen, self.budget = screen, budget
         self.prepare = prepare
         self._pending: dict[int, _Pending] = {}
         self._cached: _Cached | None = None
         self._mark: int | None = None
         self.last_click: clickmark.ClickMark | None = None
+        self.last_sent: tuple[Picture, PictureContext | None] | None = None
         self._trail = ClickTrail()
         self._lock = Lock()
         self._closed = False
@@ -112,7 +112,7 @@ class PictureRequest:
         with self._lock:
             self._closed = True
             self._pending.clear()
-            self._cached = self.last_click = None
+            self._cached = self.last_click = self.last_sent = None
 
     def discard_reuse(self) -> None:
         """Force the next turn to capture again after visual invalidation."""
@@ -132,9 +132,9 @@ class PictureRequest:
 
     def for_planner(self, snapshot: Snapshot, picture: Picture) -> Picture:
         """The planner copy of a picture: the last click marked once, and what the points clicked before showed."""
-        with self._lock:
-            click, self.last_click = self.last_click, None
         context = take_context(snapshot)
+        with self._lock:
+            click, self.last_click, self.last_sent = self.last_click, None, (picture, context)
         spot, strip = clickmark.spot_in(click, context, picture), self._trail.under(picture, context)
 
         return picture if spot is None and strip is None else _marked_copy(picture, spot, strip)

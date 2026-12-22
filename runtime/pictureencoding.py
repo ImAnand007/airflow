@@ -18,6 +18,8 @@ if TYPE_CHECKING:
 JPEG_QUALITY = 70
 BEHIND_A_MENU = ("The attached picture is from before the menu opened: the ring marks the place this menu is of, and none "
                  "of its points can be pressed until the menu closes.")
+BEFORE_A_MENU = ("The attached picture is from before the menu opened: none of its points can be pressed until the menu "
+                 "closes.")
 _NATIVE_SIZE_FAILURES = (AttributeError, ImportError, OSError, RuntimeError, TypeError, ValueError)
 
 
@@ -38,7 +40,7 @@ class Picture:
     def note(self) -> str:
         """What the planner is told about the picture it is given."""
         if self.is_behind_a_menu:
-            return BEHIND_A_MENU
+            return BEHIND_A_MENU if self.is_click_marked else BEFORE_A_MENU
 
         base = (f"{clicktrail.PICTURE_NOTE} #{self.element_id} as it is now, {self.width} points wide and "
                 f"{self.height} high. The red numbers on its top and left edges count points from its top-left corner, "

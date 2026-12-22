@@ -79,25 +79,38 @@ def take(ahead: AheadPicture | None, pictures: PictureRequest, snapshot: Snapsho
 
 
 def behind_menu(pictures: PictureRequest | None, snapshot: Snapshot) -> Picture | None:
-    """The picture an open menu was asked on, sent already in this task, with the place of the menu marked.
+    """The last picture sent in this task, from before an open menu, with the place marked when it was opened at one.
 
-    No picture is taken while a menu is open, so without this one the planner cannot tell what the menu is of.
+    No picture is taken while a menu is open, so without this one the planner cannot tell what the menu acts on. A menu
+    opened by its name brings one only over a drawn surface, whose contents no list has. A turn with neither a picture
+    nor a menu forgets it: by then the screen has moved on.
     """
-    click = pictures.last_click if pictures is not None and snapshot.context_menu else None
-    if click is None or click.asked_on is None or not pictures.screen.is_enabled():
+    if pictures is not None and not snapshot.context_menu:
+        pictures.last_sent = None
+
+    sent = pictures.last_sent if pictures is not None else None
+    if sent is None or sent[0].geometry is None or not pictures.screen.is_enabled():
         return None
-    if not _is_window_of(click.context, snapshot):
+
+    picture, context = sent
+    if not _is_window_of(context, snapshot):
         return None
 
-    picture = click.asked_on
-    spot = clickmark.mark_spot(click, click.geometry, (picture.width, picture.height))
+    spot = clickmark.mark_spot(pictures.last_click, picture.geometry, (picture.width, picture.height))
+    if spot is None:
+        return replace(picture, is_behind_a_menu=True) if _is_of_a_surface(picture.geometry) else None
 
-    return replace(marked_copy(picture, spot), is_behind_a_menu=True) if spot is not None else None
+    return replace(marked_copy(picture, spot), is_behind_a_menu=True)
 
 
-def _is_window_of(context: PictureContext, snapshot: Snapshot) -> bool:
+def _is_of_a_surface(geometry: clickmark.PictureGeometry) -> bool:
+    """Whether a picture is of one drawn surface, and not of the whole window."""
+    return geometry.frame != geometry.window_frame
+
+
+def _is_window_of(context: PictureContext | None, snapshot: Snapshot) -> bool:
     """Whether the read of an open menu is of the window a picture showed: of its page nothing answers meanwhile."""
-    if snapshot.binding is None or context.binding.window != snapshot.binding.window:
+    if snapshot.binding is None or context is None or context.binding.window != snapshot.binding.window:
         return False
 
     return (context.pid, context.bundle_id) == (snapshot.app.get("pid"), snapshot.app.get("bundle_id"))
