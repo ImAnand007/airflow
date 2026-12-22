@@ -6,6 +6,7 @@ struct Response: Sendable {
     var status = 200
     var headers: [String: String] = [:]
     var body = Data()
+    var secondsBeforeBody: TimeInterval = 0
 }
 
 final class Stub: URLProtocol, @unchecked Sendable {
@@ -40,6 +41,7 @@ final class Stub: URLProtocol, @unchecked Sendable {
         let response = HTTPURLResponse(url: request.url!, statusCode: reply.status,
                                        httpVersion: nil, headerFields: reply.headers)!
         client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+        if reply.secondsBeforeBody > 0 { Thread.sleep(forTimeInterval: reply.secondsBeforeBody) }
         client?.urlProtocol(self, didLoad: reply.body)
         client?.urlProtocolDidFinishLoading(self)
     }

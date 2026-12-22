@@ -27,7 +27,7 @@ extension Fetcher: SetupSource {}
     public var bytesDone: Int64 { selected.reduce(0) { $0 + $1.bytes } }
     public var total: Int64 { selected.reduce(0) { $0 + $1.item.bytes } }
     public var bytesPerSecond: Double { rate.bytesPerSecond }
-    public var secondsLeft: TimeInterval? { paused ? nil : rate.remaining(total - bytesDone) }
+    public var secondsLeft: TimeInterval? { paused || failure != nil ? nil : rate.remaining(total - bytesDone) }
 
     private let installer: Installer
     private let configuration: URLSessionConfiguration

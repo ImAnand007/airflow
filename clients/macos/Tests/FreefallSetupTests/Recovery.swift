@@ -56,6 +56,27 @@ extension Downloads {
         try FileManager.default.removeItem(at: root)
     }
 
+    @Test func aFailedInstallHasNoTimeLeftUntilItIsRetried() async throws {
+        let first = Data("first".utf8)
+        let second = Data("second".utf8)
+        let release = manifest(entry("models/first", body: first), entry("models/second", body: second))
+        let setup = Setup(source: .folder(folder), root: root,
+                          configuration: Stub.serve(Response(body: release),
+                                                   Response(body: first, secondsBeforeBody: 0.4), Response(status: 0),
+                                                   Response(body: second, secondsBeforeBody: 0.4)))
+        await setup.start()?.value
+
+        #expect(setup.failure == .offline)
+        #expect(setup.bytesPerSecond > 0)
+        #expect(setup.secondsLeft == nil)
+
+        setup.retry()
+        await setup.start()?.value
+        #expect(setup.allDone && setup.failure == nil)
+        #expect(setup.secondsLeft == 0)
+        try FileManager.default.removeItem(at: root)
+    }
+
     @Test func firstRunRemovesCorruptedDownloadAndRecoversOnRetry() async throws {
         let payload = Data("abcdef".utf8)
         let release = manifest(entry("models/main", body: payload))
