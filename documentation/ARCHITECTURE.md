@@ -793,7 +793,9 @@ The pictures of a request keep a click trail (`runtime/clicktrail.py`): a small 
 the planner clicked showed after the click. Once a click goes back to one of those places, or hides what
 an earlier click of the same reply uncovered, the planner's copy of the picture carries under the window
 the pieces that are no longer on the screen, each with its `x y`. A button, cell, image, link or row pressed
-by its name leaves a piece too, when it showed something new and then looks as it did before the press. At most 32 are kept, and one is dropped
+by its name leaves a piece too, when it showed something new and then looks as it did before the press. A reply
+leaves none when controls came up away from the places it clicked, as those of a panel, a menu or another view
+(`runtime/opened.py`): only a place that shows something itself was uncovered. At most 32 are kept, and one is dropped
 when the window or the document is another one, or the window moved or changed size. The picture kept
 on this Mac is not changed (`runtime/look.py: PictureRequest.for_planner`).
 

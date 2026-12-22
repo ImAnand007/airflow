@@ -78,6 +78,9 @@ Tasks:
 - A question ends as soon as the planner gives the same answer twice with no action in between. When the check could not
   see the answer, looking once more is not taken for a success: the planner gives the answer again or declares it done.
 - A task is no longer given up because the planner wrapped its action lines in a tag: the lines run.
+- A panel, a menu or a view that is opened again is no longer taken for a hidden place, such as a card, so the planner is
+  not told to keep opening the rest without waiting.
+- A task that opens and cancels the same panel again and again is told so, also when the app builds the panel anew.
 - The planner thinks when it looks at what it just wrote, so work that is done is not written again as often.
 - Choosing something in a place no longer waits for a menu with the name of that place.
 - A slider named in Spanish with a preposition before its name is found.
