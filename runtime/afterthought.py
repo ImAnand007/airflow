@@ -7,7 +7,7 @@ from . import clicktrail
 from .actions import VERBS
 from .actiontiming import extract_verb
 from .judging.completion import ACT_FIRST, NOT_DONE
-from .progress.cycles import CYCLE
+from .progress.cycles import CYCLE, UNDONE_CLICKS
 from .progress.messages import ANSWER_SIGHT_HINT, NO_EFFECT, REJECTED, UNKNOWN
 from .snapshot import Snapshot
 from .switching import ALREADY_SEEN
@@ -15,16 +15,17 @@ from .taskends import KEEP_ACTING, STALE_REPLAN
 
 SETBACKS = tuple(hint.partition("{")[0] for hint in (
     NO_EFFECT, REJECTED, UNKNOWN, ANSWER_SIGHT_HINT, ACT_FIRST, NOT_DONE, CYCLE, ALREADY_SEEN, KEEP_ACTING, STALE_REPLAN))
+UNDOING = UNDONE_CLICKS.partition("{")[0]
 ACTING_VERBS = frozenset(VERBS) - {"look", "wait", "read", "note"}     # the rest leave the last step as it was
 
 
 def is_called_for(history: Sequence[str], notes: Sequence[str] | None, screen: Snapshot | None) -> bool:
     """Whether a turn has something to work out.
 
-    Its last step came to nothing, it is told what clicks uncovered, or an open menu asks for one of its choices,
-    which may write what was asked in another way.
+    Its last step came to nothing, its clicks undo each other, it is told what clicks uncovered, or an open menu
+    asks for one of its choices, which may write what was asked in another way.
     """
-    if screen is not None and screen.context_menu:
+    if screen is not None and screen.context_menu or any(note.startswith(UNDOING) for note in notes or ()):
         return True
 
     said_since = takewhile(lambda line: extract_verb(line) not in ACTING_VERBS, reversed(history))

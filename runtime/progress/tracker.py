@@ -12,7 +12,7 @@ from ..loops import is_looping, skips_loop_check
 from ..look import Picture, always
 from ..rows import is_forward_scroll
 from . import edits, readouts, waiting
-from .cycles import CYCLE, repeated_cycle
+from .cycles import CYCLE, PlaceClicks, repeated_cycle
 from .effectmark import mark_no_effect, tell_effect, unmark_no_effect
 from .fingerprint import screen_fingerprint
 from .goals import Goal, Outcome, is_rejected
@@ -44,7 +44,7 @@ class Progress:
         self._counter_origin: tuple[int, Binding] | None = None
         self._pending_edits: list[edits.ControlEdit] = []
         self._observed: set[int] = set()
-        self._identities = Identities()
+        self._identities, self._clicks = Identities(), PlaceClicks()
         self._readouts: readouts.Readouts | None = None
         self.has_new_effect = self.needs_final_scroll = self.asked_to_act = self.saw_effect = False
         self._attempts: deque[tuple[int, int]] = deque(maxlen=MOST_STEPS)
@@ -91,8 +91,7 @@ class Progress:
     def observe(self, snapshot: Snapshot, picture: Picture | None = None) -> bool:
         """Return whether it is safe to continue on this screen."""
         self.cycle_steps, self.needs_final_scroll = 0, False
-        expected = self._confirmation or self._counter_origin
-        self._confirmation = None
+        expected, self._confirmation = self._confirmation or self._counter_origin, None
         if expected is not None and expected != readback_origin(snapshot):
             self.report.error = UNVERIFIED
             return False
@@ -130,8 +129,7 @@ class Progress:
                 self._observe_change(before, change, snapshot)
 
         fingerprint = self._fingerprint()
-        pending = action is not None or self._delayed
-        self._delayed = False
+        pending, self._delayed = action is not None or self._delayed, False
         self._can_confirm = bool(action and self._feedback == NO_EFFECT and self._no_effect_run == 1
                                  and (self._counter is not None or self._pending_edits))
         is_new = fingerprint not in self._observed
@@ -187,10 +185,11 @@ class Progress:
 
         self.history.append(CHANGED_ELSEWHERE if self._moved_elsewhere else self._feedback)
 
-    def planning(self) -> None:
-        """Count a replan shown the failed step as the corrective turn."""
-        if self._feedback:
-            self._challenged = True
+    def planning(self) -> list[str]:
+        """Count a replan shown the failed step as the corrective turn, and give what it has to be told."""
+        self._challenged = self._challenged or bool(self._feedback)
+
+        return self._clicks.notes(self._fingerprint()) if self.current else []
 
     def can_run(self, action: Action, snapshot: Snapshot | None = None) -> bool:
         """Stop loops and ask which readout matters before repeating an ambiguous press."""
@@ -235,6 +234,7 @@ class Progress:
         self._last, self._entry, self._ran = action, entry, (action, snapshot)
         self._marked, self._goal_reminders = None, 0
         self._attempts.append((self._identities.action(action, snapshot), self._fingerprint()))
+        self._clicks.add(action, snapshot, self._fingerprint())
 
     def forget(self) -> None:
         """Reset the loop counters and the effects seen so far, keeping the last unverified one."""

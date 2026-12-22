@@ -21,7 +21,7 @@ from runtime.intelligence.routing import Routing
 from runtime.measurement import Measurement
 from runtime.metrics import Store
 from runtime.planner import ChatBrain
-from runtime.progress.cycles import CYCLE
+from runtime.progress.cycles import CYCLE, UNDONE_CLICKS
 from runtime.progress.messages import ANSWER_SIGHT_HINT, NO_EFFECT, TEXT_CHANGED
 
 TERRA = "openai/gpt-6.1-terra"
@@ -140,6 +140,7 @@ def test_recovery_starts_a_new_exchange_and_does_not_leak_to_the_next_task(tmp_p
 
 @pytest.mark.parametrize(("history", "notes", "thinks"), [
     ([], [clicktrail.HINT], True),
+    (["press #1 5 5"], [UNDONE_CLICKS.format(count=3)], True),
     (["press #1", NO_EFFECT], None, True),
     (['answer "I cannot see it"', ANSWER_SIGHT_HINT], None, True),
     (["press #1", CYCLE.format(width=1, count=2), NO_EFFECT], None, True),
