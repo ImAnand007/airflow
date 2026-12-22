@@ -220,8 +220,8 @@ delete, pay or install. `remove "<app>"` drops one app's notes and `clear` drops
 ### Another agent over MCP
 
 `.venv/bin/python -m runtime.mcp --live` serves observe, task, action and stop tools over the
-Model Context Protocol on standard input and output; without `--live` it only observes. See
-[MCP.md](MCP.md) for the client registration and the safety rules.
+Model Context Protocol on standard input and output; without `--live` it observes and
+checks actions without carrying them out. See [MCP.md](MCP.md) for the client registration and the safety rules.
 
 ### Python menu bar app
 
@@ -371,9 +371,9 @@ When cloud planning is enabled, requests can include the transcript, app and win
 metadata, control labels, visible text, non-secure field values and prior action lines. For long
 tasks only, action history above 80 lines is bounded to an 80-line window (the first 6 and last 74
 lines, with a marker for omitted actions); other requests send their full history. Looking is on by
-default (`FREEFALL_LOOK=0` turns it off for one run): when it is on,
-every turn of a cloud planner that accepts a picture carries one picture of the window in front and
-`cloud_sees` is `content`. The live conversation follows the saved `look_always` choice and sends
+default (`FREEFALL_LOOK=0` turns it off for one run): when it is on and
+`cloud_sees` is `content`, every turn of a cloud planner that accepts a picture carries one picture of
+the window in front. The live conversation follows the saved `look_always` choice and sends
 the window as it changes. A vendor marked
 `vision: unknown` is sent the picture once and remembered as text-only for the session if it
 rejects it. With `look.strict: false` (the shipped setting) the
