@@ -24,14 +24,26 @@ class UnfilledForms:
     def __init__(self) -> None:
         self._forms: dict[int, Form] = {}
         self._here: Form | None = None
+        self._place: int | None = None
+        self._opened_from: int | None = None
 
-    def observe(self, place: int, snapshot: Snapshot, *, has_moved_place: bool) -> None:
-        """Count the form that a step left, and note the one in front."""
-        form = self._forms.setdefault(place, Form()) if _is_unfilled_form(snapshot) else None
+    def observe(self, place: int, snapshot: Snapshot, *, has_moved_place: bool, is_idle: bool) -> None:
+        """Count the form that a step left for the screen it was opened from, and note the one in front.
+
+        Args:
+            place: The words of the read, as a place of the task.
+            snapshot: The read.
+            has_moved_place: Whether a step brought up another place.
+            is_idle: Whether that place shows what it showed before: a form that was sent or chosen in changes it.
+        """
         if has_moved_place and self._here is not None:
-            self._here.departures += 1
+            is_left_for_nothing = is_idle and place == self._opened_from
+            self._here.departures = self._here.departures + 1 if is_left_for_nothing else 0
+        if has_moved_place:
+            self._opened_from = self._place
 
-        self._here = form
+        self._place = place
+        self._here = self._forms.setdefault(place, Form()) if _is_unfilled_form(snapshot) else None
 
     def add(self, action: Action) -> None:
         """Note that a step wrote in the form in front."""

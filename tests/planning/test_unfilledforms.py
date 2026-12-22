@@ -57,3 +57,20 @@ def test_a_whole_session_tells_its_planner_of_the_form_it_leaves_unfilled() -> N
     session.handle(REQUEST, "en")
 
     assert [TOLD in notes for notes in planner.notes[:6]] == [False] * 5 + [True]
+
+
+def test_a_form_that_is_sent_with_its_optional_field_empty_is_not_told() -> None:
+    walk = Walk("Add three things", window("Add", texts=["Cart: 0"]))
+    for count in range(1, 3):
+        walk.press("Add", FORM).press("Send", window("Add", texts=[f"Cart: {count}"]))
+
+    assert walk.press("Add", FORM).told() == ""
+
+
+def test_a_short_list_with_a_search_field_whose_records_are_opened_one_by_one_is_not_told() -> None:
+    contacts = window("Ana", "Beto", "Carla", texts=["Contactos"], fields=["Buscar"])
+    walk = Walk("Abrí cada contacto y leé su teléfono", contacts)
+    for name in ("Ana", "Beto"):
+        walk.press(name, window("Volver", texts=[name, "Teléfono"])).press("Volver", contacts)
+
+    assert walk.told() == ""

@@ -179,12 +179,12 @@ class RoundTrips:
         """Note a read for what is told of the places seen: a step that stays on its place opens none."""
         has_moved_place = before is not None and before.words != place.words
         earlier = self._latest.get(place.words)
+        is_idle = earlier is not None and not self._has_moved(earlier, place)
         if has_moved_place:
-            is_idle = earlier is not None and not self._has_moved(earlier, place)
             self._atlas.arrive(is_new=earlier is None, is_idle=is_idle)
 
         self._latest[place.words] = place
-        self._forms.observe(place.words, snapshot, has_moved_place=has_moved_place)
+        self._forms.observe(place.words, snapshot, has_moved_place=has_moved_place, is_idle=is_idle)
         self._atlas.observe(place.words, snapshot, self._visits[-1].name if self._visits else "")
 
     def _open(self, place: Place) -> None:

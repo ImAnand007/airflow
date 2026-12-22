@@ -590,7 +590,8 @@ README carries the measured table and its conditions.
   long as it opens new places, then hands the task back. An exact repeated cycle still stops a task,
   unless it waited between the rounds.
 - `runtime/progress/unfilled.py` notices a small window with an empty field that a task opened and left twice
-  with nothing written in it. While it is in front again, the planner is told to fill it in or to leave it.
+  for the same unchanged screen, with nothing written in it. While it is in front again, the planner is told to fill
+  it in or to leave it.
 - `runtime/progress/atlas.py` keeps the last places of a task, only on this Mac. When most of its last changes of
   place brought back one already read, with no figure moved and nothing written meanwhile, the planner is told once
   for each step what those places said about the request (`telling.py`) and which links and rows close to it were
