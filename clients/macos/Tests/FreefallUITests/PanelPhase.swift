@@ -1,4 +1,4 @@
-import FreefallCore
+@testable import FreefallCore
 import FreefallProtocol
 import FreefallSetup
 @testable import FreefallUI
@@ -90,6 +90,21 @@ private func panelStatus(_ records: [String]) throws -> CoreStatus {
 
     #expect(PanelPhase(guide) == .resting)
     #expect(PanelLines(guide: guide).subtitle(for: PanelPhase(guide)) == guide.strings.text(.disconnected))
+}
+
+@Test(arguments: [("en", "quit", "open it again", "core"), ("es-AR", "salí", "volvé a abrirlo", "núcleo")])
+@MainActor func aLostCoreSaysHowToGoOn(_ language: String, _ quit: String, _ reopen: String, _ jargon: String) async {
+    let session = CoreSession(transport: MemoryTransport())
+    var status = CoreStatus()
+    status.finish(.disconnected)
+    let guide = Guide(setup: Setup(source: .development, root: URL(filePath: "/unused")),
+                      strings: Strings(language: language))
+    await guide.update(status, session: session)
+
+    let line = PanelLines(guide: guide).subtitle(for: PanelPhase(guide))
+
+    #expect(line.localizedCaseInsensitiveContains(quit) && line.localizedCaseInsensitiveContains(reopen))
+    #expect(!line.localizedCaseInsensitiveContains(jargon))
 }
 
 @Test @MainActor func aModelDownloadLeavesListeningAndTheRunningCommandInReach() throws {

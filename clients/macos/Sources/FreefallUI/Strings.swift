@@ -105,7 +105,8 @@ public struct Strings: Sendable {
             case .yes: ("Yes", "Sí")
             case .no: ("No", "No")
             case .invalid: ("Invalid core message", "Mensaje del núcleo no válido")
-            case .disconnected: ("Core disconnected", "Se desconectó el núcleo")
+            case .disconnected: ("Freefall stopped working. Quit and open it again.",
+                                 "Freefall dejó de funcionar. Salí y volvé a abrirlo.")
             case .missing: ("Freefall runtime not found", "No se encontró el entorno de Freefall")
             case .launchFailed: ("Could not start Freefall", "No se pudo iniciar Freefall")
             }
