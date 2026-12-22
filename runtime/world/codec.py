@@ -11,7 +11,7 @@ from .fields import (
 from .schema import App, Request, Skill, World
 
 VERSION = 1
-SECTIONS = {"version", "skills", "requests", "apps"}
+SECTIONS = {"version", "skills", "requests", "apps", "taken"}
 SKILL_FIELDS = {"app", "does", "parameters", "steps", "expects", "wins", "losses", "trial"}
 REQUEST_FIELDS = {"ask", "lang", "lines", "wins"}
 APP_FIELDS = {"name", "effects", "commands"}
@@ -33,6 +33,7 @@ def encode(world: World) -> dict[str, object]:
                                   "effects": {line: list(controls) for line, controls in app.effects.items()},
                                   "commands": app.commands})
                  for bundle, app in world.apps.items()},
+        **({"taken": list(world.taken)} if world.taken else {}),
     }
 
 
@@ -56,7 +57,8 @@ def decode(document: object) -> tuple[World, bool]:
     skills = _bounded([skill for skill in written.values() if not (skill.is_on_trial and skill.losses)])
     runnable = [request for request in requests if _can_run(request, skills)]
     apps = _valid(read_pairs(fields, "apps"), lambda pair: _app(pair, rejected), rejected)
-    world = World({app.bundle: app for app in apps}, skills, tuple(_strongest(runnable, limits.MAX_REQUESTS)))
+    world = World({app.bundle: app for app in apps}, skills, tuple(_strongest(runnable, limits.MAX_REQUESTS)),
+                  tuple(_valid(read_list(fields, "taken"), read_name, rejected)))
 
     return world, not rejected
 

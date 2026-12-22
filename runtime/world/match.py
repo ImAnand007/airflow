@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from collections.abc import Iterator, Mapping
 from functools import lru_cache
+from itertools import product
 
 from ..actionpatterns import QUOTED
 from ..actions import Action
@@ -117,11 +118,12 @@ def commands_note(world: World, request: str, bundle: str) -> str:
 
 
 def _readings(world: World, said: Prefix, lang: str, bundle: str) -> set[tuple[Action, ...]]:
-    """The lines of every request that says the same, only of those with these very words when there is any."""
+    """The lines of every request that says the same: only of the person's own when there is any, then only of those
+    with these very words."""
     here = [request for request in world.requests
             if request.lang == lang and _can_run(request, world.skills) and _is_meant_here(request, world, bundle)]
-    for heard in (captured, captured_alike):
-        found = [(request, heard(request.ask, said.text, lang)) for request in here]
+    for is_shipped, heard in product((False, True), (captured, captured_alike)):
+        found = [(request, heard(request.ask, said.text, lang)) for request in here if request.is_shipped == is_shipped]
         readings = {tuple(fill(line, values) for line in _needed(request.lines, world.skills))
                     for request, values in found if values is not None and said.holds(values.values())}
         if readings:

@@ -3,7 +3,7 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import TYPE_CHECKING
 
-from . import store
+from . import layers
 from .phrasing import captured
 from .record import Trace
 from .schema import Request, World
@@ -15,7 +15,7 @@ if TYPE_CHECKING:
 def forget(report: Report, trace: Trace) -> None:
     """Take back what a task taught, now or once its learning is due, and mark the older skills it used as failed."""
     trace.is_wrong = True                    # set before the lock is asked for: a learning that waits for it stays out
-    store.update(lambda world: _without(world, report, trace))
+    layers.update(lambda world: _without(world, report, trace))
 
 
 def _without(world: World, report: Report, trace: Trace) -> World:
