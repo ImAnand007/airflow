@@ -130,7 +130,9 @@ def test_follow_ups_only_allow_a_readable_native_textarea(attribute: dict, actio
     Action("focus", target=1),
     Action("select_text", target=2, text="draft"),
 ])
-def test_other_keys_and_targets_never_use_the_native_editor_recheck(action: Action) -> None:
+def test_other_keys_and_targets_never_use_the_native_editor_recheck(
+        action: Action, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("AIRFLOW_STRICT", "1")
     scenario = Scenario()
     after = typed(scenario)
     fresh = scenario.snapshot(editor_element=replace(scenario.editor, value="HeadingSample body"))

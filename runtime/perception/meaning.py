@@ -4,6 +4,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING
 
+from .. import strictness
 from ..actions import Action
 from ..clipboard_shortcuts import normalized_keys
 from ..consent import selected_rows
@@ -87,7 +88,9 @@ def _with_words_selected(last: Action, before: Snapshot, after: Snapshot) -> Sna
 def _is_plain(action: Action, snapshot: Snapshot) -> bool:
     """Whether the effect depends only on where it lands: no risk, no point of a picture, no strict editor rule."""
     verbs = KEYBOARD_VERBS if action.target is None else CONTROL_VERBS
-    if action.verb not in verbs or action.start is not None or action.target2 is not None or is_erase(action):
+    if action.verb not in verbs or action.start is not None or action.target2 is not None:
+        return False
+    if is_erase(action) and strictness.is_strict():
         return False
     if editor.names_textarea(action, snapshot):
         return False

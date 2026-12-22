@@ -135,6 +135,36 @@ def test_erasing_and_drawn_actions_keep_the_strict_rule(action: Action) -> None:
     assert settled(action, [screen()]) is None
 
 
+CELL = Element(4, "AXTextArea", "textarea", "", handle="keys", frame=[0, 0, 9, 9], focused=True, in_web=True)
+DELETE = Action("key", text="delete")
+
+
+def test_what_is_written_is_erased_where_the_keyboard_still_is_on_a_page_that_never_rests(
+        monkeypatch: pytest.MonkeyPatch) -> None:
+    page = screen(CELL, SAVE)
+
+    for last_verb in ("", "press", "key", "type"):
+        assert settled(DELETE, [page], before=page, reasons=("content",) * MAX_READS, last_verb=last_verb) is page
+
+    monkeypatch.setenv("AIRFLOW_STRICT", "1")
+    assert settled(DELETE, [page], before=page) is None
+
+
+@pytest.mark.parametrize("fresh", [
+    screen(replace(CELL, handle="another"), SAVE), screen(replace(CELL, value="other"), SAVE),
+    screen(CELL, SAVE, dialog="sheet"), screen(LIST, ROW, SAVE), screen(replace(LIST), SAVE),
+])
+def test_nothing_is_erased_where_the_keyboard_or_what_it_holds_is_another(fresh: Snapshot) -> None:
+    assert settled(DELETE, [fresh], before=screen(CELL, SAVE)) is None
+
+
+@pytest.mark.parametrize("last_verb", ["", "press", "key"])
+def test_a_selected_row_is_never_erased_by_a_plan_of_an_earlier_read(last_verb: str) -> None:
+    rows = screen(replace(CELL, in_web=False), ROW, SAVE)
+
+    assert settled(DELETE, [rows], before=rows, last_verb=last_verb) is None
+
+
 def test_a_risky_control_keeps_the_strict_rule() -> None:
     risky = screen(LIST, ROW, replace(SAVE, label="Delete"))
 
