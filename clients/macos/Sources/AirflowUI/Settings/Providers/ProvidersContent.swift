@@ -5,12 +5,19 @@ import SwiftUI
 struct ProvidersContent: View {
     let guide: Guide
     @Environment(\.colorScheme) private var scheme
-    @State private var connections = AccountConnections(validatesOnSave: true)
+    @State private var connections: AccountConnections
     @State private var states: [String: ConnectionState] = [:]
-    @State private var presentation: Presentation?
+    @State private var presentation: ProviderPresentation?
     @State private var pendingDisconnect: Account?
     @State private var failure: ProviderDisconnectFailure?
     private let modelMemory = ProviderModelMemory()
+
+    init(guide: Guide, presentation: ProviderPresentation? = nil,
+         connections: AccountConnections = AccountConnections(validatesOnSave: true)) {
+        self.guide = guide
+        _connections = State(initialValue: connections)
+        _presentation = State(initialValue: presentation)
+    }
 
     private var strings: Strings { guide.strings }
     private var subscriptionAccounts: [Account] { [.claude, .chatgpt] }
@@ -51,6 +58,7 @@ struct ProvidersContent: View {
                     ProviderTile(strings: strings, account: account, name: subscriptionTitle(account),
                                  state: subscriptionState(account),
                                  action: { click(account) })
+                        .disabled(guide.isCoreLost)
                         .contextMenu { subscriptionMenu(account) }
                 }
             }
@@ -64,6 +72,7 @@ struct ProvidersContent: View {
                     ProviderTile(strings: strings, account: ProviderDirectory.account(of: vendor),
                                  name: ProviderDirectory.name(of: vendor, strings: strings),
                                  state: state(of: vendor), action: { click(vendor) })
+                        .disabled(guide.isCoreLost)
                         .contextMenu { vendorMenu(vendor) }
                 }
             }
@@ -77,6 +86,7 @@ struct ProvidersContent: View {
                     ProviderTile(strings: strings, account: ProviderDirectory.account(of: vendor),
                                  name: ProviderDirectory.name(of: vendor, strings: strings),
                                  state: state(of: vendor), action: { click(vendor) })
+                        .disabled(guide.isCoreLost)
                         .contextMenu { vendorMenu(vendor) }
                 }
             }
@@ -146,12 +156,12 @@ struct ProvidersContent: View {
         if actions.contains(.chooseModel) {
             Button(ProviderState.chooseModel.text(strings)) {
                 presentation = .models(vendor)
-            }
+            }.disabled(guide.isCoreLost)
         }
         if actions.contains(.replaceKey) {
             Button(strings.intelligence(vendor.usable ? .replace : .connect)) {
                 perform(ProviderDecision.managementRoute(vendor, account: account))
-            }
+            }.disabled(guide.isCoreLost)
         }
         if actions.contains(.disconnect) {
             Button(strings.intelligence(.disconnect), role: .destructive) { pendingDisconnect = account }
@@ -161,6 +171,7 @@ struct ProvidersContent: View {
     private func connectionSheet(_ account: Account) -> some View {
         ConnectionSheet(strings: strings, account: account, connections: connections,
                         state: states[account.rawValue] ?? connections.summary(account.rawValue),
+                        canUse: !guide.isCoreLost,
                         cancel: {
             let summary = connections.summary(account.rawValue)
             let previous = states[account.rawValue]
@@ -248,20 +259,6 @@ struct ProvidersContent: View {
     }
 
     private var hasSample: Bool { !ProviderSamples.connections.isEmpty }
-}
-
-private enum Presentation: Identifiable {
-    case connection(Account)
-    case key(Vendor)
-    case models(Vendor)
-
-    var id: String {
-        switch self {
-        case .connection(let account): "connection:\(account.rawValue)"
-        case .key(let vendor): "key:\(vendor.name)"
-        case .models(let vendor): "models:\(vendor.name)"
-        }
-    }
 }
 
 private enum Wording {

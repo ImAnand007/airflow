@@ -24,7 +24,7 @@ struct ProviderKeySheet: View {
                 if let logo = ProviderDirectory.logoAccount(of: vendor) { ProviderLogo(account: logo) }
                 Text(ProviderDirectory.name(of: vendor, strings: strings)).figtree(Metrics.titleSize, .semibold)
             }
-            ProviderKeyField(strings: strings, entry: $entry, submit: send)
+            ProviderKeyField(strings: strings, entry: $entry, canSubmit: !guide.isCoreLost, submit: send)
             HStack {
                 Spacer()
                 Button(strings.intelligence(.cancel), action: dismiss).buttonStyle(SoftButton())

@@ -6,6 +6,7 @@ struct ConnectionSheet: View {
     let account: Account
     let connections: AccountConnections
     @State var state: ConnectionState
+    let canUse: Bool
     let cancel: () -> Void
     var paste: () -> String? = { NSPasteboard.general.string(forType: .string) }
     let complete: (ConnectionState, Bool) -> Void
@@ -85,7 +86,7 @@ struct ConnectionSheet: View {
                     try finish(result)
                 }
             }
-            .disabled(!key.isEmpty)
+            .disabled(!canUse || !key.isEmpty)
             Button(strings.intelligence(.disconnect), role: .destructive) { confirmRemoval = true }
         }
     }
@@ -108,7 +109,7 @@ struct ConnectionSheet: View {
             Spacer()
             Button(strings.intelligence(.verify)) { run { try await store() } }
                 .buttonStyle(Press(primary: true, height: Design.compactButton))
-                .disabled(key.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                .disabled(!canUse || key.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
         }
         if account == .key {
             Button(strings.intelligence(.continueLogin)) {

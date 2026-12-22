@@ -111,6 +111,7 @@ struct LocalModelSheet: View {
             if case .empty = state {
                 Button(strings.text(.retry), action: retry)
                     .buttonStyle(Press(primary: true, height: SettingsDesign.buttonHeight))
+                    .disabled(guide.isCoreLost)
             }
         }
     }

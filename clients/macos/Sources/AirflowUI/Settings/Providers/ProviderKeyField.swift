@@ -4,6 +4,7 @@ import SwiftUI
 struct ProviderKeyField: View {
     let strings: Strings
     @Binding var entry: String
+    let canSubmit: Bool
     let submit: () -> Void
 
     var body: some View {
@@ -12,7 +13,7 @@ struct ProviderKeyField: View {
                 SecureField(strings.intelligence(.key), text: $entry).textFieldStyle(.roundedBorder)
                 Button(strings.intelligence(.verify), action: submit)
                     .buttonStyle(Press(primary: true, height: Design.compactButton))
-                    .disabled(isEmpty)
+                    .disabled(!canSubmit || isEmpty)
             }
             FlowText(strings.intelligence(.vendorKeyHint), size: Design.TypeSize.caption)
                 .foregroundStyle(.secondary)

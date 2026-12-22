@@ -39,11 +39,12 @@ import Testing
     private let bitmap: NSBitmapImageRep
 
     init(_ view: AnyView) throws {
-        try self.init(of: NSHostingView(rootView: view.environment(\.colorScheme, .light)), in: Self.size)
+        let host = NSHostingView(rootView: view.environment(\.colorScheme, .light))
+        host.frame = Self.size
+        try self.init(of: host, in: Self.size)
     }
 
     init(of view: NSView, in bounds: NSRect) throws {
-        view.frame = bounds
         view.layoutSubtreeIfNeeded()
         bitmap = try #require(view.bitmapImageRepForCachingDisplay(in: bounds))
         view.cacheDisplay(in: bounds, to: bitmap)
