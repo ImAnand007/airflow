@@ -250,7 +250,7 @@ Future hardware evaluation (not yet performed, so no measurements are reported h
 
 ## Learned skills
 
-What Freefall learns from the tasks it finishes lives in `world.yaml` in the app-support folder (or
+What Freefall learns from the tasks it carries out lives in `world.yaml` in the app-support folder (or
 at `FREEFALL_WORLD_FILE`), owner-only. It is made to be read and edited:
 
 ```yaml
@@ -278,7 +278,8 @@ skills:
   planner whole when the part could end inside a name, a quotation or a dictated text, when the rest
   does not start with another verb, denies something or points back (`world.refers_back`), and in
   `cloud_sees: controls`, where the planner is not told what ran.
-- `apps` keeps which controls a step brought up. Rows, cells, links and document text are left out.
+- `apps` keeps which controls a step brought up. Rows, cells, links and document text are left out. A task
+  that failed by itself leaves only this; one that you stopped or refused teaches nothing.
 - When an app changed and the planner finished what a skill could not, the skill keeps the new steps in
   place of the ones that failed.
 - "That was wrong" ("eso estuvo mal") right after a command removes the skill and the request it

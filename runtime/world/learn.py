@@ -44,10 +44,7 @@ def learn(world: World, episode: Episode) -> tuple[World, tuple[Skill, ...]]:
     Returns:
         The new world, and the skills that were not in it before.
     """
-    steps = [step for step in episode.steps if step is not None]
-    said = said_values(episode).union(episode.values)
-    owned = [value for step in steps for value, _ in contents(step.action, said)]
-    values = _Values(said, frozenset([*episode.private, *episode.values, *owned]))
+    steps, values = _taken(episode)
     skills, task = _mended(world, episode, values)
     own = tuple(step for step in task.steps if step is None or not step.is_aside)
     lines = [_line_for(part, skills, values) for part in split(replace(task, steps=own), skills)]
@@ -59,9 +56,24 @@ def learn(world: World, episode: Episode) -> tuple[World, tuple[Skill, ...]]:
         requests = with_request(requests, request, skills)
 
     created = tuple(skill for name, skill in skills.items() if name not in world.skills)
-    usable = [step for step in steps if _is_usable(step, values)]
 
-    return World(_with_effects(world.apps, usable, values), skills, requests), created
+    return World(_with_effects(world.apps, steps, values), skills, requests), created
+
+
+def learn_effects(world: World, episode: Episode) -> World:
+    """Keep only what each step brought up in its app, from a task that is not known to have done what was asked."""
+    apps = _with_effects(world.apps, *_taken(episode))
+
+    return replace(world, apps={bundle: app for bundle, app in apps.items() if app.effects or bundle in world.apps})
+
+
+def _taken(episode: Episode) -> tuple[list[Performed], _Values]:
+    """The steps of a task that can be found again, and what in it is the user's."""
+    steps = [step for step in episode.steps if step is not None]
+    said = said_values(episode).union(episode.values)
+    owned = [value for step in steps for value, _ in contents(step.action, said)]
+
+    return steps, _Values(said, frozenset([*episode.private, *episode.values, *owned]))
 
 
 def _mended(world: World, episode: Episode, values: _Values) -> tuple[dict[str, Skill], Episode]:
@@ -162,9 +174,9 @@ def _first_name(steps: Sequence[Performed], names: Mapping[str, str]) -> str:
 
 
 def _with_effects(apps: Mapping[str, App], steps: Iterable[Performed], values: _Values) -> dict[str, App]:
-    """The apps with the controls each step brought up, the latest step last. A page is not a part of its browser."""
+    """The apps with the controls each usable step brought up, the latest last. A page is not a part of its browser."""
     known = dict(apps)
-    for step in steps:
+    for step in (step for step in steps if _is_usable(step, values)):
         app = known.get(step.app) or App(step.app, step.app_name)
         effects, controls = dict(app.effects), expected([replace(step, state="")], {}, values.private)
         is_of_the_app = step.action.verb != "open_app" and step.action.label not in values.said

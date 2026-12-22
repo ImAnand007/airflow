@@ -101,10 +101,11 @@ class Course:
         self.trace.saw(snapshot)
 
     def finish(self) -> None:
-        """Learn from a task that ended well, without holding the command that ends."""
+        """Learn from a task that ended, without holding the command that ends."""
         if not self.trace.steps and not self.trace.ran:
             return
 
+        self.trace.is_stopped = self.performer.stopped()
         self.defer(self._keep)
 
     def forget(self) -> None:

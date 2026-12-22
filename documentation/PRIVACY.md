@@ -339,8 +339,9 @@ and `models/`. Local stores that hold anything derived from requests are:
   policy preferences. See [INTELLIGENCE.md](INTELLIGENCE.md).
 - Optional local lessons (`lessons.json`, off by default) keep only a failure code, language and
   date, up to 200 entries, to build synthetic regression tasks. See [LESSONS.md](LESSONS.md).
-- `world.yaml` (`runtime/world/`, on by default): what Freefall learned from the tasks it finished, on
-  this Mac, owner-only and readable. It holds app names, the names of controls, key combos, the menu
+- `world.yaml` (`runtime/world/`, on by default): what Freefall learned from the tasks it carried out,
+  on this Mac, owner-only and readable. A task that failed only leaves which controls brought up
+  which. It holds app names, the names of controls, key combos, the menu
   items that have a shortcut (history, recent files and window lists have none, or a numbered one,
   and are left out) and the wording of requests with the values you said taken out. Typed text, document text, addresses, file
   names and secure fields are not written to it. The name of a row or link a task went through can be
