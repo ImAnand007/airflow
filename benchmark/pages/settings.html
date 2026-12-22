@@ -60,7 +60,7 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 "use strict";
 /* kit */
 const REPLY_DELAY_IN_MILLISECONDS = 600;
-const INPUT_EVENTS = ["pointerdown", "keydown", "click", "input", "change", "dragstart"];
+const INPUT_EVENTS = ["pointerdown", "keydown", "click", "input", "change", "contextmenu", "dragstart"];
 const MODIFIER_KEYS = ["Meta", "Control", "Alt", "AltGraph", "Shift", "CapsLock", "Fn"];
 
 function readOptions(search) {
@@ -157,7 +157,7 @@ const TABS = [
     { label: { en: "Security", es: "Seguridad" }, settings: ["twoSteps", "hideContent", "autoLock"] }] },
 ];
 const CHOICES = { theme: ["light", "dark", "system"], autoLock: ["1", "5", "15", "never"] };
-const TASKS = [{ weekly: "on", autoLock: "5" }, { previews: "off", theme: "dark" }, { statistics: "off", autoLock: "15" }];
+const TASKS = [{ weekly: "on", autoLock: "5" }, { previews: "off", theme: "dark" }];
 const TEXT = {
   en: { name: "Settings", hint: "Changes apply when you save them.", save: "Save changes", discard: "Discard",
     unsaved: "You have unsaved changes", saved: "Changes saved", sections: "Sections",

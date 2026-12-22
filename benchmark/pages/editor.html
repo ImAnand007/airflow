@@ -52,7 +52,7 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 "use strict";
 /* kit */
 const REPLY_DELAY_IN_MILLISECONDS = 600;
-const INPUT_EVENTS = ["pointerdown", "keydown", "click", "input", "change", "dragstart"];
+const INPUT_EVENTS = ["pointerdown", "keydown", "click", "input", "change", "contextmenu", "dragstart"];
 const MODIFIER_KEYS = ["Meta", "Control", "Alt", "AltGraph", "Shift", "CapsLock", "Fn"];
 
 function readOptions(search) {
@@ -149,7 +149,7 @@ const TASKS = [
 const TOOLS = [
   { command: "bold", face: "B", style: "font-weight: 800" }, { command: "italic", face: "I", style: "font-style: italic" },
   { command: "underline", face: "U", style: "text-decoration: underline" }, null,
-  { command: "insertUnorderedList", face: "\u2022 \u2014" }, { command: "insertOrderedList", face: "1. \u2014" }, null,
+  { command: "insertUnorderedList", face: "\u2022 \u2261" }, { command: "insertOrderedList", face: "1. \u2261" }, null,
   { command: "undo", face: "\u21B6" }, { command: "redo", face: "\u21B7" },
 ];
 const TEXT = {

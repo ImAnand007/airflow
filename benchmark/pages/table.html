@@ -54,7 +54,7 @@ td input { width: 150px; padding: 4px 10px; }
 "use strict";
 /* kit */
 const REPLY_DELAY_IN_MILLISECONDS = 600;
-const INPUT_EVENTS = ["pointerdown", "keydown", "click", "input", "change", "dragstart"];
+const INPUT_EVENTS = ["pointerdown", "keydown", "click", "input", "change", "contextmenu", "dragstart"];
 const MODIFIER_KEYS = ["Meta", "Control", "Alt", "AltGraph", "Shift", "CapsLock", "Fn"];
 
 function readOptions(search) {
@@ -246,7 +246,7 @@ function start() {
     const locale = options.language === "es" ? "es-AR" : "en-US";
     const shown = column === "amount" ? row.amount.toLocaleString(locale) : row.note;
     return make("button", { type: "button", class: "edit", onclick: () => act({ editing: `${row.id} ${column}` }),
-      "aria-label": `${text[column]} ${text.of} ${row.client}: ${shown || text.add}` }, shown || "\u2014");
+      "aria-label": `${text[column]} ${text.of} ${row.client}: ${shown || text.add}` }, shown || "+");
   }
 
   function drawCell(cell, row, column) {
