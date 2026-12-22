@@ -12,6 +12,8 @@ from benchmark.challenges.schema import Turn
 from benchmark.challenges.score import evaluate
 from benchmark.comparison import samples_of, summarize_runs
 from runtime.progress.tracker import STUCK
+from runtime.world import store
+from runtime.world.schema import App, World
 
 CASES = {f"{code}:{task.id}": task for code in LANGUAGES for task in catalog(code)}
 
@@ -160,6 +162,21 @@ def test_an_invalid_plan_does_not_echo_its_text(tmp_path: Path, capsys: pytest.C
 
     output = capsys.readouterr().out
     assert status == 1 and "private payload" not in output and "invalid-line" in output
+
+
+def test_the_challenges_neither_need_nor_change_what_this_mac_has_learned(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture
+) -> None:
+    learned = tmp_path / "world.yaml"
+    monkeypatch.setenv("FREEFALL_WORLD", "1")
+    monkeypatch.setenv("FREEFALL_WORLD_FILE", str(learned))
+    store.save(World({"com.example.records": App("com.example.records", "Records", commands={"File > New": "cmd+n"})}))
+    before = learned.read_text(encoding="utf-8")
+
+    status = main(["--reference", "--lang", "en", "--id", "workshop-room"])
+
+    assert status == 0 and "1/1 passed" in capsys.readouterr().out
+    assert learned.read_text(encoding="utf-8") == before
 
 
 def test_the_existing_comparison_preserves_the_language_and_the_failed_attempt() -> None:
