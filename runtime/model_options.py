@@ -11,6 +11,7 @@ NITRO_SUFFIX = ":nitro"
 NITRO_ROUTING = "nitro"
 DEFAULT_ROUTING = "default"
 LATENCY_SORT = "latency"
+PRIORITY_TIER = "priority"     # served first when the model has it, and by its other endpoints when it does not
 REFUSAL_STATUS = 400
 LOW_REASONING_EFFORT = "low"
 MAXIMUM_REMEMBERED_MODELS = 256
@@ -108,6 +109,7 @@ def chat_body(request: ChatRequest, memory: ReasoningMemory | None = None) -> di
     if request.is_latency_routed:
         body["model"] = request.model.removesuffix(NITRO_SUFFIX) or request.model
         body["provider"] = {"sort": LATENCY_SORT}
+        body["service_tier"] = PRIORITY_TIER
     if caches_system(request.provider, request.model):
         body["messages"] = cacheable_system(request.messages)
 

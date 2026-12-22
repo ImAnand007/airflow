@@ -193,8 +193,9 @@ It is optional, off unless enabled, and has no switch in the settings window. It
 an OpenRouter primary, and switching accounts clears it with the other routing choices. Turning it on does not enable cloud
 planning or images.
 
-When on, OpenRouter requests to the default endpoint sort providers by latency and drop a trailing
-`:nitro` from the model name on the wire. Selected or escalated models and picture turns on that
+When on, OpenRouter requests to the default endpoint ask for the fast tier of the model, sort
+providers by latency and drop a trailing `:nitro` from the model name on the wire. The fast tier costs
+more, twice the price for the OpenAI models, and a model without one keeps its normal price. Selected or escalated models and picture turns on that
 endpoint follow the same option; accounting keeps the configured model name, and other request
 options, safety checks, accounts and custom endpoints are unchanged.
 [Latency and model selection](LATENCY.md) gives the exact request changes, the `AIRFLOW_ROUTING`
@@ -204,7 +205,9 @@ Provider selection can change which provider answers and therefore the first res
 offers no latency or success guarantee. Live provider availability and load vary, and the sort
 targets first-token latency, not the first valid action or task completion. In the previous
 17 December 2026 comparison in [Latency and model selection](LATENCY.md), `sort: latency` had a
-higher median time to the first planner line than both `:nitro` and default routing. DeepSeek V4.1
+higher median time to the first planner line than both `:nitro` and default routing. With the fast
+tier, on 22 December 2026, the median first line came 13 percent sooner on `openai/gpt-6.2-sol` and 22
+percent sooner on `openai/gpt-6.3-astra`, and no sooner on the default model. DeepSeek V4.1
 Flash on `:nitro` remains the default, with latency routing off unless enabled.
 
 ## Read usage

@@ -71,9 +71,13 @@ such as `latency,default`, keeps the default behavior. When it is unset, the sav
 When latency routing is active, each OpenRouter request sent to the default endpoint
 (`runtime/planner.py`):
 
-- sends `provider: {"sort": "latency"}`;
+- sends `service_tier: "priority"`, so the fast endpoints of the model are tried first. A model without
+  one is served by its other endpoints at their price;
+- sends `provider: {"sort": "latency"}`, which orders the endpoints of each group;
 - removes a terminal `:nitro` suffix from the model name on the wire; other model names stay
   unchanged.
+
+A fast endpoint costs more: twice the price for the OpenAI models measured below.
 
 All other request options stay the same, including `usage`, `reasoning`, `max_tokens`,
 `temperature` and streaming. The change applies to every OpenRouter call on the default endpoint,
@@ -121,6 +125,39 @@ default routing, 701 ms with `sort: latency`, and 761 to 2178 ms on single provi
 `sort: latency` option was slower than `:nitro` in that small sample, and medians from one setup
 are not a guarantee for other requests. DeepSeek V4.1 Flash on `:nitro` remains the default, and
 latency routing stays off unless enabled.
+
+### Measured on 22 December 2026
+
+Recorded planner turns (about 6,000 input tokens and one picture) were sent again to OpenRouter in
+pairs, in random order, on a kept connection. A line with a random number opened each user message, so
+only the system instructions could come from the cache. Times are to the first action line, in
+milliseconds.
+
+| Model | Change | Pairs | Median | p90 | Faster in | Same first line |
+| --- | --- | --- | --- | --- | --- | --- |
+| `openai/gpt-6.2-sol` | default route to `sort: latency` alone | 12 | 1,024 to 2,138 | 1,813 to 2,825 | 1 | 11 |
+| `openai/gpt-6.2-sol` | default route to the fast tier | 32 | 1,216 to 1,054 | 1,784 to 1,405 | 21 | 25 |
+| `openai/gpt-6.3-astra` | default route to the fast tier | 10 | 1,677 to 1,302 | 2,282 to 1,509 | 10 | 9 |
+| `deepseek/deepseek-v4.1-flash-1214` | `:nitro` to `sort: latency` alone | 16 | 648 to 620 | 888 to 1,260 | 8 | 13 |
+| `deepseek/deepseek-v4.1-flash-1214` | `:nitro` to latency routing with the fast tier | 16 | 648 to 597 | 888 to 815 | 10 | 12 |
+| `deepseek/deepseek-v4.1-flash-1214` | the same request twice | 24 | 682 to 546 | 912 to 734 | 17 | 18 |
+
+`sort: latency` alone moved the OpenAI model to other hosts, which took twice as long. The last row is
+the noise of the method: latency routing gives DeepSeek V4.1 Flash nothing that can be told from it. The
+same first line is not always written for the same request either: 9 of 10 turns on
+`openai/gpt-6.2-sol` when the default route was asked twice, 7 of 10 when the fast tier was. These counts
+are too small to say that the fast tier chooses as well on that model.
+
+What was measured and not kept, because its gain was within that noise or it changed the choices:
+
+- a smaller picture (75 and 85 percent) and a lower JPEG quality;
+- `detail: low`, which kept the first line on 7 of 12 turns, and no picture, which kept it on 4 of 12;
+- the `ultrafast` tier, as fast as the fast one for one and a half times its price;
+- `verbosity: low`, and one fixed host in place of the default route;
+- asking in the instructions for more lines in each reply, which added 0.1 to 0.25 lines.
+
+A new connection costs 60 ms more than a kept one, and a kept one still worked after 100 s without use.
+Upload and network take about 60 ms of a turn. The rest is the wait for the model.
 
 ## Timing metrics
 

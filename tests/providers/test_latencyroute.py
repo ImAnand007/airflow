@@ -10,6 +10,7 @@ from runtime.planner import PROVIDERS, ChatBrain
 from tests.support.template_server import does_not_know_templates
 
 DEFAULT_OPENROUTER_MODEL = PROVIDERS["openrouter"]["model"]
+ROUTED_FIELDS = ("model", "provider", "service_tier")
 
 STREAM = (
     'data: {"choices":[{"delta":{"content":"done\\n"}}]}\n\n'
@@ -53,8 +54,15 @@ def test_default_openrouter_request_keeps_nitro_and_does_not_set_provider_routin
 
     assert DEFAULT_OPENROUTER_MODEL.endswith(":nitro")
     assert body["model"] == DEFAULT_OPENROUTER_MODEL
-    assert "provider" not in body
+    assert "provider" not in body and "service_tier" not in body
     assert brain.last.provider == "openrouter" and brain.last.model == DEFAULT_OPENROUTER_MODEL
+
+
+@pytest.mark.parametrize("model", [DEFAULT_OPENROUTER_MODEL, "openai/gpt-6.3-astra"])
+def test_latency_routing_asks_for_the_fast_tier_of_the_vendor(model: str) -> None:
+    _, request = exchange(routing="latency", model=model)
+
+    assert json.loads(request.content)["service_tier"] == "priority"
 
 
 def test_latency_routing_sorts_by_latency_and_strips_nitro_only_on_the_wire() -> None:
@@ -62,8 +70,8 @@ def test_latency_routing_sorts_by_latency_and_strips_nitro_only_on_the_wire() ->
     latency_brain, latency_request = exchange(routing="latency")
     default_body = json.loads(default_request.content)
     latency_body = json.loads(latency_request.content)
-    default_options = {key: value for key, value in default_body.items() if key not in ("model", "provider")}
-    latency_options = {key: value for key, value in latency_body.items() if key not in ("model", "provider")}
+    default_options = {key: value for key, value in default_body.items() if key not in ROUTED_FIELDS}
+    latency_options = {key: value for key, value in latency_body.items() if key not in ROUTED_FIELDS}
 
     assert latency_body["model"] == DEFAULT_OPENROUTER_MODEL.removesuffix(":nitro")
     assert latency_body["provider"] == {"sort": "latency"}
@@ -122,7 +130,7 @@ def test_latency_routing_does_not_change_gemini_vercel_or_local_requests(provide
 
     assert str(request.url) == PROVIDERS[provider]["base_url"] + "/chat/completions"
     assert body["model"] == model
-    assert "provider" not in body
+    assert "provider" not in body and "service_tier" not in body
     assert brain.last.provider == provider and brain.last.model == model
 
 
