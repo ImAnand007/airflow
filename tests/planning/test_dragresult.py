@@ -13,10 +13,10 @@ DRAGGED = 'drag #9 830 284 830 334 (canvas "the whole window")'
 
 @pytest.mark.parametrize("history", [
     [DRAGGED], ["drag #9 830 284 830 334"], [f'{DRAGGED}   -> brought up: button "Saving"', CONTROLS_CHANGED]])
-def test_a_planner_that_just_dragged_in_a_picture_is_told_to_compare_and_to_undo_a_resize(history: list[str]) -> None:
+def test_a_planner_that_just_dragged_in_a_picture_is_told_to_compare_and_to_undo_a_resize_or_a_turn(history: list[str]) -> None:
     told = user_message("en", "move the title down", None, history, notes=PICTURED)
 
-    assert told.endswith(dragresult.COMPARE_FIRST) and "key cmd+z" in told
+    assert told.endswith(dragresult.COMPARE_FIRST) and "turned over instead of only moving" in told and "key cmd+z" in told
 
 
 @pytest.mark.parametrize("history", [
