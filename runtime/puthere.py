@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from .pastecontrols import is_paste_key, is_paste_label
 from .result import DONE
 
 if TYPE_CHECKING:
@@ -25,4 +26,11 @@ def wrote_something(report: Report) -> bool:
 
 
 def _is_write(action: dict) -> bool:
-    return action.get("status") == DONE and str(action.get("verb") or "") in WRITE_VERBS
+    if action.get("status") != DONE:
+        return False
+
+    verb = str(action.get("verb") or "")
+    if verb == "key":
+        return is_paste_key(str(action.get("line") or "").removeprefix("key "))
+
+    return verb in WRITE_VERBS or (verb == "press" and is_paste_label(str(action.get("label") or "")))

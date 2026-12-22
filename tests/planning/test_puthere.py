@@ -115,6 +115,32 @@ def test_a_failed_write_is_not_a_write() -> None:
     assert TaskEnds().round_ended(ending(report, history))
 
 
+@pytest.mark.parametrize("action", [
+    {"line": "key cmd+v", "verb": "key"},
+    {"line": "key command+v", "verb": "key"},
+    {"line": "press #4", "verb": "press", "label": "Edit > Paste"},
+    {"line": "press #4", "verb": "press", "label": "Pegar"},
+])
+def test_a_paste_by_its_shortcut_or_its_menu_item_counts_as_having_written(action: dict[str, str]) -> None:
+    report = put_report()
+    report.actions.append({**action, "status": DONE})
+    history: list[str] = []
+
+    assert not TaskEnds().round_ended(ending(report, history))
+    assert history == []
+
+
+@pytest.mark.parametrize("action", [
+    {"line": "key cmd+c", "verb": "key"},
+    {"line": "press #4", "verb": "press", "label": "Copy"},
+])
+def test_a_shortcut_or_a_control_that_does_not_paste_is_not_a_write(action: dict[str, str]) -> None:
+    report = put_report()
+    report.actions.append({**action, "status": DONE})
+
+    assert TaskEnds().round_ended(ending(report, []))
+
+
 def test_the_corrective_line_never_names_the_app_the_request_started_in() -> None:
     assert "Notes" not in puthere.CORRECTIVE
 
