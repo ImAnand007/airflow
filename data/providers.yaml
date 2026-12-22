@@ -15,6 +15,8 @@
 # silence_s       optional: seconds without a single byte after which the request counts as lost and
 #                 is sent again. Only for a vendor that keeps the stream alive while it works. Measured on
 #                 openrouter, thinking or not: first byte in 1.9 s at most, gaps of 0.5 s at most (86 requests).
+#                 anthropic documents that its stream stays open with events while the model thinks, but gives no
+#                 bound and was not measured here, so its value is a cautious one.
 #
 # The empty base_url of "compatible" means the user's own settings supply it (custom_base_url
 # and custom_model in the settings file, or FREEFALL_BASE_URL and FREEFALL_MODEL).
@@ -61,6 +63,7 @@ providers:
     wire: anthropic
     models_path: /models
     vision: true
+    silence_s: 15
   deepseek:
     base_url: https://api.deepseek.com/v1
     key_env: DEEPSEEK_API_KEY

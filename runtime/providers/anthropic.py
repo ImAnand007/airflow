@@ -15,7 +15,7 @@ from ..axtree import ROOT
 from ..completions import CUT_REPLY, MAXIMUM_REPLY_CHARACTERS, ReplyCut, StreamFailure
 from ..errors import BrainError, Interrupted, Unanswered
 from ..interruption import guarded_lines
-from ..planner import Call, element_counts, pictured_frame, system_prompt, user_message
+from ..planner import Call, element_counts, pictured_frame, request_timeout, system_prompt, user_message
 from ..usage import ClaudeUsage
 from ..usage_log import USAGE_LOG, usage_row, write_usage
 from .messages import ANTHROPIC_VERSION, message_events
@@ -129,8 +129,8 @@ class AnthropicBrain:
         if not self.api_key:
             raise BrainError(f"{KEY} is not set")
         self.base_url = str(_setting("base_url", DEFAULT_BASE_URL)).rstrip("/")
-        self.http = http if http is not None else local_endpoint.make_http_client(
-            float(_setting("timeout_s", DEFAULT_TIMEOUT_IN_SECONDS)), self.cloud, httpx.Client)
+        timeout = request_timeout(self.provider, float(_setting("timeout_s", DEFAULT_TIMEOUT_IN_SECONDS)))
+        self.http = http if http is not None else local_endpoint.make_http_client(timeout, self.cloud, httpx.Client)
         self.log_usage = True
         self.last = Call()
         self.vault = None

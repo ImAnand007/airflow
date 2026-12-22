@@ -58,6 +58,12 @@ class Call:
     cut: bool = False                 # the reply ended before the model did: its unfinished last line was not run
 
 
+def request_timeout(provider: str, timeout: float) -> httpx.Timeout:
+    """When a request counts as lost: a connection that hangs, or a stream silent for longer than its vendor's."""
+    silence = PROVIDERS[provider]["silence"] or timeout
+    return httpx.Timeout(timeout, read=silence, connect=CONNECT_TIMEOUT_IN_SECONDS)
+
+
 class ChatBrain:
     route: str = ""
     limited_reasoning: bool = False
@@ -92,8 +98,7 @@ class ChatBrain:
         if p["key_env"] and not self.api_key:
             raise BrainError(f"{p['key_env']} is not set")
         self.temperature, self.max_tokens = temperature, max_tokens
-        self.http = local_endpoint.make_http_client(
-            httpx.Timeout(timeout, read=p["silence"] or timeout, connect=CONNECT_TIMEOUT_IN_SECONDS), self.cloud, httpx.Client)
+        self.http = local_endpoint.make_http_client(request_timeout(provider, timeout), self.cloud, httpx.Client)
         self.log_usage: bool = True
         self.last = Call()
         self.vault = None                # the user's own data and this utterance's secrets, when there are any
