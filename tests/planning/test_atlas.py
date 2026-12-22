@@ -27,6 +27,10 @@ def test_a_task_that_only_goes_back_is_told_the_records_close_to_its_request_tha
                                      '#16 button "8288" (Anchor Parcel Ground)')
 
 
+def test_a_task_that_has_its_answer_or_only_waits_is_not_pushed_to_open_more() -> None:
+    assert "unless the request is already answered or only waits for something" in back_and_forth(3).told()
+
+
 def test_a_record_that_was_opened_is_not_told_again() -> None:
     walk = Walk(REQUEST, SHIPMENTS).press("3180", ORDER).press("Close", SHIPMENTS).press("Orders", ORDERS)
 

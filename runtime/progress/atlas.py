@@ -21,7 +21,7 @@ PLACE_CHARACTERS = 50
 FIRST_PLACE = "the first screen"
 SEEN_BEFORE = (
     "This task keeps opening screens it has already read, and what it looks for is on none of them. The next line must "
-    "open one of these, which it has never opened:")
+    "open one of these, which it has never opened, unless the request is already answered or only waits for something:")
 SAID = "Already read"
 HERE = "On this screen"
 ELSEWHERE = "On other screens"
