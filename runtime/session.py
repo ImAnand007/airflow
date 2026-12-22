@@ -501,17 +501,10 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
                     now = time.perf_counter()
                     debug.result(action.verb, res.status)
                     touched = snap.get(action.target) if action.target is not None and snap is not None else None
-                    rep.actions.append({"line": res.action, "status": res.status, "detail": res.detail,
-                                        "kind": touched.kind if touched is not None else "", "verb": action.verb,
-                                        "fallback": res.fallback, "risk": res.risk, "ms": res.ms,
-                                        "label": res.label, "app": res.app, "drafted": drafted,
-                                        "t": round((now - t0) * 1e3 - res.ms, 1)})
+                    callrecord.record_action(rep, callrecord.Ran(action, res, touched, drafted, now - t0))
                     acted = True
                     logged = f"  {res.status:8s} {res.action}" + (f"   ({res.detail})" if res.detail else "")
                     self.log(logged if keep_words() else f"  {res.status:8s} {redact_line(res.action)}")
-                    from .actiontiming import is_effective_action
-                    if rep.ms_to_first_action is None and is_effective_action(res.status, action.verb):
-                        rep.ms_to_first_action = round((now - t0 - res.ms / 1e3) * 1e3, 1)
                     if res.status in (STOPPED, REFUSED):      # the user said no: the request ends here
                         rep.stopped, rep.refused = res.status == STOPPED, res.status == REFUSED
                         break

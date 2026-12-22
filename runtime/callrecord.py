@@ -1,12 +1,17 @@
 from __future__ import annotations
 
+from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+from .actiontiming import is_effective_action
 from .intelligence.catalog import FAST, THINKING
 
 if TYPE_CHECKING:
+    from .actions import Action
     from .planner import Call
+    from .result import Result
     from .session_types import Report
+    from .snapshot import Element
 
 TIER_NAMES = frozenset({FAST, THINKING})
 OMITTED_PICTURE = "omitted"
@@ -58,3 +63,24 @@ def record_call(report: Report, call: Call) -> None:
     if getattr(call, "picture_omitted", False):
         report.pictures = max(report.pictures - 1, 0)
         report.record_picture_failure(OMITTED_PICTURE)
+
+
+@dataclass(frozen=True)
+class Ran:
+    action: Action
+    result: Result
+    touched: Element | None      # the control the line named, as it was read before the line ran
+    is_drafted: bool
+    seconds: float               # from the end of speech to the end of the action
+
+
+def record_action(report: Report, ran: Ran) -> None:
+    """Add one executed line to the report, and the time of the first one that had an effect."""
+    result, started_at_ms = ran.result, ran.seconds * 1e3 - ran.result.ms
+    report.actions.append({"line": result.action, "status": result.status, "detail": result.detail,
+                           "kind": ran.touched.kind if ran.touched is not None else "", "verb": ran.action.verb,
+                           "fallback": result.fallback, "risk": result.risk, "ms": result.ms,
+                           "label": result.label, "app": result.app, "drafted": ran.is_drafted,
+                           "t": round(started_at_ms, 1)})
+    if report.ms_to_first_action is None and is_effective_action(result.status, ran.action.verb):
+        report.ms_to_first_action = round(started_at_ms, 1)
