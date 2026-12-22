@@ -22,6 +22,7 @@ def test_a_request_with_a_condition_or_a_time_is_told_how_to_wait_after_the_comm
 
     assert message.index(request_text) < message.index(STAY_ON_WATCH)
     assert 'wait "what you wait for"' in STAY_ON_WATCH.replace("\\", "") and "wait #N x y" in STAY_ON_WATCH
+    assert "wait words " in STAY_ON_WATCH and "wait gone " in STAY_ON_WATCH and "wait enabled " in STAY_ON_WATCH
 
 
 @pytest.mark.parametrize(("request_text", "language"), [
