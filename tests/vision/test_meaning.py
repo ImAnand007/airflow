@@ -17,6 +17,7 @@ SAVE = Element(3, "AXButton", "button", "Apply", handle="apply", frame=[0, 120, 
 FIELD = Element(4, "AXTextField", "textfield", "", handle="field", frame=[0, 0, 100, 20], focused=True, value="alpha")
 NEW_FOLDER, TYPE, PRESS = Action("key", text="cmd+shift+n"), Action("type", text="beta"), Action("press", target=3)
 SAVE_AS = Action("save", text="~/Documents/note.txt")
+SELECT = Action("select_text", text="alpha")
 
 
 class Guard:
@@ -109,6 +110,14 @@ def test_enter_runs_when_the_text_typed_before_it_arrives_late() -> None:
     reads = [screen(replace(FIELD, value="beta")), screen(replace(FIELD, value="beta"))]
 
     assert settled(Action("key", text="enter"), reads, before=screen(FIELD), last_verb="type") is reads[1]
+
+
+def test_words_are_selected_in_the_field_that_keeps_the_keyboard() -> None:
+    fresh, unstable = screen(FIELD), ("changed_during_read",) * MAX_READS
+
+    assert settled(SELECT, [fresh], before=screen(FIELD), reasons=unstable) is fresh
+    assert settled(SELECT, [fresh], before=screen(FIELD), reasons=unstable, last_verb="focus") is fresh
+    assert settled(SELECT, [screen(replace(FIELD, handle="another field"))], before=screen(FIELD)) is None
 
 
 def test_a_control_is_followed_to_its_new_number() -> None:
