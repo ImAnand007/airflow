@@ -221,6 +221,8 @@ def capture(reader, app: dict | None = None, menus: bool = True, max_nodes: int 
     missed = None if context else controlaction.mark_focused(window.elements, reader.ax, int(app["pid"]))
     window.elements += keyboardfield.unlisted(reader.ax, missed, window.elements, secure_roles())
     elements = window.elements + _context_elements(context, len(window.elements) + 1)
+    if context and _CONTEXT.get("window_pid") is None:      # drawn by a page: a system menu holds items alone
+        elements += menucontrols.listed(reader.ax, _CONTEXT.get("owner"), len(elements) + 1)
 
     mstats = {}
     if menus and not context:

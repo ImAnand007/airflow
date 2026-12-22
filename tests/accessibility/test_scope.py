@@ -103,6 +103,18 @@ def test_an_open_context_menu_is_all_that_is_read():
     assert ax.calls_for("web") == 0
 
 
+def test_a_palette_in_the_menu_a_page_draws_is_read_with_its_items():
+    nodes = F.with_context_menu(F.heavy_page())
+    nodes["context menu"]["AXChildren"] = ["yellow", *nodes["context menu"]["AXChildren"]]
+    nodes["yellow"] = {"AXRole": "AXCheckBox", "AXDescription": "yellow", "AXFrame": [10, 10, 20, 20]}
+    axtree.note_context_menu(F.MENU_OWNER)
+
+    snap, _ = read(nodes)
+
+    assert [element.label for element in snap.elements if element.kind != "menuitem"] == ["yellow"]
+    assert [element.id for element in snap.elements] == list(range(1, len(snap.elements) + 1))
+
+
 def test_an_app_with_an_open_menu_is_not_asked_what_has_the_keyboard():
     axtree.note_context_menu(F.MENU_OWNER)
 

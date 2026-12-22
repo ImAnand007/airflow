@@ -4,12 +4,14 @@ from collections.abc import Iterator
 
 import pytest
 
-from runtime import axtree
+from runtime import axtree, menucontrols
 from runtime.actions import parse_line
 from runtime.executor import DONE, Executor
 from runtime.safety import AllowAll
 from runtime.snapshot import Element
 from tests.support.menufakes import FakeReader, Hands, item, snap
+
+COLOR_FRAME = [40.0, 80.0, 20.0, 20.0]
 
 
 @pytest.fixture(autouse=True)
@@ -60,3 +62,22 @@ def test_a_submenu_a_page_draws_beside_its_menu_is_listed_with_it(owner: str) ->
     axtree.note_context_menu(owner)
 
     assert names(reader) == ["Filas ►", "Insertar 1 fila encima"]
+
+
+def test_the_colours_of_a_palette_in_a_menu_are_listed_with_their_place() -> None:
+    nodes = page("m", m=menu("colors", "rules"), rules=item("Formato condicional"),
+                 colors={"AXRole": "AXGroup", "AXChildren": ["yellow", "unnamed", "caption"]},
+                 yellow={"AXRole": "AXCheckBox", "AXDescription": "amarillo", "AXValue": 1, "AXFrame": COLOR_FRAME},
+                 unnamed={"AXRole": "AXButton"}, caption={"AXRole": "AXStaticText", "AXTitle": "Estándar"})
+
+    listed = menucontrols.listed(FakeReader(nodes).ax, "page", 5)
+
+    assert [element.line(values=True) for element in listed] == ['#5 checkbox "amarillo" checked']
+    assert listed[0].handle == "yellow" and listed[0].frame == COLOR_FRAME
+
+
+def test_the_controls_of_a_menu_are_counted_no_further_than_their_limit() -> None:
+    many = {f"c{number}": {"AXRole": "AXButton", "AXTitle": f"Color {number}"} for number in range(500)}
+    nodes = page("m", m=menu(*many), **many)
+
+    assert len(menucontrols.listed(FakeReader(nodes).ax, "page", 1)) == menucontrols.MOST_CONTROLS
