@@ -61,6 +61,11 @@ def build(action: Action, snapshot: Snapshot) -> ControlEdit | None:
     return ControlEdit(element.handle, pid, expected, element.kind)
 
 
+def shown(pending: list[ControlEdit], snapshot: Snapshot) -> list[ControlEdit]:
+    """The edits whose control is still on the screen: a page or a menu that opened over it says nothing of them."""
+    return [edit for edit in pending if _same_control(snapshot, edit.handle, edit.pid) is not None]
+
+
 def _target(action: Action, snapshot: Snapshot) -> Element | None:
     if action.verb == "key" and action.text in ARROWS:
         focused = [element for element in snapshot.elements if element.focused and not element.seen]

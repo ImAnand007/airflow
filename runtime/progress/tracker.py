@@ -93,7 +93,7 @@ class Progress:
 
     def observe(self, snapshot: Snapshot, picture: Picture | None = None) -> bool:
         """Return whether it is safe to continue on this screen."""
-        self.cycle_steps = 0
+        self.cycle_steps, self.needs_final_scroll = 0, False
         expected = self._confirmation or self._counter_origin
         self._confirmation = None
         if expected is not None and expected != readback_origin(snapshot):
@@ -107,8 +107,7 @@ class Progress:
         action, before = self._last, self.current
         self.current = after
         self._last = None
-        counter_result = None
-        previous_counter = self._counter
+        counter_result, previous_counter = None, self._counter
         if self.goal and self.goal.counter:
             counter_result, self._counter = self.goal.counter_result(snapshot)
         self._pending_edits = [edit for edit in self._pending_edits if not edit.appears(snapshot)]
@@ -124,7 +123,7 @@ class Progress:
                 change = DOCUMENT_APPEARED
             if previous_counter is not None and self._counter is not None:
                 change = COUNTER_CHANGED if previous_counter != self._counter else ""
-            if self._pending_edits or (change and self._readouts and self._readouts.target_unchanged(snapshot)):
+            if edits.shown(self._pending_edits, snapshot) or (change and self._readouts and self._readouts.target_unchanged(snapshot)):
                 change = ""
             if not action and change and self._feedback == NO_EFFECT:
                 self.report.no_effect_steps -= 1
@@ -142,7 +141,6 @@ class Progress:
         self.saw_effect = self.saw_effect or self.has_new_effect
         self._observed.add(fingerprint)
 
-        self.needs_final_scroll = False
         if self.goal is not None and not self._pending_edits and not self._still_pending(snapshot, action, counter_result):
             return False
         if action and not self.report.error and not self.has_new_effect:
@@ -221,6 +219,8 @@ class Progress:
         if not self.current or action.verb not in CHANGES_SCREEN:
             return
 
+        if snapshot is not None and not snapshot.context_menu:
+            self._pending_edits = edits.shown(self._pending_edits, snapshot)
         if snapshot is not None and (edit := edits.build(action, snapshot)) is not None:
             self._pending_edits = [prior for prior in self._pending_edits
                                    if (prior.pid, prior.handle) != (edit.pid, edit.handle)]

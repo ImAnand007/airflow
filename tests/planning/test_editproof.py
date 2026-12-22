@@ -3,6 +3,7 @@ from dataclasses import replace
 import pytest
 
 from runtime.actions import Action
+from runtime.progress.messages import NO_EFFECT
 from runtime.progress.tracker import Progress
 from runtime.session_types import Report
 from runtime.snapshot import Element, Snapshot
@@ -81,5 +82,34 @@ def test_pending_edits_are_public_until_read_back() -> None:
     assert progress.has_pending_edits
 
     progress.observe(_snapshot(replace(FIELD, value="Revised"), OTHER))
+
+    assert not progress.has_pending_edits
+
+
+TAB = Element(3, "AXRadioButton", "radio", "Security", handle="tab")
+AWAY = Element(4, "AXCheckBox", "checkbox", "Lock", handle="lock")
+
+
+def test_what_follows_an_edit_is_judged_when_the_edited_control_is_gone() -> None:
+    history: list[str] = []
+    progress = Progress(Report(lang="en", transcript="Update the fields"), history, None)
+    progress.observe(_snapshot(FIELD, TAB))
+    progress.applied(EDIT, _snapshot(FIELD, TAB))
+    progress.observe(_snapshot(FIELD, TAB))
+    progress.applied(Action("press", target=3), _snapshot(FIELD, TAB))
+    history.clear()
+
+    progress.observe(_snapshot(replace(TAB, selected=True), AWAY))
+
+    assert NO_EFFECT not in history
+    assert progress.ineffective_run == 0
+
+
+def test_an_edit_left_behind_does_not_keep_a_later_step_from_finishing() -> None:
+    progress = _progress()
+    progress.applied(EDIT, _snapshot(FIELD, OTHER))
+    progress.observe(_snapshot(FIELD, OTHER))
+    progress.applied(Action("press", target=4), _snapshot(AWAY, TAB))
+    progress.observe(_snapshot(replace(AWAY, selected=True), TAB))
 
     assert not progress.has_pending_edits
