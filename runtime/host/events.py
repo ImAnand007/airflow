@@ -142,9 +142,11 @@ def tap(bridge: object) -> int:
     return getattr(bridge, "kCGHIDEventTap", 0) if where == "hid" else getattr(bridge, "kCGSessionEventTap", 1)
 
 
-def post(event: object, pid: int | None = None) -> None:
-    """Tag every event before routing it to a process or the system tap."""
+def post(event: object, pid: int | None = None, flags: int | None = 0) -> None:
+    """Tag every event and set its modifiers: a new one carries those of the last combo, which adds to a selection."""
     bridge = _bridge()
+    if flags is not None:
+        bridge.CGEventSetFlags(event, flags)
     bridge.CGEventSetIntegerValueField(event, bridge.kCGEventSourceUserData, MAGIC)
     if pid is not None:
         bridge.CGEventPostToPid(int(pid), event)
@@ -185,8 +187,7 @@ def send_key(key: tuple[int, tuple[str, ...]] | str, down: bool, pid: int | None
     for modifier in modifiers:
         flags |= getattr(bridge, MODS[modifier])
 
-    bridge.CGEventSetFlags(event, flags)
-    post(event, pid)
+    post(event, pid, flags)
 
 
 def own_codes(codes: set[int], modifiers: set[int], mouse: bool = False) -> None:
@@ -295,5 +296,5 @@ def media(name: str) -> None:
     create = NSEvent.otherEventWithType_location_modifierFlags_timestamp_windowNumber_context_subtype_data1_data2_
     for state in (0xA, 0xB):
         event = create(NSEventTypeSystemDefined, (0, 0), state << 8, 0, 0, None, 8, (code << 16) | (state << 8), -1)
-        post(event.CGEvent())
+        post(event.CGEvent(), flags=None)
         pause(0.01)

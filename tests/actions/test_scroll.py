@@ -152,8 +152,8 @@ class FakeQuartz(types.ModuleType):
         super().__init__("Quartz")
         self.posted = []
         self.kCGEventSourceUserData = 45
-        self.kCGHIDEventTap = 0
         self.kCGScrollEventUnitPixel = 0
+        self.CGEventSetFlags = lambda ev, flags: setattr(ev, "flags", flags)
 
     def CGEventCreateScrollWheelEvent(self, src, unit, n, dy):
         return types.SimpleNamespace(fields={}, dy=dy)
