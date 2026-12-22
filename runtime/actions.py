@@ -8,25 +8,14 @@ from dataclasses import dataclass, field, replace
 from .actionnumber import ParseError, line_excerpt, parse_number, parse_seconds
 from .actionpatterns import DRAG, LINE, MAX_NUMBER_DIGITS as MAX_NUMBER_DIGITS, NAMED, POINT, PROGRAM, QUOTED, SECONDS
 from .actiontext import compact_combo, escape, escape_line_breaks, unescape
+from .actionwords import (DIRECTIONS as DIRECTIONS, NEW_TAB_WORD as NEW_TAB_WORD, SELECT_WORDS as SELECT_WORDS,
+                          TAB_WORDS as TAB_WORDS, TREE_CHANGING as TREE_CHANGING, VERBS as VERBS,
+                          WINDOW_WORDS as WINDOW_WORDS)
 from .linerepair import LineRepair
 from .linestream import MAX_ERROR_LENGTH as MAX_ERROR_LENGTH, MAX_ERRORS as MAX_ERRORS, MAX_LINE_LENGTH, LineBuffer
 from .toolmarkup import ToolMarkup, has_tool_markup, record_error
 
-VERBS = ("open_app", "press", "type", "key", "open_url", "open_path", "save", "draw", "note", "erase", "scroll", "drag",
-         "copy", "copy_page", "paste", "select", "back", "forward", "tab", "focus", "read", "answer", "open",
-         "confirm", "done", "wait", "menu", "select_text", "window", "look", "long", "run", "again")
-# Verbs after which the element ids of the snapshot can no longer be trusted.
-TREE_CHANGING = ("open_app", "press", "key", "open_url", "open_path", "save", "scroll", "drag",
-                 "paste", "back", "forward", "tab", "open", "menu", "window", "run", "again")
-# `scroll` takes one of these words, or a #N target (bring that element into view).
-DIRECTIONS = ("down", "up", "top", "bottom")
-# The verbs that take a bare word instead of a quoted argument, and the words they take.
-SELECT_WORDS = ("all",)
-TAB_WORDS = ("new", "close", "next", "previous")
-# The word after an address in `open_url "https://..." tab`: open it in a new tab.
-NEW_TAB_WORD = "tab"
-# Where the front window is put: the halves of its screen, all of it, or centred.
-WINDOW_WORDS = ("left", "right", "full", "center")
+
 @dataclass(frozen=True)
 class Action:
     verb: str
