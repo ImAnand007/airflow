@@ -24,6 +24,7 @@ CLOSE = ("The task has ended. Reply with one answer line only: what was done and
          "user's language. No other line is accepted.")
 DEFAULT_UNFINISHED = "I could not finish the task."
 DEFAULT_UNTOLD = "I could not say what was done."
+DEFAULT_COST_LIMIT = "I stopped: this request reached its limit of US${dollars}. You can change it in Settings."
 
 
 @dataclass(frozen=True)
@@ -73,17 +74,21 @@ def _needs_words(closing: Closing) -> bool:
 def _reason_or_closing(closing: Closing) -> str:
     """The planner's own closing words for a task that ended without one, or the localized reason."""
     if not _can_ask(closing) or not _may_ask(closing):
-        return _local_reason(closing.report)
+        return _local_reason(closing)
 
     answer = _planned_answer(closing)
     if not _still_current(closing):
-        return _local_reason(closing.report)
+        return _local_reason(closing)
 
-    return answer or _local_reason(closing.report)
+    return answer or _local_reason(closing)
 
 
-def _local_reason(report: Report) -> str:
-    """The localized reason for a task that ended without an answer: gave up, or did not tell."""
+def _local_reason(closing: Closing) -> str:
+    """The localized reason for a task that ended without an answer: its cost limit, gave up, or did not tell."""
+    report = closing.report
+    if report.error and report.error == closing.budget.spent_note(0.0, report.cost_usd):
+        return cost_limit_reason(report.lang, closing.budget.most_usd)
+
     return untold_reason(report.lang) if report.finished else unfinished_reason(report.lang)
 
 
@@ -212,6 +217,11 @@ def _count_call(closing: Closing, before: Call | None) -> None:
 def unfinished_reason(lang: str) -> str:
     """The localized reason a task could not be finished, from the language pack."""
     return _answer_phrase(lang, "unfinished", DEFAULT_UNFINISHED)
+
+
+def cost_limit_reason(lang: str, dollars: float) -> str:
+    """The localized reason a request ended at its cost limit, with the amount and where to change it."""
+    return _answer_phrase(lang, "cost_limit", DEFAULT_COST_LIMIT).format(dollars=f"{dollars:g}")
 
 
 def untold_reason(lang: str) -> str:

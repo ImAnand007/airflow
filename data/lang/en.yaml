@@ -732,6 +732,7 @@ readout_question: "Which value should change, and what should it reach?"
 answers:
   no_evidence: "the screen does not show what was claimed: it may need to be read or looked at first"
   unfinished: "I could not finish the task."
+  cost_limit: "I stopped: this request reached its limit of US${dollars}. You can change it in Settings."
   untold: "I could not say what was done."
   nothing_changed: "nothing changed while waiting"
 # Voice activation phrases: the phrase the user opens a command with. The recogniser spellings
