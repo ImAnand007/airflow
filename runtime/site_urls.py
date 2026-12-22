@@ -46,7 +46,18 @@ def site_search_url(url: str | None, query: str, language: str = DEFAULT_EDITION
         return None
 
     template, style = config()["site_search"][domain]
+    if _is_a_service_of_the_engine(url, template):
+        return None
+
     return template.format(q=_encoded(query, style), language=language)
+
+
+def _is_a_service_of_the_engine(url: str | None, template: str) -> bool:
+    """Whether the page is another tool at the address of the web search engine, such as its flights or its maps."""
+    engine, results = urllib.parse.urlparse(config()["search_url"]), urllib.parse.urlparse(template)
+    page = urllib.parse.urlparse(url or "")
+
+    return results.netloc == engine.netloc and page.path.rstrip("/") not in ("", engine.path)
 
 
 def _site_address(url: str | None, what: str) -> tuple[str, str] | None:
