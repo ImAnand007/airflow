@@ -950,6 +950,11 @@ list_navigation:
   actions: ["bajá", "bajar", "desplázate", "andá", "ir", "ve"]
   destinations: ["al final de la lista", "hasta el final de la lista", "al final de los resultados"]
 
+# Con qué empieza una pregunta, en su primera o segunda palabra (runtime/repeatedanswer.py). Los acentos cuentan:
+# "cuando termines" y "que se abra" no son preguntas.
+question_openings: [qué, cuál, cuáles, quién, quiénes, dónde, adónde, cuándo, cuánto, cuánta, cuántos, cuántas, cómo,
+                    "por qué"]
+
 # Guide mode: the words that open a request to be shown how something is done instead of done
 # (runtime/guide/request.py). Only the words before the request matter: fillers in front of them
 # ("che, mostrame cómo ...") are ignored. Accents do not matter and the voseo and the infinitive

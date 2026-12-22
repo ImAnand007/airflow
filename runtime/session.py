@@ -8,12 +8,11 @@ from dataclasses import replace
 
 from . import axtree, chainfollow, clickmark, dictated, historyprivacy, longtask, look as looking, me
 from . import briefing, planhints, plandispatch, replanwait, roundpicture, settling, surface, vision
-from . import busycontrol, callrecord, diagnostics, environment, fast, hitcheck, otherside
+from . import busycontrol, callrecord, diagnostics, environment, fast, hitcheck, otherside, target as command_target
 from .appnotes import select
 from .perception.meaning import located
 from .perception.repaint import Repaint
 from .perception.turn import VisualTurn
-from . import target as command_target
 from .privatelog import MAX_LOG_BYTES as MAX_LOG_BYTES, append_jsonl as append_jsonl
 from .actions import TREE_CHANGING
 from .answerrequest import AnswerRequest
@@ -172,7 +171,9 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
         goal = traversal.goal if traversal else visible_goal(transcript, lang) if tracks_progress else None
         progress = Progress(rep, history, goal) if tracks_progress else None
         escalation = Escalation(self.brain) if progress is not None and can_escalate(self.brain) else None
-        ends, rounds, reply = TaskEnds(), 0, None
+        declare_done = lambda early=None: self.judging.complete(
+            Completion(progress, EvidenceRequest(rep, snap, picture), automatic, early))
+        ends, rounds, reply = TaskEnds(declare_done), 0, None
         replan_wait = replanwait.ReplanWait(self.settle_s, _waits() if cloud else {}, clock=self.monotonic)
         conversation, brief = self._conversation(cloud), briefing.Briefing(transcript)
         turns, wants_early = TurnWaits.for_request(transcript, lang), False
@@ -378,8 +379,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
                             if not rep.finished and not rep.error:
                                 rep.error = UNVERIFIED
                             break
-                        replan = self.judging.complete(Completion(
-                            progress, EvidenceRequest(rep, snap, picture), automatic, early_done))
+                        replan = declare_done(early_done)
                         break
                     if not may_run(action):
                         rep.not_run(action.line(), NOT_ALLOWED_LINE, _elapsed_ms(t0))

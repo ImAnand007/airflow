@@ -1,9 +1,10 @@
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from . import puthere
+from . import puthere, repeatedanswer
 from .actions import Action
 from .chain import STALE_CHAIN
 from .executor import DONE, NOOP, STALE
@@ -59,8 +60,13 @@ class Ending:
 
 
 class TaskEnds:
-    def __init__(self) -> None:
-        """Count the rounds that should not happen again: silent replies and rounds with no action."""
+    def __init__(self, declare_done: Callable[[], bool] | None = None) -> None:
+        """Count the rounds that should not happen again: silent replies and rounds with no action.
+
+        Args:
+            declare_done: Checks the request as a done of the planner is checked; True when it is sent back.
+        """
+        self.declare_done = declare_done
         self.silent_replies = 0
         self.idle_rounds = 0
         self.asked_to_write = False
@@ -83,6 +89,8 @@ class TaskEnds:
                 self.recovered_stale = True
                 self.idle_rounds = 0
                 return True
+            if self._ended_with_an_answer(ending):
+                return False
             ending.report.error = IDLE.format(n=self.idle_rounds)
             return False
         if self.idle_rounds == idle_rounds_limit() - 1 and ending.is_cloud:
@@ -91,6 +99,12 @@ class TaskEnds:
             ending.history.append(note)
 
         return self._reply_goes_on(ending)
+
+    def _ended_with_an_answer(self, ending: Ending) -> bool:
+        if self.declare_done is None or not ending.is_cloud:
+            return False
+
+        return repeatedanswer.finishes(ending.report, ending.history, self.declare_done)
 
     def _reply_goes_on(self, ending: Ending) -> bool:
         if not ending.is_cloud:

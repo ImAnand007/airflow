@@ -864,6 +864,11 @@ list_navigation:
   actions: ["scroll", "scroll down", "move down", "go", "jump"]
   destinations: ["to the end of the list", "to the bottom of the list", "to the end of the results"]
 
+# How a question starts, at its first or second word (runtime/repeatedanswer.py). "When you finish" is not one.
+question_openings: [what, what's, which, who, who's, whose, where, where's, why, when's, "when is", "when are",
+                    "when does", "when do", "when did", "when was", "when will", "how many", "how much", "how long",
+                    "how old", "how far", "how is", "how are", "how did", "how does", "how do"]
+
 # Guide mode: the words that open a request to be shown how something is done instead of done
 # (runtime/guide/request.py). Only the words before the request matter: fillers in front of them
 # ("hey, how do I ...") are ignored, and so is everything after the opener.
