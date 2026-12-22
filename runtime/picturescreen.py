@@ -8,6 +8,7 @@ from . import axtree, host, ocrprivacy, target, targetwindow
 from .axtree import Snapshot
 from .binding import Accessibility
 from .picturebudget import PictureContext, strict
+from .scope import SHEET
 
 
 class Screen(Protocol):
@@ -103,10 +104,13 @@ class PictureScreen:
             number = targetwindow.window_number(self.reader, binding.window)
 
         selected = pixels.window_of(pid)
-        if not number or not selected or selected[0] != number:
+        if not number or not selected:
+            return None
+        is_its_sheet = source.dialog == SHEET and not strict()     # a sheet is a window of its own over the bound one
+        if selected[0] != number and not is_its_sheet:
             return None
 
-        return number, selected[1].copy()
+        return selected[0], selected[1].copy()
 
     def _answering(self, pid: int) -> dict | None:
         pinned = target.current()

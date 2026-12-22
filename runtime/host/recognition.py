@@ -9,7 +9,7 @@ from .levels import (ACCURATE_LEVEL as ACCURATE_LEVEL, FAST_LEVEL as FAST_LEVEL,
                      Label as Label, RecognitionPass as RecognitionPass, TextReader as TextReader,
                      UI_LEVEL as UI_LEVEL, recognize_levels as recognize_levels)
 from .ocr_scale import ScaledImage
-from .windowstack import floating_with_the_focus, windows_of
+from .windowstack import floating_with_the_focus, sheet_of, windows_of
 
 
 class ScreenAccess(Protocol):
@@ -93,6 +93,7 @@ def focused_frame(pid: int) -> list[float] | None:
             err, window = AS.AXUIElementCopyAttributeValue(app, name, None)
             if err != 0 or window is None:
                 continue
+            window = sheet_of(AS, window) or window
             _, at = AS.AXUIElementCopyAttributeValue(window, "AXPosition", None)
             _, size = AS.AXUIElementCopyAttributeValue(window, "AXSize", None)
             ok_at, point = AS.AXValueGetValue(at, AS.kAXValueCGPointType, None)

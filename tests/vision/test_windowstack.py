@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from runtime.host.windowstack import floating_with_the_focus, windows_of
+from runtime.host.windowstack import floating_with_the_focus, sheet_of, windows_of
 
 PID = 7
 
@@ -25,3 +25,16 @@ def test_a_floating_window_is_the_one_in_front_only_while_it_is_focused() -> Non
 
     assert floating_with_the_focus(floating, [578.4, 230.0, 356.0, 506.0]) == (3, list(OFFER))
     assert floating_with_the_focus(floating, list(MAIN)) is None and floating_with_the_focus(floating, None) is None
+
+
+class Tree:
+    def __init__(self, roles: dict[str, str]) -> None:
+        self.roles = roles
+
+    def AXUIElementCopyAttributeValue(self, element: object, name: str, out: None) -> tuple[int, object]:
+        return (0, list(self.roles)) if name == "AXChildren" else (0, self.roles[element])
+
+
+def test_the_sheet_of_a_window_is_found_among_its_children() -> None:
+    assert sheet_of(Tree({"bar": "AXToolbar", "save": "AXSheet"}), "window") == "save"
+    assert sheet_of(Tree({"bar": "AXToolbar"}), "window") is None

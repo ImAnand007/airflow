@@ -11,6 +11,7 @@ from .snapshot import Snapshot
 from .binding import Binding
 from .fast import config
 from .longtask import MOST_PICTURES
+from .scope import SHEET
 
 
 def is_enabled() -> bool:
@@ -151,7 +152,8 @@ def _bind(snapshot: Snapshot, ignore_contents: bool) -> PictureContext | None:
         if type(pid) is not int or pid <= 0 or not bundle or privacy.normalize("app", bundle) != bundle.lower():
             return None
 
-        if not binding or binding.window is None or snapshot.scope or snapshot.context_menu:
+        is_hidden = snapshot.context_menu or (snapshot.scope and (strict() or snapshot.scope != SHEET))
+        if not binding or binding.window is None or is_hidden:
             return None
 
         stats = snapshot.stats.get("window", {})
@@ -170,7 +172,7 @@ def _bind(snapshot: Snapshot, ignore_contents: bool) -> PictureContext | None:
             return None
 
         contents = IGNORED_CONTENTS if ignore_contents else _contents(snapshot)
-        return PictureContext(pid, bundle, snapshot.window, binding, contents, snapshot.dialog)
+        return PictureContext(pid, bundle, snapshot.window, binding, contents, snapshot.dialog or snapshot.scope)
     except (AttributeError, KeyError, OSError, TypeError, ValueError, yaml.YAMLError):
         return None
 

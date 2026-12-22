@@ -109,7 +109,7 @@ BROKEN_VIEWS: tuple[View | None, ...] = (
     view(thumb=Thumbnail(bytes(WIDTH * HEIGHT), (0, HEIGHT), 1.0, "signature", 0.0)),
     view(thumb=replace(thumbnail(), scale=0.0)))
 UNBINDABLE: tuple[Snapshot, ...] = (
-    replace(base_snapshot(), binding=None), replace(base_snapshot(), scope="sheet"),
+    replace(base_snapshot(), binding=None), replace(base_snapshot(), scope="context menu"),
     replace(base_snapshot(), context_menu=True))
 CHANGED_IDENTITY: tuple[Snapshot, ...] = UNBINDABLE + (
     replace(base_snapshot(), app={**APP, "pid": 8}),

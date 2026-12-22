@@ -22,6 +22,8 @@ Spreadsheets and documents:
 - A menu on a drawn place opens right after the click that redraws it. While it is open the planner sees which place it
   is of, and it is told that an item was chosen, so a menu is not closed to look and an item is not chosen twice.
 - A reply runs up to 24 lines, and the planner is told which line was left out.
+- A sheet, such as the one to save or export, is pictured for the planner, and what a window only draws as selected can
+  be deleted.
 - A window that floats over the others, such as an offer, is seen while it has the focus.
 - A request with an amount, such as "cut the video at 5 seconds", is planned instead of pressing the nearest name.
 - A format said with the text it is for, such as "make the title bold", is planned: the text is selected first, also one

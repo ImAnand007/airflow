@@ -89,7 +89,7 @@ def is_as_planned(last: Action | None, action: Action, watch: Watch, regions: tu
 def is_same_place(before: PictureContext, snapshot: Snapshot) -> bool:
     """Whether a read is of the app, the window, the page and the dialog that a turn was planned on."""
     current = take_context(snapshot)
-    if current is None or snapshot.dialog != before.dialog:
+    if current is None or current.dialog != before.dialog:
         return False
 
     return (before.pid == current.pid and before.bundle_id == current.bundle_id

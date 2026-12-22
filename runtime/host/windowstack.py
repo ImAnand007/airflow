@@ -1,11 +1,18 @@
 from __future__ import annotations
 
 from collections.abc import Iterable, Mapping
+from typing import Protocol
 
 STATUS_ITEM_LAYER = 25     # the icons of the menu bar, and above them the open menus
 LEAST_SIZE = (80, 60)
+SHEET_ROLE = "AXSheet"
+MOST_CHILDREN_ASKED = 60
 
 type Window = tuple[int, list[float]]
+
+
+class Accessibility(Protocol):
+    def AXUIElementCopyAttributeValue(self, element: object, name: str, out: None) -> tuple[int, object]: ...
 
 
 def windows_of(infos: Iterable[Mapping[str, object]], pid: int) -> tuple[list[Window], list[Window]]:
@@ -31,3 +38,13 @@ def floating_with_the_focus(floating: Iterable[Window], focused: list[float] | N
 
     return next((window for window in floating
                  if all(abs(one - other) <= 1.0 for one, other in zip(window[1], focused, strict=True))), None)
+
+
+def sheet_of(accessibility: Accessibility, window: object) -> object | None:
+    """The sheet attached to a window, which is what is being worked in while it is open."""
+    err, children = accessibility.AXUIElementCopyAttributeValue(window, "AXChildren", None)
+    for child in list(children or ())[:MOST_CHILDREN_ASKED] if err == 0 else ():
+        if accessibility.AXUIElementCopyAttributeValue(child, "AXRole", None)[1] == SHEET_ROLE:
+            return child
+
+    return None
