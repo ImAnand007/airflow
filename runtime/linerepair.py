@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import re
+from dataclasses import dataclass
 
 MOST_LINES = 60
 QUOTE = re.compile(r'(?<!\\)"')
@@ -8,15 +9,25 @@ OPENS_A_TEXT = re.compile(r'^\s*(?:type|select_text|note|answer)\b[^"]*"')
 # The history names the control of each step, and a model may copy that name after its number.
 NAMED_AFTER = re.compile(r'^(\s*(?:press|open|menu|focus)\s+#\d+(?:\s+\d+\s+\d+)?)\s+\([a-z]+ ".*"\)\s*$')
 
-# One whole action line between a bare tag and its end, as a model used to calling tools may write it.
-IN_A_TAG = re.compile(r"\s*<(invoke|action|command|line)>\s*([a-z][^<>\n]*?)\s*</\1>\s*")
+# An action line with a bare tag before it, after it or both, as a model used to calling tools may wrap one or several.
+BARE_TAG = r"(invoke|action|command|line)>"
+AT_A_TAG = re.compile(rf"\s*+(?:<{BARE_TAG})?+\s*+([a-z][^<>\n]*+)?+(?:</{BARE_TAG})?+\s*+")
 
 
-def inside_tag(line: str) -> str | None:
-    """The line a bare tag wraps, or None when the line is anything else."""
-    wrapped = IN_A_TAG.fullmatch(line)
+@dataclass(frozen=True)
+class TaggedLine:
+    opens: str | None
+    line: str
+    closes: str | None
 
-    return wrapped[2] if wrapped else None
+
+def tagged_line(line: str) -> TaggedLine | None:
+    """The bare tags at the ends of a line and what is between them, or None when the line is anything else."""
+    found = AT_A_TAG.fullmatch(line)
+    if found is None or not (found[1] or found[3]):
+        return None
+
+    return TaggedLine(found[1], (found[2] or "").rstrip(), found[3])
 
 
 class LineRepair:
@@ -25,6 +36,8 @@ class LineRepair:
 
     def whole(self, line: str) -> str | None:
         """The line as it should be read, or None while a quoted text it opened goes on in the next lines."""
+        if not self._held and (tagged := tagged_line(line)) is not None:
+            line = tagged.line
         if self._held or (OPENS_A_TEXT.match(line) and _is_open(line)):
             self._held.append(line)
             joined = "\\n".join(self._held)
@@ -33,7 +46,7 @@ class LineRepair:
             self._held.clear()
             return joined
 
-        return NAMED_AFTER.sub(r"\1", inside_tag(line) or line)
+        return NAMED_AFTER.sub(r"\1", line)
 
     def left_open(self, at_end: bool = False) -> list[str]:
         """The lines held for a text that never closed, given back to be read one by one."""

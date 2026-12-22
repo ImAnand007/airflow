@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from .linerepair import inside_tag
+from .linerepair import tagged_line
 from .linestream import MAX_ERROR_LENGTH, MAX_ERRORS
 from .markupscan import MarkupScanner
 
@@ -23,6 +23,7 @@ def has_tool_markup(line: str) -> bool:
 class ToolMarkup:
     def __init__(self) -> None:
         self._is_tainted = False
+        self._open_tag: str | None = None
         self._scanner = MarkupScanner()
         self.errors: list[str] = []
 
@@ -32,13 +33,27 @@ class ToolMarkup:
             self._scanner.feed(delta, start, end)
 
     def line_end(self, line: str) -> None:
-        """Finish markup scanning for the current line; an action line inside one bare tag is read as that line."""
-        if self._scanner.finish_line() and inside_tag(line) is None:
+        """Finish markup scanning for the current line; the action lines inside one bare tag are read as they are."""
+        if self._scanner.finish_line() and not self._follows_bare_tag(line):
             self._taint()
 
     def blocks(self) -> bool:
         """Whether to withhold lines after markup tainted the reply."""
         return self._is_tainted
+
+    def _follows_bare_tag(self, line: str) -> bool:
+        """Whether the tags of a line only open one bare tag, or close the one that is open."""
+        tagged = tagged_line(line)
+        if tagged is None or (tagged.opens and self._open_tag):
+            return False
+
+        opened = tagged.opens or self._open_tag
+        if tagged.closes and tagged.closes != opened:
+            return False
+
+        self._open_tag = None if tagged.closes else opened
+
+        return True
 
     def _taint(self) -> None:
         if self._is_tainted:
