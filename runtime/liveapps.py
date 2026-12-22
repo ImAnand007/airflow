@@ -5,6 +5,8 @@ import os
 from vendor.opendive.mac import tree as T
 
 AX_INVALID_ELEMENT = -25202
+WINDOW_POLL_SECONDS = 0.05
+WINDOW_POLLS = 5
 
 
 def same_app_path(left: str, right: str) -> bool:
@@ -26,6 +28,24 @@ def running_app(reader, path: str) -> dict | None:
         if found is not None:
             return found
     return _running_app_in_the_list(reader, path)
+
+
+def await_window(reader) -> None:
+    """Give an app that just came to the front a moment to have its window, no longer than it needs."""
+    for _ in range(WINDOW_POLLS):
+        reader.pump(WINDOW_POLL_SECONDS)
+        if _has_focused_window(reader):
+            return
+
+
+def _has_focused_window(reader) -> bool:
+    try:
+        ax = backend_of(reader)
+        window = ax.attr_raw(ax.app_element(int(reader.front()["pid"])), "AXFocusedWindow")
+    except Exception:  # noqa: BLE001  an app that cannot be asked is given the whole moment
+        return False
+
+    return window is not None and window_is_live(reader, window)
 
 
 def window_infos(on_screen: bool = False) -> list:

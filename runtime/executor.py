@@ -752,7 +752,7 @@ class Executor(CursorActions):
                 return Result(STOPPED if self._is_stopped() else FAILED, a.line(), f"{name} did not appear")
             return Result(DONE, a.line(), f"{name} ({how})")
         if self.wait_front(path, FRONT_WAIT_S):
-            self.reader.pump(0.25)
+            liveapps.await_window(self.reader)
             return Result(DONE, a.line(), f"{name} ({how})")
         if self._is_stopped():
             return Result(STOPPED, a.line())
