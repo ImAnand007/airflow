@@ -9,9 +9,9 @@ from ..actions import Action
 from ..binding import is_same_title
 from ..ownstep import POINT_VERBS, are_clicks_on_points, can_redraw_place
 from ..picturebudget import PictureContext, take_context
+from ..revision import located
 from ..risklabels import writes_a_document
 from ..snapshot import Element, Snapshot
-from .meaning import located
 from .schema import Region
 
 if TYPE_CHECKING:

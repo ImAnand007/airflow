@@ -18,7 +18,10 @@ def clean_target() -> Iterator[None]:
     command_target.clear()
 
 
-def test_the_rest_of_a_reply_does_not_run_on_the_numbers_of_a_newer_read() -> None:
+@pytest.mark.parametrize(("is_strict", "ran"), [(False, ["focus #2", "press #3"]), (True, ["focus #2"])])
+def test_the_rest_of_a_reply_follows_its_controls_to_the_numbers_of_a_newer_read(
+        is_strict: bool, ran: list[str], monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("AIRFLOW_STRICT", str(int(is_strict)))
     streams, ax, hands = Streams(), counting_ax(), Hands()
 
     def insert_while_planning(call: int) -> None:
@@ -33,5 +36,5 @@ def test_the_rest_of_a_reply_does_not_run_on_the_numbers_of_a_newer_read() -> No
 
     report = session.handle("press the cancel button", "en")
 
-    assert hands.ran == ["focus #2"]
-    assert report.stale_dropped == 1
+    assert hands.ran == ran
+    assert report.stale_dropped == int(is_strict)

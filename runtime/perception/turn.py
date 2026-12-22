@@ -11,11 +11,11 @@ from ..ground import is_frame
 from ..longtask import signature
 from ..ownstep import moves_lines
 from ..picturebudget import PictureContext, take_context
-from ..revision import NOTHING_DRAWN
+from ..revision import NOTHING_DRAWN, located
 from ..safety import classify, is_erase
 from ..snapshot import Element, Snapshot
 from . import editor, submit, targets
-from .meaning import SELECTING_VERBS, Recheck, located
+from .meaning import SELECTING_VERBS, Recheck
 from .regions import INDEPENDENT_VERBS, regions_for
 from .repaint import (Repaint, are_own_keys, came_to_nothing, is_as_planned, is_insisted_on, is_same_place,
                       looks_the_same)

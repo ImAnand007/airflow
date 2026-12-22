@@ -2,9 +2,9 @@ from __future__ import annotations
 
 import threading
 from collections.abc import Iterator
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
-from . import livename, redrawn
+from . import livename, redrawn, strictness
 from .actions import Action
 from .surface import SURFACE_KIND
 from .snapshot import Element, Snapshot
@@ -94,21 +94,48 @@ def why_stale(reason: str) -> str:
 
 def is_same_element(planned: Snapshot | None, fresh: Snapshot, action: Action) -> bool:
     """Whether every id the line names still belongs to what it named when the reply was planned."""
+    return followed(planned, fresh, action) == action
+
+
+def followed(planned: Snapshot | None, fresh: Snapshot, action: Action) -> Action | None:
+    """The line on the numbers its controls have in a newer read, or None when one is not what was planned."""
     if action.start is not None or planned is None:
-        return False
+        return None
 
     planned = redrawn.carried(planned, fresh)
+    moved = action if strictness.is_strict() else located(action, planned, fresh)
+
+    return moved if _means_the_same(planned, fresh, (action, moved)) else None
+
+
+def located(action: Action, before: Snapshot, after: Snapshot) -> Action:
+    """The action on the numbers its controls have in a newer read, where what came before them may have changed."""
+    return replace(action, target=_number_in(action.target, before, after),
+                   target2=_number_in(action.target2, before, after))
+
+
+def _number_in(number: int | None, before: Snapshot, after: Snapshot) -> int | None:
+    planned = before.get(number) if number is not None else None
+    if planned is None or planned.handle is None:
+        return number
+
+    found = [element.id for element in after.elements if is_same_one(planned, element)]
+    return found[0] if len(found) == 1 else number
+
+
+def _means_the_same(planned: Snapshot, fresh: Snapshot, lines: tuple[Action, Action]) -> bool:
+    """Whether a line, as planned and as numbered now, names the same controls of the same window."""
+    action, moved = lines
     if not is_same_window(planned, fresh) or not selection_matches(planned, fresh):
         return False
     if action.target is None and not focus_matches(planned, fresh):
         return False
 
-    for element_id in (action.target, action.target2):
-        if element_id is None:
+    for number, number_now in ((action.target, moved.target), (action.target2, moved.target2)):
+        if number is None:
             continue
 
-        before = planned.get(element_id) if planned is not None else None
-        after = fresh.get(element_id)
+        before, after = planned.get(number), fresh.get(number_now)
         if before is None or after is None or not is_same_one(before, after):
             return False
 

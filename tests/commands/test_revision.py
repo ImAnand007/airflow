@@ -157,8 +157,8 @@ def test_a_line_does_not_chain_onto_another_element_with_the_same_kind_and_label
 
     session.handle("remove the first two", "en")
 
-    assert "item3" not in executor.removed                         # #2 now is item3's Remove: the line is stale
-    assert executor.removed == ["item1"] and len(planner.calls) == 2
+    assert "item3" not in executor.removed                         # #2 now is item3's Remove: the line is for item2
+    assert executor.removed == ["item1", "item2"] and len(planner.calls) == 1
 
 
 def test_a_line_on_a_new_read_is_stale_when_its_id_names_another_element_with_the_same_label():

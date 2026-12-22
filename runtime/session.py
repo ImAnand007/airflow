@@ -10,7 +10,6 @@ from . import axtree, chainfollow, clickmark, dictated, historyprivacy, longtask
 from . import briefing, planhints, plandispatch, replanwait, roundpicture, settling, surface, vision
 from . import busycontrol, callrecord, diagnostics, environment, fast, hitcheck, otherside, target as command_target
 from .appnotes import select
-from .perception.meaning import located
 from .perception.repaint import Repaint
 from .perception.turn import VisualTurn
 from .privatelog import MAX_LOG_BYTES as MAX_LOG_BYTES, append_jsonl as append_jsonl
@@ -38,7 +37,7 @@ from .progress.reading import Recognizer, read_goal_text
 from .progress.tracker import Progress, STUCK, UNVERIFIED
 from .progress.traversal import Traversal
 from .recall.delivery import RecallDelivery, RecallTurn
-from .revision import STALE_READ, SUPERSEDED, Reply, Revision, behind_menu, is_same_element, is_stale, why_stale
+from .revision import STALE_READ, SUPERSEDED, Reply, Revision, behind_menu, followed, is_stale, located, why_stale
 from .rows import is_forward_scroll
 from .session_policy import load_app_notes, load_waits as _waits, log_fields, recognize_lines as recognize_lines
 from .session_policy import keep_words as keep_words, public_action_line as public_action_line
@@ -441,8 +440,9 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
                             asked_to_look = True          # what it got is told when the picture is taken, or cannot be
                         round_wait.read_only_replan = replan = True
                         break
-                    if is_stale(action, bound, self.generation) and not is_same_element(reply.planned(action), snap, action):
-                        revived = revive_point_line(PointLine(action, reply.snapshot, snap, picture, pictures))
+                    if is_stale(action, bound, self.generation):
+                        revived = (followed(reply.planned(action), snap, action)
+                                   or revive_point_line(PointLine(action, reply.snapshot, snap, picture, pictures)))
                         if revived is None:
                             rep.stale_dropped += 1
                             rep.not_run(action.line(), STALE_LINE, _elapsed_ms(t0))
@@ -450,7 +450,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
                             history.append(f"{action.line()}   -> {STALE}: {STALE_READ}")
                             replan = not progress or progress.missed(action)
                             break
-                        action, rep.stale_kept = revived, rep.stale_kept + 1
+                        action, rep.stale_kept = revived, rep.stale_kept + int(action.start is not None)
                     target = snap.get(action.target) if action.target is not None else None
                     key = repeat_key(action, target.label if target is not None else None)
                     again = key == previous or (action.target is None and action.line() in history)

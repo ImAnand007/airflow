@@ -7,7 +7,8 @@ import pytest
 
 from runtime.actions import Action
 from runtime.binding import Binding
-from runtime.perception.meaning import MAX_READS, Recheck, located
+from runtime.perception.meaning import MAX_READS, Recheck
+from runtime.revision import located
 from runtime.snapshot import Element, Snapshot
 
 APP = {"name": "Board", "bundle_id": "org.example.board", "pid": 7}

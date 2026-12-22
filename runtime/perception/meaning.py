@@ -9,7 +9,7 @@ from ..actions import Action
 from ..clipboard_shortcuts import normalized_keys
 from ..consent import selected_rows
 from ..progress.edits import TOGGLES
-from ..revision import is_same_one, is_same_window
+from ..revision import is_same_one, is_same_window, located
 from ..risklabels import writes_a_document
 from ..safety import classify, is_erase
 from ..snapshot import Element, Snapshot
@@ -51,16 +51,6 @@ class Recheck:
             previous = fresh
 
         return None
-
-
-def located(action: Action, before: Snapshot, after: Snapshot) -> Action:
-    """The action on the number its control has in a newer read, where what came before it may have changed."""
-    planned = before.get(action.target)
-    if planned is None or planned.handle is None:
-        return action
-    found = [element.id for element in after.elements if is_same_one(planned, element)]
-
-    return replace(action, target=found[0]) if len(found) == 1 else action
 
 
 def _still_applies(action: Action, before: Snapshot, after: Snapshot, last: Action | None) -> bool:

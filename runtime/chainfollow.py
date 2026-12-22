@@ -19,7 +19,7 @@ from .progress.stagnation import calm
 from .progress.tracker import Progress
 from .result import Result
 from .replanwait import is_same_app_change
-from .revision import STALE_READ, Reply, is_same_element, is_same_one
+from .revision import STALE_READ, Reply, followed, is_same_one
 from .safety import StopFlag
 from .screencache import QUIET
 from .session_types import Report
@@ -239,12 +239,12 @@ def _kept_action(state: ChainState, fresh: Snapshot, next_action: Action) -> tup
 
         return revived, True
 
-    keeps = not misses_a_new_field(state.snapshot, fresh, state.action, next_action) and (
-        is_same_element(state.reply.planned(next_action), fresh, next_action)
-        or can_chain_points(state.snapshot, fresh, next_action)
-        or is_same_element(_with_pressed_selected(state, next_action), fresh, next_action))
+    if misses_a_new_field(state.snapshot, fresh, state.action, next_action):
+        return next_action, False
+    kept = (followed(state.reply.planned(next_action), fresh, next_action)
+            or followed(_with_pressed_selected(state, next_action), fresh, next_action))
 
-    return next_action, keeps
+    return kept or next_action, kept is not None or can_chain_points(state.snapshot, fresh, next_action)
 
 
 def _with_pressed_selected(state: ChainState, next_action: Action) -> Snapshot | None:
