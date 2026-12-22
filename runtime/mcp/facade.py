@@ -11,6 +11,7 @@ from .. import target
 from ..actions import Action
 from ..recall.access import untrusted
 from ..result import STALE
+from .arguments import AUTOMATIC_LANGUAGE
 from .cancellation import Cancellation, CancellationMark
 from .enums import Mode, TaskStatus
 from .identity import Identity
@@ -204,7 +205,7 @@ class ServiceFacade:
             live.last_site = None
             live.speech_started()
             with untrusted():
-                report = live.finish(command.text, command.language or self._default_language())
+                report = live.finish(command.text, command.language or self._language_of(command.text))
             return report.answer or report.error or ""
 
     def _live_stop(self) -> object | None:
@@ -235,6 +236,13 @@ class ServiceFacade:
     def _is_stopped(self) -> bool:
         flag = self._live_stop()
         return bool(flag is not None and flag.is_set())
+
+    def _language_of(self, text: str) -> str:
+        if getattr(self._service, "lang", "") != AUTOMATIC_LANGUAGE:
+            return self._default_language()
+
+        from transcription import langid
+        return langid.detect(text, default=self._default_language())
 
     def _default_language(self) -> str:
         return getattr(self._service, "default_lang", "en")

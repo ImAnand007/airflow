@@ -55,6 +55,10 @@ picture also needs Screen Recording.
 - `freefall_set_mode` (`mode`): `act` runs actions, `guide` only describes what would happen,
   `dry-run` checks them against the safety rules without acting.
 
+`language` is `auto` or the code of a pack in `data/lang`; any other value is rejected with
+`-32602`. Without it, or with `auto`, a task or a question is read in the language it is written in,
+unless `--lang` fixed one.
+
 An unknown method gets `-32601`, malformed parameters `-32602`, a line that is not JSON `-32700`,
 a message that is not a valid JSON-RPC request `-32600` and a message over one mebibyte `-32700`.
 An action that fails, a malformed line and an unknown task answer with `isError: true` and the

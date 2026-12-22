@@ -1,6 +1,9 @@
 from __future__ import annotations
 
+from ..lang import available
 from . import wire
+
+AUTOMATIC_LANGUAGE = "auto"
 
 
 def read_call(parameters: object) -> tuple[str, dict]:
@@ -34,12 +37,16 @@ def required_text(arguments: dict, name: str) -> str:
 
 
 def optional_language(arguments: dict) -> str:
-    """The optional language pack code, or an empty string when absent."""
-    value = arguments.get("language", "")
-    if value is None:
+    """The code of an installed language pack, or an empty string when it has to be detected."""
+    value = arguments.get("language")
+    if value in (None, "", AUTOMATIC_LANGUAGE):
         return ""
-    if not isinstance(value, str):
-        raise wire.RpcError(wire.INVALID_PARAMS, '"language" must be a string')
+
+    codes = available()
+    if value not in codes:
+        accepted = ", ".join((AUTOMATIC_LANGUAGE, *codes))
+        raise wire.RpcError(wire.INVALID_PARAMS, f'"language" must be one of {accepted}')
+
     return value
 
 
