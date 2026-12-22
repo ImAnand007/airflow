@@ -980,6 +980,22 @@ described_goals:
              pocos, pocas, mi, mis, tu, tus, su, sus, este, esta, estos, estas, ese, esa, esos, esas, esto, eso, aquel,
              aquella, que, como, quien, cuanto, cuando, donde, si]
 
+# Un pedido que solo pide esperar ("esperá hasta que termine la descarga"), que queda hecho sin ninguna acción cuando
+# termina la espera (runtime/progress/waiting.py). Tiene que estar hecho solo de estas palabras y en este orden: lo
+# que lo abre, y después lo que se espera y cómo termina, o al revés. No va ninguna palabra que también pueda ser
+# una orden dicha después de la espera ("respondé", una cosa sin su artículo), ni un nombre.
+only_waits:
+  courtesy: ["por favor", porfa, porfi, gracias, che, ok]
+  openings: ["esperá hasta que", "esperar hasta que", "esperá a que", "esperar a que", "esperá que", "esperar que"]
+  awaited: [esto, eso, todo, alguien]
+  articles: [el, la, mi, un, una, este, esta, ese, esa]
+  things: [descarga, carga, subida, actualización, instalación, exportación, importación, copia, conversión,
+           transferencia, compilación, página, archivo, video, canción, película, llamada, reunión, programa, proceso,
+           temporizador]
+  endings: [termine, "se termine", acabe, "se acabe", finalice, "se complete", cargue, "se cargue", "se descargue",
+            "se instale", "se actualice", "se suba", responda, respondan, conteste, contesten, "me responda",
+            "me respondan", "me conteste", "me contesten", "esté listo", "esté lista", "haya terminado"]
+
 list_navigation:
   page_actions: ["bajá", "bajar", "desplazate", "desplázate hacia abajo", "bajá por la página"]
   actions: ["bajá", "bajar", "desplázate", "andá", "ir", "ve"]

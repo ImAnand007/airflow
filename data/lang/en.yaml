@@ -872,6 +872,21 @@ described_goals:
              many, several, few, my, your, his, her, our, their, its, it, it's, he, she, they, we, you, i, this, that,
              these, those, how, what, who, when, where, why, whether, if, one]
 
+# A request that asks for nothing but to wait ("wait until the download finishes"), which is done with no action once
+# the wait is over (runtime/progress/waiting.py). It has to be made of these words alone, in this order: what opens
+# it, then what is awaited and how it ends, or the other way round. A word that could also be an instruction said
+# after the wait ("reply", "finish", a thing without its article) must not be listed, and neither must a name.
+only_waits:
+  courtesy: [please, thanks, "thank you", hey, ok, okay]
+  openings: ["wait until", "wait till", "wait for"]
+  awaited: [it, this, that, everything, someone, somebody]
+  articles: [the, my, this, that, a, an]
+  things: [download, upload, update, installation, export, import, backup, conversion, transfer, copy, build, scan,
+           page, file, video, song, movie, call, meeting, program, process, timer]
+  endings: [finishes, ends, completes, loads, answers, replies, responds, "is done", "is finished", "is complete",
+            "is over", "is ready", "has finished", "has ended", "has loaded", "it's done", "it's finished",
+            "it's complete", "it's over", "it's ready", "to finish", "to end", "to load"]
+
 list_navigation:
   page_actions: ["scroll down", "scroll", "scroll down the page"]
   actions: ["scroll", "scroll down", "move down", "go", "jump"]

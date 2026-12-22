@@ -11,7 +11,7 @@ from ..longtask import MAX_REPEATS, MOST_STEPS
 from ..loops import is_looping, skips_loop_check
 from ..look import Picture, always
 from ..rows import is_forward_scroll
-from . import edits, readouts
+from . import edits, readouts, waiting
 from .cycles import CYCLE, repeated_cycle
 from .effectmark import mark_no_effect, tell_effect, unmark_no_effect
 from .fingerprint import screen_fingerprint
@@ -31,7 +31,7 @@ class Progress:
     def __init__(self, report: Report, history: list[str], goal: Goal | None) -> None:
         self.report, self.history = report, history
         self.goal, self._possible_goal = (None, goal) if goal and goal.may_name_a_place else (goal, None)
-        self.reached = False
+        self.reached = self.judge_objection_standing = False
         self.current: Screen | None = None
         self._last = self._unseen = None     # the step to judge, and the one read whose picture is still to come
         self._ran: tuple[Action | None, Snapshot | None] = (None, None)
@@ -50,7 +50,6 @@ class Progress:
         self._attempts: deque[tuple[int, int]] = deque(maxlen=MOST_STEPS)
         self._feedback, self._challenged, self._follows_unseen, self._moved_elsewhere = "", False, False, False
         self.cycle_steps = self._goal_reminders = 0
-        self.judge_objection_standing = False
         self._missed_line, self._missed_run, self._no_effect_run = "", 0, 0
 
     @property
@@ -276,8 +275,9 @@ class Progress:
         return False
 
     def gave_up(self) -> bool:
-        """Whether done came before any action ran and before any answer was given."""
-        return not self.report.executed and not self.report.answer
+        """Whether done came before any action ran or answer was given, unless a wait was all that was asked."""
+        has_waited = waiting.is_over(self.report, self.history, self._observed)
+        return not (self.report.executed or self.report.answer or has_waited)
 
     def request_finish(self) -> bool:
         """Allow one corrective turn when a planner declares an unverified success."""
