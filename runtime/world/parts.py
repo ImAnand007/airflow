@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from itertools import pairwise
 
 from ..actions import Action
+from ..savemenu import SAVE_SHORTCUT
 from .parameters import arguments_for
 from .schema import Episode, Performed, Skill
 
@@ -33,6 +34,8 @@ def split(episode: Episode, skills: Mapping[str, Skill]) -> list[Part]:
 
     kept: list[Part] = []
     for part, following in pairwise([*parts, None]):
+        if kept and _only_saves_again(kept[-1], part):
+            continue
         if not _is_implied(part, following):
             kept.append(part)
         elif part is parts[0]:
@@ -76,6 +79,17 @@ def _joined(part: Part, step: Performed | None) -> tuple[Part, ...]:
 
     # A gap may have been in either app, so it spoils both.
     return part, Part(step.app, (None, step) if part.steps[-1] is None else (step,))
+
+
+def _only_saves_again(before: Part, part: Part) -> bool:
+    """Whether a part saves what the one before it saved last: a model asks for the save that a skill already does."""
+    ending = before.steps[-1:] if before.app == part.app else ()
+
+    return bool(part.steps) and bool(ending) and all(map(_is_a_save, (*ending, *part.steps)))
+
+
+def _is_a_save(step: Performed | None) -> bool:
+    return step is not None and step.action.verb == "key" and step.action.text == SAVE_SHORTCUT
 
 
 def _is_implied(part: Part, following: Part | None) -> bool:
