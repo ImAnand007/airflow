@@ -63,9 +63,12 @@ struct BehaviorContent: View {
                 SettingsRow(strings.copy(.background), hint: strings(Text.backgroundHint)) {
                     flip(values.background, label: strings.copy(.background), field: \.background)
                 }
-                SettingsRow(strings.copy(.showTargets), hint: strings(Text.showTargetsHint), last: true) {
+                SettingsRow(strings.copy(.showTargets), hint: strings(Text.showTargetsHint)) {
                     flip(values.showTargets, label: strings.copy(.showTargets), field: \.showTargets)
                 }
+                SpendingLimitRow(strings: strings, dollars: values.mostUsd) { dollars in
+                    Task { await guide.select(Changes(\.mostUsd, dollars)) }
+                }.disabled(!values.isConnected)
             }
         }
     }

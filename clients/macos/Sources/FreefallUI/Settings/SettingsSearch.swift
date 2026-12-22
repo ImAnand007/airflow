@@ -12,8 +12,8 @@ extension SettingsPage {
         case .notes: [Phrase("instructions apps", "instrucciones apps")]
         case .routines: [Phrase("saved tasks run repeat", "guardadas tareas ejecutar repetir")]
         case .behavior:
-            [Phrase("mode act guide background targets speak replies",
-                    "modo actuar guiar segundo plano mostrar tocar decir respuestas")]
+            [Phrase("mode act guide background targets speak replies spending limit cost request",
+                    "modo actuar guiar segundo plano mostrar tocar decir respuestas límite gasto costo pedido")]
         case .screen: [Phrase("picture image look verify check result judge", "imagen mirar verificación comprobar resultado")]
         case .privacy: [Phrase("history clear what leaves this mac", "historial borrar qué sale de esta mac")]
         case .account: [Phrase("planner model priority budget fallback", "planificador modelo prioridad presupuesto respaldo")]
