@@ -31,7 +31,7 @@ def project(tmp_path):
     for name in build_core.CODE:
         write(root / name / "__init__.py", "x")
         write(root / name / "compiled.pyc", "x")
-    for name in ("lang", "prompts", "screens", "eval", "public-all", "a-folder-added-next-year"):
+    for name in ("lang", "prompts", "world", "screens", "eval", "public-all", "a-folder-added-next-year"):
         write(root / "data" / name / "x.yaml", "x")
     write(root / "data" / "fast.yaml", "a: 1")
     write(root / "data" / "recording.wav", "a voice")
@@ -45,7 +45,7 @@ def test_the_code_and_the_data_are_copied_into_the_core(project, tmp_path):
 
     # Only what the core reads is named: a folder nobody listed (recordings, screens, a training
     # set) never travels in a release.
-    assert sorted(os.listdir(core / "data")) == ["fast.yaml", "lang", "prompts"]
+    assert sorted(os.listdir(core / "data")) == ["fast.yaml", "lang", "prompts", "world"]
     assert all((core / name / "__init__.py").exists() for name in build_core.CODE)
     assert not any((core / name / "compiled.pyc").exists() for name in build_core.CODE)
 

@@ -55,6 +55,7 @@ def checkout(tmp_path):
     write(root / "runtime" / "server.py", "x")
     write(root / "vendor" / "third_party" / "thing.py", "unchanged")
     for name, text in (("fast.yaml", "a: 1"), ("lang/es.yaml", "x"), ("prompts/guide.txt", "x"),
+                       ("world/notes.yaml", "x"),
                        ("screens/a.yaml", "x"), ("eval/a.yaml", "x"), ("recording.wav", "v"),
                        (".hidden.yaml", "x")):
         write(root / "data" / name, text)
@@ -106,7 +107,7 @@ def test_staging_places_the_core_packages_data_and_version(checkout, interpreter
     out = staged(checkout, interpreter, native, tmp_path)
 
     assert (out / "core" / "runtime" / "server.py").is_file()
-    assert sorted(os.listdir(out / "core" / "data")) == ["fast.yaml", "lang", "prompts"]
+    assert sorted(os.listdir(out / "core" / "data")) == ["fast.yaml", "lang", "prompts", "world"]
     assert (out / "core" / "VERSION").read_text() == "0.2.0\n"
     assert (out / "core" / "vendor" / "third_party" / "thing.py").read_text() == "unchanged"
     assert not list((out / "core").rglob("*.pyc"))

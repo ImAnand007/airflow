@@ -16,7 +16,7 @@ from tools.packaging.interpreter import python_executable
 from tools.packaging.release import ROOT, release_version
 
 CODE = ("runtime", "action", "transcription", "desktop", "vendor")
-DATA_FOLDERS = ("lang", "prompts")
+DATA_FOLDERS = ("lang", "prompts", "world")
 DATA_FILE_SUFFIXES = (".yaml", ".json")
 FOLDER_NAME = "core"
 VERSION_FILE = "VERSION"
