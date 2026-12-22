@@ -2,7 +2,6 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 from dataclasses import dataclass, field, replace
-from itertools import islice
 
 from .binding import Binding
 from .controls import STATE_WORDS, TEXT_ROLES
