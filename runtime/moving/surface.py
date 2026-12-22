@@ -1,16 +1,19 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from dataclasses import replace
 from functools import partial
 from typing import TYPE_CHECKING
 
 from ..desktopstate.guard import StructuralReads, visual_sink
 from ..perception.capture import Source, start_watch
 from ..perception.schema import View
+from ..lookidentity import WINDOW_ROLE
 from ..picturebudget import PictureContext
 from ..snapshot import Snapshot
 from . import rules
 from .drift import Drift
+from .limits import MOST_TURNS_ON_ONE_READ
 from .pace import Pace
 
 if TYPE_CHECKING:
@@ -28,11 +31,13 @@ class MovingSurface:
         self._reads = reads
         self._drift = Drift()
         self._holds: Callable[[], bool] | None = None     # whether the window of this turn is still the one in front
+        self._read: Snapshot | None = None                # what this turn was planned on, while only timed lines ran
+        self._turns_on_one_read = 0
 
-    def begin(self, picture: Picture | None) -> None:
+    def begin(self, snapshot: Snapshot, picture: Picture | None) -> None:
         """Start a turn on the picture its reply is asked on: the times of the reply count from it."""
         self._drift.begin(None)
-        self._holds = None
+        self._holds, self._read = None, snapshot
 
         observation = picture.observation if picture is not None else None
         self.pace.begin(self.pace.clock() if observation is None else observation.thumbnail.captured_at)
@@ -50,9 +55,28 @@ class MovingSurface:
         moves = self._drift.moves()
         self.is_moving = self.is_moving if moves is None else moves
 
+    def kept_read(self) -> Snapshot | None:
+        """The read of the turn before, when only timed lines ran on its window: the next picture is taken right away.
+
+        Its names may be some seconds old by then, so the tree is walked again on the turn after, and a line that names
+        a control is checked on a fresh read as ever.
+        """
+        read, self._read = self._read, None
+        is_kept = (read is not None and self.is_moving and self._turns_on_one_read < MOST_TURNS_ON_ONE_READ
+                   and self.is_same_window())
+        self._turns_on_one_read = self._turns_on_one_read + 1 if is_kept else 0
+        if not is_kept:
+            return None
+
+        return replace(read, elements=[element for element in read.elements
+                                       if not (element.seen and element.role == WINDOW_ROLE)])
+
     def takes(self, action: Action, snapshot: Snapshot, hands: rules.Hands) -> bool:
         """Whether a line goes out at its time with nothing read before or after it."""
-        return self.is_moving and self._holds is not None and rules.goes_at_once(action, snapshot, hands)
+        is_taken = self.is_moving and self._holds is not None and rules.goes_at_once(action, snapshot, hands)
+        self._read = self._read if is_taken else None
+
+        return is_taken
 
     def is_same_window(self) -> bool:
         """Whether the window, its page and its app are the ones the picture of this turn showed."""

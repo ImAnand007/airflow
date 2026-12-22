@@ -11,3 +11,5 @@ LEAST_STEPS = 3
 SHARE_OF_STEPS = 0.3                 # a clock moves in one of five views, a falling piece in two
 LEAST_TRAVEL_IN_POINTS = 100         # a spinner and a caret stay in their place
 LEAST_AREA_IN_POINTS = 1200
+
+MOST_TURNS_ON_ONE_READ = 1           # turns after a read whose pictures are taken with no new walk of the tree

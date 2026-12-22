@@ -197,8 +197,9 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
                     snap, rep.seen = first_snap, None     # read by someone else, some time ago: not vouched for
                 else:
                     fresh_read = traversal or budget.waits or (progress and progress.needs_fresh_read)
-                    heard = None if fresh_read else self._listen(None, front=True)
-                    snap = self._once_it_answers(self._read_front(traversal or heard), pressed)
+                    kept_read = None if fresh_read else motion.kept_read()
+                    heard = None if fresh_read or kept_read else self._listen(None, front=True)
+                    snap = kept_read or self._once_it_answers(self._read_front(traversal or heard), pressed)
                     pressed = None
                     rep.seen = (snap, heard) if heard is not None else None
                 first_snap = None
@@ -251,7 +252,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
                     conversation=conversation))
                 wants_picture = (may_show and pending_plan is None and bool(snap.elements)
                                  and (looking.always() or asked_to_look or by_sight or looking.is_needed(snap)))
-                heard_front = None if budget.waits or asked_to_look else self._listen(None, front=True)
+                heard_front = None if budget.waits or asked_to_look or motion.is_moving else self._listen(None, front=True)
                 ahead = roundpicture.start(pictures, snap, wants_picture and heard_front is None
                                            and replay_picture is None and first_picture is None)
                 picture = None
@@ -320,7 +321,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
                     asked_to_look = False
                 told = projection.view(windowed=budget.long or automatic)
                 drafted = pending_plan is not None
-                motion.begin(picture)
+                motion.begin(snap, picture)
                 planner_picture = picture or roundpicture.behind_menu(pictures, snap)
                 if picture is not None and replay_picture is None and pictures is not None:
                     planner_picture = pictures.for_planner(snap, picture)
