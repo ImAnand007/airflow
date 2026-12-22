@@ -4,6 +4,7 @@ from runtime.background import PidBridge
 from runtime.background.scroll import wheel_in_steps
 from runtime.host import events
 from runtime.scroll import WHEEL_STEP_PX
+from tests.support.keyfakes import Keyboard, LiveReader
 
 
 class FakeEvent:
@@ -120,6 +121,17 @@ def test_a_bridge_stop_while_typing_sends_no_more_chunks(quartz):
 
     assert bridge.type_text("x" * 32, 41) is False
     assert [event.text for _, event in quartz.posted if event.action is True] == ["x" * 16]
+
+
+@pytest.mark.parametrize(("role", "presses"), [("AXTextField", 1), ("AXGroup", 5)])
+def test_a_window_behind_that_reads_keys_one_by_one_is_not_given_them_in_one_piece(quartz, role, presses):
+    reader = LiveReader()
+    reader.ax.focus = "focused"
+    reader.ax.says("focused", AXRole=role)
+
+    assert PidBridge.for_executor(Keyboard(reader)).type_text("12+3=", 41)
+
+    assert len([event for _, event in quartz.posted if event.action is True]) == presses
 
 
 def test_a_bridge_stop_after_the_click_down_releases_the_button(quartz):

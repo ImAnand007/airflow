@@ -318,7 +318,7 @@ class Service:
                 self._load_models()
                 executor = gate.wrap(Executor(self.reader, execution_policy(self.confirm), self.stop_flag,
                                               dry_run=self.dry_run, overlay=self.overlay, takeover=takeover))
-                executor.pid_events = PidBridge(should_stop=executor.stop.is_set)  # process-targeted live
+                executor.pid_events = PidBridge.for_executor(executor)  # process-targeted live
                 session = Session(self.brain, executor, self.reader, log=lambda *_: None)
                 from .fast import Router
                 from .memory import Memory

@@ -2,9 +2,11 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass
+from functools import partial
 
 from ..capabilities import BackgroundOperation
 from ..effects import Effect, TextState, insertion_effect, replacement_effect
+from ..livefield import TEXT_FIELD_CHUNK, LiveFieldHost, typing_chunk
 from . import refusals, verify
 from .press import ACCEPTED, TARGET_GONE
 from .schema import Delivery, Ports, Request, stopped_delivery
@@ -202,9 +204,16 @@ def _wheel(request: Request, ports: Ports) -> Delivery | None:
 
 
 class PidBridge:
-    def __init__(self, should_stop: Callable[[], bool] | None = None) -> None:
-        """Create the bridge with the stop its deliveries must honor."""
+    def __init__(self, should_stop: Callable[[], bool] | None = None,
+                 typing_chunk: Callable[[], int] | None = None) -> None:
+        """Create the bridge with the stop its deliveries must honor and how many characters a key event carries."""
         self._should_stop = should_stop
+        self._typing_chunk = typing_chunk or (lambda: TEXT_FIELD_CHUNK)
+
+    @classmethod
+    def for_executor(cls, executor: LiveFieldHost) -> PidBridge:
+        """Create the bridge an executor delivers through."""
+        return cls(executor.stop.is_set, partial(typing_chunk, executor))
 
     def _is_stopped(self) -> bool:
         return self._should_stop is not None and self._should_stop()
@@ -220,7 +229,7 @@ class PidBridge:
     def type_text(self, text: str, pid: int) -> bool:
         """Type text for one process only."""
         from .. import keys
-        return keys.type_text(text, should_stop=self._should_stop, pid=pid) is not False
+        return keys.type_text(text, chunk=self._typing_chunk(), should_stop=self._should_stop, pid=pid) is not False
 
     def click(self, x: float, y: float, pid: int, count: int = 1, button: str = "left") -> bool:
         """Click at a window point for one process only, never the session stream."""

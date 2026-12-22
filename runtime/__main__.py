@@ -134,7 +134,7 @@ class CommandLine:
         from .guide import gate
         executor = gate.wrap(Executor(reader, confirmer, guards.stop, dry_run=self.arguments.dry_run,
                                       takeover=guards.takeover))
-        executor.pid_events = PidBridge(should_stop=executor.stop.is_set)  # delivery inside the target process, live
+        executor.pid_events = PidBridge.for_executor(executor)  # delivery inside the target process, live
         return executor
 
     def _make_session(self, brain: object, executor: object, reader: object) -> object:
