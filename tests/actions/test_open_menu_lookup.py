@@ -233,6 +233,12 @@ class SilentPageApp(FakeAX):
         menu_under(self.nodes, "m", ["9:00", "15:00"])
         self.nodes["i0"]["AXParent"] = "m"
         self.places: list[tuple[float, float]] = []
+        self.holders_asked: list[str] = []
+
+    def attr_raw(self, handle: str, name: str) -> object:
+        if handle == "p" and name == "AXParent":
+            self.holders_asked.append(handle)
+        return super().attr_raw(handle, name)
 
     def pid_of(self, handle: str) -> int:
         return 7
@@ -277,3 +283,17 @@ def test_a_menu_whose_window_is_gone_is_closed_even_while_it_still_answers() -> 
 
     assert axtree._context_items(reader) == []
     assert not axtree.is_context_menu_noted()
+
+
+def test_a_choice_control_is_not_asked_for_its_holders_once_its_menu_is_on_the_screen() -> None:
+    app, asked = SilentPageApp(), []
+    app.nodes["p"] |= {"AXTitle": "Hora", "AXParent": "page", "actions": ("AXPress",)}
+    app.AS.on_action[("p", "AXPress")] = lambda: setattr(app, "holders_asked", asked)
+    reader = FakeReader({})
+    reader.ax, reader.window_infos = app, lambda: _windows(liveapps.MENU_LAYER, 7)
+    control = Element(id=1, role="AXPopUpButton", kind="popup", label="Hora", frame=ROW_FRAME, handle="p")
+
+    result = Executor(reader, AllowAll(), input_device=Hands()).run(parse_line("press #1"), snap(control), "es")
+
+    assert result.status == DONE and axtree.context_menu_owners() == ["p", "m"]
+    assert asked == []

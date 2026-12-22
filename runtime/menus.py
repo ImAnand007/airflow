@@ -61,7 +61,7 @@ def note_open_menu(lookup: MenuLookup) -> object | None:
         The element the open menu hangs from, or None when none can be read.
     """
     began = time.monotonic()
-    # An element that names no holder is in a page that answers nothing while its menu is open.
+    # An element given with no holder may be in a page that answers nothing while its menu is open.
     walks_at = began + (UNANSWERED_WAIT_S if len(lookup.handles) == 1 else 0.0)
     while True:
         if (handle := _note_first(lookup, _hit_candidates(lookup))) is not None:
@@ -97,7 +97,8 @@ def _asked(handles: list[object]) -> object | None:
 def _menu_candidates(lookup: MenuLookup) -> list[object]:
     """Where the app may hang the menu it just showed: the element and its holders, the keyboard's
     element and its holders, the target window and the app."""
-    candidates = [handle for handle in lookup.handles if handle is not None]
+    is_alone = len(lookup.handles) == 1
+    candidates = _holders(lookup.reader, lookup.handles[0]) if is_alone else _present(lookup.handles)
     if not lookup.pid:
         return candidates
 
