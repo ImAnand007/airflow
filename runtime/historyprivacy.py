@@ -7,7 +7,7 @@ from . import longtask, look, puthere
 from .actions import VERBS, Action, ParseError, parse_line
 from .progress import effectmark, tracker
 from .snapshot import Element
-from .progress.messages import CHANGES, GOAL_PENDING
+from .progress.messages import CHANGED_ELSEWHERE, CHANGES, GOAL_PENDING
 from .switching import ALREADY_SEEN
 from .taskends import KEEP_ACTING, STALE_REPLAN
 
@@ -20,6 +20,7 @@ LOOK_HINTS = tuple(
 _UNVERIFIED_EFFECT = "The requested effect is unverified. Inspect the result before declaring success."
 _GOAL_PENDING_START = GOAL_PENDING.partition("{")[0]
 _PROGRESS_HINTS = frozenset((
+    CHANGED_ELSEWHERE,
     tracker.NO_EFFECT,
     tracker.UNKNOWN,
     tracker.REJECTED,
