@@ -173,7 +173,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
         escalation = Escalation(self.brain) if progress is not None and can_escalate(self.brain) else None
         ends, rounds = TaskEnds(), 0
         replan_wait = replanwait.ReplanWait(self.settle_s, _waits() if cloud else {}, clock=self.monotonic)
-        conversation, brief, turns = self._conversation(cloud), briefing.Briefing(), TurnWaits(self._window_only)
+        conversation, brief, turns = self._conversation(cloud), briefing.Briefing(), TurnWaits()
         wants_early = False
         is_over = lambda: self.ex.stop.is_set() or self._was_superseded(ticket)
         may_run = lambda action: action.verb not in forbid or (permit is not None and permit(action))
@@ -341,7 +341,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
                     conversation=conversation, traversal=traversal, pending_plan=pending_plan, takes_notes=takes_notes))
                 reply = Reply(self.generation, snap)
                 picture_available = picture is not None
-                plan = request.suggestions(reply.once(turns.lines(plan, snap)), planner_picture.element_id if planner_picture else None)
+                plan = request.suggestions(reply.once(turns.lines(plan, budget.automatic)), planner_picture.element_id if planner_picture else None)
                 held = []                           # (a line read ahead, the screen read it was checked on)
                 while True:
                     action, bound = held.pop() if held else (next(plan, None), reply.generation)
