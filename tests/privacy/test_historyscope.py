@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import Iterator
-from dataclasses import asdict
+from dataclasses import asdict, replace
 import json
 
 import pytest
@@ -206,6 +206,20 @@ def test_a_repeated_no_target_action_stays_suppressed_with_raw_local_history() -
     assert report.finished and report.repeated == 'open_app "Notes"'
     assert hands.ran == []
     assert planner.histories[0] == ['open_app "Notes"']
+
+
+def test_an_app_opened_twice_in_a_row_is_opened_once_when_the_result_says_how() -> None:
+    class OpeningExecutor(RecordingExecutor):
+        def run(self, action: Action, snap: Snapshot, lang: str) -> Result:
+            return replace(super().run(action, snap, lang), detail="Notes (already open)")
+
+    session, _, hands = make_session(['open_app "Notes"'] * 3, [public_snapshot()], cloud=False,
+                                     executor=OpeningExecutor())
+
+    report = session.handle("open notes", "en")
+
+    assert hands.ran == ['open_app "Notes"']
+    assert report.finished and report.repeated == 'open_app "Notes"'
 
 
 def test_hidden_payloads_are_not_retained_in_any_cache() -> None:

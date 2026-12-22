@@ -453,7 +453,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
                         action, rep.stale_kept = revived, rep.stale_kept + 1
                     target = snap.get(action.target) if action.target is not None else None
                     key = repeat_key(action, target.label if target is not None else None)
-                    again = key == previous if action.target is not None else action.line() in history
+                    again = key == previous or (action.target is None and action.line() in history)
                     if progress and not progress.can_run(action, snap):
                         break
                     if (cloud or traversal) and budget.reached_step_limit(len(rep.actions), self.max_steps):
