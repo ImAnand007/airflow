@@ -55,6 +55,7 @@ class Request:
     text: str | None = None
     combo: str | None = None
     direction: str = ""
+    replaces_value: bool = False    # the text takes the place of what the field holds
 
     @property
     def pid(self) -> int:

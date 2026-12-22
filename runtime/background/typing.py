@@ -3,6 +3,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass
 
+from ..backgroundedit import select_whole
 from ..effects import Effect, insertion_effect, replacement_effect
 from . import verify
 from .press import ACCEPTED, CANNOT_COMPLETE, TARGET_GONE
@@ -12,6 +13,7 @@ from .text import read_text_state
 SELECTED_TEXT_ATTRIBUTE = "AXSelectedText"
 VALUE_ATTRIBUTE = "AXValue"
 VIA_VALUE = "ax-value"
+SELECTION_WAIT_IN_SECONDS = 0.1
 
 
 @dataclass(frozen=True)
@@ -24,7 +26,7 @@ class Typing:
     name = "ax-insert"
 
     def attempt(self, request: Request, ports: Ports) -> Delivery | None:
-        """Insert text at the caret, then replace the whole value when the selection covers it."""
+        """Insert text at the caret or over the whole value, then replace the value when that is what it stands for."""
         handle = request.handle
         if handle is None or not request.text:
             return None
@@ -43,13 +45,21 @@ class Typing:
         if ports.should_stop():
             return stopped_delivery(Typing.name)
 
-        inserted = _insert(control, request.text, ports)
-        if inserted is not None:
-            return inserted
+        if not request.replaces_value or _selects_whole(control, ports):
+            inserted = _insert(control, request.text, ports)
+            if inserted is not None:
+                return inserted
         if ports.should_stop():
             return stopped_delivery(Typing.name)
 
-        return _replace_whole(control, request.text, ports)
+        return _replace_whole(control, request, ports)
+
+
+def _selects_whole(control: TextControl, ports: Ports) -> bool:
+    select_whole(control.accessibility, control.handle)
+
+    return verify.until(ports, lambda: verify.selection_covers_whole(control.accessibility, control.handle),
+                        SELECTION_WAIT_IN_SECONDS)
 
 
 def _insert(control: TextControl, text: str, ports: Ports) -> Delivery | None:
@@ -72,7 +82,8 @@ def _insert(control: TextControl, text: str, ports: Ports) -> Delivery | None:
     return verify.deliver_text(ports, read_back, Typing.name)
 
 
-def _replace_whole(control: TextControl, text: str, ports: Ports) -> Delivery | None:
+def _replace_whole(control: TextControl, request: Request, ports: Ports) -> Delivery | None:
+    text = request.text or ""
     if ports.should_stop():
         return stopped_delivery(VIA_VALUE)
 
@@ -81,7 +92,7 @@ def _replace_whole(control: TextControl, text: str, ports: Ports) -> Delivery | 
         return _gone(VIA_VALUE)
     if ports.should_stop():
         return stopped_delivery(VIA_VALUE)
-    if not verify.selection_covers_whole(control.accessibility, control.handle):
+    if not request.replaces_value and not verify.selection_covers_whole(control.accessibility, control.handle):
         return None
     if ports.should_stop():
         return stopped_delivery(VIA_VALUE)

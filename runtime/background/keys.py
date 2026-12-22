@@ -4,7 +4,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 from ..capabilities import BackgroundOperation
-from ..effects import Effect, TextState, insertion_effect
+from ..effects import Effect, TextState, insertion_effect, replacement_effect
 from . import refusals, verify
 from .press import ACCEPTED, TARGET_GONE
 from .schema import Delivery, Ports, Request, stopped_delivery
@@ -12,6 +12,7 @@ from .scroll import deliver_wheel, wheel_in_steps
 from .text import read_text_state
 
 UNREADABLE_ROLE = object()
+SELECT_ALL = "cmd+a"
 
 
 @dataclass(frozen=True)
@@ -128,7 +129,8 @@ def _type(request: Request, ports: Ports) -> Delivery | None:
         return stopped_delivery(PidEvents.name)
 
     try:
-        posted = ports.events.type_text(text, request.pid)
+        is_ready = not request.replaces_value or ports.events.press(SELECT_ALL, request.pid)
+        posted = is_ready and ports.events.type_text(text, request.pid)
     except Exception:  # A posting call that raised may already have partially typed the text.
         posted = False
     if ports.should_stop():
@@ -139,17 +141,22 @@ def _type(request: Request, ports: Ports) -> Delivery | None:
         return Delivery(PidEvents.name, True, ACCEPTED, effect=Effect.UNCERTAIN)
 
     read_back = verify.TextReadBack(ports.accessibility, request.handle,
-                                    lambda after: insertion_effect(before, after, text))
+                                    lambda after: _typed_effect(request, before, after))
     return verify.deliver_text(ports, read_back, PidEvents.name)
+
+
+def _typed_effect(request: Request, before: TextState, after: TextState) -> Effect:
+    classify = replacement_effect if request.replaces_value else insertion_effect
+
+    return classify(before, after, request.text or "")
 
 
 def _failed_pid_typing(ports: Ports, request: Request, state: TypingReadBack) -> Delivery:
     if state.handle is None:
         return Delivery(PidEvents.name, False, "text delivery failed", is_final=True, effect=Effect.UNCERTAIN)
 
-    text = request.text or ""
     read_back = verify.TextReadBack(ports.accessibility, state.handle,
-                                    lambda after: insertion_effect(state.before, after, text))
+                                    lambda after: _typed_effect(request, state.before, after))
     effect = read_back.current_effect()
     if effect is Effect.VERIFIED:
         return Delivery(PidEvents.name, True, effect=effect)

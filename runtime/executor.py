@@ -1348,13 +1348,15 @@ class Executor(CursorActions):
         if allowed is not None:
             return allowed
         request = None if el is not None and self._password_field(el) else typing_request(self.reader, el, text)
+        # A named one-line field that already holds something: what is typed takes its place.
+        is_replacing = a.target is not None and el is not None and controlaction.holds_replaceable_value(el)
+        request = replace(request, replaces_value=is_replacing) if request is not None else None
         if (delivered := self._deliver_in_target(a.line(), request)) is not None:
             return delivered
         edited = livefield.write(self, a, el, snap, text)
         if edited is not None:
             return edited
-        if a.target is not None and el is not None and not self.dry_run and controlaction.holds_replaceable_value(el):
-            # A named one-line field that already holds something: what is typed takes its place.
+        if is_replacing and not self.dry_run:
             self._press("cmd+a")
             time.sleep(0.03)
         if el is None and self._secure() and (risk is None or risk.kind != "credentials"):
