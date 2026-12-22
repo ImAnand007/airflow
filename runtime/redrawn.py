@@ -8,7 +8,7 @@ from .ground import is_frame
 from .snapshot import Element, Snapshot
 
 
-def carried(planned: Snapshot | None, fresh: Snapshot) -> Snapshot | None:
+def carried[Read: Snapshot | None](planned: Read, fresh: Snapshot) -> Read:
     """An earlier read with its controls tied to the ones the app drew again in their place.
 
     A page may build a whole grid again on every click: each cell is new to the system and the same to the person.

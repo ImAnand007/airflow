@@ -62,7 +62,7 @@ def test_an_app_that_never_stops_notifying_is_believed_after_two_equal_reads() -
 
 
 @pytest.mark.parametrize("changed", [
-    replace(SAVE, label="Delete all"), replace(SAVE, handle="other"), replace(SAVE, enabled=False),
+    replace(SAVE, label="Delete all"), replace(SAVE, handle="other", frame=[0, 160, 40, 20]), replace(SAVE, enabled=False),
     replace(SAVE, secure=True), replace(SAVE, selected=True),
 ])
 def test_a_control_that_is_no_longer_the_same_is_not_pressed(changed: Element) -> None:
@@ -269,3 +269,10 @@ def test_a_key_still_reaches_an_app_left_without_a_window_until_it_shows_one() -
     assert settled(NEW_FOLDER, [screen(**empty), screen(**empty)], before=screen(**empty), last_verb="press") is not None
     assert settled(NEW_FOLDER, [screen()], before=screen(**empty), last_verb="press") is None
     assert settled(TYPE, [screen(**empty)], before=screen(**empty), last_verb="press") is None
+
+
+@pytest.mark.parametrize(("changes", "runs"), [({}, True), ({"frame": [0, 160, 40, 20]}, False), ({"label": "Other"}, False)])
+def test_a_control_that_its_page_draws_again_all_the_time_is_pressed(changes: dict[str, object], runs: bool) -> None:
+    drawn_again = [screen(LIST, ROW, replace(SAVE, handle=f"apply {number}", **changes)) for number in range(MAX_READS)]
+
+    assert (settled(PRESS, drawn_again, reasons=("changed_during_read",) * MAX_READS) is not None) is runs

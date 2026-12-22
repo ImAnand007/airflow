@@ -176,8 +176,8 @@ def test_a_format_that_the_selected_words_already_have_is_not_taken_away() -> No
     assert report.actions[-1]["status"] == STALE
 
 
-@pytest.mark.parametrize("change", [set_bold("label", "Italic"), set_bold("label", "Delete"), set_bold("handle", "other"),
-                                    set_bold("enabled", False), *ELSEWHERE])
+@pytest.mark.parametrize("change", [set_bold("label", "Italic"), set_bold("label", "Delete"), set_bold("enabled", False),
+                                    *ELSEWHERE])
 def test_a_button_after_selected_words_is_refused_when_it_is_not_the_planned_one(change: Change) -> None:
     page = Page(focused=True, bold=True)
     page.after = change

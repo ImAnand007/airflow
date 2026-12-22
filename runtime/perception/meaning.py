@@ -9,6 +9,7 @@ from ..actions import Action
 from ..clipboard_shortcuts import normalized_keys
 from ..consent import selected_rows
 from ..progress.edits import TOGGLES
+from ..redrawn import carried
 from ..revision import is_same_one, is_same_window, located
 from ..risklabels import writes_a_document
 from ..safety import classify, is_erase
@@ -21,6 +22,7 @@ if TYPE_CHECKING:
 
 MAX_READS = 4
 TEXT_VERBS = frozenset({"type", "paste"})
+PRESSING_VERBS = frozenset({"press", "open", "menu"})     # what these do is the same on a control drawn again
 SELECTING_VERBS = frozenset({"select", "select_text"})
 KEYBOARD_VERBS = SELECTING_VERBS | {"key", "type", "save", "copy", "scroll"}
 CONTROL_VERBS = frozenset({"press", "open", "menu", "focus", "type", "select_text"})
@@ -59,6 +61,7 @@ class Recheck:
 
 
 def _still_applies(action: Action, before: Snapshot, after: Snapshot, last: Action | None) -> bool:
+    before = carried(before, after) if action.verb in PRESSING_VERBS else before
     reads = (action, before), (located(action, before, after), after)
     if not _has_app(before, after) or not all(_is_plain(*read, last) and _has_known_effect(*read, last) for read in reads):
         return False
