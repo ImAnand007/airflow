@@ -82,6 +82,15 @@ def hole_for(value: str, name: str) -> str:
     return shape_of(value) or (PLAIN if _SHAPED_HOLE.fullmatch(name) else name)
 
 
+def example_of(ask: str) -> str:
+    """A sentence that asks for this, with a value that any other hole in its place would take too."""
+    def value(hole: re.Match[str]) -> str:
+        shaped = _SHAPED_HOLE.fullmatch(hole[1])
+        return "a.txt" if shaped and shaped[1] == FILE else "1"
+
+    return PLACEHOLDER.sub(value, ask)
+
+
 def naming_words(words: Words, lang: str) -> Words:
     """The words that name something: articles, joining words, references and fillers are left out."""
     empty, kept, place = _empty_words(lang), [], 0
