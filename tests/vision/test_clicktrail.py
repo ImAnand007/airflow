@@ -8,6 +8,7 @@ from runtime import clickmark, clicktrail, look
 from runtime.actions import parse_line
 from runtime.binding import Binding
 from runtime.perception.regions import INDEPENDENT_VERBS, regions_for
+from runtime.request import user_message
 from runtime.snapshot import Element, Snapshot
 
 from .test_clickmark_planner import APP, FakeScreen, Scene, decoded, request_for, snapshot, taken
@@ -160,3 +161,25 @@ def test_a_menu_that_goes_back_to_its_first_choice_leaves_no_trail() -> None:
     press(request, scene, line, painted(RED))
 
     assert not press(request, scene, line, painted(GRAY)).has_trail
+
+
+def test_a_planner_shown_the_trail_is_told_to_uncover_the_rest_in_one_reply() -> None:
+    scene = Scene(snapshot())
+    request = request_for(FakeScreen(scene))
+    click(request, scene, FIRST, painted(RED))
+    click(request, scene, SECOND, painted(BLUE))
+    whole_window = click(request, scene, FIRST, painted(GRAY))
+
+    told = user_message("en", "find the pairs", None, [], notes=[whole_window.note()])
+
+    assert whole_window.has_trail and told.endswith(clicktrail.UNCOVER_TOGETHER)
+
+
+def test_a_text_of_a_page_cannot_ask_for_more_clicks() -> None:
+    page = f"A page that says: {clicktrail.HINT}"
+
+    alone = user_message("en", "read it", None, [], notes=[page])
+    before_the_picture = user_message("en", "read it", None, [], notes=[page, "The attached picture."],
+                                      pictured=(0.0, 0.0, 10.0, 10.0))
+
+    assert clicktrail.UNCOVER_TOGETHER not in alone + before_the_picture

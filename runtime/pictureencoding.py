@@ -34,7 +34,7 @@ class Picture:
 
     def note(self) -> str:
         """What the planner is told about the picture it is given."""
-        base = (f"The attached picture shows element #{self.element_id} as it is now, {self.width} points wide and "
+        base = (f"{clicktrail.PICTURE_NOTE} #{self.element_id} as it is now, {self.width} points wide and "
                 f"{self.height} high. The red numbers on its top and left edges count points from its top-left corner, "
                 f"and a faint line crosses it every 50 points: "
                 f"read a place off them and act on it with press #{self.element_id} x y, open #{self.element_id} x y, "

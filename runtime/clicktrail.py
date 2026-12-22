@@ -23,8 +23,14 @@ LOOK_SIZE = (15, 11)
 SAME_LOOK = 20     # a glow or a grid line over a piece changes it less than what is drawn on it does
 BACKGROUND = (255, 255, 255)
 INK = (0, 0, 0)
+PICTURE_NOTE = "The attached picture shows element"
 HINT = ("Under the window are small pieces of earlier pictures: what points you clicked showed before, each with its "
         "x y, and do not show now. Use them to remember what is there.")
+UNCOVER_TOGETHER = (
+    "You will see, under the next picture, what each click of this reply uncovered, also what is covered again by then. "
+    "So while places are still unknown, uncover all of them now, in one reply, with no look or wait: between them put any "
+    "click that the window needs before it uncovers another. When every place is known, do all that is left in one reply. "
+    "A command that needs only some of the places takes only those.")
 
 
 @dataclass(frozen=True, eq=False)
@@ -83,6 +89,11 @@ class ClickTrail:
 def is_told(notes: Sequence[str] | None) -> bool:
     """Whether a turn carries the trail, so what it shows has to be put together before answering."""
     return any(HINT in note for note in notes or ())
+
+
+def is_shown(notes: Sequence[str] | None) -> bool:
+    """Whether the picture's own note, always the last one, says it carries the trail: a page's text never does."""
+    return bool(notes) and notes[-1].startswith(PICTURE_NOTE) and notes[-1].endswith(HINT)
 
 
 def _tile(mark: clickmark.ClickMark, spot: tuple[int, int], shown: Image.Image,
