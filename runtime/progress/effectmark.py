@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 
 from ..actions import Action
@@ -12,6 +13,7 @@ NO_EFFECT_MARK = ENTRY_SEPARATOR + "done, but nothing on screen changed"
 TOLD_VERBS = frozenset(("press", "open", "menu", "drag", "key"))
 MAX_NEWS_CHARACTERS = 200
 CLOSED = "the menu closed"
+LOOKING_LINES = ("look", "read", "wait")
 CHOSEN = "chosen, and the menu closed: choosing it again does it twice"
 
 
@@ -45,6 +47,13 @@ def tell_effect(history: list[str], entry: int | None, ran: Ran, after: Snapshot
         history[entry] += f"{ENTRY_SEPARATOR}now {seen.state}"
     if news:
         history[entry] += f"{ENTRY_SEPARATOR}brought up: {news[:MAX_NEWS_CHARACTERS]}"
+
+
+def has_just_chosen(history: Sequence[str]) -> bool:
+    """Whether the last thing done, looks aside, was to choose an item of a menu."""
+    done = next((line for line in reversed(history) if not line.startswith(LOOKING_LINES)), "")
+
+    return done.endswith(CHOSEN)
 
 
 def mark_no_effect(history: list[str], entry: int | None) -> int | None:

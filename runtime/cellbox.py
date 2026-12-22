@@ -11,20 +11,32 @@ RANGE_ADDRESS = re.compile(rf"{CELL_ADDRESS.pattern}:{CELL_ADDRESS.pattern}|[A-Z
 ROWS_ADDRESS = re.compile(r"[1-9][0-9]{0,6}:[1-9][0-9]{0,6}")
 REACH_BY_ADDRESS = ('The field #{id} holds the address of the current cell of this spreadsheet. Reach any cell by its '
                     'address, never by a point: type #{id} "B5", then key enter, then type "the value" and key enter. '
-                    'The same field selects a row ("3:3"), a column ("B:B") or a range ("A1:B4"): to insert, delete, '
-                    "sort or format, select it there first, then press the page's own menus and buttons by their id. "
-                    'Typing replaces what a cell holds: type in an inserted row only once it is seen empty.')
+                    '{next}')
+SELECT_FIRST = ('The same field selects a row ("3:3"), a column ("B:B") or a range ("A1:B4"): to insert, delete, '
+                "sort or format, select it there first, then press the page's own menus and buttons by their id. "
+                'Typing replaces what a cell holds: type in an inserted row only once it is seen empty.')
+GO_ON = ('The item chosen last from a menu was carried out: do not insert, sort or format the same again unless the '
+         'request asks for more. Go on with what is left, and type in an inserted row only where the picture shows it '
+         'empty.')
 REACH_BY_ID = ('The cells of this spreadsheet are in the list, named by their address. Press the cell by its id, never '
                'by a point, then type "the value" and key enter: a cell left open keeps nothing.')
 FILL_DOWN = 'Fill cells one below another with one line: type "=B2*2\\n=B3*2\\n=B4*2", then key enter.'
 LEAST_LISTED_CELLS = 4
 
 
-def hint(snapshot: Snapshot | None) -> str:
-    """How to reach and fill the cells of the sheet in front, or an empty text when there is none."""
-    reach = _reach(snapshot)
+def hint(snapshot: Snapshot | None, *, has_just_chosen: bool = False) -> str:
+    """How to reach and fill the cells of the sheet in front, or an empty text when there is none.
 
-    return f"{reach} {FILL_DOWN}" if reach else ""
+    Told again how to insert right after it inserted a row, a planner inserts another one.
+
+    Args:
+        snapshot: The window in front.
+        has_just_chosen: Whether the last thing done was to choose an item of a menu.
+    """
+    reach = _reach(snapshot)
+    going_on = GO_ON if has_just_chosen else SELECT_FIRST
+
+    return f"{reach.format(next=going_on)} {FILL_DOWN}" if reach else ""
 
 
 def is_a_sheet(snapshot: Snapshot | None) -> bool:
@@ -35,7 +47,7 @@ def is_a_sheet(snapshot: Snapshot | None) -> bool:
 def _reach(snapshot: Snapshot | None) -> str:
     for element in snapshot.elements if snapshot is not None else ():
         if holds_an_address(element) and element.enabled and element.handle is not None:
-            return REACH_BY_ADDRESS.format(id=element.id)
+            return REACH_BY_ADDRESS.format(id=element.id, next="{next}")
 
     return REACH_BY_ID if _lists_its_cells(snapshot) else ""
 

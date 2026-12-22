@@ -3,6 +3,7 @@ from __future__ import annotations
 import pytest
 
 from runtime import cellbox
+from runtime.progress.effectmark import CHOSEN
 from runtime.request import user_message
 from runtime.snapshot import Element, Snapshot
 
@@ -19,7 +20,7 @@ def window(value: str, kind: str = "textfield", **attributes: object) -> Snapsho
 def test_a_planner_shown_the_box_of_what_is_selected_is_told_to_reach_cells_by_address(value: str) -> None:
     told = user_message("en", "put 5 in C3", window(value), [])
 
-    assert cellbox.REACH_BY_ADDRESS.format(id=7) in told and 'type #7 "B5"' in told
+    assert cellbox.REACH_BY_ADDRESS.format(id=7, next=cellbox.SELECT_FIRST) in told and 'type #7 "B5"' in told
 
 
 @pytest.mark.parametrize("screen", [
@@ -50,3 +51,16 @@ def test_a_planner_shown_a_sheet_is_told_to_fill_a_column_in_one_line() -> None:
     told = user_message("en", "add a column with twice each price", window("C1"), [])
 
     assert r'type "=B2*2\n=B3*2\n=B4*2", then key enter' in told
+
+
+INSERTED = f'press menuitem "Insert 1 row above"   -> {CHOSEN}'
+
+
+@pytest.mark.parametrize(("history", "goes_on"), [
+    ([INSERTED], True), ([INSERTED, "look   -> a picture is attached to this turn"], True),
+    ([INSERTED, 'type "sugar"'], False), ([], False)])
+def test_a_planner_that_just_chose_from_a_menu_of_a_sheet_is_not_told_how_to_do_it_again(
+        history: list[str], goes_on: bool) -> None:
+    told = user_message("en", "insert a row above tea with sugar", window("A4"), history)
+
+    assert (cellbox.GO_ON in told, cellbox.SELECT_FIRST in told) == (goes_on, not goes_on)

@@ -42,4 +42,4 @@ def test_a_spreadsheet_is_told_about_its_cells_instead() -> None:
 
     told = user_message("en", ONE_WORD, sheet, [])
 
-    assert cellbox.REACH_BY_ADDRESS.format(id=12) in told and "select_text cannot" not in told
+    assert cellbox.REACH_BY_ADDRESS.format(id=12, next=cellbox.SELECT_FIRST) in told and "select_text cannot" not in told
