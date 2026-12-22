@@ -359,7 +359,7 @@ class Executor(CursorActions):
             pointed = pointrules.judge(a, snap, el, self.reader, read=self.read_point, lang=lang_code, origin=self.point_origin)
             if pointed.failure:
                 return Result(FAILED, line, pointed.failure)
-            if self.confirmer == "direct":
+            if self.confirmer == "direct" and strictness.is_strict():
                 if any(not place.readable for place in pointed.found):
                     return Result(STALE, line, "the point could not be read")
                 if not el.seen and pointed.risk and pointed.risk.ask == pointrules.UNSEEN:
