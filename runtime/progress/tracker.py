@@ -11,6 +11,7 @@ from ..loops import is_looping, requested_key_repetitions, skips_loop_check
 from ..look import Picture, always
 from ..rows import is_forward_scroll
 from . import edits, readouts
+from .answered import Answers
 from .cycles import CYCLE, PlaceClicks, repeated_cycle
 from .effectmark import Ran, mark_no_effect, tell_effect, tell_switched, unmark_no_effect
 from .fingerprint import screen_fingerprint
@@ -35,7 +36,7 @@ class Progress:
         self.reached = self.judge_objection_standing = self.on_watch = False
         self.current: Screen | None = None
         self._last = self._unseen = None     # the step to judge, and the one read whose picture is still to come
-        self._ran = Ran()
+        self._ran, self._answers = Ran(), Answers()
         self.gesture: Gesture | None = None
         self._entry = self._marked = None
         self._origin: Screen | None = None
@@ -127,6 +128,7 @@ class Progress:
             if action or change:
                 self._observe_change(before, change, snapshot)
         tell_switched(self.history, self._ran, snapshot)
+        self._answers.read(self.history, self._ran, snapshot)
 
         fingerprint = self._fingerprint()
         is_timed, self._has_sent_timed = self._has_sent_timed, False
@@ -166,9 +168,7 @@ class Progress:
         elif change:
             unmark_no_effect(self.history, self._marked)
             tell_effect(self.history, self._marked if entry is None else entry, self._ran, snapshot)
-            self._marked, self._feedback = None, ""
-            self._challenged = False
-            self._no_effect_run = 0
+            self._marked, self._feedback, self._challenged, self._no_effect_run = None, "", False, 0
             self.history.append(change)
             return
         elif before.pixels and not self.current.pixels and (self.gesture is not None or not always()):

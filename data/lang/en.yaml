@@ -865,6 +865,8 @@ fast:
 langid_words: ["the", "a", "an", "of", "to", "and", "in", "on", "for", "with", "is", "it", "my", "me", "you", "open", "play", "search", "close", "find", "show", "send", "new", "note", "notes", "folder", "switch", "go", "settings", "calendar"]
 # Answer phrases (runtime/answerlanguage.py) and the readout question (runtime/progress/readouts.py).
 readout_question: "Which value should change, and what should it reach?"
+# What a window writes when it refuses a step or warns about it (runtime/progress/answered.py), folded and as whole words.
+refusals: ["could not", "couldn't", "cannot", "can not", "can't", "unable to", "not available", "not allowed", "not found", "is unavailable", "are unavailable", "currently unavailable", "temporarily unavailable", "failed", "failure", "error", "invalid", "a valid", "incorrect", "denied", "declined", "refused", "rejected", "try again", "no longer", "expired", "has ended", "is over", "session over", "session ended", "sold out", "already taken", "already in use", "already exists", "field is required"]
 answers:
   no_evidence: "the screen does not show what was claimed: it may need to be read or looked at first"
   unfinished: "I could not finish the task."

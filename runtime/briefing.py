@@ -4,12 +4,13 @@ from dataclasses import dataclass, field, replace
 
 from .leftset import LeftSet
 from .longtask import WAITED
+from .progress.answered import SAID
 from .progress.messages import CHANGES, NO_EFFECT, UNKNOWN
 from .relevance import named_menu
 from .snapshot import Snapshot
 
 LONG_TASK = "long   ->"
-LOOKS_ONLY = ("look   ->", "wait   ->", LONG_TASK)
+LOOKS_ONLY = ("look   ->", "wait   ->", LONG_TASK, SAID)
 OVERTAKEN = CHANGES | {NO_EFFECT, UNKNOWN}      # what the change that arrived later makes out of date
 WAITED_ONCE = WAITED.format(n=1)
 TURNS_WITH_MENUS = 2          # in a row in one app; the menu bar is often the longest part of a turn

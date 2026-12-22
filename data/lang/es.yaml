@@ -979,6 +979,8 @@ fast:
 langid_words: ["el", "la", "los", "las", "de", "que", "y", "en", "un", "una", "por", "para", "con", "no", "se", "lo", "me", "te", "mi", "tu", "es", "al", "del", "abrí", "abrime", "poné", "pone", "buscá", "busca", "cerrá", "mandale", "che", "dale", "nota", "notas", "carpeta", "andá", "anda", "mostrame", "abre", "ajustes", "calendario"]
 # Answer phrases (runtime/answerlanguage.py) and the readout question (runtime/progress/readouts.py).
 readout_question: "¿Qué valor querés cambiar y a cuánto tiene que llegar?"
+# What a window writes when it refuses a step or warns about it (runtime/progress/answered.py), folded and as whole words.
+refusals: ["no se pudo", "no se pudieron", "no se puede", "no se pueden", "no pudimos", "no podemos", "no puedes", "no podes", "no fue posible", "no es posible", "no esta disponible", "no estan disponibles", "no disponible", "no disponibles", "no es valido", "no es valida", "no valido", "no valida", "no se encontro", "no se permite", "no esta permitido", "invalido", "invalida", "un valor valido", "una fecha valida", "campo es obligatorio", "error", "fallo", "incorrecto", "incorrecta", "denegado", "denegada", "rechazado", "rechazada", "rechazo", "intentalo de nuevo", "intente de nuevo", "intenta nuevamente", "intente nuevamente", "volve a intentar", "vuelve a intentar", "vuelva a intentar", "ya no", "vencio", "vencido", "vencida", "caduco", "expiro", "expirado", "expirada", "ha terminado", "termino la sesion", "sesion terminada", "agotado", "agotada", "agotados", "agotadas", "ya esta en uso", "ya existe"]
 answers:
   no_evidence: "la pantalla no muestra lo que se dijo: quizás haya que leerla o mirarla primero"
   unfinished: "No pude terminar la tarea."

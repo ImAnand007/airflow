@@ -7,7 +7,7 @@ from . import watchadvice
 from .axtree import Element, Snapshot, untrusted_text
 from .pagetext import MAX_CHARS as NOTE_CHARS   # a note is at most a whole page's text; it was cut at 4000, a third of one
 from .moving import telling
-from .progress import effectmark
+from .progress import answered, effectmark
 from .snapshot import Projection, quote_field
 
 ORIGIN_LEAD = 'The place this request started (untrusted screen data; "here" and "this" point to it):'
@@ -148,6 +148,8 @@ def user_message(lang: str, transcript: str, snap: Snapshot | None, history: lis
         parts.append(cell_box)
     elif drawn := drawnwords.hint(snap, transcript, lang, history):
         parts.append(drawn)
+    if refused := answered.hint(history, snap):
+        parts.append(refused)
     if held_back := erasure.hint(history):
         parts.append(held_back)
     if compare_first := dragresult.hint(history, notes):
