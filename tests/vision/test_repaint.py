@@ -106,6 +106,17 @@ def test_a_click_on_a_point_is_refused_when_its_place_changed_too() -> None:
     assert board.on_point() is None
 
 
+@pytest.mark.parametrize("is_lost", [False, True])
+def test_a_click_goes_back_to_a_place_that_the_clicks_before_it_redrew_on_a_page_that_never_rests(is_lost: bool) -> None:
+    board = Noisy()
+    watch = board.factory.watches[-1]
+    board.turn.after_step(Action("press", target=9, start=(20, 20)), board.page, board.page)
+    watch.changed_regions.add((26.0, 26.0, 48.0, 48.0))
+    watch.lost = is_lost
+
+    assert (board.on_point() is None) is is_lost
+
+
 @pytest.mark.parametrize(("is_drawn", "is_listed", "runs"), [
     (True, False, True), (False, True, True), (False, False, False)])
 def test_a_click_on_a_point_waits_for_a_new_plan_when_the_click_before_it_did_nothing(

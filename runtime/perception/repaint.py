@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING
 from ..actions import Action
 from ..snapshot import Element, Snapshot
 from .meaning import located
+from .schema import Region
 
 if TYPE_CHECKING:
     from .watch import Watch
@@ -39,6 +40,11 @@ class Repaint:
 
 def are_clicks_on_points(*steps: Action | None) -> bool:
     return all(step is not None and step.verb == "press" and step.start is not None for step in steps)
+
+
+def is_as_planned(last: Action | None, action: Action, watch: Watch, regions: tuple[Region, ...]) -> bool:
+    """Whether the place of a line looks as it was planned, or was redrawn by the clicks of the same plan."""
+    return watch.is_current(regions) or (not watch.is_lost() and are_clicks_on_points(last, action))
 
 
 def came_to_nothing(last: Action | None, action: Action, watch: Watch) -> bool:

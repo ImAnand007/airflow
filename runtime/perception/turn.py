@@ -16,7 +16,7 @@ from ..snapshot import Element, Snapshot
 from . import editor, submit, targets
 from .meaning import SELECTING_VERBS, Recheck, located
 from .regions import INDEPENDENT_VERBS, regions_for
-from .repaint import Repaint, came_to_nothing
+from .repaint import Repaint, came_to_nothing, is_as_planned
 from .schema import Region, View
 from .views import is_valid_view
 
@@ -85,8 +85,7 @@ class VisualTurn:
         if context is None:
             return
 
-        watch = self._create_watch(screen, context, initial)
-        self._bound = _Bound(context, watch, initial.frame)
+        self._bound = _Bound(context, self._create_watch(screen, context, initial), initial.frame)
 
     def is_current(self, action: Action, snapshot: Snapshot, origin: list[float] | None = None) -> bool:
         """Return whether the action still matches the evidence bound to the turn."""
@@ -151,7 +150,8 @@ class VisualTurn:
         bound, regions = self._bound, regions_for(action, snapshot, origin)
 
         return bool(bound and regions and self.reason in UNSETTLED_REASONS and self._identity_holds(snapshot, bound)
-                    and bound.watch.is_current(regions) and self._repaint.is_open_to(action, snapshot, origin))
+                    and is_as_planned(self._last, action, bound.watch, regions)
+                    and self._repaint.is_open_to(action, snapshot, origin))
 
     def _confirmed(self, action: Action, snapshot: Snapshot, origin: list[float] | None,
                    read: Callable[[], Snapshot]) -> Snapshot | None:
