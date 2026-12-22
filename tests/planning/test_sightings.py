@@ -47,6 +47,24 @@ def test_a_figure_that_changes_is_told_as_a_figure_and_an_hour_that_ticks_is_not
                                  LEAD, "Bid 28.84 -> Bid 28.90 -> Bid 28.91"]
 
 
+def test_a_text_with_a_figure_that_some_reads_miss_does_not_push_out_what_happened() -> None:
+    ages = [(second, _shows("Declined", *([f"{second} min ago", f"09:00:{second} UTC"] if second % 2 else [])))
+            for second in range(11, 50)]
+
+    note = _watching((0, _shows("Pending", "3 min ago")), *ages)
+
+    assert '11 s appeared: "Declined"' in note
+    assert '49 s appeared: "49 min ago"' in note
+    assert sum(" appeared: " in line or " went: " in line for line in note.splitlines()) == MOST_SIGHTINGS
+
+
+def test_a_text_that_comes_again_with_another_figure_is_told_again() -> None:
+    note = _watching((0, _shows("Orders")), (10, _shows("Orders", "Order 12 is ready")), (12, _shows("Orders")),
+                     (40, _shows("Orders", "Order 15 is ready")), (42, _shows("Orders")))
+
+    assert '40 s appeared: "Order 15 is ready"' in note and '42 s went: "Order 15 is ready"' in note
+
+
 def test_a_control_is_told_when_no_text_changed() -> None:
     controls = [*board().elements, Element(90, "AXButton", "button", "Accept", handle="accept")]
     secret = Element(91, "AXTextField", "textfield", "Code word", secure=True, handle="code")

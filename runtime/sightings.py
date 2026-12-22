@@ -83,7 +83,6 @@ class Sightings:
         return "\n".join(filter(None, (came_and_went, self._figures.note())))
 
     def _keep(self, changes: Iterable[tuple[str, str]]) -> None:
-        self._has_news = True
         for change, text in changes:
             self._keep_one(change, text[:MOST_CHARACTERS])
 
@@ -101,9 +100,10 @@ class Sightings:
             self._news_at_s = self._clock()
         else:
             self._went_at_s[name] = self._clock()
+        self._has_news = True
         self._kept.append(Sighting(self._seconds(), change, text))
         if len(self._kept) > MOST_SIGHTINGS:
-            self._kept.remove(next((sighting for sighting in self._kept if sighting.change == WENT), self._kept[0]))
+            del self._kept[_least_telling(self._kept)]
 
     def _seconds(self) -> int:
         return int(self._clock() - self._began_at_s)
@@ -126,6 +126,15 @@ def _changes(before: frozenset[str], after: frozenset[str]) -> list[tuple[str, s
 def _name(text: str) -> str:
     """What tells a text from others, whatever hour a clock in it shows."""
     return _CLOCK.sub("", text)
+
+
+def _least_telling(kept: list[Sighting]) -> int:
+    """The first change that a later one tells again with another figure, then the first text that went, or the oldest."""
+    told = [(sighting.change, _wording(sighting.text)) for sighting in kept]
+    has_figure = [any(map(str.isdigit, sighting.text)) for sighting in kept]
+    is_told_again = (index for index, change in enumerate(told) if has_figure[index] and change in told[index + 1:])
+
+    return next(is_told_again, next((index for index, sighting in enumerate(kept) if sighting.change == WENT), 0))
 
 
 def _wordings(texts: frozenset[str]) -> frozenset[str]:
