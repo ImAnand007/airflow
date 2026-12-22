@@ -105,7 +105,7 @@ def names_textarea(action: Action, snapshot: Snapshot) -> bool:
         return False
     element = snapshot.get(action.target)
 
-    return element is not None and element.kind == "textarea"
+    return element is not None and element.kind == "textarea" and not element.in_web
 
 
 def matches(action: Action, original: Snapshot, fresh: Snapshot) -> bool | None:
