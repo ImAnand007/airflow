@@ -39,6 +39,10 @@ def cell(identifier: int = 1, **attributes: object) -> Element:
     return Element(identifier, "AXCell", "cell", "B4", handle="b4", frame=list(FRAME), **attributes)
 
 
+def page_area(identifier: int, label: str = "", **attributes: object) -> Element:
+    return Element(identifier, "AXTextArea", "textarea", label, handle=f"area{identifier}", in_web=True, **attributes)
+
+
 def sheet(focus: object = "table") -> LiveReader:
     reader = LiveReader()
     reader.ax.focus = focus
@@ -224,9 +228,33 @@ def test_lines_are_typed_in_a_document_of_a_page_and_never_where_enter_sends(lab
     ("A4", "", None), ("A4", "Comment", 1), ("Budget", "", 1), ("4:4", "", None)])
 def test_a_text_for_the_nameless_area_of_a_sheet_goes_to_its_current_cell(address: str, label: str,
                                                                             target: int | None) -> None:
-    area = Element(1, "AXTextArea", "textarea", label, handle="area", in_web=True)
+    area = page_area(1, label, focused=True)
     box = field(2, "", "box", value=address, in_web=True)
 
     meant = controlaction.as_meant(parse_line('type #1 "150"'), snapshot(area, box))
 
     assert (meant.target, meant.text) == (target, "150")
+
+
+@pytest.mark.parametrize("holder", [
+    page_area(3, focused=True), page_area(3, value="120", focused=True), page_area(3, "B5", value="7", focused=True),
+    cell(3, in_web=True, focused=True)])
+def test_a_text_for_the_bar_of_a_sheet_goes_to_the_cell_that_has_the_keyboard(holder: Element) -> None:
+    bar, box = page_area(1, value="120\n"), field(2, "", "box", value="B5", in_web=True)
+
+    meant = controlaction.as_meant(parse_line('type #1 "150"'), snapshot(bar, box, holder))
+
+    assert meant.target is None
+
+
+@pytest.mark.parametrize("code", ["INV1023", "B2", "10:45"])
+@pytest.mark.parametrize("holder", [
+    None, "code", field(3, "Name", "name", in_web=True, focused=True), button(3, "Attach", "b", in_web=True, focused=True),
+    page_area(3, value="Calle 5", focused=True)])
+def test_a_text_for_the_nameless_box_of_a_form_stays_in_it(code: str, holder: Element | str | None) -> None:
+    box = field(2, "", "code", value=code, in_web=True, focused=holder == "code")
+    others = [holder] if isinstance(holder, Element) else []
+
+    meant = controlaction.as_meant(parse_line('type #1 "It did not arrive"'), snapshot(page_area(1), box, *others))
+
+    assert meant.target == 1

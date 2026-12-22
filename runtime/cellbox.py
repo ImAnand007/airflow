@@ -6,6 +6,7 @@ from . import strictness
 from .snapshot import Element, Snapshot
 
 BOX_KINDS = frozenset({"textfield", "combobox"})
+GRID_KINDS = frozenset({"cell", "table", "grid"})
 CELL_ADDRESS = re.compile(r"[A-Z]{1,3}[1-9][0-9]{0,6}")
 RANGE_ADDRESS = re.compile(rf"{CELL_ADDRESS.pattern}:{CELL_ADDRESS.pattern}|[A-Z]{{1,3}}:[A-Z]{{1,3}}")
 ROWS_ADDRESS = re.compile(r"[1-9][0-9]{0,6}:[1-9][0-9]{0,6}")
@@ -92,8 +93,25 @@ def is_in_a_sheet(snapshot: Snapshot) -> bool:
 
 
 def is_cell_editor(element: Element, snapshot: Snapshot | None) -> bool:
-    """Whether a text area with no name belongs to a sheet of a page, where it edits the current cell."""
+    """Whether a text area with no name belongs to a sheet of a page, where it edits the current cell.
+
+    A form may hold a code written as an address too, so the keyboard has to be in the cells already.
+    """
     if element.kind != "textarea" or element.label or not element.in_web or snapshot is None or strictness.is_strict():
         return False
 
-    return any(holds_an_address(other) for other in snapshot.elements)
+    is_in_the_cells = any(other.focused and _edits_the_same_cell(other, element) for other in snapshot.elements)
+
+    return is_in_the_cells and any(holds_an_address(other) for other in snapshot.elements)
+
+
+def _edits_the_same_cell(holder: Element, area: Element) -> bool:
+    """Whether what has the keyboard is the grid, or the editor of the cell whose text the area shows."""
+    if not holder.in_web:
+        return False
+    if holder.kind != "textarea":
+        return holder.kind in GRID_KINDS
+    if holder.label:
+        return CELL_ADDRESS.fullmatch(holder.label) is not None
+
+    return holder.value.strip() in ("", area.value.strip())
