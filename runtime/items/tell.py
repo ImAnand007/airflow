@@ -16,7 +16,7 @@ Read = tuple[Element, dict]
 
 
 def tell_apart(read: Sequence[Read], tree: dict, secure: frozenset[str]) -> None:
-    """Give each control that shares its name the words of the item it is in.
+    """Give each control that shares its name, or is known only by its place, the words of the item it is in.
 
     Args:
         read: Each listed control of the window with its node.
@@ -24,7 +24,7 @@ def tell_apart(read: Sequence[Read], tree: dict, secure: frozenset[str]) -> None
         secure: The roles whose content is never read.
     """
     controls = [(element, node) for element, node in read if element.kind not in CONTAINER_KINDS]
-    groups = [group for group in _alike(controls) if len(group) > 1]
+    groups = [group for group in _alike(controls) if len(group) > 1 or group[0][0].is_unnamed()]
     if not groups:
         return
 

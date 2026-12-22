@@ -40,7 +40,7 @@ class Element:
     leaves: str = ""          # a link of a page that goes to another site: that site's host (an ad, a share button)
     href: str = ""            # where a link of a page goes; used on this machine only, never written into a prompt
     value_range: str = ""     # the numeric range a slider or a stepper moves in, for the planner
-    place: tuple[int, int] | None = field(default=None, compare=False)   # the middle of a cell of a grid, by the rulers
+    place: tuple[int, int] | None = field(default=None, compare=False)   # its middle by the rulers, when no name tells it
     item: str = field(default="", compare=False)   # words of the row, card or message it is in, when others share its name
 
     def line(self, values: bool = False) -> str:
@@ -83,6 +83,10 @@ class Element:
             return f'{self.kind} "{quote_field(self.label)}"'
 
         return f'{self.kind} "{quote_field(without_identifier(self.label))}" in "{quote_field(self.item)}"'
+
+    def is_unnamed(self) -> bool:
+        """Whether the element is known only by its place: it has no name, and holds nothing that is shown."""
+        return self.place is not None and not self.label and not self.value and self.role not in TEXT_ROLES
 
 
 PAGE_MENU_LIMIT = 40
@@ -144,7 +148,8 @@ class Projection:
 
     def is_skipped(self, element: Element) -> bool:
         """Whether this element is never part of the window list."""
-        return element.kind == "menu" or (self.private and element.seen)
+        is_withheld = self.private and element.seen or not self.shows_values and element.is_unnamed()
+        return element.kind == "menu" or is_withheld
 
     def shows_the_picture(self, element: Element) -> bool:
         """Whether an attached picture already shows this element, which has no name of its own.

@@ -14,6 +14,7 @@ from .binding import EVERY_CHILD, Binding
 from .controls import (ACTIONABLE as ACTIONABLE, SELECTABLE_ROLES, TEXT_ROLES, has_value, is_on,
                        kind_for, number_text, reports_enabled, reports_selected, short_kind as short_kind)
 from .items.tell import tell_apart
+from .items.unnamed import Unnamed
 from .relevance.grid import place_cells
 from .snapshot import Element as Element, Snapshot as Snapshot, VALUE_LIMIT as VALUE_LIMIT, quote_field as quote_field
 
@@ -234,11 +235,12 @@ class _WindowRead:
     surface: Element | None = None
     page_area: float = 0.0
     nodes: list[tuple[Element, dict]] = field(default_factory=list)
+    unnamed: Unnamed = field(default_factory=lambda: Unnamed({}))
 
 
 def _window_read(tree: dict, max_offscreen: int, document: bool = False) -> _WindowRead:
     """The elements, visible texts and open dialog of a window's tree."""
-    read = _WindowRead(static=ax_labels.StaticText(document))
+    read = _WindowRead(static=ax_labels.StaticText(document), unnamed=Unnamed(tree))
     row_labels: dict[int, str] = {}
     for node, region, protected, content in _with_regions(tree, secure_roles()):
         role = node.get("role", "")
@@ -284,6 +286,9 @@ def _tell_apart(read: _WindowRead, tree: dict) -> None:
     """Say where an element is, or what it is in, when its name does not tell it from the others."""
     if read.surface is None:
         place_cells(read.elements, tree)
+
+    for element, _ in read.nodes:
+        read.unnamed.place(element)
 
     tell_apart(read.nodes, tree, secure_roles())
 
@@ -337,7 +342,7 @@ def _element(node: dict, region: str, read: _WindowRead, is_secure: bool) -> Ele
     if not is_secure and not label and role in _NAMED_BY_CONTENT:
         label = ax_labels.descendant_text(node, secure_roles())
     value, lossy = _shown_value(node, role, is_secure)
-    if not label and not value and role not in TEXT_ROLES:
+    if not label and not value and role not in TEXT_ROLES and not read.unnamed.takes(node):
         return None                                     # nothing a brain could refer to
     web_link = role == "AXLink" and bool(node.get("in_web"))
     return Element(id=len(read.elements) + 1, role=role, kind="securefield" if is_secure else kind, label=label,
