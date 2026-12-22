@@ -293,7 +293,8 @@ verify it, and accepts a finish only when the report has no stop, refusal or err
 status is a success (`done`, `dry_run` or `noop`), and no local effect or edit is pending; `early.py`
 asks the same question on its own thread while the planner works, and only an answer in time above
 the early threshold counts when the report and pending-evidence checks pass and the last action
-needs no local readback. The evidence is the request, the last ten action lines, the screen as text
+needs no local readback. `completion.py` reuses that answer, with its own thresholds, while the
+snapshot, the picture and the actions are the ones it was given for. The evidence is the request, the last ten action lines, the screen as text
 and the picture of the turn. A judge answer can add a turn or keep a task open; it never authorizes
 an action and never enters `runtime/safety.py`.
 

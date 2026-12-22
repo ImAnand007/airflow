@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from threading import Event, Thread
+from threading import Thread
 from typing import TYPE_CHECKING
 
 from ..actions import ParseError, parse_line
@@ -22,7 +22,8 @@ class EarlyDone:
         self._judging = judging
         self._evidence = evidence
         self._progress = progress
-        self._finished = Event()
+        self._actions_when_asked = len(evidence.report.actions)
+        self._probability: float | None = None
         self._thread = Thread(target=self._ask, name="early-done", daemon=True)
 
     def start(self) -> EarlyDone:
@@ -31,20 +32,37 @@ class EarlyDone:
         return self
 
     def _ask(self) -> None:
-        probability = self._judging.probability(task_done(), evidence_for(self._evidence),
-                                                self._judging.timeout_in_seconds)
-        if probability is not None and probability >= self._judging.early_done_threshold:
-            self._finished.set()
+        self._probability = self._judging.probability(task_done(), evidence_for(self._evidence),
+                                                      self._judging.timeout_in_seconds)
 
     def is_finished(self) -> bool:
         """Whether the judge has answered, in time, that the task is finished."""
         report = self._evidence.report
-        if not report_allows_success(report) or not self._finished.is_set():
+        probability = self._probability
+        if probability is None or probability < self._judging.early_done_threshold:
+            return False
+        if not report_allows_success(report):
             return False
         if self._progress is not None:
             return not has_pending_evidence(self._progress)
 
         return not _awaits_readback(report)
+
+    def answer_for(self, evidence: EvidenceRequest) -> float | None:
+        """The answer to this same evidence, waiting while it is in flight, or None when it must be asked."""
+        if not self._was_asked_about(evidence):
+            return None
+
+        self._thread.join(min(self._judging.timeout_in_seconds, self._judging.done_timeout_in_seconds))
+
+        return self._probability
+
+    def _was_asked_about(self, evidence: EvidenceRequest) -> bool:
+        asked = self._evidence
+
+        return (evidence.report is asked.report and evidence.snapshot is asked.snapshot
+                and evidence.picture is asked.picture
+                and len(evidence.report.actions) == self._actions_when_asked)
 
 
 def _awaits_readback(report: Report) -> bool:
