@@ -18,7 +18,9 @@ All notable changes to Freefall are documented in this file. The format is based
 - **It can come knowing how.** Skills verified before a release ship in `data/world/`, under what your Mac
   learns: yours come first, and one that you used, corrected or deleted is up to you from then on.
   Settings > Learned counts them apart from yours and switches them off (`shipped_skills`) without a
-  relaunch. See [MEMORY.md](MEMORY.md#skills-that-come-with-freefall).
+  relaunch. The first ones cover Finder, TextEdit, Safari, Calculator and System Settings: rename, duplicate or
+  compress a file, change the view, format or replace text, zoom a page. See
+  [MEMORY.md](MEMORY.md#skills-that-come-with-freefall).
 - **"Learn this app"** visits the tabs of the app in front, its sidebar and the tabs inside each, and
   records what each tab shows and the menu items that have a shortcut, without opening a menu.
 - **Rules from what you say.** "No, always save it in Downloads" or "acá usá siempre la pestaña
@@ -74,6 +76,14 @@ All notable changes to Freefall are documented in this file. The format is based
   that only allows them, so a model that used to call the verbs as its own tools can work as the planner.
   A server on this Mac also gets up to two minutes to read the screen, and one that reads no pictures gets
   the turn without them. See [INTELLIGENCE.md](INTELLIGENCE.md#connect-a-planner).
+- **A picture in a list is really selected.** Some lists accept a press on an icon and do nothing with it; the
+  list itself now selects it, and what was learned on a row is found when the same list shows icons.
+- **A known request is done once.** One with nothing to check on screen no longer goes on to a second model that
+  repeated its last step, which could undo it.
+- **Keys by name.** `cmd+plus`, `cmd++`, `cmd+minus` and `cmd+comma` are keys, and `menu` on an item of the menu
+  bar presses it instead of failing.
+- **"Open a new tab" opens one** in Spanish too, instead of looking for a tab with that name.
+- **A text planned for a search box that just opened** no longer lands in the document under it.
 - **A benchmark any desktop agent can be measured with.** Eighteen local pages, ten games and eight pieces
   of software, judge their own result and write it in the window's title. See [BENCHMARK_PAGES.md](BENCHMARK_PAGES.md).
 
