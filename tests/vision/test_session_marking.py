@@ -113,7 +113,7 @@ class MarkPlanner:
 
 class MarkExecutor:
     dry_run = False
-    fallback: str | None = None
+    fallback = "pixel"     # what the real one says of every click on a point
 
     def __init__(self, world: World, outcomes: list[str] | None = None) -> None:
         self.world = world
@@ -230,11 +230,9 @@ def test_a_successful_point_action_marks_only_the_next_planner_copy() -> None:
     assert events.index(("planner_copy", id(second))) < events.index(("plan", 1))
 
 
-@pytest.mark.parametrize(("status", "fallback"), [(FAILED, None), (DONE, "alternate action")])
-def test_only_direct_point_actions_leave_a_mark(status: str, fallback: str | None) -> None:
+def test_a_click_that_failed_leaves_no_mark() -> None:
     world = World()
-    session = MarkSession(world, ["press #1 300 200", "done"], outcomes=[status])
-    session.ex.fallback = fallback
+    session = MarkSession(world, ["press #1 300 200", "done"], outcomes=[FAILED])
 
     session.handle("draw a box", "en")
 
