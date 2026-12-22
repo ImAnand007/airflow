@@ -5,6 +5,7 @@ import json
 import threading
 from dataclasses import dataclass
 
+from . import strictness
 from .actions import Action
 from .snapshot import Element, Snapshot
 
@@ -102,12 +103,16 @@ def focus_matches(original: Snapshot, current: Snapshot) -> bool:
 
 
 def deletion_state_matches(original: Snapshot, current: Snapshot) -> bool:
-    """Check live identity as well as selection before delivering a destructive key."""
+    """Check live identity as well as selection before delivering a destructive key.
+
+    A window that only draws what is selected in it lists nothing to compare: it is enough that it is the same one.
+    """
     if not original.app.get("pid") or _window(original) != _window(current) or original.binding != current.binding:
         return False
 
     if not any(element.focused for element in original.elements) and not selected_rows(original):
-        return False
+        lists_rows = any(element.kind in SELECTABLE_KINDS for element in current.elements)
+        return not (strictness.is_strict() or lists_rows)
 
     return selection_matches(original, current) and focus_matches(original, current)
 

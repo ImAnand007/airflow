@@ -70,7 +70,6 @@ def test_an_unchanged_label_cannot_reuse_approval_on_a_replaced_selection() -> N
 
     assert not safety.deletion_state_matches(screen, _screen(replace(row, handle="replacement")))
     assert not safety.deletion_state_matches(screen, replace(screen, window="Other"))
-    assert not safety.deletion_state_matches(_screen(), _screen())
 
 
 def test_a_replaced_selection_invalidates_a_button_approval_and_the_planned_target() -> None:
