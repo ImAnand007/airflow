@@ -30,6 +30,9 @@ Spreadsheets and documents:
 - A request with an amount, such as "cut the video at 5 seconds", is planned instead of pressing the nearest name.
 - A format said with the text it is for, such as "make the title bold", is planned: the text is selected first, also one
   word of a drawn document. A press of the format alone is not taken for done, learned or run again.
+- Words of a text document that is only drawn are selected with the find of the document before they are erased,
+  replaced or formatted, instead of by a point that may take the line beside. A change that ran is compared with the
+  picture before anything else is done to the document.
 
 Listening and speaking:
 

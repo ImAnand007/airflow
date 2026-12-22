@@ -442,6 +442,17 @@ fast:
             subrayame, tachado]
     beside: [botón, opción, formato, letra, texto, estilo, lo, que, está, seleccionado, seleccionada, selección]
     one_word: [palabra]
+    # What else is done to words already written, and what one of those verbs is said of when it is not of words. One
+    # find selects one place, so a request about every place says one of `whole`.
+    changes: [borrá, borrar, borre, borrame, borrale, eliminá, eliminar, elimine, eliminame, quitá, quitar, quite, quitale,
+              sacá, sacar, saque, sacale, suprimí, suprime, suprimir, tachá, tachar, reemplazá, reemplazar, reemplace,
+              sustituí, sustituye, sustituir, cambiá, cambiar, cambie, cambiale, corregí, corrige, corregir, convertí,
+              convierte, convertir, centrá, centrar, centre, alineá, alinear, resaltá, resaltar]
+    objects: [esto, eso, cada, cuadro, cuadros, recuadro, caja, forma, figura, flecha, imagen, imágenes, foto,
+              fotos, dibujo, tabla, gráfico, fila, columna, celda, hoja, diapositiva, página, pestaña,
+              comentario, comentarios, archivo, documento, carpeta, nombre, fondo, color, tamaño, fuente, zoom,
+              idioma]
+    whole: [todo, toda, todos, todas]
   identifier_numbers:
     cero: 0
     uno: 1
@@ -1005,6 +1016,11 @@ only_waits:
   endings: [termine, "se termine", acabe, "se acabe", finalice, "se complete", cargue, "se cargue", "se descargue",
             "se instale", "se actualice", "se suba", responda, respondan, conteste, contesten, "me responda",
             "me respondan", "me conteste", "me contesten", "esté listo", "esté lista", "haya terminado"]
+
+# The first word of the tools of a page that take back a step and repeat it (runtime/drawndocument.py).
+history_tools:
+  undo: [deshacer]
+  redo: [rehacer]
 
 list_navigation:
   page_actions: ["bajá", "bajar", "desplazate", "desplázate hacia abajo", "bajá por la página"]

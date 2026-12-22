@@ -86,6 +86,11 @@ def holds_an_address(element: Element) -> bool:
     return is_rows or any(form.fullmatch(address) for form in (CELL_ADDRESS, RANGE_ADDRESS))
 
 
+def is_in_a_sheet(snapshot: Snapshot) -> bool:
+    """Whether a field shows which cells are selected: one, some ("A2:C2"), a whole row ("1:1") or a column ("B:B")."""
+    return any(holds_an_address(element) for element in snapshot.elements)
+
+
 def is_cell_editor(element: Element, snapshot: Snapshot | None) -> bool:
     """Whether a text area with no name belongs to a sheet of a page, where it edits the current cell."""
     if element.kind != "textarea" or element.label or not element.in_web or snapshot is None or strictness.is_strict():

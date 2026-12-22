@@ -137,7 +137,7 @@ def user_message(lang: str, transcript: str, snap: Snapshot | None, history: lis
     if cell_box := cellbox.hint(snap, keys.decimal_separator(),
                                 has_just_chosen=effectmark.has_just_chosen(history)):
         parts.append(cell_box)
-    elif drawn := drawnwords.hint(snap, transcript, lang):
+    elif drawn := drawnwords.hint(snap, transcript, lang, history):
         parts.append(drawn)
     if held_back := erasure.hint(history):
         parts.append(held_back)

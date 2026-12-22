@@ -391,6 +391,14 @@ fast:
     names: [bold, bolded, boldface, italic, italics, italicize, underline, underlined, strikethrough]
     beside: [button, option, format, text, style, turn, can, you, "on", "off", what, is, selected, selection]
     one_word: [word]
+    # What else is done to words already written, and what one of those verbs is said of when it is not of words. One
+    # find selects one place, so a request about every place says one of `whole`.
+    changes: [delete, erase, remove, cut, replace, change, substitute, swap, correct, fix, convert, turn, center, centre,
+              align, highlight]
+    objects: [it, them, each, every, box, boxes, shape, figure, arrow, image, images, picture, pictures, photo,
+              photos, drawing, table, chart, row, column, cell, sheet, slide, page, tab, comment, comments,
+              file, document, folder, name, background, color, colour, size, font, zoom, language, "on", "off"]
+    whole: [all, everything, everywhere]
   identifier_numbers:
     zero: 0
     one: 1
@@ -895,6 +903,11 @@ only_waits:
   endings: [finishes, ends, completes, loads, answers, replies, responds, "is done", "is finished", "is complete",
             "is over", "is ready", "has finished", "has ended", "has loaded", "it's done", "it's finished",
             "it's complete", "it's over", "it's ready", "to finish", "to end", "to load"]
+
+# The first word of the tools of a page that take back a step and repeat it (runtime/drawndocument.py).
+history_tools:
+  undo: [undo]
+  redo: [redo]
 
 list_navigation:
   page_actions: ["scroll down", "scroll", "scroll down the page"]

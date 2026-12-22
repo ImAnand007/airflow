@@ -7,7 +7,7 @@ from runtime.fast import BRAIN, Step
 from runtime.live import LiveCommand
 from runtime.quantity import is_beyond_a_press
 from runtime.session_types import Report
-from runtime.textformat import formats_nothing, missed_its_text, names_its_text, names_one_word
+from runtime.textformat import changes_words, formats_nothing, missed_its_text, names_its_text, names_one_word
 from tests.support.live_fakes import FakeExecutor, FakeRouter, FakeSession
 
 PRESSED = 'press checkbox "Bold (⌘B)"'
@@ -33,6 +33,20 @@ def test_a_format_said_with_the_text_it_is_for_is_more_than_one_press(code: str,
     ("es", "poné en negrita el título", False), ("en", "delete the word Friday", False)])
 def test_a_format_may_be_for_one_word(code: str, text: str, is_one_word: bool) -> None:
     assert names_one_word(text, code) is is_one_word
+
+
+@pytest.mark.parametrize(("code", "text", "is_changed"), [
+    ("es", "poné en negrita la palabra Mendoza", True), ("es", "¿podés eliminar el último párrafo?", True),
+    ("es", "borrá la frase Cada uno paga su parte", True), ("es", "cambiar viernes por sábado", True),
+    ("es", "borrá el cuadro que dice Lima", False), ("es", "borrá esto", False), ("es", "borralo", False),
+    ("es", "agregá un párrafo que diga Lima", False), ("es", "poné negrita", False), ("es", "borrá todo", False),
+    ("es", "borrá la frase Cada uno paga su parte.", True), ("es", "poné todo en negrita", False), ("es", "borrá todas las comas", False),
+    ("es", "cambiá el nombre por Lima", False), ("en", "make all the text bold", False), ("en", "delete every comma", False),
+    ("en", "delete the word Friday", True), ("en", "turn the first line into a heading", True), ("en", "replace Friday with Monday", True),
+    ("en", "delete this image", False), ("en", "delete that", False), ("en", "turn on bold", False), ("en", "", False),
+    ("fr", "efface le mot Lima", False)])
+def test_a_request_may_change_words_that_are_already_written(code: str, text: str, is_changed: bool) -> None:
+    assert changes_words(text, code) is is_changed
 
 
 @pytest.mark.parametrize(("lines", "is_empty"), [
