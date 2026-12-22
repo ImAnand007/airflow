@@ -125,7 +125,7 @@ def _context_items(reader) -> list[tuple]:
             if len(out) >= CONTEXT_ITEMS or taken >= limit:
                 return
             raw = ax.attrs(item, ("AXRole", "AXTitle", "AXEnabled", "AXMenuItemMarkChar")) or {}
-            title = T.clean(raw.get("AXTitle"))
+            title = plain(raw.get("AXTitle"))
             if raw.get("AXRole") != "AXMenuItem" or not title:
                 continue                                # a separator
             primary = ax.attr_raw(item, "AXMenuItemPrimaryUIElement")
@@ -181,7 +181,7 @@ def _flatten_menu(node: dict, path: tuple, out: list) -> None:
     for c in node.get("children") or ():
         if not isinstance(c, dict) or c.get("unread"):
             continue
-        title = T.clean(c.get("title"))
+        title = plain(c.get("title"))
         role = c.get("role", "")
         kids = c.get("children")
         if role == "AXMenuItem" and title and not kids:

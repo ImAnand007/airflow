@@ -4,7 +4,7 @@ from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import replace
 from typing import TYPE_CHECKING, Protocol, TypeVar
 
-from . import controls, scope, widget
+from . import ax_labels, controls, scope, widget
 
 if TYPE_CHECKING:
     from .actions import Action
@@ -189,8 +189,7 @@ def named_live_element(accessibility: Accessibility, handle: object | None,
     kind = controls.short_kind(role, sub)
     if kind is None:
         return None
-    label = next((str(raw[key]).strip() for key in ("AXTitle", "AXDescription")
-                  if isinstance(raw.get(key), str) and str(raw[key]).strip()), "")
+    label = ax_labels.live_name(raw, ("AXTitle", "AXDescription"))
     secure = is_secure_subrole(sub)
     number = max((element.id for element in elements), default=0) + 1
 

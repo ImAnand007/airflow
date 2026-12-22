@@ -149,7 +149,7 @@ def still_same(accessibility: Accessibility, element: Element,
 
 
 def _same_menu_item(element: Element, raw: dict[str, object]) -> bool:
-    if T.clean(raw.get("AXTitle")) != element.label.rsplit(" > ", 1)[-1]:
+    if plain(raw.get("AXTitle")) != element.label.rsplit(" > ", 1)[-1]:
         return False
 
     return element.marked == bool(str(raw.get("AXMenuItemMarkChar") or "").strip())
@@ -177,7 +177,7 @@ def _same_child_derived(accessibility: Accessibility, element: Element) -> bool:
 
 
 def _same_element_name(element: Element, raw: dict[str, object]) -> bool:
-    now = [T.clean(raw.get(key))[:ELEMENT_NAME_CHARS] for key in ELEMENT_NAME_ATTRIBUTES]
+    now = [plain(raw.get(key))[:ELEMENT_NAME_CHARS] for key in ELEMENT_NAME_ATTRIBUTES]
     now = [name for name in now if name]
     if element.label:
         return element.label in now

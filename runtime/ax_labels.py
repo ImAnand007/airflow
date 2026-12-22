@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator, Mapping
 
 from vendor.opendive.mac import tree as T
 
@@ -47,6 +47,13 @@ def label(node: dict) -> str:
             return text[:LABEL_CHARACTER_LIMIT]
 
     return ""
+
+
+def live_name(attributes: Mapping[str, object], names: Iterable[str]) -> str:
+    """The first of these live attributes that names an element, written as a read writes its label."""
+    texts = (plain(attributes.get(name)) for name in names)
+
+    return next((text[:LABEL_CHARACTER_LIMIT] for text in texts if text), "")
 
 
 def descendant_text(node: dict, secure: frozenset[str],
