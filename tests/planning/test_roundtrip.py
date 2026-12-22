@@ -9,7 +9,7 @@ from runtime.actions import parse_line
 from runtime.afterthought import is_called_for
 from runtime.axtree import Element, Snapshot
 from runtime.progress.roundtrip import GOING_ROUND
-from runtime.progress.tracker import Progress
+from runtime.progress.tracker import STUCK, Progress
 from runtime.session_types import Report
 
 TOLD = GOING_ROUND.partition("{")[0]
@@ -150,6 +150,26 @@ def test_waiting_alone_is_no_circle() -> None:
     assert not is_told(follow([(WAITED, orders(second)) for second in range(12)], orders(0)))
 
 
+@pytest.mark.parametrize(("waits", "error"), [(True, ""), (False, STUCK)])
+def test_a_circle_ends_a_task_only_when_it_does_not_wait_between_the_rounds(waits: bool, error: str) -> None:
+    steps = [step for line, after in back_and_forth(3, ages=(1, 1, 1))
+             for step in (((line, after), (WAITED, after)) if waits else ((line, after),))]
+
+    assert follow(steps, orders(0)).report.error == error
+
+
+@pytest.mark.parametrize("waits", [True, False])
+def test_a_step_done_three_times_on_one_screen_runs_again_only_in_a_task_that_waits(waits: bool) -> None:
+    same = page("Go", texts=["Queued"])
+    others = ('press #2 (button "Shipments")', 'press #3 (button "Rates")')
+    steps = [step for line in (PRESS, others[0], PRESS, others[1], PRESS)
+             for step in (((line, same), (WAITED, same)) if waits else ((line, same),))]
+
+    progress = follow(steps, same)
+
+    assert progress.can_run(parse_line("press #1"), page("Go", "Go", "Go")) is waits
+
+
 def counting(count: int) -> Snapshot:
     return page(f"{119 - count} Arming", "Details", texts=["Sensors"])
 
@@ -218,3 +238,15 @@ def test_rows_with_the_same_name_opened_one_after_the_other_are_progress() -> No
     steps = [step for row in (1, 2, 3) for step in ((f'press #{row} (button "Go")', details(0)), (CLOSE, rows))]
 
     assert not is_told(follow(steps, rows))
+
+
+def test_a_named_count_still_stops_in_a_task_that_waits() -> None:
+    tabs = page("Go", texts=["Tabs"])
+    progress = Progress(Report("en", "open 3 tabs"), [], None)
+    progress.observe(tabs)
+    for _ in range(3):
+        run(progress, "key cmd+t")
+        progress.history.append(WAITED)
+        progress.observe(tabs)
+
+    assert not progress.can_run(parse_line("key cmd+t"), tabs)

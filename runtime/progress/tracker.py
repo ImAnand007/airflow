@@ -6,8 +6,8 @@ from typing import TYPE_CHECKING
 from ..actions import Action
 from ..binding import Binding
 from ..snapshot import Snapshot
-from ..longtask import MAX_REPEATS, MOST_STEPS
-from ..loops import is_looping, skips_loop_check
+from ..longtask import MAX_REPEATS, MOST_STEPS, RECENT_ACTIONS
+from ..loops import is_looping, requested_key_repetitions, skips_loop_check
 from ..look import Picture, always
 from ..result import STALE
 from ..rows import is_forward_scroll
@@ -210,7 +210,7 @@ class Progress:
 
         if self._last is None and is_looping(list(self._attempts), operation, self._fingerprint(), action,
                                              self.history, self.report):
-            return self._halt(action)
+            return self._halt(action, RECENT_ACTIONS)
         return True
 
     def applied(self, action: Action, snapshot: Snapshot | None = None, entry: int | None = None) -> None:
@@ -263,7 +263,7 @@ class Progress:
                                        and self._no_effect_run >= MAX_REPEATS)
         cycle = repeated_cycle(attempts, self._fingerprint(), repeated_without_effect)
         if cycle.halts and not requested and (self._challenged or not self._follows_unseen):
-            return self._halt(action)
+            return self._halt(action, cycle.width * MAX_REPEATS)
 
         if cycle.width is not None and not requested:
             self.cycle_steps = cycle.width * 2
@@ -273,7 +273,10 @@ class Progress:
     def _fingerprint(self) -> int:
         return screen_fingerprint(self.current, self._counter, self._identities)
 
-    def _halt(self, action: Action) -> bool:
+    def _halt(self, action: Action, steps: int = 0) -> bool:
+        if not requested_key_repetitions(action, self.report) and self.trips.waits_between(steps):
+            return True
+
         self.report.repeated, self.report.error = action.line(), STUCK
         return False
 

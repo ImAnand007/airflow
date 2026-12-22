@@ -6,8 +6,8 @@ from collections.abc import Sequence
 from dataclasses import dataclass, replace
 
 from ..actions import Action
-from ..actiontiming import extract_verb
-from ..longtask import MAX_REPEATS
+from ..actiontiming import EFFECT_VERBS, extract_verb
+from ..longtask import MAX_REPEATS, is_wait
 from ..snapshot import Snapshot
 from . import places
 from .effectmark import ENTRY_SEPARATOR
@@ -25,6 +25,7 @@ UNNAMED_STEPS = "your last {count} steps"
 UNNAMED_PLACES = "only those screens"
 OPENING_VERBS = frozenset({"key", "menu", "open", "open_app", "open_path", "open_url", "press"})
 FEWEST_IDLE_ROUNDS = MAX_REPEATS - 1     # of the compared rounds, how many must have moved nothing
+FEWEST_WAITS = MAX_REPEATS - 1           # one between each round and the next
 MOST_PLACES = 20
 NAME_CHARACTERS = 40
 CONTROL = re.compile(r'\((\w+ ".*)"\)$')
@@ -35,6 +36,7 @@ class Visit:
     operation: int
     place: Place
     name: str
+    is_after_wait: bool
     has_seen_the_one_before: bool     # a reply runs steps on a read that does not show yet what the last one did
 
     def repeats(self, other: Visit) -> bool:
@@ -96,14 +98,23 @@ class RoundTrips:
         return width * MAX_REPEATS
 
     def add(self, action: Action, snapshot: Snapshot | None, history: Sequence[str], entry: int | None) -> None:
-        """Remember a step that ran and the place it ran on."""
+        """Remember a step that ran, the place it ran on and whether the planner waited before it."""
         if self._place is None:
             return
 
         line = history[entry] if entry is not None else ""
         self._visits.append(Visit(places.operation(action, snapshot), self._place, _name(line),
-                                  not self._has_unseen_step))
+                                  _has_waited(history[:entry]), not self._has_unseen_step))
         self._has_unseen_step = True
+
+    def waits_between(self, steps: int) -> bool:
+        """Whether the planner waited between the rounds of its last steps: that never ends a task, it is only told."""
+        last = self._visits[-steps:] if steps else []
+        has_waited = sum(visit.is_after_wait for visit in last) >= FEWEST_WAITS
+        if has_waited and not self._circle:
+            self._circle = tuple(last[-steps // MAX_REPEATS:])
+
+        return has_waited
 
     def forget(self) -> None:
         """Start counting rounds again, keeping the places seen and what the planner has to be told."""
@@ -203,6 +214,17 @@ class RoundTrips:
         is_another = all(self._visits[-1].operation != visit.operation for visit in self._circle)
 
         return is_another and (self._has_moved(before, after) or self._is_drawn_on(before, after))
+
+
+def _has_waited(history: Sequence[str]) -> bool:
+    """Whether a wait is all that was told since the step before."""
+    for line in reversed(history):
+        if is_wait(line):
+            return True
+        if extract_verb(line) in EFFECT_VERBS:
+            return False
+
+    return False
 
 
 def _name(line: str) -> str:
