@@ -7,6 +7,7 @@ from typing import Protocol
 
 from . import liveapps
 from .axtree import note_context_menu, open_menu
+from .menucontrols import ITEM_ROLE, held
 
 MENU_ANCESTORS = 40     # how far up from an element the menu's holder is looked for: a page nests deep
 
@@ -159,9 +160,5 @@ def _holds_open_menu(reader: MenuReader, handle: object) -> bool:
 
 def _lists_items(ax: MenuAX, menu: object) -> bool:
     """Whether the menu lists an item that can be read and chosen; a menu still filling is not open yet."""
-    for item in ax.attr_raw(menu, "AXChildren") or ():
-        raw = ax.attrs(item, ("AXRole", "AXTitle")) or {}
-        if raw.get("AXRole") == "AXMenuItem" and str(raw.get("AXTitle") or "").strip():
-            return True
-
-    return False
+    return any(attributes.get("AXRole") == ITEM_ROLE and str(attributes.get("AXTitle") or "").strip()
+               for _, attributes in held(ax, menu))

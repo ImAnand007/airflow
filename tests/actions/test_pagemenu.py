@@ -64,6 +64,30 @@ def test_a_submenu_a_page_draws_beside_its_menu_is_listed_with_it(owner: str) ->
     assert names(reader) == ["Filas ►", "Insertar 1 fila encima"]
 
 
+def test_the_items_a_page_puts_in_a_group_or_in_a_submenu_among_them_are_listed_in_their_place() -> None:
+    reader = FakeReader(page())
+    opened = page("m", m=menu("density", "zoom", "sizes"), zoom=item("Zoom"), fit=item("Ajustar"),
+                  density={"AXRole": "AXGroup", "AXChildren": ["compact", "roomy"]},
+                  compact=item("Compacta"), roomy=item("Cómoda"), sizes=menu("fit", "bigger"),
+                  bigger={"AXRole": "AXButton", "AXTitle": "Más grande"})
+    reader.ax.AS.on_action[("insert", "AXPress")] = lambda: reader.ax.nodes.update(opened)
+
+    Executor(reader, AllowAll(), input_device=Hands()).run(parse_line("press #1"), snap(header()), "es")
+
+    assert names(reader) == ["Compacta", "Cómoda", "Zoom", "Ajustar"]
+    assert [control.label for control in menucontrols.listed(reader.ax, "page", 1)] == ["Más grande"]
+
+
+def test_a_menu_whose_items_are_all_in_groups_is_read_back() -> None:
+    reader = FakeReader(page())
+    reader.ax.AS.on_action[("insert", "AXPress")] = lambda: reader.ax.nodes.update(
+        page("m", m=menu("density"), density={"AXRole": "AXGroup", "AXChildren": ["compact"]}, compact=item("Compacta")))
+
+    Executor(reader, AllowAll(), input_device=Hands()).run(parse_line("press #1"), snap(header()), "es")
+
+    assert names(reader) == ["Compacta"]
+
+
 def test_the_colours_of_a_palette_in_a_menu_are_listed_with_their_place() -> None:
     nodes = page("m", m=menu("colors", "rules"), rules=item("Formato condicional"),
                  colors={"AXRole": "AXGroup", "AXChildren": ["yellow", "unnamed", "caption"]},

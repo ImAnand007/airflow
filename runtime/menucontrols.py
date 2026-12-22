@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from collections import deque
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterator, Mapping, Sequence
 from typing import Protocol
 
 from vendor.opendive.mac.tree import frame_of
@@ -13,7 +13,8 @@ from .snapshot import Element
 MENU_ROLE = "AXMenu"
 ITEM_ROLE = "AXMenuItem"
 CONTROL_ROLES = frozenset({"AXButton", "AXCheckBox", "AXRadioButton", "AXCell"})
-LISTED_APART_ROLES = frozenset({MENU_ROLE, ITEM_ROLE, "AXStaticText"})
+HOLDER_ROLES = frozenset({"AXGroup", MENU_ROLE})
+LISTED_APART_ROLES = frozenset({ITEM_ROLE, "AXStaticText"})
 READ_ATTRIBUTES = ("AXRole", "AXTitle", "AXDescription", "AXEnabled", "AXValue", "AXFrame", "AXPosition", "AXSize",
                    "AXChildren")
 ITEM_ATTRIBUTES = ("AXRole", "AXTitle", "AXEnabled", "AXMenuItemMarkChar")
@@ -60,11 +61,10 @@ def _read_items(accessibility: MenuAccessibility, menu: object, path: tuple[str,
     room = min(MOST_ITEMS - len(found), MOST_SUBMENU_ITEMS if path else MOST_ITEMS)
     last = len(found) + room
 
-    for handle in accessibility.attr_raw(menu, "AXChildren") or ():
+    for handle, attributes in held(accessibility, menu):
         if len(found) >= last:
             return
 
-        attributes = accessibility.attrs(handle, ITEM_ATTRIBUTES) or {}
         title = plain(attributes.get("AXTitle"))
         if attributes.get("AXRole") != ITEM_ROLE or not title or _is_variant(accessibility, handle):
             continue
@@ -76,6 +76,21 @@ def _read_items(accessibility: MenuAccessibility, menu: object, path: tuple[str,
 
         is_marked = bool(str(attributes.get("AXMenuItemMarkChar") or "").strip())
         found.append((path + (title,), handle, reports_enabled(attributes.get("AXEnabled")), is_marked))
+
+
+def held(accessibility: MenuAccessibility, menu: object) -> Iterator[tuple[object, Mapping[str, object]]]:
+    """What a menu holds, in its order: a page can put items in groups, or a submenu among the items it is of."""
+    waiting = deque(accessibility.attr_raw(menu, "AXChildren") or ())
+    for _ in range(MOST_READS):
+        if not waiting:
+            return
+
+        handle = waiting.popleft()
+        attributes = accessibility.attrs(handle, ITEM_ATTRIBUTES) or {}
+        if attributes.get("AXRole") in HOLDER_ROLES:
+            waiting.extendleft(reversed(list(accessibility.attr_raw(handle, "AXChildren") or ())))
+        else:
+            yield handle, attributes
 
 
 def _is_variant(accessibility: MenuAccessibility, item: object) -> bool:
