@@ -34,6 +34,9 @@ class FakeLive:
     def _tell_looked(self, app: str, is_surface: bool) -> None:
         return None
 
+    def _tell_checking(self, is_checking: bool) -> None:
+        return None
+
 
 class FakeProvider:
     name = "fake"

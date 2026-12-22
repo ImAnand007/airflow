@@ -157,7 +157,7 @@ def test_fallback_never_uses_the_primary_selected_model(tmp_path: Path, monkeypa
     stop = StopFlag()
     live = SimpleNamespace(ex=SimpleNamespace(dry_run=True, stop=stop), session=SimpleNamespace(reader=object()),
                            revision=Revision(stop), cloud=None, plans=None, measurement=None,
-                           _tell_looked=lambda app, is_surface: None)
+                           _tell_looked=lambda app, is_surface: None, _tell_checking=lambda is_checking: None)
     connection = Connection(live, tmp_path, lambda message: None, choose=registry.get)
     connection.refresh()
 

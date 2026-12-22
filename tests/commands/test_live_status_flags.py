@@ -1,12 +1,16 @@
 """What the client is told while a check runs and while the reply guides."""
 from __future__ import annotations
 
+from pathlib import Path
+
 import pytest
 
 from runtime.actions import parse_line
 from runtime.fast import BRAIN
 from runtime.guide import gate
+from runtime.intelligence.connection import Connection
 from runtime.live import LiveCommand
+from runtime.planner import Call
 from runtime.session import Report
 from tests.support.live_fakes import FakeExecutor, FakeReader, FakeRouter, screen as screen
 
@@ -46,6 +50,19 @@ class RunningSession:
                 self.on_checking(False)
 
 
+class Account:
+    """A connected account: its own provider and its own planner."""
+
+    cloud = sees_content = True
+    last = Call()
+
+    def usable(self) -> bool:
+        return True
+
+    def brain(self) -> Account:
+        return self
+
+
 def command(lines: list[str], checks: bool = False) -> tuple[LiveCommand, list[tuple[str, dict]]]:
     events: list[tuple[str, dict]] = []
     raw = FakeExecutor()
@@ -64,6 +81,20 @@ def test_a_check_the_session_reports_reaches_the_listener() -> None:
     live, events = command(['answer "ok"'], checks=True)
 
     live.finish(ACTING, "en")
+
+    assert told(events, "checking") == [True, False]
+
+
+def test_a_check_of_the_connected_planner_reaches_the_listener(monkeypatch, tmp_path: Path) -> None:
+    monkeypatch.setenv("FREEFALL_CLOUD", "1")
+    monkeypatch.setenv("FREEFALL_PLANNER", "claude")
+    monkeypatch.setenv("FREEFALL_PLANS", str(tmp_path / "plans.json"))
+    live, events = command([])
+    Connection(live, tmp_path, lambda message: None, choose=lambda account: Account()).refresh()
+
+    judging = live.cloud.judging.judge()
+    judging.on_checking(True)
+    judging.on_checking(False)
 
     assert told(events, "checking") == [True, False]
 

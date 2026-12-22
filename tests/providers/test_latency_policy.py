@@ -57,6 +57,9 @@ class FakeLive:
     def _tell_looked(self, app: str, is_surface: bool) -> None:
         return None
 
+    def _tell_checking(self, is_checking: bool) -> None:
+        return None
+
 
 def refuse_request(request: httpx.Request) -> httpx.Response:
     raise AssertionError("unexpected request")
