@@ -8,6 +8,7 @@ import pytest
 from runtime import handover, pinning
 from runtime import target as command_target
 from runtime.actions import Action
+from runtime.liveapps import AX_INVALID_ELEMENT
 
 from .test_target_real_host import MUSIC, NOTES, pinned, wrapped
 
@@ -36,6 +37,12 @@ def reader():
 
 def comes_forward(reader, app: dict) -> None:
     reader.actual_front = lambda: dict(app)
+
+
+def is_gone(reader, *handles: str) -> None:
+    for handle in handles:
+        reader.ax.ax.nodes.pop(handle)
+        reader.ax.ax.errors[handle] = AX_INVALID_ELEMENT
 
 
 def acted(reader, action: Action) -> None:
@@ -83,3 +90,22 @@ def test_the_action_of_a_command_that_ended_opens_nothing_for_the_next(reader) -
     comes_forward(reader, PLAYER)
 
     assert front_pid(reader) == NOTES["pid"]
+
+
+@pytest.mark.parametrize("keys", ["cmd+w", "cmd+q"])
+def test_the_app_uncovered_by_a_closing_key_is_not_followed(reader, keys: str) -> None:
+    acted(reader, Action("key", text=keys))
+    is_gone(reader, "win")
+    comes_forward(reader, PLAYER)
+
+    assert command_target.pinned_front(reader) is None
+    assert command_target.window_closed()
+
+
+def test_the_app_uncovered_by_one_that_exited_is_not_followed(reader) -> None:
+    acted(reader, Action("press", target=1))
+    is_gone(reader, "app41", "win")
+    comes_forward(reader, PLAYER)
+
+    assert command_target.pinned_front(reader) is None
+    assert command_target.window_closed()

@@ -47,6 +47,11 @@ def expect(action: Action, snapshot: Snapshot | None, is_stopped: Callable[[], b
     _LAST = _Last(pinning.now(), is_closing, is_stopped)
 
 
+def is_closing() -> bool:
+    """Whether the last action of the command asked for its window or its app to close."""
+    return _LAST.is_closing
+
+
 def found() -> None:
     """The app of the command has a window."""
     global _IS_LEFT
