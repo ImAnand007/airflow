@@ -1,0 +1,74 @@
+from __future__ import annotations
+
+from typing import Protocol
+
+from .. import controlaction, ground, strictness
+from .. import target as command_target
+from ..actions import Action
+from ..clipboard_shortcuts import normalized_keys
+from ..safety import ActionPolicy, classify
+from ..snapshot import Element, Snapshot
+from ..surface import SURFACE_KIND
+
+CLICKS = frozenset({"press", "open"})
+PLAIN_MODIFIERS = frozenset({"shift"})
+
+
+class Hands(Protocol):
+    reader: object
+    confirmer: ActionPolicy
+    review: object
+    point_origin: list[float] | None
+
+
+def goes_at_once(action: Action, snapshot: Snapshot, hands: Hands) -> bool:
+    """Whether a line may run with nothing read before it: a bare key for a page or a click on what is only drawn.
+
+    A line with a risk, a name or a text field in its way takes the ordinary path, with every check.
+    """
+    if strictness.is_strict() or getattr(hands, "review", None) is not None:
+        return False
+    if snapshot.binding is None or snapshot.dialog or snapshot.scope or snapshot.context_menu:
+        return False
+    if not (_is_plain_key(action, snapshot) or _is_drawn_place(action, snapshot, hands)):
+        return False
+
+    return classify(action, snapshot) is None and not command_target.is_target_behind(hands.reader)
+
+
+def place_of(action: Action, element: Element | None, origin: list[float] | None) -> ground.Point | None:
+    """The point of the screen a click names, None when it falls outside the surface it names."""
+    if element is None or not ground.is_frame(element.frame):
+        return None
+
+    place = ground.relative(origin if ground.is_frame(origin) else element.frame, action.start)
+    is_on_it = place.is_grounded and ground.inside(element.frame, place.point)
+
+    return place.point if is_on_it else None
+
+
+def _is_plain_key(action: Action, snapshot: Snapshot) -> bool:
+    if action.verb != "key" or action.target is not None or action.kind:
+        return False
+    if any(element.focused and controlaction.is_text_input(element) for element in snapshot.elements):
+        return False
+
+    *modifiers, _ = normalized_keys(action.text or "").split("+")
+
+    return PLAIN_MODIFIERS.issuperset(modifiers)
+
+
+def _is_drawn_place(action: Action, snapshot: Snapshot, hands: Hands) -> bool:
+    if action.verb not in CLICKS or action.start is None or getattr(hands, "confirmer", None) != "direct":
+        return False
+
+    element = snapshot.get(action.target)
+    place = place_of(action, element, getattr(hands, "point_origin", None))
+
+    return (place is not None and element.kind == SURFACE_KIND
+            and not any(_is_at(other, place) for other in snapshot.elements if other.kind != SURFACE_KIND))
+
+
+def _is_at(element: Element, place: ground.Point) -> bool:
+    is_shown = not element.offscreen and element.kind != "menu"
+    return is_shown and ground.is_frame(element.frame) and ground.inside(element.frame, place)

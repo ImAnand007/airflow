@@ -462,13 +462,15 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
                     if not cloud and again and action.verb not in ("key", "scroll"):
                         rep.finished, rep.repeated = True, action.line()
                         break
-                    motion.pace.arrive()
-                    heard = self._listen(snap)                # what the app says from here on is about this action
                     self.ex.point_origin = surface.sent_frame(reply.snapshot, picture, getattr(self.brain, "last", None))
+                    at_once = motion.takes(action, snap, self.ex)
+                    if not at_once:
+                        motion.arrive()
+                    heard = self._listen(snap)                # what the app says from here on is about this action
                     chained_key = action.verb == "key" and snap is not reply.snapshot
                     read = self._window_only if chained_key else (lambda: self._read_front(None))
                     debug.dispatch(action.verb)
-                    checked = visual.confirmed(action, snap, self.ex.point_origin, read)
+                    checked = snap if at_once else visual.confirmed(action, snap, self.ex.point_origin, read)
                     if self._stop_if_requested(rep) or self._was_superseded(ticket):
                         rep.stopped = True
                         break
@@ -483,7 +485,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
                     self.generation += int(checked is not snap)     # the rest of the reply names the older numbers
                     action, snap = located(action, snap, checked), checked
                     held_result = already_held(action, snap)
-                    res = held_result or self.ex.run(action, snap, lang)
+                    res = held_result or self.ex.run(action, snap, lang, **motion.terms(at_once))
                     self._keep_step(action, snap, res)
                     if pictures is not None:
                         if surface.is_web_document(snap):     # a page draws without its browser reporting a change
@@ -493,9 +495,10 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
                     ran += 1
                     is_browser = self._is_browser((snap.app or {}).get("bundle_id"))
                     before = snap if res.status == DONE and not is_dry_run else None
-                    round_wait.record_action(action, heard if cloud else None, is_browser=is_browser, snapshot=before,
-                                             is_direct=not (res.fallback or res.risk),
-                                             read_back=settling.verified_success(res))
+                    if not at_once:
+                        round_wait.record_action(action, heard if cloud else None, is_browser=is_browser,
+                                                 snapshot=before, is_direct=not (res.fallback or res.risk),
+                                                 read_back=settling.verified_success(res))
                     now = time.perf_counter()
                     debug.result(action.verb, res.status)
                     touched = snap.get(action.target) if action.target is not None and snap is not None else None
@@ -529,9 +532,14 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
                         picture_available = False
                     budget.reset_waits()
                     pressed = touched.handle if action.verb == "press" and touched is not None and action.start is None else None
-                    if progress:
+                    if progress and at_once:
+                        progress.sent(action)
+                    elif progress:
                         progress.applied(action, snap, entry=len(history) - 1)
                     by_sight = picture is not None and action.start is not None
+                    if at_once:                               # the next line does not wait for what this one did
+                        round_wait.read_only_replan = replan = True
+                        continue
                     if action.verb in TREE_CHANGING or (progress and action.verb in ("type", "focus")):
                         step = chainfollow.follow_chain(self, chainfollow.ChainState(
                             action=action, plan=plan, progress=progress, picture=picture,

@@ -57,7 +57,7 @@ class Action:
     @property
     def seconds(self) -> float | None:
         """How long a timed wait holds the next line of its reply; None for every other line."""
-        is_timed = self.verb == "wait" and SECONDS.fullmatch(self.text or "") is not None
+        is_timed = self.verb == "wait" and bool(self.text) and SECONDS.fullmatch(self.text) is not None
         return float(self.text) if is_timed else None
 
     @property

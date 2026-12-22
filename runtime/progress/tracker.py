@@ -40,7 +40,7 @@ class Progress:
         self._entry = self._marked = None
         self._origin: Screen | None = None
         self._counter: int | None = None
-        self._delayed = self._can_confirm = False
+        self._delayed = self._can_confirm = self._has_sent_timed = False
         self._confirmation: tuple[int, Binding] | None = None
         self._counter_origin: tuple[int, Binding] | None = None
         self._pending_edits: list[edits.ControlEdit] = []
@@ -60,7 +60,7 @@ class Progress:
     @property
     def awaiting_effect(self) -> bool:
         """Whether a final observation is needed even if no planner turns remain."""
-        return self._last is not None or self.goal is not None or self._delayed
+        return self._last is not None or self.goal is not None or self._delayed or self._has_sent_timed
 
     @property
     def has_pending_edits(self) -> bool:
@@ -130,10 +130,11 @@ class Progress:
         tell_switched(self.history, self._ran, snapshot)
 
         fingerprint = self._fingerprint()
-        pending, self._delayed = action is not None or self._delayed, False
+        is_timed, self._has_sent_timed = self._has_sent_timed, False
+        pending, self._delayed = action is not None or self._delayed or is_timed, False
         self._can_confirm = bool(action and self._feedback == NO_EFFECT and self._no_effect_run == 1
                                  and (self._counter is not None or self._pending_edits))
-        is_new = fingerprint not in self._observed and not self.trips.is_going_round
+        is_new = is_timed or fingerprint not in self._observed and not self.trips.is_going_round
         self.has_new_effect = pending and not self._feedback and is_new
         self.saw_effect = self.saw_effect or self.has_new_effect
         self._observed.add(fingerprint)
@@ -210,6 +211,11 @@ class Progress:
                                              self.history, self.report):
             return self._halt(action, RECENT_ACTIONS)
         return True
+
+    def sent(self, action: Action) -> None:
+        """Note a timed line: what a window that moves by itself shows next says nothing of what one line did to it."""
+        self._misses.clear(action.line())
+        self.judge_objection_standing, self._has_sent_timed = False, True
 
     def applied(self, action: Action, snapshot: Snapshot | None = None, entry: int | None = None) -> None:
         """Record the initial state until the action's result can be observed, and the history entry that shows it."""

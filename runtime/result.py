@@ -4,6 +4,8 @@ from .effects import Effect
 
 DONE, FAILED, STALE, REFUSED, STOPPED, DRY, NOOP = "done", "failed", "stale", "refused", "stopped", "dry_run", "noop"
 
+TIMED = "timed"     # the fallback of a line sent at its moment, which means nothing without the others of its reply
+
 
 @dataclass
 class Result:

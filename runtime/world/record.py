@@ -4,7 +4,7 @@ from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING
 
 from ..actions import Action
-from ..result import Result
+from ..result import TIMED, Result
 from ..scope import SHEET
 from ..snapshot import Snapshot
 from ..textformat import missed_its_text
@@ -45,7 +45,7 @@ class Trace:
         if action.verb in CHANGES_NOTHING:
             return
 
-        named = None if result.risk else controls.named(action, snapshot)
+        named = None if result.risk or result.fallback == TIMED else controls.named(action, snapshot)
         app = snapshot.app or {}
         self.steps.append(None if named is None else Performed(
             named, str(app.get("bundle_id") or ""), str(app.get("name") or "")))

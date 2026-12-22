@@ -30,6 +30,7 @@ from .host import input_mode
 from .host.base import DEFAULT_CLICK_SETTLE_SECONDS
 from .host.window_script import browser_scripting_kind as _browser_scripting_kind
 from .host.window_script import is_chromium_loading, navigate_current_tab, navigate_new_tab, run_window_script, window_script
+from .moving.dispatch import Moment, send
 from .result import DONE, DRY, FAILED, NOOP, REFUSED, Result, STALE, STOPPED, plain_open_detail
 from .safety import ActionPolicy, Consent, DenyAll, Risk, StopFlag, action_fingerprint, classify, is_erase
 from .safety import question as risk_question
@@ -161,8 +162,9 @@ class Executor(CursorActions):
         return bundle_id if isinstance(bundle_id, str) and bundle_id else None
 
     def run(self, action: Action, snap: Snapshot | None, lang_code: str, wait: bool = True, *,
-            drawing_edit: drawing.Destination | None = None) -> Result:
-        """wait=False returns once the launch is requested; wait_front then runs from the main thread."""
+            drawing_edit: drawing.Destination | None = None, moment: Moment | None = None) -> Result:
+        """wait=False returns once the launch is requested; wait_front then runs from the main thread.
+        moment: when a line of a timed series goes out, with no other check than its window (runtime/moving/)."""
         previous_text = getattr(self._ctx, "text", None)
         self._ctx.wait, self._ctx.lang, self._ctx.text = wait, lang_code, None
         self._ctx.brought_forward, self._ctx.handback, self._ctx.paste_confirmation = False, None, None
@@ -170,7 +172,7 @@ class Executor(CursorActions):
         acting_token = input_mode.acting_on(self._acted_on(snap))
         t0 = time.perf_counter()
         try:
-            r = self._run(action, snap, lang_code)
+            r = self._run(action, snap, lang_code) if moment is None else send(self, action, snap, moment)
         finally:
             self._ctx.drawing_edit = self._ctx.pointed = None
             self._ctx.text = previous_text
