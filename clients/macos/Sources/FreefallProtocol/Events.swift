@@ -170,7 +170,8 @@ public struct Action: Codable, Equatable, Sendable {
     public let step, of: Int?
     /// How many times a repetition ran, when the step repeated.
     public let count: Int?
-    package var succeeded: Bool { status == "done" || status == "ok" }
+    /// Whether the step counts as done, also when there was nothing left to do.
+    package var succeeded: Bool { ["done", "ok", "noop"].contains(status) }
 }
 
 /// Response displayed by the client.

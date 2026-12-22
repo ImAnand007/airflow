@@ -129,6 +129,7 @@ extension Copy {
         case .nothingCleared: ("Nothing to clear", "No había nada para borrar")
         case .staleAction:
             ("I couldn't verify the target. Please try again.", "No pude verificar el destino. Probá de nuevo.")
+        case .failedAction: ("I couldn't do it.", "No pude hacerlo.")
         case .continuesIn(let app): ("Still in \(app)", "Sigue en \(app)")
         case .stepOf(let step, let total): ("\(step) of \(total)", "\(step) de \(total)")
         case .lookedAt(let app):

@@ -23,7 +23,7 @@ package enum Copy: Hashable {
     case mode, modeAct, modeGuide
     case speakReplies, speakRepliesHint, lookAlways
     case add, history, historyHint, clearHistory, clearingHistory, clearHistoryFailed, cleared(Int), nothingCleared
-    case staleAction, continuesIn(String)
+    case staleAction, failedAction, continuesIn(String)
     case stepOf(Int, Int), lookedAt(String)
     case liveConversation, stopConversation, dismiss, openScreenRecording
     case notes, notesEmpty, noteAppPlaceholder, noteTextPlaceholder, addNote, removeNote
@@ -49,7 +49,7 @@ package enum Copy: Hashable {
          .speakReplies, .speakRepliesHint, .lookAlways,
          .add,
          .history, .historyHint, .clearHistory, .clearingHistory, .clearHistoryFailed, .cleared(0),
-         .nothingCleared, .staleAction, .continuesIn(""),
+         .nothingCleared, .staleAction, .failedAction, .continuesIn(""),
          .stepOf(1, 2), .lookedAt("Figma"), .lookedAt(""),
          .liveConversation, .stopConversation, .dismiss, .openScreenRecording,
          .notes, .notesEmpty, .noteAppPlaceholder, .noteTextPlaceholder, .addNote, .removeNote,

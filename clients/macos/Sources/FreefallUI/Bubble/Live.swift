@@ -47,15 +47,21 @@ extension Message {
         case .idle, .stopped:
             guard let until = status.completedUntil, until > now else { return nil }
             if status.state == .stopped { return .stopped(strings.text(.stopped)) }
-            guard let action = status.action else { return nil }
-            let progress = strings.progressLine(action)
-            guard action.succeeded else {
-                let reason = action.status == "stale" ? strings.copy(.staleAction) : action.status
-                return .failure(progress.isEmpty ? reason : "\(reason) · \(progress)")
-            }
-            return .done(progress.isEmpty ? strings.text(.idle) : progress)
+            return status.action.map { ended($0, strings) }
         case .loading: return nil
         }
+    }
+
+    private static func ended(_ action: Action, _ strings: Strings) -> Self {
+        if action.status == "stopped" { return .stopped(strings.text(.stopped)) }
+
+        let progress = strings.progressLine(action)
+        guard action.succeeded else {
+            let reason = strings.copy(action.status == "stale" ? .staleAction : .failedAction)
+            return .failure(progress.isEmpty ? reason : "\(reason) · \(progress)")
+        }
+
+        return .done(progress.isEmpty ? strings.text(.idle) : progress)
     }
 
     private static func working(_ action: Action, _ status: CoreStatus, _ strings: Strings) -> Self {
