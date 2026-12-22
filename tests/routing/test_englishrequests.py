@@ -48,3 +48,20 @@ def test_a_dictated_note_keeps_only_what_it_has_to_say(request_text: str) -> Non
 ])
 def test_everyday_ways_to_ask_for_a_place_open_it_with_no_model(request_text: str, line: str) -> None:
     assert _lines(request_text) == [(READY, line)]
+
+
+@pytest.mark.parametrize(("request_text", "lines"), [
+    ("can you turn up the volume", ("key volumeup", "key volumeup")),
+    ("turn it up a bit", ("key volumeup", "key volumeup")),
+    ("could you turn the volume down please", ("key volumedown", "key volumedown")),
+    ("decrease the volume", ("key volumedown", "key volumedown")),
+    ("can you mute my Mac", ("key mute",)),
+    ("can you pause the music", ("key playpause",)),
+    ("turn off the music", ("key playpause",)),
+    ("could you skip this song", ("key next",)),
+    ("go to the next song", ("key next",)),
+    ("go to the previous song", ("key previous",)),
+])
+def test_polite_playback_and_volume_requests_press_their_key_with_no_model(
+        request_text: str, lines: tuple[str, ...]) -> None:
+    assert _lines(request_text) == [(READY, lines)]

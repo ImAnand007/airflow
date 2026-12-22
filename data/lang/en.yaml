@@ -258,17 +258,42 @@ fast:
     - say: ["that was wrong", "that is wrong", "that's wrong", "that's not it", "that was not it", "forget that", "not there", "do not remember that"]
       do: ["@forget", 'answer "Done, I forgot it. Next time I will look for it again."']
     # What is playing and the volume: the keys of the top row, which act on the whole Mac whatever app is in front.
-    - say: ["pause", "pause it", "pause the video", "pause the music", "pause the song", "stop the music", "resume", "resume playing", "unpause", "keep playing", "play"]
+    - say: ["pause", "pause it", "pause the video", "pause the music", "pause the song", "stop the music", "resume", "resume playing", "unpause", "keep playing", "play",
+            "stop the song", "turn off the music", "turn the music off",
+            "can you pause", "could you pause", "can you pause it", "could you pause it",
+            "can you pause the music", "could you pause the music", "can you pause the song",
+            "could you pause the song", "can you pause the video", "could you pause the video",
+            "can you stop the music", "could you stop the music"]
       do: ["key playpause"]
-    - say: ["next song", "next track", "skip this song", "skip song", "skip this track", "skip"]
+    - say: ["next song", "next track", "skip this song", "skip song", "skip this track", "skip",
+            "go to the next song", "skip to the next song", "go to the next track", "skip to the next track",
+            "can you skip this song", "could you skip this song", "can you go to the next song",
+            "could you go to the next song"]
       do: ["key next"]
-    - say: ["previous song", "previous track", "last song"]
+    - say: ["previous song", "previous track", "last song", "go to the previous song", "go back to the previous song"]
       do: ["key previous"]
-    - say: ["volume up", "turn it up", "turn up the volume", "turn the volume up", "louder", "raise the volume"]
+    - say: ["volume up", "turn it up", "turn up the volume", "turn the volume up", "louder", "raise the volume",
+            "increase the volume", "turn it up a bit", "turn it up a little", "turn up the volume a bit",
+            "turn the volume up a bit", "turn up the music", "turn the music up", "turn up the sound",
+            "make it louder",
+            "can you turn it up", "could you turn it up", "can you turn up the volume",
+            "could you turn up the volume", "can you turn the volume up", "could you turn the volume up",
+            "can you raise the volume", "could you raise the volume"]
       do: ["key volumeup", "key volumeup"]
-    - say: ["volume down", "turn it down", "turn down the volume", "turn the volume down", "quieter", "lower the volume"]
+    - say: ["volume down", "turn it down", "turn down the volume", "turn the volume down", "quieter", "lower the volume",
+            "decrease the volume", "turn it down a bit", "turn it down a little", "turn down the volume a bit",
+            "turn the volume down a bit", "turn down the music", "turn the music down", "turn down the sound",
+            "make it quieter",
+            "can you turn it down", "could you turn it down", "can you turn down the volume",
+            "could you turn down the volume", "can you turn the volume down",
+            "could you turn the volume down", "can you lower the volume", "could you lower the volume"]
       do: ["key volumedown", "key volumedown"]
-    - say: ["mute", "mute the sound", "mute the computer", "unmute", "silence"]
+    - say: ["mute", "mute the sound", "mute the computer", "unmute", "silence",
+            "mute my computer", "mute my mac", "mute the mac", "mute the volume",
+            "turn off the sound", "turn the sound off",
+            "can you mute", "could you mute", "can you mute the sound", "could you mute the sound",
+            "can you mute the computer", "could you mute the computer", "can you mute my mac",
+            "could you mute my mac", "can you unmute", "could you unmute"]
       do: ["key mute"]
     - say: ["go back", "back", "go back to the previous page", "previous page", "go to the previous page"]
       do: ["back"]
