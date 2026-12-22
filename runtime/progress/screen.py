@@ -125,6 +125,7 @@ class Screen:
     detail: gestures.Sample | None = field(default=None, repr=False)
     appearance: int = 0
     controls: int = 0
+    has_older_picture: bool = False     # taken before a step that was already judged
 
     @classmethod
     def read(cls, snapshot: Snapshot, picture: Picture | None) -> Screen:
@@ -178,11 +179,17 @@ class Screen:
     def compared_with(self, before: Screen, change: str) -> Screen:
         """This screen with the picture the next one is compared with: the older one while nothing changed in it, and
         while a read in the middle of a reply, which carries none, is of the same window."""
-        is_unpictured_step = not self.pixels and change and self.is_same_window(before)
-        if before.pixels and (is_unpictured_step or (self.pixels and not change)):
-            return replace(self, pixels=before.pixels, appearance=before.appearance)
+        is_unpictured_step = not self.pixels and (change or before.has_older_picture) and self.is_same_window(before)
+        is_still_picture = self.pixels and not change and not before.has_older_picture
+        if before.pixels and (is_unpictured_step or is_still_picture):
+            return replace(self, pixels=before.pixels, appearance=before.appearance,
+                           has_older_picture=not self.pixels)
 
         return self
+
+    def without_older_picture(self) -> Screen:
+        """This screen with its own picture or none: an older one would credit a step with what others drew."""
+        return replace(self, pixels=None, appearance=0, has_older_picture=False) if self.has_older_picture else self
 
     def is_same_window(self, other: Screen) -> bool:
         """Whether two reads are of one window of one app, under the same dialog."""

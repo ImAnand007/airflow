@@ -188,6 +188,7 @@ class Progress:
     def planning(self) -> list[str]:
         """Count a replan shown the failed step as the corrective turn, and give what it has to be told."""
         self._challenged = self._challenged or bool(self._feedback)
+        self.current = self.current and self.current.without_older_picture()
 
         return self._clicks.notes(self._fingerprint()) if self.current else []
 
