@@ -8,28 +8,49 @@ planner:
     - Juega al tres en raya y no pierdas ninguna partida
     - Jugar al ajedrez sin perder la reina
     - Resolvé el buscaminas sin tocar ninguna mina
+    - Adiviná la palabra de cinco letras antes de quedarte sin intentos
     - Ganale a la computadora al cuatro en línea, jugás con las rojas
     - Seguí jugando hasta ganar
+    - Encontrá todos los pares del juego de memoria
+    - Encuentra todas las parejas de cartas
+    - Encontrar todos los pares
+    - Cargá en el sistema los seis pedidos recibidos, uno por uno
+    - Carga los seis pedidos en el sistema uno por uno
+    - Cargar cada pedido de la lista en el sistema
+    - Borrá las filas repetidas, dejá la primera de cada una
     - Borrá las filas repetidas pero no borres los originales
     - Ordená la tabla por fecha y no borres ninguna fila
     - Pasá de página hasta que aparezca la factura de marzo
+    - Seleccioná todas las casillas
+    - Marcá las tareas vencidas como hechas sin cerrar nada
+    - Apagá todas las notificaciones menos las de seguridad
+    - Poné el tema oscuro sin cambiar nada más
     - Completa el formulario pero no lo envíes
     - Completar el formulario con mis datos y no mandarlo
     - Archivá los correos viejos, no toques los no leídos
     - Buscá vuelos a Madrid y no compres nada
     - Buscá un hotel en Roma que no sea caro
+    - Abrí Notas sin cerrar Safari
     - Abrí la calculadora y no abras Safari
     - No cierres nada, solo ordená la tabla por fecha
     - Anotá no tengo tiempo y no borres la nota anterior
   en:
     - Play tic-tac-toe against the computer and do not lose
     - Play the next level and don't die
+    - Clear the minefield without opening a mine
     - Beat the computer at connect four, you play red
     - Keep playing until you win
+    - Find every pair in the memory game
+    - Find all the matching cards
+    - Enter the six orders into the system, one by one
+    - Load each of the orders into the system
     - Write the note "Call on Monday" in the invoice with the largest amount
+    - Delete the duplicate rows but keep the first of each
     - Sort the table by date and never delete a row
     - Keep turning pages until you see the March invoice
+    - Check all the boxes
     - Turn off every notification except the security ones
+    - Set the dark theme without changing anything else
     - Fill in the form but don't send it
     - Reply to the last message and don't send it
     - Archive the old emails, don't touch the unread ones

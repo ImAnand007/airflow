@@ -793,9 +793,9 @@ class Router:
         resolved, clauses = self._language_and_clauses(text, code)
         p = self.pack(resolved)
         tok = [L.fold(t) for t in _TOKEN.findall(text)]
-        if any(clause[0] == "ask" or p.task_openings.width_at(clause[2], 0) for clause in clauses):
-            return True
-        return p.task_markers.occurs_in(tok) or routing.activity_like(text, resolved)
+        asks = any(clause[0] == "ask" or p.task_openings.width_at(clause[2], 0) for clause in clauses)
+        is_marked = any(pack.task_markers.occurs_in(tok) for pack in (p, self.pack(code)))
+        return asks or is_marked or routing.activity_like(text, resolved)
 
     def account_like(self, text: str, code: str) -> bool:
         """Keep account creation and sign-in together as a single request."""

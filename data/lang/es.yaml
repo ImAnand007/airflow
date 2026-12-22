@@ -773,7 +773,9 @@ fast:
                  cuándo, dónde, "por qué", "mi perfil", "mi cuenta", "mis pedidos", "mis compras", "mi carrito", "mis repositorios", "mi canal", "mis mensajes", "mis datos",
                  "mi usuario", "mi configuración", respondé, respondele, redactá, redactar, completá, llená, rellená, compará, comparar, "más barato", "más barata", "más caro",
                  "más cara", "mejor valorado", "agregá al carrito", "agregalo al carrito", "en un documento", "en una nota", "en un mail", "y pegalo", "y pegala", pegalo, pegala,
-                 "de la página", "de esta página", "del artículo", "en internet", "en la web", fijate, averiguá, averiguar, "volvé y", "y volvé"]
+                 "de la página", "de esta página", "del artículo", "en internet", "en la web", fijate, averiguá, averiguar, "volvé y", "y volvé",
+                 # A whole set, its exceptions or a limit: one press is never all of it.
+                 "todos los", "todas las", cada, "uno por uno", "una por una", "uno a uno", "una a una", "de a uno", "de a una", sin, excepto, salvo, "hasta que"]
   # Asking to sign in or to create an account: the sentence is a planner task, not one click.
   # Plain "iniciar sesión" is a task; as a control's label it is not confirmed.
   account_words: [iniciá sesión, inicia sesión, iniciar sesión, logueate, loguearme, entrá a mi cuenta,
