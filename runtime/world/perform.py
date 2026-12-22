@@ -96,7 +96,7 @@ class _Attempt(Sight):
         self._require_permission((opening, *self.program.steps))
         require_success(self.performer.executor.run(opening, None, self.lang))
         self._await_the_app()
-        self.has_opened, self.has_moved = True, False
+        self.has_opened, self.has_moved, self.moved_at = True, False, float("-inf")
 
     def _await_the_app(self) -> None:
         started = self.performer.clock()
@@ -160,10 +160,11 @@ class _Attempt(Sight):
         started, has_searched = self.performer.clock(), False
         result = self._try(step)
         while result is None or (result.status == STALE and not result.risk):      # stale: nothing was sent
-            if not has_searched and self._is_further_on(step, started):
+            has_waited = self.has_waited(started, self._patience(step))
+            if not has_searched and (has_waited or self._holds_still(started)) and self._is_further_on(step):
                 has_searched = True
                 Search(self, step, self.lang).run()
-            elif self.has_waited(started, self._patience(step)):
+            elif has_waited:
                 raise self._miss(step, result)
             else:
                 self.look_again()
@@ -189,8 +190,7 @@ class _Attempt(Sight):
         self._refuse_blind(step)
         if self.program.app and not goal and is_flip(step, self.screen):
             raise Halted("its control is on or off, and which one is wanted is not known")
-        risk = classify(ready, self.screen)
-        if risk is not None:
+        if (risk := classify(ready, self.screen)) is not None:
             raise Halted(f"it needs a look at the screen first ({risk.kind})", risk=risk.kind)
 
         self.stop_if_asked()
@@ -202,11 +202,15 @@ class _Attempt(Sight):
 
         return step if is_own_key else resolve(step, self.screen)
 
-    def _is_further_on(self, step: Action, started: float) -> bool:
-        """Whether to scroll for a control: its app is read, still and uncovered, and shows only a part of a list."""
-        has_held = self.performer.clock() - started >= limits.STILL_AFTER_SECONDS
+    def _holds_still(self, started: float) -> bool:
+        """Whether nothing more is coming, which is clear sooner before a first step: nothing led to its control."""
+        hold = limits.STILL_AFTER_SECONDS if self.steps else limits.SEEK_AFTER_SECONDS
 
-        return has_held and self._is_plain_screen() and may_be_out_of_view(step, self.screen)
+        return self.performer.clock() - started >= hold
+
+    def _is_further_on(self, step: Action) -> bool:
+        """Whether to scroll for a control: its app is read, still and uncovered, and shows only a part of a list."""
+        return self._is_plain_screen() and may_be_out_of_view(step, self.screen)
 
     def _miss(self, step: Action, result: Result | None) -> Halted:
         """Why a step ran out of time, and whether the skill names a control its app does not have."""
@@ -267,8 +271,7 @@ class _Attempt(Sight):
             self.settle()
 
     def _require_evidence(self, seen: set[Expected]) -> None:
-        missing = self.program.missing(seen)
-        if not missing:
+        if not (missing := self.program.missing(seen)):
             return
 
         names = ", ".join(sorted(one.text() for one in missing))

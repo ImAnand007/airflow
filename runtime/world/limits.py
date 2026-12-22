@@ -27,4 +27,5 @@ EVIDENCE = Patience(2.0, 10.0)
 HINT = Patience(2.0, 2.0)              # for a control that may be missing after a run that worked
 POLL_SECONDS = 0.05
 SETTLE_SECONDS = 0.6                # for a step to show, when the skill does not tell what it brings up
+SEEK_AFTER_SECONDS = 0.3               # for the row of a first step, before a list that holds still is turned
 STILL_AFTER_SECONDS = 1.0              # without a change for this long, a screen holds still

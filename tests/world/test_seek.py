@@ -68,6 +68,14 @@ def test_a_row_further_down_or_up_its_list_is_scrolled_to_and_pressed(shown: int
     assert all(str(handle).startswith("row") for handle in listed.held)
 
 
+def test_a_list_that_holds_still_is_scrolled_before_a_first_step_is_given_up() -> None:
+    mac, listed = sidebar()
+
+    run(mac, listed, skill('press row "Printers"'))
+
+    assert mac.now < limits.FIRST_STEP.still + 2 * limits.SETTLE_SECONDS
+
+
 def test_what_scrolling_brought_up_is_not_the_effect_of_the_last_step() -> None:
     mac, listed = sidebar()
 
@@ -109,7 +117,7 @@ def test_only_content_without_a_risk_on_a_whole_and_uncovered_screen_is_scrolled
 
 def test_a_screen_that_still_changes_is_not_scrolled() -> None:
     mac, listed = sidebar()
-    mac.coming = [(0.5 * moment, screen(*rows("General", f"Loading {moment}"))) for moment in range(1, 40)]
+    mac.coming = [(0.2 * moment, screen(*rows("General", f"Loading {moment}"))) for moment in range(1, 40)]
 
     run(mac, listed, skill('press row "Printers"'))
 
@@ -147,7 +155,7 @@ def test_a_list_that_takes_the_request_and_does_not_move_is_asked_once_each_way(
 
 def test_a_stop_ends_the_search() -> None:
     mac, listed = sidebar()
-    mac.stop_at = 1.1
+    mac.stop_at = 0.4
 
     outcome = run(mac, listed, skill('press row "Printers"'))
 
