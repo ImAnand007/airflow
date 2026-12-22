@@ -34,6 +34,10 @@ tab than requested, and using credentials or tokens the app should not touch.
   A `save "path"` writes only inside the user's home folder (anything else fails), and saving over
   an existing file is classified locally as an overwrite before the app's own panel answers its
   replace prompt.
+- **Where text lands.** As shipped, text and pastes go to whatever holds the keyboard and `open_path` opens any
+  folder or a document that does not run. On a page that reads single keys, typed letters run as its shortcuts.
+  `data/fast.yaml: guards.strict: true` limits text to controls that say they are text fields and paths to folders of
+  the home folder.
   A fingerprint binds a risky action to its target, focus and selection. A risky paste also
   captures the clipboard revision from
   `Clipboard.change_count() -> int | None` and is refused when that revision is unavailable. The
