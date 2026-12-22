@@ -8,6 +8,7 @@ from runtime.snapshot import Element, Snapshot
 from runtime.surface import SURFACE_KIND
 
 FRAME_SIZE = 4
+NOT_ANSWERING = "cannot complete"            # what the reader adds when the app did not answer at all
 SURFACE_VERBS = frozenset({"press", "menu", "open", "drag"})
 
 
@@ -42,7 +43,7 @@ def is_current_target(action: Action, planned: Snapshot, fresh: Snapshot) -> boo
 def _is_valid_read(snapshot: Snapshot) -> bool:
     if not isinstance(snapshot.app, dict) or not isinstance(snapshot.stats, dict):
         return False
-    if _has_read_error(snapshot.stats):
+    if _has_read_error(snapshot):
         return False
 
     pid = snapshot.app.get("pid")
@@ -53,18 +54,15 @@ def _is_valid_read(snapshot: Snapshot) -> bool:
     return isinstance(bundle_id, str) and bool(bundle_id)
 
 
-def _has_read_error(stats: dict[object, object]) -> bool:
-    if stats.get("error"):
+def _has_read_error(snapshot: Snapshot) -> bool:
+    parts = [part for key in ("window", "menu") if (part := snapshot.stats.get(key)) is not None]
+    if snapshot.stats.get("error") or not all(isinstance(part, dict) for part in parts):
         return True
 
-    for key in ("window", "menu"):
-        part = stats.get(key)
-        if part is not None and not isinstance(part, dict):
-            return True
-        if isinstance(part, dict) and part.get("error"):
-            return True
+    failed = [str(part["error"]) for part in parts if part.get("error")]
+    has_only_no_window = snapshot.is_windowless and len(failed) == 1 and NOT_ANSWERING not in failed[0]
 
-    return False
+    return bool(failed) and not has_only_no_window
 
 
 def _has_same_place(planned: Snapshot, fresh: Snapshot) -> bool:
