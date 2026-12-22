@@ -1,0 +1,37 @@
+from __future__ import annotations
+
+import pytest
+
+from runtime.fast import BRAIN, Step
+from runtime.live import LiveCommand
+from runtime.quantity import is_beyond_a_press
+from runtime.textformat import names_its_text
+from tests.support.live_fakes import FakeExecutor, FakeRouter, FakeSession
+
+
+@pytest.mark.parametrize(("code", "text", "is_named"), [
+    ("es", "poné en negrita el título", True), ("es", "poné el título en negrita", True),
+    ("es", "poner en cursiva el primer párrafo", True), ("es", "subrayá la palabra Mendoza", True),
+    ("es", "sacale la negrita al título", True), ("es", "poné todo en negrita", True),
+    ("en", "make the title bold", True), ("en", "underline the first paragraph", True),
+    ("es", "poné negrita", False), ("es", "activá la negrita", False), ("es", "ponelo en negrita", False),
+    ("es", "poné esto en negrita", False), ("es", "apretá el botón negrita", False), ("es", "subrayalo", False),
+    ("es", "poné en negrita lo que está seleccionado", False), ("es", "poné el título más arriba", False),
+    ("en", "turn on bold", False), ("en", "turn bold off", False), ("en", "bold", False), ("en", "make it bold", False),
+    ("en", "bold the selection", False), ("en", "open the title", False), ("fr", "mets le titre en gras", False), ("en", "", False)])
+def test_a_format_said_with_the_text_it_is_for_is_more_than_one_press(code: str, text: str, is_named: bool) -> None:
+    assert names_its_text(text, code) is is_named
+    assert is_beyond_a_press(text, code, None) is is_named
+
+
+@pytest.mark.parametrize(("request_text", "planned", "chosen"), [("poné en negrita el título", 1, 0), ("poné negrita", 0, 1)])
+def test_the_planner_and_not_the_selector_formats_a_text_that_was_named(request: pytest.FixtureRequest, request_text: str,
+                                                                        planned: int, chosen: int) -> None:
+    pressed = {"line": "press #4", "status": "done", "kind": "checkbox", "label": "Negrita"}
+    selector, planner = FakeSession([pressed]), FakeSession([pressed])
+    live = LiveCommand(selector, FakeExecutor(), router=FakeRouter({}), log=lambda *_: None, cloud=planner)
+    request.addfinalizer(live.close)
+
+    live._brain_clause(Step(0, "other", BRAIN, None, request_text), "es")
+
+    assert (len(planner.calls), len(selector.calls)) == (planned, chosen)

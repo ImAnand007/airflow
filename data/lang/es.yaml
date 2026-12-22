@@ -434,6 +434,11 @@ fast:
     unavailable: "Hacé clic en el lienzo y repetí el pedido. No pude verificar el foco del dibujo."
     changed: "Frené el borrado porque no pude verificar el mismo lienzo."
     sent: "Envié el borrado al lienzo."
+  # Formats of a text. One said with anything else than these words says which text it is for.
+  text_formats:
+    names: [negrita, negritas, cursiva, cursivas, itálica, itálicas, subrayado, subrayada, subrayá, subrayar, subraye,
+            subrayame, tachado]
+    beside: [botón, opción, formato, letra, texto, estilo, lo, que, está, seleccionado, seleccionada, selección]
   identifier_numbers:
     cero: 0
     uno: 1

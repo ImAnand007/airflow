@@ -4,16 +4,21 @@ import re
 
 from . import lang as L
 from .snapshot import Snapshot
+from .textformat import names_its_text
 
 DIGITS = re.compile(r"\d+")
 LEAST_AMOUNT = 2     # "one" and "uno" are also articles
 
 
 def is_beyond_a_press(text: str, code: str, snapshot: Snapshot | None) -> bool:
-    """Whether a request gives an amount no control on the screen has in its name, which one press cannot carry out.
+    """Whether a request says more than one press can carry out: which text a format is for, which has to be selected
+    first, or an amount no control on the screen has in its name.
 
-    "Cut the video at 5 seconds" is more than the menu item Cut, and "press 7" is the button 7.
+    "Make the title bold" is more than the button Bold, "cut the video at 5 seconds" is more than the menu item Cut,
+    and "press 7" is the button 7.
     """
+    if names_its_text(text, code):
+        return True
     if snapshot is None:
         return False
 

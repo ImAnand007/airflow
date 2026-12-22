@@ -384,6 +384,10 @@ fast:
     unavailable: "Click the canvas and try again. I couldn't verify that the drawing had focus."
     changed: "I stopped deleting because I couldn't verify the same canvas."
     sent: "I sent the delete command to the canvas."
+  # Formats of a text. One said with anything else than these words says which text it is for.
+  text_formats:
+    names: [bold, bolded, boldface, italic, italics, italicize, underline, underlined, strikethrough]
+    beside: [button, option, format, text, style, turn, can, you, "on", "off", what, is, selected, selection]
   identifier_numbers:
     zero: 0
     one: 1
