@@ -7,8 +7,13 @@ from .snapshot import Element, Snapshot
 
 BOX_KINDS = frozenset({"textfield", "combobox"})
 CELL_ADDRESS = re.compile(r"[A-Z]{1,3}[1-9][0-9]{0,6}")
+RANGE_ADDRESS = re.compile(rf"{CELL_ADDRESS.pattern}:{CELL_ADDRESS.pattern}|[A-Z]{{1,3}}:[A-Z]{{1,3}}")
+ROWS_ADDRESS = re.compile(r"[1-9][0-9]{0,6}:[1-9][0-9]{0,6}")
 REACH_BY_ADDRESS = ('The field #{id} holds the address of the current cell of this spreadsheet. Reach any cell by its '
-                    'address, never by a point: type #{id} "B5", then key enter, then type "the value" and key enter.')
+                    'address, never by a point: type #{id} "B5", then key enter, then type "the value" and key enter. '
+                    'The same field selects a row ("3:3"), a column ("B:B") or a range ("A1:B4"): to insert, delete, '
+                    "sort or format, select it there first, then press the page's own menus and buttons by their id. "
+                    'Typing replaces what a cell holds: type in an inserted row only once it is seen empty.')
 REACH_BY_ID = ('The cells of this spreadsheet are in the list, named by their address. Press the cell by its id, never '
                'by a point, then type "the value" and key enter: a cell left open keeps nothing.')
 FILL_DOWN = 'Fill cells one below another with one line: type "=B2*2\\n=B3*2\\n=B4*2", then key enter.'
@@ -44,9 +49,18 @@ def _lists_its_cells(snapshot: Snapshot | None) -> bool:
 
 
 def holds_an_address(element: Element) -> bool:
-    """Whether a field shows the address of a cell. A sheet only follows it after a real click, not a focus set for it."""
-    return (element.kind in BOX_KINDS and not element.secure
-            and CELL_ADDRESS.fullmatch(element.value.strip()) is not None)
+    """Whether a field shows the address of a cell or of what is selected.
+
+    A sheet only follows it after a real click, not a focus set for it. Rows are written as an hour is, so they count
+    only in a field with no name.
+    """
+    if element.kind not in BOX_KINDS or element.secure:
+        return False
+
+    address = element.value.strip()
+    is_rows = not element.label and ROWS_ADDRESS.fullmatch(address) is not None
+
+    return is_rows or any(form.fullmatch(address) for form in (CELL_ADDRESS, RANGE_ADDRESS))
 
 
 def is_cell_editor(element: Element, snapshot: Snapshot | None) -> bool:

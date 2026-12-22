@@ -220,7 +220,8 @@ def test_lines_are_typed_in_a_document_of_a_page_and_never_where_enter_sends(lab
     assert keys.typed == (["uno\ndos"] if is_typed else [])
 
 
-@pytest.mark.parametrize(("address", "label", "target"), [("A4", "", None), ("A4", "Comment", 1), ("Budget", "", 1)])
+@pytest.mark.parametrize(("address", "label", "target"), [
+    ("A4", "", None), ("A4", "Comment", 1), ("Budget", "", 1), ("4:4", "", None)])
 def test_a_text_for_the_nameless_area_of_a_sheet_goes_to_its_current_cell(address: str, label: str,
                                                                             target: int | None) -> None:
     area = Element(1, "AXTextArea", "textarea", label, handle="area", in_web=True)
