@@ -29,7 +29,7 @@ from collections.abc import Callable
 from contextlib import contextmanager
 from types import ModuleType
 
-from . import keys
+from . import handover, keys
 from . import target as command_target
 from .host import events
 from .stop import TapWatcher, disabled_tap_types
@@ -54,6 +54,7 @@ _EVENT_NAMES = (
 )
 
 _USER_KINDS = frozenset({"key", "mouse", "scroll"})
+_SWITCHING_KINDS = frozenset({"key", "mouse"})     # the input that changes the app in front
 
 
 def classify(kind: str, ours: bool, moved_px: float, threshold_px: float = MOVE_THRESHOLD_PX) -> str:
@@ -174,13 +175,15 @@ class TakeoverWatcher(TapWatcher):
     def _on_event(self, kind: str, event) -> None:
         """Handle one event. The tap callback does only this, and tests call it directly."""
         with self._lock:
-            if self._paused or not self._armed or self._reacted:
+            if self._paused or self._is_the_key_to_talk(kind, event):
+                return
+            if kind in _SWITCHING_KINDS and not keys.is_ours(event):
+                handover.forget()        # the app that comes forward now is theirs, not one the last action opened
+            if not self._armed or self._reacted:
                 return
             ours = keys.is_ours(event)
             if not ours and command_target.is_in_background():
                 return                   # the user is working in another app: the command is not theirs to stop
-            if kind == "key" and not ours and self.ignore_keycodes and self._keycode(event) in self.ignore_keycodes:
-                return
             moved = self._moved(event) if kind == "move" and not ours else 0.0
             if classify(kind, ours, moved) != "user":
                 return
@@ -189,6 +192,9 @@ class TakeoverWatcher(TapWatcher):
         self._release()
         if self.on_takeover:
             self.on_takeover(kind)
+
+    def _is_the_key_to_talk(self, kind: str, event) -> bool:
+        return kind == "key" and bool(self.ignore_keycodes) and self._keycode(event) in self.ignore_keycodes
 
     @staticmethod
     def _keycode(event) -> int | None:
