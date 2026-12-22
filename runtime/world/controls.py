@@ -19,6 +19,8 @@ from .fields import PLACEHOLDER
 from .schema import Performed
 
 CONTENT_KINDS = frozenset(("row", "cell", "link", "icon", "column", "dockitem"))
+ITEM_KINDS = frozenset(("row", "cell", "icon"))                        # one item of a list, whichever way it is shown
+LIST_KINDS = frozenset(("list", "outline", "table", "browser", "grid"))
 STATEFUL = TOGGLES | SELECTIONS
 # An item of the menu bar is always listed, and a drawing surface is named by its size: neither is news.
 NEVER_NEWS = frozenset(("menu", SURFACE_KIND))
@@ -84,7 +86,8 @@ def resolve(action: Action, snapshot: Snapshot) -> Action | None:
     if element is None or not element.enabled:
         return None
     if action.verb == "key":
-        return replace(action, kind="", label="", raw="") if element is focused else None
+        has_keyboard = element is focused or focused is not None and _is_chosen_in(focused, element)
+        return replace(action, kind="", label="", raw="") if has_keyboard else None
 
     return replace(action, target=element.id, kind="", label="", raw="")
 
@@ -181,7 +184,24 @@ def _named_key(action: Action, snapshot: Snapshot) -> Action | None:
     if focused is None:
         return None
 
+    chosen = [element for element in snapshot.elements if _is_chosen_in(focused, element)]
+    rows = [element for element in chosen if element.kind != "cell"] or chosen
+    if len(rows) == 1:
+        return _on(action, rows[0], snapshot)
+
     return action if _is_unnamed_field(focused) else _on(action, focused, snapshot)
+
+
+def _is_chosen_in(focused: Element, element: Element) -> bool:
+    """Whether a key goes to this item: it is the chosen one of the list that has the keyboard."""
+    if focused.kind not in LIST_KINDS or element.kind not in ITEM_KINDS or not element.selected:
+        return False
+    if focused.frame is None or element.frame is None:
+        return False
+    left, top, width, height = focused.frame
+    x, y = element.frame[0] + element.frame[2] / 2, element.frame[1] + element.frame[3] / 2
+
+    return left <= x <= left + width and top <= y <= top + height
 
 
 def _needs_the_keyboard(action: Action) -> bool:
@@ -233,11 +253,13 @@ def _is_news(element: Element) -> bool:
 
 
 def _matches(kind: str, label: str, snapshot: Snapshot) -> list[Element]:
+    """The controls of this kind and name. An item of a list is a row in one view of it and an icon in another."""
     wanted = _folded(label)
+    found = [element for element in snapshot.elements
+             if wanted and (element.kind == kind or {element.kind, kind} <= ITEM_KINDS) and _is_readable(element)
+             and wanted in (_folded(_name(element)), _folded(element.label))]
 
-    return [element for element in snapshot.elements
-            if wanted and element.kind == kind and _is_readable(element)
-            and wanted in (_folded(_name(element)), _folded(element.label))]
+    return [element for element in found if element.kind == kind] or found
 
 
 def _only(kind: str, label: str, snapshot: Snapshot) -> Element | None:
