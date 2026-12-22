@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+ACCOUNT_REFUSED_STATUS = 401
 NO_CREDIT_STATUS = 402
 RATE_LIMIT_STATUS = 429
 

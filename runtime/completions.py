@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING
 
 import httpx
 
+from .accountrefusal import INVALID_REQUEST_STATUS, account_status
 from .actions import Action, LineStream
 from .errors import NO_CREDIT_STATUS, RATE_LIMIT_STATUS
 from .usage import failure_status, fields, read_chat_usage
@@ -33,16 +34,20 @@ class StreamFailure(ValueError):
 def _error_of(response: httpx.Response) -> dict[str, object]:
     try:
         body = json.loads(response.read())
-    except (ValueError, RecursionError):
+    except (ValueError, RecursionError, httpx.HTTPError, httpx.StreamError):
         return {}
+    if isinstance(body, list) and len(body) == 1:     # Gemini wraps the error of its chat endpoint in a list
+        body = body[0]
 
     return fields(fields(body).get("error"))
 
 
 def refusal_status(response: httpx.Response) -> int:
-    """The status of a refusal, read as no credit when a rate limit is really a quota that ran out."""
+    """The status of a refusal, read as what it says when its vendor reports the account with another one."""
     if response.status_code == RATE_LIMIT_STATUS and failure_status(_error_of(response)) == NO_CREDIT_STATUS:
         return NO_CREDIT_STATUS
+    if response.status_code == INVALID_REQUEST_STATUS:
+        return account_status(_error_of(response)) or INVALID_REQUEST_STATUS
 
     return response.status_code
 
