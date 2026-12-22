@@ -64,6 +64,22 @@ def test_a_submenu_a_page_draws_beside_its_menu_is_listed_with_it(owner: str) ->
     assert names(reader) == ["Filas ►", "Insertar 1 fila encima"]
 
 
+@pytest.mark.parametrize("holder", ["bar", "insert", "page"])
+@pytest.mark.parametrize("opens_another", [False, True])
+def test_a_menu_that_is_always_in_a_page_is_not_the_one_a_press_opens(holder: str, opens_another: bool) -> None:
+    kept = page(m=menu("shoes"), shoes=item("Zapatos"))
+    kept[holder]["AXChildren"] = [*kept[holder].get("AXChildren", ()), "m"]
+    opened = {**kept, "page": {**kept["page"], "AXChildren": [*kept["page"]["AXChildren"], "new"]},
+              "new": menu("rows"), "rows": item("Filas")}
+    reader = FakeReader(kept)
+    reader.ax.AS.on_action[("insert", "AXPress")] = lambda: reader.ax.nodes.update(opened if opens_another else {})
+
+    result = Executor(reader, AllowAll(), input_device=Hands()).run(parse_line("press #1"), snap(header()), "es")
+
+    assert result.status == DONE
+    assert names(reader) == (["Filas"] if opens_another else [])
+
+
 def test_the_items_a_page_puts_in_a_group_or_in_a_submenu_among_them_are_listed_in_their_place() -> None:
     reader = FakeReader(page())
     opened = page("m", m=menu("density", "zoom", "sizes"), zoom=item("Zoom"), fit=item("Ajustar"),
@@ -75,7 +91,7 @@ def test_the_items_a_page_puts_in_a_group_or_in_a_submenu_among_them_are_listed_
     Executor(reader, AllowAll(), input_device=Hands()).run(parse_line("press #1"), snap(header()), "es")
 
     assert names(reader) == ["Compacta", "Cómoda", "Zoom", "Ajustar"]
-    assert [control.label for control in menucontrols.listed(reader.ax, "page", 1)] == ["Más grande"]
+    assert [control.label for control in menucontrols.listed(reader.ax, ["m"], 1)] == ["Más grande"]
 
 
 def test_a_menu_whose_items_are_all_in_groups_is_read_back() -> None:
@@ -94,7 +110,7 @@ def test_the_colours_of_a_palette_in_a_menu_are_listed_with_their_place() -> Non
                  yellow={"AXRole": "AXCheckBox", "AXDescription": "amarillo", "AXValue": 1, "AXFrame": COLOR_FRAME},
                  unnamed={"AXRole": "AXButton"}, caption={"AXRole": "AXStaticText", "AXTitle": "Estándar"})
 
-    listed = menucontrols.listed(FakeReader(nodes).ax, "page", 5)
+    listed = menucontrols.listed(FakeReader(nodes).ax, ["m"], 5)
 
     assert [element.line(values=True) for element in listed] == ['#5 checkbox "amarillo" checked']
     assert listed[0].handle == "yellow" and listed[0].frame == COLOR_FRAME
@@ -104,4 +120,4 @@ def test_the_controls_of_a_menu_are_counted_no_further_than_their_limit() -> Non
     many = {f"c{number}": {"AXRole": "AXButton", "AXTitle": f"Color {number}"} for number in range(500)}
     nodes = page("m", m=menu(*many), **many)
 
-    assert len(menucontrols.listed(FakeReader(nodes).ax, "page", 1)) == menucontrols.MOST_CONTROLS
+    assert len(menucontrols.listed(FakeReader(nodes).ax, ["m"], 1)) == menucontrols.MOST_CONTROLS

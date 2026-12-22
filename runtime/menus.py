@@ -2,12 +2,14 @@ from __future__ import annotations
 
 import time
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Protocol
 
 from . import liveapps
-from .axtree import note_context_menu, open_menu
-from .menucontrols import ITEM_ROLE, held
+from .axtree import note_context_menu
+from .controls import CHOICE_ROLES, opens_a_menu
+from .menucontrols import ITEM_ROLE, held, open_menus
+from .snapshot import Element
 
 MENU_ANCESTORS = 40     # how far up from an element the menu's holder is looked for: a page nests deep
 
@@ -45,6 +47,29 @@ class MenuLookup:
     poll_s: float
     should_stop: Callable[[], bool]
     point: tuple[float, float] | None = None
+    already: tuple[object, ...] = ()
+
+
+def for_press(lookup: MenuLookup, control: Element) -> MenuLookup | None:
+    """What to look for once a control is pressed, asked before the press.
+
+    A page can keep the menus of its bar in its tree while they are closed, or show one all the time, so the ones that
+    can be read before the press are not what it opens.
+
+    Args:
+        lookup: Where to look for the menu of the control.
+        control: The control that will be pressed.
+
+    Returns:
+        The lookup to make after the press, or None when the control opens no menu.
+    """
+    if not opens_a_menu(control.role, control.kind, control.in_web):
+        return None
+    if control.role in CHOICE_ROLES:
+        return lookup
+
+    already = [menu for handle in _menu_candidates(lookup) for menu in _readable_menus(lookup.reader, handle)]
+    return replace(lookup, already=tuple(already))
 
 
 def note_open_menu(lookup: MenuLookup) -> object | None:
@@ -77,8 +102,8 @@ def note_open_menu(lookup: MenuLookup) -> object | None:
 def _note_first(lookup: MenuLookup, candidates: list[object]) -> object | None:
     """Note the menu a candidate shows; the app may move it while it opens, so look again each time."""
     for handle in candidates:
-        if _holds_open_menu(lookup.reader, handle):
-            note_context_menu(handle, _asked(lookup.handles), _window_pid(lookup))
+        if any(menu not in lookup.already for menu in _readable_menus(lookup.reader, handle)):
+            note_context_menu(handle, _asked(lookup.handles), _window_pid(lookup), lookup.already)
             return handle
 
     return None
@@ -150,12 +175,11 @@ def _present(handles: list[object]) -> list[object]:
     return [handle for handle in handles if handle is not None]
 
 
-def _holds_open_menu(reader: MenuReader, handle: object) -> bool:
+def _readable_menus(reader: MenuReader, handle: object) -> list[object]:
     try:
-        menu = open_menu(reader.ax, handle)
-        return menu is not None and _lists_items(reader.ax, menu)
+        return [menu for menu in open_menus(reader.ax, handle) if _lists_items(reader.ax, menu)]
     except Exception:  # noqa: BLE001  the element went with its app
-        return False
+        return []
 
 
 def _lists_items(ax: MenuAX, menu: object) -> bool:

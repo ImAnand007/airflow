@@ -18,9 +18,9 @@ from . import lang as L, livecontrol, me, pasteguard, pointfresh, pointrules, se
 from . import target as command_target, targetwindow, valuecontrol, vision
 from .actions import Action
 from .axtree import Element, Snapshot, safety_rules
-from . import canvasedit, drawing
+from . import canvasedit, drawing, menus
 from .consent import focus_matches, selection_matches
-from .controls import opens_a_menu, reports_enabled, reports_focused
+from .controls import reports_enabled, reports_focused
 from .cursor import Cursor, CursorActions
 from .droprisk import grip, offset_matches
 from .focus import integration as focus_integration
@@ -1136,6 +1136,7 @@ class Executor(CursorActions):
         is_item = not el.seen and is_list_item(el, self.reader.ax)
         if not is_item and (delivered := self._deliver_in_target(a.line(), request, el)) is not None:
             return delivered
+        lookup = menus.for_press(self._menu_lookup([el.handle], snap), el)
         if not self._point_at(el, snap):                # stopped before or while the pointer was on its way
             return Result(STOPPED, a.line())
         if self._is_stopped():
@@ -1194,10 +1195,8 @@ class Executor(CursorActions):
         err = AS.AXUIElementPerformAction(el.handle, "AXPress")
         err = err[0] if isinstance(err, tuple) else err
         if err == 0:
-            if opens_a_menu(el.role, el.kind, el.in_web):
-                opened = self._read_open_menu(a, [el.handle], snap, risk, None)
-                if opened.status == STOPPED:
-                    return opened
+            if lookup is not None and menus.note_open_menu(lookup) is None and self._is_stopped():
+                return Result(STOPPED, a.line())
             return Result(DONE, a.line(), risk=risk.kind if risk else None)
         if err in (AX_CANNOT_COMPLETE, AX_ATTRIBUTE_UNSUPPORTED):
             # A press that opens a sheet or starts a navigation can miss its answer, and some buttons do
@@ -1721,12 +1720,13 @@ class Executor(CursorActions):
             return self._read_open_menu(a, chain, snap, risk, "pixel", (x, y))
         return self._read_open_menu(a, chain, snap, risk, None)
 
+    def _menu_lookup(self, handles, snap, point=None) -> menus.MenuLookup:
+        pid = (snap.app or {}).get("pid") if snap is not None else None
+        return menus.MenuLookup(self.reader, handles, pid, MENU_WAIT_S, MENU_POLL_S, self._is_stopped, point)
+
     def _read_open_menu(self, a, handles, snap, risk, fallback, point=None) -> Result:
         """Find the menu the app is showing and note it: both forms of `menu` end here."""
-        from . import menus
-        pid = (snap.app or {}).get("pid") if snap is not None else None
-        lookup = menus.MenuLookup(self.reader, handles, pid, MENU_WAIT_S, MENU_POLL_S, self._is_stopped, point)
-        owner = menus.note_open_menu(lookup)
+        owner = menus.note_open_menu(self._menu_lookup(handles, snap, point))
         if owner is None:
             if self._is_stopped():
                 return Result(STOPPED, a.line())

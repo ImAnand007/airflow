@@ -99,10 +99,10 @@ def _is_variant(accessibility: MenuAccessibility, item: object) -> bool:
     return primary is not None and primary != item
 
 
-def listed(accessibility: MenuAccessibility, owner: object, first_id: int) -> list[Element]:
+def listed(accessibility: MenuAccessibility, menus: list[object], first_id: int) -> list[Element]:
     """The named controls the open menus of a page hold besides their items, such as the colours of a palette."""
     controls: list[Element] = []
-    waiting = deque(child for menu in open_menus(accessibility, owner)
+    waiting = deque(child for menu in menus
                     for child in accessibility.attr_raw(menu, "AXChildren") or ())
     reads = 0
 

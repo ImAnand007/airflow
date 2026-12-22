@@ -70,10 +70,11 @@ _MENU: dict = {}
 _CONTEXT: dict = {}
 
 
-def note_context_menu(owner, asked=None, window_pid: int | None = None) -> None:
+def note_context_menu(owner, asked=None, window_pid: int | None = None, already: tuple = ()) -> None:
     """`owner` is the live element an open menu hangs from, `asked` the one it was asked of and
-    `window_pid` the app whose menu window is on the screen, when it has one: gone, the menu is closed."""
-    _CONTEXT.update(owner=owner, asked=asked, window_pid=window_pid)
+    `window_pid` the app whose menu window is on the screen, when it has one: gone, the menu is closed.
+    `already` are the menus that were there before it, which are not open over anything."""
+    _CONTEXT.update(owner=owner, asked=asked, window_pid=window_pid, already=already)
 
 
 def forget_context_menu() -> None:
@@ -90,16 +91,15 @@ def is_context_menu_noted() -> bool:
     return "owner" in _CONTEXT
 
 
-def open_menu(ax, owner):
-    """The menu that is open under `owner`, or None. `owner` may be the menu itself."""
-    if owner is None:
-        return None
-    if ax.attr(owner, "AXRole") == "AXMenu":
-        return owner
-    for kid in ax.attr_raw(owner, "AXChildren") or ():
-        if ax.attr(kid, "AXRole") == "AXMenu":
-            return kid
-    return None
+def _context_menus(reader) -> list[object]:
+    """The menus open where the noted one is; [] when it closed."""
+    try:
+        if liveapps.is_menu_window_gone(reader, _CONTEXT.get("window_pid")):
+            return []
+        return [menu for menu in menucontrols.open_menus(reader.ax, _CONTEXT.get("owner"))
+                if menu not in _CONTEXT.get("already", ())]
+    except Exception:  # noqa: BLE001  the element is gone with its app
+        return []
 
 
 def _context_items(reader) -> list[tuple]:
@@ -107,18 +107,13 @@ def _context_items(reader) -> list[tuple]:
     owner = _CONTEXT.get("owner")
     if owner is None:
         return []
-    ax = reader.ax
-    try:
-        is_gone = liveapps.is_menu_window_gone(reader, _CONTEXT.get("window_pid"))
-        menus = [] if is_gone else menucontrols.open_menus(ax, owner)
-    except Exception:  # noqa: BLE001  the element is gone with its app
-        menus = []
+    menus = _context_menus(reader)
     if not menus:
         _CONTEXT.clear()
         return []
 
     try:
-        return menucontrols.items(ax, menus)
+        return menucontrols.items(reader.ax, menus)
     except Exception:  # noqa: BLE001  it closed while it was being read
         return []
 
@@ -197,7 +192,7 @@ def capture(reader, app: dict | None = None, menus: bool = True, max_nodes: int 
     window.elements += keyboardfield.unlisted(reader.ax, missed, window.elements, secure_roles())
     elements = window.elements + _context_elements(context, len(window.elements) + 1)
     if context and _CONTEXT.get("window_pid") is None:      # drawn by a page: a system menu holds items alone
-        elements += menucontrols.listed(reader.ax, _CONTEXT.get("owner"), len(elements) + 1)
+        elements += menucontrols.listed(reader.ax, _context_menus(reader), len(elements) + 1)
 
     mstats = {}
     if menus and not context:
