@@ -16,7 +16,8 @@ from .schema import Region
 if TYPE_CHECKING:
     from .watch import Watch
 
-CLICKS = frozenset({"press", "open"})
+CLICKS = frozenset({"press", "open", "menu"})
+AFTER_A_CLICK = frozenset({"press", "menu"})
 LINE_KINDS = frozenset({"textfield", "combobox", "searchfield"})
 KEYBOARD_VERBS = frozenset({"type", "paste", "key"})
 
@@ -28,7 +29,7 @@ class Repaint:
 
     def keeps_point(self, last: Action | None, action: Action, snapshot: Snapshot, origin: list[float] | None) -> bool:
         """Whether the click on a point that ran just before can be what redrew this one, still open to a click."""
-        return are_clicks_on_points(last, action) and self.is_open_to(action, snapshot, origin)
+        return follows_a_click(last, action) and self.is_open_to(action, snapshot, origin)
 
     def is_open_to(self, action: Action, snapshot: Snapshot, origin: list[float] | None) -> bool:
         """Whether a click on a point has no risk and lands on what the planner was shown there."""
@@ -48,9 +49,17 @@ def are_clicks_on_points(*steps: Action | None) -> bool:
     return all(step is not None and step.verb == "press" and step.start is not None for step in steps)
 
 
+def follows_a_click(last: Action | None, action: Action) -> bool:
+    """Whether a click of either button on a point comes right after a click on a point."""
+    return are_clicks_on_points(last) and action.verb in AFTER_A_CLICK and action.start is not None
+
+
 def is_insisted_on(refused: Action | None, action: Action) -> bool:
     """Whether the planner asks again for the click on a point it was just refused, now that it saw the screen again."""
-    return not strictness.is_strict() and are_clicks_on_points(refused, action) and refused.start == action.start
+    if refused is None or strictness.is_strict() or action.verb not in AFTER_A_CLICK or action.start is None:
+        return False
+
+    return (refused.verb, refused.start) == (action.verb, action.start)
 
 
 def are_own_keys(last: Action | None, action: Action, snapshot: Snapshot) -> bool:
@@ -81,7 +90,7 @@ def looks_the_same(watch: Watch, regions: tuple[Region, ...] | None) -> bool:
 
 def is_as_planned(last: Action | None, action: Action, watch: Watch, regions: tuple[Region, ...]) -> bool:
     """Whether the place of a line looks as it was planned, or was redrawn by the clicks of the same plan."""
-    return watch.is_current(regions) or (not watch.is_lost() and are_clicks_on_points(last, action))
+    return watch.is_current(regions) or (not watch.is_lost() and follows_a_click(last, action))
 
 
 def is_same_place(before: PictureContext, snapshot: Snapshot) -> bool:

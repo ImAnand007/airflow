@@ -71,7 +71,7 @@ def played(window: Snapshot, line: str, *, first: str = "", hit: object = "c", *
     """What one reply with two clicks runs when the first line lights up the place of the second."""
     reader, pixels = PointReader(window), pixels_for(window)
     reader.hit = hit
-    executor = LightingHands(pixels, reader, window.elements[0].frame[0] if line == CANVAS else WINDOW[0])
+    executor = LightingHands(pixels, reader, window.elements[0].frame[0] if "#1" in line else WINDOW[0])
     for name, chosen in hands.items():
         setattr(executor, name, chosen)
     clicks = [first or line.format(*CLICKS[0]), line.format(*CLICKS[1])]
@@ -93,6 +93,14 @@ def test_a_click_runs_on_the_point_of_a_canvas_the_click_before_it_lit_up() -> N
 @pytest.mark.parametrize("hit", ["square drawn", BOARD.page])
 def test_a_click_runs_on_the_bare_point_of_a_page_the_click_before_it_lit_up(hit: object) -> None:
     assert played(page(), PAGE, hit=hit) == BOTH[1]
+
+
+@pytest.mark.parametrize(("window", "line"), [(whiteboard(), CANVAS), (page(), PAGE)])
+def test_a_menu_opens_on_the_point_the_click_before_it_lit_up(window: Snapshot, line: str) -> None:
+    clicked, menu = line.format(*CLICKS[0]), line.replace("press", "menu")
+
+    assert played(window, menu, first=clicked, hit=window.elements[0].handle if line == CANVAS else BOARD.page) == [
+        clicked, menu.format(*CLICKS[1])]
 
 
 @pytest.mark.parametrize("change", [{"hit": "button"}, {"words": "Delete account"}])

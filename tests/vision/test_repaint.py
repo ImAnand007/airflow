@@ -93,7 +93,7 @@ class Noisy(Board):
         return self.turn.confirmed(Action(verb, target=9, start=(50, 50)), self.page, None, lambda: self.page)
 
 
-@pytest.mark.parametrize("verb", ["press", "open"])
+@pytest.mark.parametrize("verb", ["press", "open", "menu"])
 def test_a_click_on_a_point_runs_while_its_place_looks_the_same_on_a_page_that_never_rests(
         verb: str, monkeypatch: pytest.MonkeyPatch) -> None:
     board, named = Noisy(), Noisy(is_open=False)
@@ -123,15 +123,16 @@ def test_a_drag_runs_where_the_picture_looks_as_planned_although_the_window_was_
     assert (ran is board.page) is runs
 
 
-def test_a_click_that_is_asked_for_again_after_a_refusal_runs(monkeypatch: pytest.MonkeyPatch) -> None:
+@pytest.mark.parametrize("verb", ["press", "menu"])
+def test_a_click_that_is_asked_for_again_after_a_refusal_runs(verb: str, monkeypatch: pytest.MonkeyPatch) -> None:
     board, strict = Noisy(), Noisy()
     for each in (board, strict):
         each.factory.watches[-1].changed_regions.add((26.0, 26.0, 48.0, 48.0))
 
-    assert board.on_point() is None and board.on_point() is board.page
-    assert strict.on_point() is None
+    assert board.on_point(verb) is None and board.on_point(verb) is board.page
+    assert strict.on_point(verb) is None
     monkeypatch.setenv("AIRFLOW_STRICT", "1")
-    assert strict.on_point() is None
+    assert strict.on_point(verb) is None
 
 
 def test_a_click_on_a_point_is_refused_when_its_place_changed_too() -> None:

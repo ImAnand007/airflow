@@ -13,6 +13,7 @@ from .frames.policy import policy_for
 from .frames.schema import Thumbnail
 from .longtask import signature
 from .look import Picture, PictureRequest
+from .perception.repaint import follows_a_click
 from .revision import is_same_one, is_same_window
 from .snapshot import Element, Snapshot
 from .surface import SURFACE_KIND, pictured_frame
@@ -78,7 +79,7 @@ def _compared(pictures: PictureRequest, fresh: Snapshot) -> Picture | None:
 
 
 def follow_own_click(line: PointLine, clicked: Action) -> Action | None:
-    """A click on a point of a page kept after the reply's own click on another, which may redraw its place.
+    """A click of either button on a point of a page kept after the reply's own click, which may redraw its place.
 
     What is drawn there is not compared here: the visual guard asks the live screen before the click
     lands on a place that changed (runtime/perception/repaint.py).
@@ -91,7 +92,7 @@ def follow_own_click(line: PointLine, clicked: Action) -> Action | None:
         The line with its surface id remapped to the fresh read, or None when it is stale.
     """
     action, planned, fresh = line.action, line.planned, line.fresh
-    if any(step.verb != "press" or step.start is None for step in (clicked, action)):
+    if not follows_a_click(clicked, action):
         return None
     if planned is None or not is_same_window(planned, fresh) or fresh.binding is None or fresh.binding.page is None:
         return None
