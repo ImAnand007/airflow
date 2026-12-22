@@ -51,8 +51,7 @@ def choose_texts(candidates: list[str], commands: tuple[str, ...], capacity: int
         return candidates
 
     target = min(capacity, len(candidates))
-    cache: dict[str, float] = {}
-    scored = [(position, label_score(text, commands, cache)) for position, text in enumerate(candidates)]
+    scored = [(position, label_score(text, commands)) for position, text in enumerate(candidates)]
     scored = sorted(((position, score) for position, score in scored if score > 0.0),
                     key=lambda pair: (-pair[1], pair[0]))
     selected = {position for position, _ in scored[:target]}
@@ -80,13 +79,12 @@ def _identity(element: Element, position: int, can_rank: bool) -> tuple[str, str
 
 
 def _relevant_positions(candidates: list[Element], pool: Pool, choice: ElementChoice) -> set[int]:
-    cache: dict[str, float] = {}
     scored: list[tuple[int, float]] = []
     for position in pool.positions:
         element = candidates[position]
         if not choice.can_rank(element):
             continue
-        score = label_score(element.label, choice.commands, cache)
+        score = label_score(element.label, choice.commands)
         if score > 0.0:
             scored.append((position, score))
     scored.sort(key=lambda pair: (-pair[1], pair[0]))

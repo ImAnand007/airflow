@@ -12,6 +12,7 @@ _MINIMUM_PREFIX = 4
 _MINIMUM_ASCII_TOKEN = 2
 _WORD_CACHE_SIZE = 4096
 _COMMAND_CACHE_SIZE = 256
+_SCORE_CACHE_SIZE = 8192        # several commands' worth of the labels of a large screen
 _FUNCTION_WORD_KEYS = ("articles", "determiners", "fillers", "conjunctions", "secret_particles")
 
 
@@ -61,7 +62,7 @@ def word_overlap(command_word: str, label_word: str) -> float:
     """How strongly one command word matches one label word, from 0 to 1."""
     if command_word == label_word:
         return 1.0
-    if min(len(command_word), len(label_word)) < _MINIMUM_PREFIX:
+    if command_word[:_MINIMUM_PREFIX] != label_word[:_MINIMUM_PREFIX]:
         return 0.0
 
     common = 0
@@ -69,22 +70,14 @@ def word_overlap(command_word: str, label_word: str) -> float:
         if left != right:
             break
         common += 1
-    if common < _MINIMUM_PREFIX:
-        return 0.0
     return round(common / max(len(command_word), len(label_word)), 4)
 
 
-def label_score(label: str, commands: tuple[str, ...], cache: dict[str, float]) -> float:
-    """Total command overlap of one screen label, cached for repeated labels."""
-    if not commands:
-        return 0.0
-    if label in cache:
-        return cache[label]
-
+@lru_cache(maxsize=_SCORE_CACHE_SIZE)
+def label_score(label: str, commands: tuple[str, ...]) -> float:
+    """Total command overlap of one screen label, kept because each turn scores the same screen again."""
     label_words = words(label)
-    score = sum(max((word_overlap(command, word) for word in label_words), default=0.0) for command in commands)
-    cache[label] = score
-    return score
+    return sum(max((word_overlap(command, word) for word in label_words), default=0.0) for command in commands)
 
 
 def _is_matchable(token: str) -> bool:

@@ -4,7 +4,7 @@ import pytest
 
 from runtime.axtree import Element, Snapshot
 from runtime.planner import user_message
-from runtime.relevance.tokens import command_words, word_overlap
+from runtime.relevance.tokens import command_words, label_score, word_overlap
 
 TARGET_ID = 501
 BOILERPLATE_COUNT = 250
@@ -57,3 +57,14 @@ def test_short_acronyms_match_only_exactly() -> None:
     assert word_overlap("ai", "ai") == 1.0
     assert word_overlap("ai", "air") == 0.0
     assert word_overlap("ui", "uikit") == 0.0
+
+
+def test_a_later_turn_on_the_same_screen_scores_no_label_again() -> None:
+    snapshot = _bilingual_screen()
+    first = user_message("en", "download the invoice", snapshot, [], values=True)
+    scored = label_score.cache_info().misses
+
+    later = user_message("en", "download the invoice", snapshot, [], values=True)
+
+    assert later == first
+    assert label_score.cache_info().misses == scored
