@@ -147,8 +147,9 @@ def witnessed(step: Performed, before: Snapshot, after: Snapshot) -> Performed:
 
 def appeared(before: Snapshot, after: Snapshot) -> tuple[str, ...]:
     """The controls on `after` that were not on `before`, those that are not content first."""
-    known = {describe(element) for element in before.elements}
-    news = [element for element in after.elements if _is_news(element) and describe(element) not in known]
+    known = {(element.kind, _name(element)) for element in before.elements}
+    news = [element for element in after.elements
+            if (element.kind, _name(element)) not in known and _is_news(element)]
     news.sort(key=lambda element: element.kind in CONTENT_KINDS)
 
     return tuple(dict.fromkeys(map(describe, news)))[:MAX_APPEARED]
