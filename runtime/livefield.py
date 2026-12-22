@@ -74,8 +74,8 @@ def write(host: LiveFieldHost, action: Action, element: Element | None, snapshot
     behind = command_target.is_target_behind(host.reader)
     if behind and host._focused_in_target() is None:
         return None
-    is_kept_by_the_app = not MOVING_CHARACTERS & set(text)
-    if not behind and not (is_kept_by_the_app and backgroundedit.can_selection_take_text(_accessibility(host), handle, text)):
+    is_typed = element.in_web or MOVING_CHARACTERS & set(text)     # a page only hears real keys
+    if not behind and (is_typed or not backgroundedit.can_selection_take_text(_accessibility(host), handle, text)):
         return None
 
     before = backgroundedit.attribute_text(_accessibility(host), handle)
