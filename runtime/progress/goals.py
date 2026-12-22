@@ -13,8 +13,8 @@ from ..lang import ROOT, available, document, fold
 from ..quoted import find_spans, is_inside
 from ..rows import ListTraversal, RowChange, is_forward_scroll, list_rows
 from ..snapshot import Snapshot
-from .controls import (ControlExpectation, ControlRules, ControlVerdict, compile_control_rules,
-                       inspect_control, normalize as _normalize, parse_control)
+from .controls import (ControlExpectation, ControlKind, ControlRules, ControlVerdict, compile_control_rules,
+                       inspect_control, normalize as _normalize, parse_control, shows_control)
 from .navigation import is_destination, is_forward_action, navigation_languages, quotation_source
 
 
@@ -41,6 +41,15 @@ class Goal:
     control: ControlExpectation | None = None
     counter: bool = False
     document_scroll: bool = False
+
+    @property
+    def may_name_a_place(self) -> bool:
+        """Whether what looks like a control may be the place to choose in: an app, a site or a page."""
+        return self.control is not None and self.control.kind is ControlKind.OPTION
+
+    def when_shown(self, snapshot: Snapshot) -> Goal | None:
+        """This goal once the control it may be about is on the screen, or None."""
+        return self if self.control is not None and shows_control(snapshot, self.control) else None
 
     def document_view(self, snapshot: Snapshot) -> Snapshot:
         """Measure scroll progress on prose, preserving an explicitly requested numeric label."""

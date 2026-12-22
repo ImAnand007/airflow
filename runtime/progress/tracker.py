@@ -29,9 +29,8 @@ if TYPE_CHECKING:
 
 class Progress:
     def __init__(self, report: Report, history: list[str], goal: Goal | None) -> None:
-        self.report = report
-        self.history = history
-        self.goal = goal
+        self.report, self.history = report, history
+        self.goal, self._possible_goal = (None, goal) if goal and goal.may_name_a_place else (goal, None)
         self.reached = False
         self.current: Screen | None = None
         self._last = self._unseen = None     # the step to judge, and the one read whose picture is still to come
@@ -99,6 +98,7 @@ class Progress:
             self.report.error = UNVERIFIED
             return False
 
+        self.goal = self.goal or (self._possible_goal and self._possible_goal.when_shown(snapshot))
         if self.goal and self.goal.document_scroll:
             snapshot = self.goal.document_view(snapshot)
 

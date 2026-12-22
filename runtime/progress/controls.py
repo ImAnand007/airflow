@@ -117,6 +117,12 @@ def inspect_control(snapshot: Snapshot, expectation: ControlExpectation) -> Cont
     return _check_value(candidates[0].value, expectation)
 
 
+def shows_control(snapshot: Snapshot, expectation: ControlExpectation) -> bool:
+    """Whether the screen has a control of the kind and with the name the request may be about."""
+    return any(_is_candidate(element, expectation.kind) and normalize(element.label) == expectation.name
+               for element in snapshot.elements)
+
+
 def _is_candidate(element: Element, kind: ControlKind) -> bool:
     if element.offscreen or element.region in CHROME_REGIONS:
         return False
