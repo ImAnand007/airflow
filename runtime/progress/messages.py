@@ -4,6 +4,8 @@ from ..actions import TREE_CHANGING
 
 COUNTER_CHANGED = "The counter changed."
 NO_EFFECT = "Nothing changed on the screen. Check for a rejection or a pending operation before continuing."
+CHANGED_ELSEWHERE = ("Nothing changed at that point, but something else in the window did. If that is what the step "
+                     "brings about, go on with the next one.")
 ALREADY_IN_FRONT = "The app or page the line opened is already in front."
 UNKNOWN = "The result is not visible. Do not repeat an action whose effect is uncertain."
 REJECTED = "The input was rejected. Check the current screen before trying a different action."

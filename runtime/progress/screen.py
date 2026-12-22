@@ -174,3 +174,7 @@ class Screen:
             return DRAWING_CHANGED
 
         return ""
+
+    def differs(self, after: Screen) -> bool:
+        """Whether the pictures of two reads differ anywhere, whatever a step was expected to change."""
+        return bool(self.detail and after.detail and self.detail.differs(after.detail))

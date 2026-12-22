@@ -17,8 +17,8 @@ from .effectmark import mark_no_effect, tell_effect, unmark_no_effect
 from .fingerprint import screen_fingerprint
 from .goals import Goal, Outcome, is_rejected
 from .identity import Identities, readback_origin
-from .messages import ALREADY_IN_FRONT, CHANGES_SCREEN, COUNTER_CHANGED, DOCUMENT_APPEARED, GOAL_PENDING, NO_EFFECT
-from .messages import REJECTED, STUCK, UNKNOWN, UNOBSERVABLE, UNVERIFIED
+from .messages import ALREADY_IN_FRONT, CHANGED_ELSEWHERE, CHANGES_SCREEN, COUNTER_CHANGED, DOCUMENT_APPEARED
+from .messages import GOAL_PENDING, NO_EFFECT, REJECTED, STUCK, UNKNOWN, UNOBSERVABLE, UNVERIFIED
 from .screen import Screen
 from .stagnation import calm, is_requested_repeat
 from .traces import Gesture
@@ -49,15 +49,15 @@ class Progress:
         self._readouts: readouts.Readouts | None = None
         self.has_new_effect = self.needs_final_scroll = self.asked_to_act = self.saw_effect = False
         self._attempts: deque[tuple[int, int]] = deque(maxlen=MOST_STEPS)
-        self._feedback, self._challenged, self._follows_unseen = "", False, False
+        self._feedback, self._challenged, self._follows_unseen, self._moved_elsewhere = "", False, False, False
         self.cycle_steps = self._goal_reminders = 0
         self.judge_objection_standing = False
         self._missed_line, self._missed_run, self._no_effect_run = "", 0, 0
 
     @property
     def ineffective_run(self) -> int:
-        """How many steps in a row ran and left the screen unchanged."""
-        return self._no_effect_run
+        """How many steps in a row ran and left the screen unchanged, in every place it shows."""
+        return 0 if self._moved_elsewhere else self._no_effect_run
 
     @property
     def awaiting_effect(self) -> bool:
@@ -160,15 +160,14 @@ class Progress:
         return outcome == Outcome.PENDING
 
     def _observe_change(self, before: Screen, change: str, snapshot: Snapshot) -> None:
-        entry, self._entry = self._entry, None
+        entry, self._entry, self._moved_elsewhere = self._entry, None, False
         if change and is_rejected(snapshot):
             self._no_effect_run = 0
             self._feedback = REJECTED
         elif change:
             unmark_no_effect(self.history, self._marked)
             tell_effect(self.history, self._marked if entry is None else entry, *self._ran, snapshot)
-            self._marked = None
-            self._feedback = ""
+            self._marked, self._feedback = None, ""
             self._challenged = False
             self._no_effect_run = 0
             self.history.append(change)
@@ -181,12 +180,13 @@ class Progress:
             self._feedback = NO_EFFECT
             self._no_effect_run += 1
             self.report.no_effect_steps += 1
-            self._marked = mark_no_effect(self.history, entry)
+            self._moved_elsewhere = self.gesture is not None and before.differs(self.current)
+            self._marked = None if self._moved_elsewhere else mark_no_effect(self.history, entry)
         else:
             self._feedback = UNKNOWN
             self._no_effect_run = 0
 
-        self.history.append(self._feedback)
+        self.history.append(CHANGED_ELSEWHERE if self._moved_elsewhere else self._feedback)
 
     def planning(self) -> None:
         """Count a replan shown the failed step as the corrective turn."""

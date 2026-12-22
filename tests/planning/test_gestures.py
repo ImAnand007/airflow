@@ -7,6 +7,7 @@ from PIL import Image
 from runtime.actions import parse_line
 from runtime.binding import Binding
 from runtime.pictureencoding import Picture, render_picture
+from runtime.progress.messages import CHANGED_ELSEWHERE, NO_EFFECT
 from runtime.progress.tracker import STUCK, Progress
 from runtime.session_types import Report
 from runtime.snapshot import Element, Snapshot
@@ -96,6 +97,28 @@ def test_an_animation_outside_the_click_area_cannot_sustain_a_loop() -> None:
 
     assert not progress.observe(_snapshot(), _picture((1100, 340)))
     assert progress.report.error == STUCK
+
+
+def test_steps_that_change_another_part_of_the_window_are_told_so_and_are_not_a_failure() -> None:
+    progress = _begin(PRESS)
+    for index, line in enumerate((DRAG, "press #1 400 300", "press #1 500 300")):
+        assert progress.observe(_snapshot(), _picture((1100, 100 + 120 * index), 24))
+        assert progress.history[-1] == CHANGED_ELSEWHERE and progress.ineffective_run == 0
+        progress.applied(parse_line(line), _snapshot())
+
+    assert progress.observe(_snapshot(), _picture((1100, 340), 24))
+    assert progress.history[-1] == NO_EFFECT and progress.ineffective_run
+    assert not progress.has_new_effect and not progress.report.error
+
+
+def test_a_blinking_caret_elsewhere_is_nothing_that_changed() -> None:
+    progress = _begin(PRESS)
+
+    caret = Image.new("RGB", SIZE, "black")
+    caret.paste("white", (AWAY[0] - 1, AWAY[1] - 12, AWAY[0] + 1, AWAY[1] + 12))
+
+    assert progress.observe(_snapshot(), render_picture(caret, FRAME, _snapshot().elements[0], perf_counter()))
+    assert progress.history[-1] == NO_EFFECT and progress.ineffective_run == 1
 
 
 def test_an_opened_dialog_is_still_successful_without_a_fresh_picture() -> None:

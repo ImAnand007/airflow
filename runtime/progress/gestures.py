@@ -8,10 +8,12 @@ from ..pictureencoding import Picture
 from ..picturepreview import MAX_SAMPLE_SIZE, SAMPLE_SCALE
 from ..snapshot import Snapshot
 from ..surface import SURFACE_KIND
-from .traces import Gesture
+from .traces import FAINT_CHANGE, Gesture
 
 if TYPE_CHECKING:
     from PIL import Image
+
+CARET_CELLS = 2     # the widest a blinking caret shows, on the edge of two cells
 
 
 @dataclass(frozen=True)
@@ -63,6 +65,17 @@ class Sample:
             return False
 
         return gesture.changed(self.pixels, after.pixels, self.size, self.extent)
+
+    def differs(self, after: Sample) -> bool:
+        """Whether the two samples of one surface show something different in any place."""
+        from PIL import Image, ImageChops
+
+        if self.size != after.size or not self.surface.matches(after.surface):
+            return False
+        shown = (Image.frombytes("RGB", self.size, pixels) for pixels in (self.pixels, after.pixels))
+        changed = ImageChops.difference(*shown).convert("L").point(lambda level: level > FAINT_CHANGE and 255).getbbox()
+
+        return changed is not None and changed[2] - changed[0] > CARET_CELLS and changed[3] - changed[1] > 1
 
 
 def sample(image: Image.Image, shown: Surface) -> Sample:
