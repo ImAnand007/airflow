@@ -156,6 +156,12 @@ What was measured and not kept, because its gain was within that noise or it cha
 - `verbosity: low`, and one fixed host in place of the default route;
 - asking in the instructions for more lines in each reply, which added 0.1 to 0.25 lines.
 
+The instructions came from the cache in nearly every turn served by OpenAI, marked or not. GPT-6 models
+also write the rest of every prompt to the cache, at a quarter more than its price, and no later turn
+reads it, because each round sends one new message. Those requests now ask for only the marked
+instructions to be written (`data/providers.yaml: caches_unasked`): 0.0107 to 0.0090 dollars a turn on
+`openai/gpt-6.2-sol` (40 pairs), with no measurable change in time.
+
 A new connection costs 60 ms more than a kept one, and a kept one still worked after 100 s without use.
 Upload and network take about 60 ms of a turn. The rest is the wait for the model.
 

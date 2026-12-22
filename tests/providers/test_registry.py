@@ -148,9 +148,9 @@ def test_a_claude_prefix_asks_for_a_cacheable_system_block() -> None:
 
 
 def test_a_family_that_does_not_cache_its_system_block_says_so() -> None:
-    quirk = registry.quirk_for("openai/gpt-6.1")
+    quirk = registry.quirk_for("google/gemini-3.6-flash")
 
-    assert quirk is not None and quirk.cache_system is False
+    assert quirk is not None and quirk.cache_system is False and quirk.caches_unasked is False
 
 
 def test_every_key_name_can_be_stored_and_read_through_airflows_entry() -> None:
@@ -208,6 +208,13 @@ def test_a_quirk_says_when_it_wants_a_cacheable_system_block() -> None:
     _, quirks = reading.parse(providers_table(quirks={"example": GOOD_QUIRK | {"cache_system": True}}))
 
     assert quirks[0].cache_system is True
+
+
+def test_a_quirk_says_when_its_vendor_caches_without_being_asked() -> None:
+    _, plain = reading.parse(providers_table())
+    _, unasked = reading.parse(providers_table(quirks={"example": GOOD_QUIRK | {"caches_unasked": True}}))
+
+    assert plain[0].caches_unasked is False and unasked[0].caches_unasked is True
 
 
 @pytest.mark.parametrize("payload", [None, [], {"providers": {}}, {"providers": {}, "quirks": {}},

@@ -199,6 +199,9 @@ providers:
 # minimum_max_tokens          reasoning tokens count against max_tokens, so never ask for less.
 # cache_system                mark the stable system instructions for prompt caching, as an
 #                             ephemeral cache-control block on the request's first message.
+# caches_unasked              optional: the vendor writes every prompt to its cache by itself and charges a quarter more
+#                             for what it writes. A request of one message is never sent twice, so on OpenRouter only
+#                             its marked instructions are written. Measured on 22 Dec 2026: 16 percent cheaper a turn.
 # thinking                    optional, read by the native Messages API alone: how the family thinks. A turn with
 #                             something to work out raises its effort (data/anthropic.yaml: thinking_effort) and:
 #                               effort         the default: it always thinks, and its effort is the only control.
@@ -260,7 +263,8 @@ quirks:
     rejects_temperature: true
     rejects_disabled_reasoning: false
     minimum_max_tokens: 0
-    cache_system: false
+    cache_system: true
+    caches_unasked: true
   gpt-6.2:
     prefixes:
       - openai/gpt-6.2
@@ -268,7 +272,8 @@ quirks:
     rejects_temperature: true
     rejects_disabled_reasoning: true
     minimum_max_tokens: 0
-    cache_system: false
+    cache_system: true
+    caches_unasked: true
   gpt-6.3:
     prefixes:
       - openai/gpt-6.3
@@ -276,7 +281,8 @@ quirks:
     rejects_temperature: true
     rejects_disabled_reasoning: true
     minimum_max_tokens: 0
-    cache_system: false
+    cache_system: true
+    caches_unasked: true
   gemini-3.6:
     prefixes:
       - google/gemini-3.6

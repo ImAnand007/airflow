@@ -77,6 +77,33 @@ def test_a_local_claude_model_keeps_the_plain_string() -> None:
     assert bodies[0]["messages"][0] == {"role": "system", "content": system_prompt()}
 
 
+@pytest.mark.parametrize("model", ["openai/gpt-6-luna", "openai/gpt-6.2-sol", "openai/gpt-6.3-astra"])
+def test_a_family_that_caches_by_itself_writes_only_the_instructions_of_a_single_message(model: str) -> None:
+    _, bodies = plan_once("openrouter", model)
+
+    assert bodies[0]["messages"][0]["content"][0]["cache_control"] == {"type": "ephemeral"}
+    assert isinstance(bodies[0]["messages"][1]["content"], str)
+    assert bodies[0]["prompt_cache_options"] == {"mode": "explicit"}
+
+
+def test_an_exchange_that_grows_keeps_the_cache_of_its_vendor() -> None:
+    messages = [{"role": "system", "content": "rules"}, {"role": "user", "content": "one"},
+                {"role": "assistant", "content": "wait"}, {"role": "user", "content": "two"}]
+    request = model_options.ChatRequest("openrouter", "openai/gpt-6.3-astra", messages, 0.0, 700, False, False)
+
+    assert "prompt_cache_options" not in model_options.chat_body(request)
+
+
+@pytest.mark.parametrize(("provider", "model"), [
+    ("openrouter", "anthropic/claude-sonnet-5"), ("openrouter", PROVIDERS["openrouter"]["model"]),
+    ("openai", "gpt-6.3-astra"),
+])
+def test_no_other_request_carries_the_cache_options_of_that_family(provider: str, model: str) -> None:
+    _, bodies = plan_once(provider, model)
+
+    assert "prompt_cache_options" not in bodies[0]
+
+
 def test_a_non_system_first_message_is_left_alone() -> None:
     messages = [{"role": "user", "content": "hola"}]
 

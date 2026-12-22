@@ -54,6 +54,7 @@ class Quirk:
     rejects_disabled_reasoning: bool
     minimum_max_tokens: int
     cache_system: bool = False
+    caches_unasked: bool = False
     thinking: Thinking = Thinking.EFFORT
 
     def matches(self, model: str) -> bool:

@@ -318,6 +318,8 @@ model that rejects a request that disables reasoning is sent with a low effort a
 the session once the retry is accepted, and a reasoning model gets a minimum reply budget, because
 its reasoning counts against the reply's token limit (`runtime/model_options.py`). A reply cut at
 its limit before any action line is an error rather than a silent success (`runtime/completions.py`).
+A family that writes every prompt to its cache by itself, and charges for it, is asked to write only the
+instructions when the request is a single message (`caches_unasked`).
 Adding a vendor is one entry and no code.
 
 `runtime/providers/registry.py` reads that file once. `spec.py` parses `vendor` or `vendor:model`;

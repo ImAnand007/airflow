@@ -16,6 +16,8 @@ REFUSAL_STATUS = 400
 LOW_REASONING_EFFORT = "low"
 MAXIMUM_REMEMBERED_MODELS = 256
 CACHE_CONTROL = {"type": "ephemeral"}
+ONLY_MARKED_BLOCKS = {"mode": "explicit"}
+STATELESS_ROLES = ["system", "user"]
 
 _TEXT_ONLY: set[tuple[str, str]] = set()
 
@@ -112,6 +114,8 @@ def chat_body(request: ChatRequest, memory: ReasoningMemory | None = None) -> di
         body["service_tier"] = PRIORITY_TIER
     if caches_system(request.provider, request.model):
         body["messages"] = cacheable_system(request.messages)
+    if pays_for_unread_cache(request):
+        body["prompt_cache_options"] = dict(ONLY_MARKED_BLOCKS)
 
     return body
 
@@ -192,6 +196,14 @@ def caches_system(provider: str, model: str) -> bool:
     quirk = registry.quirk_for(model)
 
     return quirk is not None and quirk.cache_system
+
+
+def pays_for_unread_cache(request: ChatRequest) -> bool:
+    """Whether the vendor would charge for caching a message that no later request repeats."""
+    quirk = registry.quirk_for(request.model)
+    is_stateless = [message.get("role") for message in request.messages] == STATELESS_ROLES
+
+    return quirk is not None and quirk.caches_unasked and is_stateless
 
 
 def is_temperature_supported(model: str) -> bool:
