@@ -53,7 +53,7 @@ USAGE_STRINGS = {
 }
 # The same questions in Spanish: macOS shows them in the language of the person's system.
 USAGE_STRINGS_ES = {
-    "NSMicrophoneUsageDescription": "Freefall escucha lo que le pedís. El audio se transcribe en esta Mac y nunca sale de ella.",
+    "NSMicrophoneUsageDescription": "Freefall escucha lo que le pedís. El audio se transcribe en esta Mac, y va a tu proveedor solo en una conversación en vivo.",
     "NSAppleEventsUsageDescription": "Freefall le pide a tu navegador que vaya a la página que nombrás, en la pestaña que está abierta.",
     "NSAccessibilityUsageDescription": "Freefall necesita Accesibilidad para apretar y escribir por vos en esta Mac, solo mientras corre un pedido.",
     "NSSpeechRecognitionUsageDescription": "Freefall transcribe tu voz en esta Mac.",

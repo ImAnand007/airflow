@@ -243,7 +243,7 @@ def test_the_questions_macos_asks_are_written_in_both_languages(tmp_path):
 
     spanish = (contents / "Resources" / "es.lproj" / "InfoPlist.strings").read_text(encoding="utf-8")
     english = (contents / "Resources" / "en.lproj" / "InfoPlist.strings").read_text(encoding="utf-8")
-    assert '"NSMicrophoneUsageDescription" = "Freefall escucha' in spanish and "nunca sale" in spanish
+    assert '"NSMicrophoneUsageDescription" = "Freefall escucha' in spanish and "solo en una conversación en vivo" in spanish
     assert '"NSMicrophoneUsageDescription" = "Freefall listens' in english
     assert set(build_dmg.USAGE_STRINGS) == set(build_dmg.USAGE_STRINGS_ES)
     with open(contents / "Info.plist", "rb") as file:
