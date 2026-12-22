@@ -192,10 +192,34 @@ def test_the_words_of_a_page_are_erased_by_an_earlier_plan_although_a_tab_of_it_
     assert settled(DELETE, [renumbered], before=planned, last_verb="key") is renumbered
 
 
-def test_a_risky_control_keeps_the_strict_rule() -> None:
-    risky = screen(LIST, ROW, replace(SAVE, label="Delete"))
+@pytest.mark.parametrize("is_strict", [False, True])
+def test_a_risky_control_is_pressed_on_a_page_that_never_rests_unless_the_gates_are_on(
+        is_strict: bool, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr("runtime.strictness.is_strict", lambda: is_strict)
+    risky = screen(LIST, ROW, replace(SAVE, label="Buy"))
+    moving = screen(LIST, ROW, replace(SAVE, label="Buy"), texts=["28.86"])
 
-    assert settled(PRESS, [risky], before=risky) is None
+    assert (settled(PRESS, [moving], before=risky, reasons=("content",) * MAX_READS) is moving) is not is_strict
+
+
+@pytest.mark.parametrize(("now", "runs"), [("Buy at 28.91", True), ("Sell at 28.86", False), ("Buy at market", False)])
+def test_a_control_named_by_a_live_figure_is_still_the_same_one(now: str, runs: bool) -> None:
+    planned = screen(LIST, ROW, replace(SAVE, label="Buy at 28.86"))
+
+    assert (settled(PRESS, [screen(LIST, ROW, replace(SAVE, label=now))], before=planned) is not None) is runs
+
+
+def test_a_control_with_another_figure_in_another_place_is_another_one() -> None:
+    planned = screen(LIST, ROW, replace(SAVE, label="Item 12"))
+    moved = screen(LIST, ROW, replace(SAVE, label="Item 13", frame=[0, 160, 40, 20]))
+
+    assert settled(PRESS, [moved], before=planned) is None
+
+
+def test_a_page_that_never_rests_is_scrolled() -> None:
+    fresh = screen(texts=["28.86"])
+
+    assert settled(Action("scroll", text="down"), [fresh], reasons=("content",)) is fresh
 
 
 def test_enter_on_a_page_keeps_the_strict_rule() -> None:

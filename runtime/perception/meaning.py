@@ -20,7 +20,7 @@ if TYPE_CHECKING:
 
 MAX_READS = 4
 SELECTING_VERBS = frozenset({"select", "select_text"})
-KEYBOARD_VERBS = SELECTING_VERBS | {"key", "type", "save", "copy"}
+KEYBOARD_VERBS = SELECTING_VERBS | {"key", "type", "save", "copy", "scroll"}
 CONTROL_VERBS = frozenset({"press", "open", "menu", "focus", "type", "select_text"})
 READ_ERRORS = (AttributeError, OSError, RuntimeError, TypeError, ValueError)
 
@@ -97,7 +97,12 @@ def _is_plain(action: Action, snapshot: Snapshot) -> bool:
             editor.names_textarea(action, snapshot) or _presses_enter(action) and _is_in_a_page(snapshot)):
         return False
 
-    return not _failed(snapshot) and classify(action, snapshot) is None
+    return not _failed(snapshot) and (_names_its_control(action) or classify(action, snapshot) is None)
+
+
+def _names_its_control(action: Action) -> bool:
+    """Whether a line can only do what it was planned to, whatever moves around it: a purchase on a page of prices."""
+    return action.target is not None and not strictness.is_strict()
 
 
 def _presses_enter(action: Action) -> bool:

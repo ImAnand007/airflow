@@ -187,7 +187,9 @@ def test_a_button_after_selected_words_is_refused_when_it_is_not_the_planned_one
     assert report.actions[-1]["status"] == STALE
 
 
-def test_a_button_that_is_a_risk_is_refused_after_words_are_selected() -> None:
+def test_with_the_strict_gates_a_button_that_is_a_risk_is_refused_after_words_are_selected(
+        monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr("runtime.strictness.is_strict", lambda: True)
     page = Page(focused=True, bold=True)
     page.bold.label = "Delete"
     report, ran, _ = page.run(f"{SELECT}\n{BOLD}")

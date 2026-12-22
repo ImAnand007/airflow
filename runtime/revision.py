@@ -4,7 +4,7 @@ import threading
 from collections.abc import Iterator
 from dataclasses import dataclass, field
 
-from . import redrawn
+from . import livename, redrawn
 from .actions import Action
 from .surface import SURFACE_KIND
 from .snapshot import Element, Snapshot
@@ -127,7 +127,7 @@ def is_same_one(before: Element, after: Element) -> bool:
     A list of identical controls ("Remove" on every row) gives the same kind and name to many
     elements: the live element (or, for one read from the pixels, its place) tells them apart.
     """
-    if (before.role, before.kind, before.label) != (after.role, after.kind, after.label):
+    if (before.role, before.kind) != (after.role, after.kind) or not _is_same_name(before, after):
         return False
     if (before.secure, before.href) != (after.secure, after.href) or before.enabled and not after.enabled:
         return False      # one that was disabled may be what the step before was for: it is the same control, now usable
@@ -139,6 +139,13 @@ def is_same_one(before: Element, after: Element) -> bool:
         return before.frame is not None and before.frame == after.frame
 
     return False
+
+
+def _is_same_name(before: Element, after: Element) -> bool:
+    """Whether the name is the same, or is a live figure of one element that has not moved."""
+    is_in_place = before.handle is not None and before.handle == after.handle and before.frame == after.frame
+
+    return before.label == after.label or is_in_place and livename.is_same_name(before.label, after.label)
 
 
 def is_stale(action: Action, bound_generation: int, current_generation: int) -> bool:

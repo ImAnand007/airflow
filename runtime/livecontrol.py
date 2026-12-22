@@ -4,7 +4,7 @@ from typing import Protocol
 
 from vendor.opendive.mac import tree as T
 
-from . import surface
+from . import livename, surface
 from .ax_labels import LABEL_CHARACTER_LIMIT
 from .axtree import Element, TEXT_ROLES, plain
 
@@ -180,6 +180,6 @@ def _same_element_name(element: Element, raw: dict[str, object]) -> bool:
     now = [plain(raw.get(key))[:ELEMENT_NAME_CHARS] for key in ELEMENT_NAME_ATTRIBUTES]
     now = [name for name in now if name]
     if element.label:
-        return element.label in now
+        return any(livename.is_same_name(element.label, name) for name in now)
 
     return True if element.role in TEXT_ROLES else not raw or raw.get("AXRole") == element.role
