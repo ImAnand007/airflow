@@ -286,8 +286,20 @@ fast:
       do: ["key cmd+f", 'type "{text}"', "key enter"]
     - say: ["escribí una nota que diga {text}", "escribir una nota que diga {text}", "escribime una nota que diga {text}", "hacé una nota que diga {text}",
             "creá una nota que diga {text}", "crear una nota que diga {text}", "nueva nota que diga {text}", "anotá {text}", "anotame {text}", "anotar {text}",
+            "anotá que {text}", "anotame que {text}", "anotar que {text}", "creá una nota y escribí {text}", "crear una nota y escribir {text}",
             "tomá nota de {text}", "escribí una nota {text}", "escribir una nota {text}", "creá una nota {text}", "nueva nota {text}"]
       do: ['@app notas', "key cmd+n", 'type "{text}"']
+    # What follows is not the text of the note: a pointing word, its title, its subject or a second
+    # order. With no lines of its own the request is planned instead of typed.
+    - say: ["anotá esto", "anotá eso", "anotame esto", "anotame eso", "tomá nota de esto", "tomá nota de eso",
+            "anotá esto en {text}", "anotame esto en {text}",
+            "anotá en el calendario {text}", "anotá en la agenda {text}", "anotá en la lista {text}",
+            "escribí una nota sobre {text}", "escribir una nota sobre {text}", "creá una nota sobre {text}", "nueva nota sobre {text}",
+            "escribí una nota y {text}", "escribir una nota y {text}", "creá una nota y {text}", "nueva nota y {text}",
+            "escribí una nota con {text}", "escribir una nota con {text}", "creá una nota con {text}", "nueva nota con {text}",
+            "escribí una nota que se llame {text}", "creá una nota que se llame {text}", "creá una nota llamada {text}",
+            "creá una nota titulada {text}", "escribí una nota titulada {text}", "nueva nota llamada {text}", "nueva nota titulada {text}"]
+      do: []
     # The last thing Freefall remembered or did from memory was wrong: it is forgotten, and the next
     # time it is planned again.
     - say: ["eso estuvo mal", "eso está mal", "no era eso", "eso no era", "ahí no era", "olvidá eso", "olvidate de eso", "no lo recuerdes", "no era ahí"]

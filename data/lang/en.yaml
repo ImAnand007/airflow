@@ -254,6 +254,14 @@ fast:
             "could you take a note that says {text}", "could you make a note that says {text}",
             "could you write a note that says {text}", "jot down {text}", "write a note {text}", "new note {text}"]
       do: ['@app notes', "key cmd+n", 'type "{text}"']
+    # What follows is not the text of the note: a pointing word, its title, its subject or a second
+    # order. With no lines of its own the request is planned instead of typed.
+    - say: ["note down this", "note down that", "jot down this", "jot down that",
+            "take a note about {text}", "write a note about {text}", "new note about {text}",
+            "take a note and {text}", "write a note and {text}", "new note and {text}",
+            "take a note with {text}", "write a note with {text}", "new note with {text}",
+            "write a note called {text}", "new note called {text}", "write a note titled {text}", "new note titled {text}"]
+      do: []
     # The last thing Freefall remembered or did from memory was wrong: it is forgotten, and planned again the next time.
     - say: ["that was wrong", "that is wrong", "that's wrong", "that's not it", "that was not it", "forget that", "not there", "do not remember that"]
       do: ["@forget", 'answer "Done, I forgot it. Next time I will look for it again."']
