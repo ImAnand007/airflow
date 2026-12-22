@@ -33,13 +33,15 @@ choice. Freefall uses the regular command loop while the failure notice is visib
 When the saved `conversation` setting names a backend, its key is stored, and the microphone is
 allowed, the service starts the conversation instead of the command loop (`runtime/realtime/`,
 `runtime/service.py`). The runner opens the microphone, forwards audio to the backend, steps the
-agent on every event, and ends on a stop, a closed or failed backend, or a lost microphone. Each
+agent on every event, and ends on a stop, a closed or failed backend, or a lost microphone. When it
+ends, the reply still queued is silenced and the output device is released. Each
 refusal (no key, no microphone, no device, could not open) is kept as a warning and the command
 loop runs instead.
 
 ## Failure and retry
 
-A refused start or a failure that ends a live conversation never turns the selected provider off.
+A refused start or a failure that ends a live conversation, such as a session the provider closes,
+never turns the selected provider off.
 The core keeps `conversation` as saved, shows the warning once, falls back to the command loop,
 and sends a settings record with the optional `conversation_failed: true` field for the provider
 that is selected. The flag appears only in `settings` and `ready` output during a failure.
