@@ -182,6 +182,8 @@ def outcome_of(report: Report) -> TaskOutcome:
         return TaskOutcome(TaskState.STOPPED)
     if report.refused:
         return TaskOutcome(TaskState.FAILED, task_message(report.lang, "refused"))
+    if report.is_unanswered:
+        return TaskOutcome(TaskState.FAILED, report.error)
     if report.error:
         return TaskOutcome(TaskState.FAILED, task_message(report.lang, "incomplete"))
     if not report.finished:

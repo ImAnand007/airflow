@@ -85,7 +85,8 @@ conversation keeps listening and talking while it runs (`runtime/realtime/task.p
 `runtime/realtime/build.py`). One actor at a time: while a task runs, `act` and `mark` are refused
 as busy, and the conversation's own stop ends the task too. The task's stop never clears a double
 Escape, and a task that ends reports its state (`working`, `done`, `failed` or `stopped`) without the
-plan's answer text. A delegated task runs with the command loop's automatic turn allowance
+plan's answer text. When the planner's account, budget or connection fails, the state carries that
+reason in the language of the task. A delegated task runs with the command loop's automatic turn allowance
 (`runtime/longtask.py: AutomaticTurns`), and guide mode refuses delegation.
 
 ## Backends
