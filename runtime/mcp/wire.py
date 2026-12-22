@@ -127,5 +127,10 @@ def failure(identifier: object, error: RpcError) -> dict:
 def write_message(writer: IO[str], payload: dict) -> None:
     """Write one message as a line of JSON and flush it."""
     line = json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
-    writer.write(line + "\n")
+    writer.write(_whole_characters(line) + "\n")
     writer.flush()
+
+
+def _whole_characters(text: str) -> str:
+    """The text with surrogate pairs joined and any half left alone replaced, since UTF-8 cannot carry one."""
+    return text.encode("utf-16-le", "surrogatepass").decode("utf-16-le", "replace")
