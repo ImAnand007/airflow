@@ -17,7 +17,8 @@ _KEY_NAME_PATTERN = re.compile(r"[A-Z][A-Z0-9_]*\Z")
 _ENTRY_FIELDS = frozenset({"account", "base_url", "key_env", "cloud", "default_model", "wire",
                            "models_path", "vision", "silence_s", "grammar", "limit_field"})
 _QUIRK_FIELDS = frozenset({"prefixes", "rejects_temperature", "rejects_disabled_reasoning",
-                           "minimum_max_tokens", "cache_system", "caches_unasked", "thinking"})
+                           "minimum_max_tokens", "cache_system", "caches_unasked", "thinking",
+                           "points_in_thousandths"})
 _QUIRK_REQUIRED = frozenset({"prefixes", "rejects_temperature", "rejects_disabled_reasoning",
                              "minimum_max_tokens"})
 _ROOT_FIELDS = frozenset({"providers", "quirks"})
@@ -214,6 +215,7 @@ def _parse_quirk(family: object, entry: object) -> list[Quirk]:
             cache_system=_parse_boolean(entry.get("cache_system", False), family),
             caches_unasked=_parse_boolean(entry.get("caches_unasked", False), family),
             thinking=Thinking(entry.get("thinking", Thinking.EFFORT.value)),
+            points_in_thousandths=_parse_boolean(entry.get("points_in_thousandths", False), family),
         )
         for prefix in prefixes
     ]

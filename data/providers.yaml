@@ -202,6 +202,11 @@ providers:
 # caches_unasked              optional: the vendor writes every prompt to its cache by itself and charges a quarter more
 #                             for what it writes. A request of one message is never sent twice, so on OpenRouter only
 #                             its marked instructions are written. Measured on 22 Dec 2026: 16 percent cheaper a turn.
+# points_in_thousandths       optional: the family gives a place on a picture in thousandths of its width and height,
+#                             whatever its rulers say, and Airflow turns them into points (runtime/pointscale.py).
+#                             Measured over recorded turns (22 Dec 2026), places right as written and as thousandths:
+#                             Mistral 5 Flash 0 and 20 of 21, Step 3.7 Flash 0 and 5 of 8, Gemini 3.5 Flash Lite 1 and
+#                             8 of 13, Gemma 4 31B 0 and 6 of 20. DeepSeek V4.1, Qwen4, GPT-6 and Claude write points.
 # thinking                    optional, read by the native Messages API alone: how the family thinks. A turn with
 #                             something to work out raises its effort (data/anthropic.yaml: thinking_effort) and:
 #                               effort         the default: it always thinks, and its effort is the only control.
@@ -283,11 +288,50 @@ quirks:
     minimum_max_tokens: 0
     cache_system: true
     caches_unasked: true
-  gemini-3.6:
+  gemini-thinks:
     prefixes:
       - google/gemini-3.6
+      - google/gemini-3.8
+      - google/gemini-4
+      - google/gemini-helium
       - gemini-3.6
     rejects_temperature: false
     rejects_disabled_reasoning: true
     minimum_max_tokens: 0
     cache_system: false
+  gemini-3.5-flash-lite:
+    prefixes:
+      - google/gemini-3.5-flash-lite
+      - gemini-3.5-flash-lite
+    rejects_temperature: false
+    rejects_disabled_reasoning: true
+    minimum_max_tokens: 0
+    points_in_thousandths: true
+  gemma-4:
+    prefixes:
+      - gemma-4
+      - gemma4
+    rejects_temperature: false
+    rejects_disabled_reasoning: false
+    minimum_max_tokens: 0
+    points_in_thousandths: true
+  mistral-5:
+    prefixes:
+      - mistral-5
+    rejects_temperature: false
+    rejects_disabled_reasoning: true
+    minimum_max_tokens: 0
+    points_in_thousandths: true
+  step-3.7:
+    prefixes:
+      - step-3.7
+    rejects_temperature: false
+    rejects_disabled_reasoning: true
+    minimum_max_tokens: 0
+    points_in_thousandths: true
+  muse-ember:
+    prefixes:
+      - muse-ember
+    rejects_temperature: false
+    rejects_disabled_reasoning: true
+    minimum_max_tokens: 0

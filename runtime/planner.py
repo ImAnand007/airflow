@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING
 
 import httpx
 
-from . import environment, local_endpoint, localrequest, model_options, retrying, streamend, unsettled
+from . import environment, local_endpoint, localrequest, model_options, pointscale, retrying, streamend, unsettled
 from .actions import Action
 from .axtree import Snapshot
 from .completions import CUT_REPLY, ReplyCut, StreamFailure, actions_from_stream
@@ -196,7 +196,8 @@ class ChatBrain:
             content = [{"type": "text", "text": said}, {"type": "image_url", "image_url": {"url": picture}}]
             messages = messages[:-1] + [{"role": "user", "content": content}]
 
-        yield from self._stream(call, retrying.Attempt(messages, lang), conversation)
+        lines = self._stream(call, retrying.Attempt(messages, lang), conversation)
+        yield from pointscale.in_points(lines, model, snap, picture)
 
     def _stream(self, call: Call, attempt: retrying.Attempt,
                 conversation: Conversation | None) -> Iterator[Action]:

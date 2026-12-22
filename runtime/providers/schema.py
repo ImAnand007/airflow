@@ -56,10 +56,13 @@ class Quirk:
     cache_system: bool = False
     caches_unasked: bool = False
     thinking: Thinking = Thinking.EFFORT
+    points_in_thousandths: bool = False
 
     def matches(self, model: str) -> bool:
-        """Whether this model id starts with the family prefix."""
-        return model.startswith(self.prefix)
+        """Whether this model id, or its name without the publisher a server puts before it, is of the family."""
+        lowered = model.lower()
+
+        return lowered.startswith(self.prefix) or lowered.rpartition("/")[2].startswith(self.prefix)
 
 
 @dataclass(frozen=True)
