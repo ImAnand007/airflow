@@ -20,6 +20,7 @@ from .identity import Identities, readback_origin
 from .messages import ALREADY_IN_FRONT, CHANGED_ELSEWHERE, CHANGES_SCREEN, COUNTER_CHANGED, DOCUMENT_APPEARED
 from .messages import GOAL_PENDING, NO_EFFECT, REJECTED, STUCK, UNKNOWN, UNOBSERVABLE, UNVERIFIED
 from .misses import Misses
+from .roundtrip import RoundTrips
 from .screen import Screen
 from .stagnation import calm, is_requested_repeat
 from .traces import Gesture
@@ -45,7 +46,7 @@ class Progress:
         self._counter_origin: tuple[int, Binding] | None = None
         self._pending_edits: list[edits.ControlEdit] = []
         self._observed: set[int] = set()
-        self._identities, self._clicks = Identities(), PlaceClicks()
+        self._identities, self._clicks, self.trips = Identities(), PlaceClicks(), RoundTrips()
         self._readouts: readouts.Readouts | None = None
         self.has_new_effect = self.needs_final_scroll = self.asked_to_act = self.saw_effect = False
         self._attempts: deque[tuple[int, int]] = deque(maxlen=MOST_STEPS)
@@ -80,8 +81,7 @@ class Progress:
             return False
 
         self._confirmation = origin
-        self._can_confirm = False
-        self._delayed = True
+        self._can_confirm, self._delayed = False, True
         return True
 
     def expect_delayed_effect(self) -> bool:
@@ -91,7 +91,7 @@ class Progress:
 
     def observe(self, snapshot: Snapshot, picture: Picture | None = None) -> bool:
         """Return whether it is safe to continue on this screen."""
-        self.cycle_steps, self.needs_final_scroll = 0, False
+        self.needs_final_scroll = False
         expected, self._confirmation = self._confirmation or self._counter_origin, None
         if expected is not None and expected != readback_origin(snapshot):
             self.report.error = UNVERIFIED
@@ -101,8 +101,10 @@ class Progress:
         if self.goal and self.goal.document_scroll:
             snapshot = self.goal.document_view(snapshot)
 
-        after = Screen.read(calm(snapshot), picture)
+        calmed = calm(snapshot)
+        after = Screen.read(calmed, picture)
         action, before = self._last, self.current
+        self.cycle_steps = self.trips.observe(calmed, after, is_after_step=action is not None)
         self.current = after
         self._last = None
         counter_result, previous_counter = None, self._counter
@@ -133,7 +135,7 @@ class Progress:
         pending, self._delayed = action is not None or self._delayed, False
         self._can_confirm = bool(action and self._feedback == NO_EFFECT and self._no_effect_run == 1
                                  and (self._counter is not None or self._pending_edits))
-        is_new = fingerprint not in self._observed
+        is_new = fingerprint not in self._observed and not self.trips.is_going_round
         self.has_new_effect = pending and not self._feedback and is_new
         self.saw_effect = self.saw_effect or self.has_new_effect
         self._observed.add(fingerprint)
@@ -191,7 +193,7 @@ class Progress:
         self._challenged = self._challenged or bool(self._feedback)
         self.current = self.current and self.current.without_older_picture()
 
-        return self._clicks.notes(self._fingerprint()) if self.current else []
+        return [*self._clicks.notes(self._fingerprint()), *self.trips.notes()] if self.current else []
 
     def can_run(self, action: Action, snapshot: Snapshot | None = None) -> bool:
         """Stop loops and ask which readout matters before repeating an ambiguous press."""
@@ -235,6 +237,7 @@ class Progress:
         self._last, self._entry, self._ran = action, entry, self._ran.then(action, snapshot, entry)
         self._marked, self._goal_reminders = None, 0
         self._attempts.append((self._identities.action(action, snapshot), self._fingerprint()))
+        self.trips.add(action, snapshot, self.history, entry)
         self._clicks.add(action, snapshot, self._fingerprint())
 
     def forget(self) -> None:
@@ -242,6 +245,7 @@ class Progress:
         self._attempts.clear()
         self._challenged = self.saw_effect = False
         self._no_effect_run, self._marked = 0, None
+        self.trips.forget()
 
     def goes_on_watch(self) -> None:
         """Let the planner say when the task ends: the text its request names may be only what it waits for."""
@@ -270,8 +274,7 @@ class Progress:
         return screen_fingerprint(self.current, self._counter, self._identities)
 
     def _halt(self, action: Action) -> bool:
-        self.report.repeated = action.line()
-        self.report.error = STUCK
+        self.report.repeated, self.report.error = action.line(), STUCK
         return False
 
     def gave_up(self) -> bool:

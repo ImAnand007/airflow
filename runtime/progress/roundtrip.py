@@ -1,0 +1,218 @@
+from __future__ import annotations
+
+import re
+from collections import defaultdict
+from collections.abc import Sequence
+from dataclasses import dataclass, replace
+
+from ..actions import Action
+from ..actiontiming import extract_verb
+from ..longtask import MAX_REPEATS
+from ..snapshot import Snapshot
+from . import places
+from .effectmark import ENTRY_SEPARATOR
+from .gestures import Sample
+from .identity import Identities
+from .places import FOCUS, Place, Slot
+from .screen import Screen
+
+GOING_ROUND = (
+    "You are going in circles: {steps} keep bringing back the same screens, and only figures that move by themselves "
+    "are new there. Opened so far in this task: {places}. What you look for is somewhere you have not opened yet, or "
+    "takes other steps than these: think about where, and go there. If the task only waits for something to happen, "
+    "wait instead.")
+UNNAMED_STEPS = "your last {count} steps"
+UNNAMED_PLACES = "only those screens"
+OPENING_VERBS = frozenset({"key", "menu", "open", "open_app", "open_path", "open_url", "press"})
+FEWEST_IDLE_ROUNDS = MAX_REPEATS - 1     # of the compared rounds, how many must have moved nothing
+MOST_PLACES = 20
+NAME_CHARACTERS = 40
+CONTROL = re.compile(r'\((\w+ ".*)"\)$')
+
+
+@dataclass(frozen=True)
+class Visit:
+    operation: int
+    place: Place
+    name: str
+    has_seen_the_one_before: bool     # a reply runs steps on a read that does not show yet what the last one did
+
+    def repeats(self, other: Visit) -> bool:
+        """Whether this is the same step done on the same place, both on a read of it."""
+        same = (self.operation, self.place.words) == (other.operation, other.place.words)
+
+        return same and self.has_seen_the_one_before and other.has_seen_the_one_before
+
+
+class RoundTrips:
+    def __init__(self) -> None:
+        self.opened_new_place = False
+        self._visits: list[Visit] = []
+        self._place: Place | None = None
+        self._is_settled = self._has_unseen_step = False
+        self._seen: set[int] = set()
+        self._opened: dict[str, str] = {}
+        self._pictures = Identities()
+        self._detail: Sample | None = None
+        self._drawing = 0
+        self._own_movers: set[Slot] = set()
+        self._moved_after: defaultdict[Slot, set[int]] = defaultdict(set)
+        self._circle: tuple[Visit, ...] = ()
+
+    @property
+    def is_going_round(self) -> bool:
+        """Whether the last steps went in a circle and nothing new came of any other step since."""
+        return bool(self._circle)
+
+    def observe(self, snapshot: Snapshot, screen: Screen, *, is_after_step: bool) -> int:
+        """Compare a read with the ones of the same place before it.
+
+        Args:
+            snapshot: The read, with its clocks calmed.
+            screen: The same read with what its own picture shows, if it has one.
+            is_after_step: Whether a step ran since the read before.
+
+        Returns:
+            How many steps the sequence that goes round took, or 0.
+        """
+        place, before = self._read(snapshot, screen), self._place
+        self._place = place
+        if before is not None and not is_after_step:
+            self._note_what_moves_alone(before, place)
+        self._is_settled, self._has_unseen_step = not is_after_step, False
+
+        if place.words not in self._seen:
+            self._open(place)
+            return 0
+        if not is_after_step:
+            return 0
+
+        if before is not None and before.words == place.words and self._has_moved_on(before, place):
+            self._circle = ()
+        width = self._width_of_the_round(place)
+        if width:
+            self._circle = tuple(self._visits[-width:])
+
+        return width * MAX_REPEATS
+
+    def add(self, action: Action, snapshot: Snapshot | None, history: Sequence[str], entry: int | None) -> None:
+        """Remember a step that ran and the place it ran on."""
+        if self._place is None:
+            return
+
+        line = history[entry] if entry is not None else ""
+        self._visits.append(Visit(places.operation(action, snapshot), self._place, _name(line),
+                                  not self._has_unseen_step))
+        self._has_unseen_step = True
+
+    def forget(self) -> None:
+        """Start counting rounds again, keeping the places seen and what the planner has to be told."""
+        self._visits.clear()
+        self.opened_new_place = False
+
+    def notes(self) -> list[str]:
+        """What the planner has to be told until it opens a place that is new to the task."""
+        if not self.is_going_round:
+            return []
+
+        opened = ", ".join(list(self._opened.values())[-MOST_PLACES:]) or UNNAMED_PLACES
+        names = dict.fromkeys(visit.name for visit in self._circle)
+        steps = ", ".join(names) if all(names) else UNNAMED_STEPS.format(count=len(self._circle) * MAX_REPEATS)
+
+        return [GOING_ROUND.format(steps=steps, places=opened)]
+
+    def _read(self, snapshot: Snapshot, screen: Screen) -> Place:
+        pixels, detail = screen.pixels, screen.detail
+        if pixels and detail:
+            pixels = places.blank_figures(pixels, snapshot, detail.surface.frame)
+        if detail:
+            self._drawing += self._detail is not None and self._detail.differs(detail)
+            self._detail = detail
+
+        return replace(places.read(snapshot), picture=self._pictures.picture(pixels), drawing=self._drawing)
+
+    def _open(self, place: Place) -> None:
+        self._seen.add(place.words)
+        self._circle = ()
+        self.opened_new_place = self.opened_new_place or bool(self._visits)
+        name = self._visits[-1].name if self._visits else ""
+        if name:
+            self._opened.setdefault(places.without_figures(name), name)
+
+    def _note_what_moves_alone(self, before: Place, after: Place) -> None:
+        """Learn the figures that move with nothing done: one move may be the late effect of the last step."""
+        if before.words != after.words:
+            return
+
+        for slot in before.moved(after):
+            self._moved_after[slot].add(self._visits[-1].operation if self._visits else 0)
+            if self._is_settled or len(self._moved_after[slot]) > 1:
+                self._own_movers.add(slot)
+
+    def _width_of_the_round(self, place: Place) -> int:
+        for width in range(1, len(self._visits) // MAX_REPEATS + 1):
+            if self._visits[-width].place.words == place.words and self._comes_to_nothing(width, place):
+                return width
+
+        return 0
+
+    def _comes_to_nothing(self, width: int, place: Place) -> bool:
+        """Whether the last rounds are the same steps on the same places, and most of them moved nothing.
+
+        A figure that the steps move changes in every round; one that moves by itself also stays as it was.
+        """
+        steps = self._visits[-width * MAX_REPEATS:]
+        if not all(step.repeats(later) for step, later in zip(steps, steps[width:])):
+            return False
+
+        shown = [*(step.place for step in steps), place]
+        rounds = [shown[start:start + width] for start in range(0, len(shown), width)]
+        idle = sum(self._is_same_round(earlier, later) for earlier, later in zip(rounds, rounds[1:]))
+
+        return idle >= FEWEST_IDLE_ROUNDS
+
+    def _is_same_round(self, earlier: list[Place], later: list[Place]) -> bool:
+        """Whether two rounds showed the same.
+
+        A round that stays on one place counts only where something moves by itself: without it, each of its steps is
+        already told as one that changed nothing.
+        """
+        pairs = list(zip(earlier, later))
+        if any(self._has_moved(before, after) for before, after in pairs):
+            return False
+        if len({place.words for place in earlier}) > 1:
+            return True
+
+        return self._shows_an_own_mover(later[0]) and any(before.is_pictured_with(after) for before, after in pairs)
+
+    def _has_moved(self, before: Place, after: Place) -> bool:
+        """Whether a figure that does not move by itself, or the picture, differs between two reads of one place."""
+        is_redrawn = before.is_pictured_with(after) and before.picture != after.picture
+
+        return is_redrawn or bool(before.moved(after) - self._own_movers)
+
+    def _is_drawn_on(self, before: Place, after: Place) -> bool:
+        """Whether a small mark was drawn that is no clock or other figure that moves by itself."""
+        return before.drawing != after.drawing and not self._shows_an_own_mover(after)
+
+    def _shows_an_own_mover(self, place: Place) -> bool:
+        return place.has_clock or bool((self._own_movers & place.figures.keys()) - {FOCUS})
+
+    def _has_moved_on(self, before: Place, after: Place) -> bool:
+        """Whether a step that is not one of the circle did something to the place it was done on."""
+        is_another = all(self._visits[-1].operation != visit.operation for visit in self._circle)
+
+        return is_another and (self._has_moved(before, after) or self._is_drawn_on(before, after))
+
+
+def _name(line: str) -> str:
+    """How a step reads without the number of its control, which belongs to another one by now."""
+    step = line.partition(ENTRY_SEPARATOR)[0]
+    if extract_verb(step) not in OPENING_VERBS:
+        return ""
+
+    control = CONTROL.search(step)
+    if control is None:
+        return "" if " #" in step else step[:NAME_CHARACTERS]
+
+    return f'{control[1][:NAME_CHARACTERS].rstrip()}"'
