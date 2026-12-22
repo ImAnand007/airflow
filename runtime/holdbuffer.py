@@ -34,6 +34,7 @@ class HoldBuffer:
         self._last_stop_mark: StopMark | None = None
         self._failure: BaseException | None = None
         self._gap_recovery: ReplayGap | None = None
+        self._is_press_heard_for_stop = False
 
     @property
     def current_stop_mark(self) -> StopMark | None:
@@ -91,7 +92,8 @@ class HoldBuffer:
         heard = self._read(raw)
         is_heard_for_stop = stop_listener.hear(heard[1], heard[2])
         has_just_stopped = self._track_stop(stop_flag)
-        if is_heard_for_stop or has_just_stopped:
+        is_kept = self._keep_unfinished_press(heard, is_heard_for_stop)
+        if has_just_stopped or not is_kept:
             self._update_gap_recovery(heard)
             return True
 
@@ -105,6 +107,24 @@ class HoldBuffer:
 
         self._held_back.append((heard, mark))
         return True
+
+    def _keep_unfinished_press(self, heard: HeardChunk, is_heard_for_stop: bool) -> bool:
+        """Whether to buffer a chunk: a press heard for a stop is kept until it ends, so one that
+        outlives the long phase is heard whole instead of from its middle."""
+        is_held = self._is_hold and bool(heard[2])
+        if not is_heard_for_stop:
+            self._is_press_heard_for_stop = self._is_press_heard_for_stop and is_held
+            return True
+
+        if self._is_press_heard_for_stop and not is_held:
+            self._drop_last_press()
+
+        self._is_press_heard_for_stop = is_held
+        return is_held
+
+    def _drop_last_press(self) -> None:
+        while self._held_back and self._held_back[-1][0][2]:
+            self._held_back.pop()
 
     def _discard_for_gap(self, heard: HeardChunk) -> bool:
         if self._gap_recovery is None:
