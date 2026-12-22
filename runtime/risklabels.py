@@ -2,13 +2,15 @@ from __future__ import annotations
 
 import re
 import unicodedata
+from collections.abc import Iterable
 from functools import cache
 
-from . import lang
+from . import lang, strictness
 from .axtree import Element, is_secure_subrole, safety_rules
 
 _CONTEXT_KEYS = (
     "trash_names", "installation_folders", "search_labels", "checkout_words", "commit_labels", "password_labels",
+    "message_labels",
 )
 
 
@@ -63,6 +65,15 @@ _HIDDEN_VALUE = "***"
 def mask_command(text: str) -> str:
     """Keep a typed command legible while hiding any vault-backed value it would fill."""
     return _VAULT_PLACEHOLDER.sub(_HIDDEN_VALUE, text)
+
+
+def writes_a_document(field: Element, elements: Iterable[Element]) -> bool:
+    """Whether a text area is a document or a sheet, where Enter breaks a line or changes cell, and not a message."""
+    if strictness.is_strict() or field.kind != "textarea" or matches("message_labels", field.label):
+        return False
+
+    return not any(element.enabled and element.kind != "menu" and label_risk(element.label) == "send"
+                   for element in elements)
 
 
 def is_trash(label: str) -> bool:

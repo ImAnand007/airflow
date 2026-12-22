@@ -69,6 +69,8 @@ trash_names: [papelera, basurero]
 installation_folders: [aplicaciones]
 # Interface words that betray a search field (Enter there does not send).
 search_labels: [buscar, búsqueda, "buscar en", buscá, consultar]
+# Interface words that betray a field whose Enter sends what is written.
+message_labels: [mensaje, mensajes, chat, comentario, comentarios, respuesta, responder, preguntar, preguntá, pregunta, prompt]
 # Window-title words that betray a checkout or a transfer page.
 checkout_words: [pago, pagar, compra, comprar, carrito, transferencia, transferir, pedido, checkout, "finalizar compra"]
 # Neutral labels that, on such a page, commit the purchase or the transfer.

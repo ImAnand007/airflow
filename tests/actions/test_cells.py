@@ -180,3 +180,20 @@ def test_a_point_two_controls_share_is_judged_by_both_names(monkeypatch: pytest.
     assert not judge().failure and judge().risk.kind == "delete"
     monkeypatch.setenv("AIRFLOW_STRICT", "1")
     assert judge().failure
+
+
+@pytest.mark.parametrize(("label", "button_label", "is_typed"), [
+    ("", "Compartir", True), ("Contenido del documento", "Share", True),
+    ("Escribe un mensaje", "Adjuntar", False), ("Cuerpo", "Enviar", False)])
+def test_lines_are_typed_in_a_document_of_a_page_and_never_where_enter_sends(label: str, button_label: str,
+                                                                              is_typed: bool) -> None:
+    reader = LiveReader()
+    reader.ax.focus = "body"
+    reader.ax.says("body", AXRole="AXTextArea", AXTitle=label, AXEnabled=True)
+    body = Element(1, "AXTextArea", "textarea", label, handle="body", focused=True, in_web=True)
+    keys = Keyboard(reader)
+
+    result = keys.run(parse_line('type "uno\\ndos"'), snapshot(body, button(2, button_label, "b", in_web=True)), "es")
+
+    assert (result.status == DONE) is is_typed, result.detail
+    assert keys.typed == (["uno\ndos"] if is_typed else [])

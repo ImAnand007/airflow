@@ -12,7 +12,7 @@ from .consent import (Approval as Approval, Consent as Consent, Risk, selected_r
                       deletion_state_matches as deletion_state_matches)
 from .droprisk import drop_risk
 from .pastecontrols import is_paste_key as is_paste_key, normalized_keys as normalized_keys
-from .risklabels import is_protected, is_terminal, label_risk, mask_command, matches
+from .risklabels import is_protected, is_terminal, label_risk, mask_command, matches, writes_a_document
 from .snapshot import Element, Snapshot
 from .stopflag import StopFlag as StopFlag
 
@@ -166,9 +166,8 @@ def _enter(snapshot: Snapshot | None) -> Risk | None:
         if focused.enabled and not focused.seen and not _in_form(focused):
             return None
 
-    if search_focus_safe(snapshot):
+    if search_focus_safe(snapshot) or writes_a_document(focused, snapshot.elements):
         return None
-
     return Risk("send", focused.label or application)
 
 
