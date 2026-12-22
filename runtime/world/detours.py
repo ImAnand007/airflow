@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from collections import Counter
 from collections.abc import Sequence
 
 from ..actions import Action
@@ -35,6 +36,13 @@ def straightened(steps: Sequence[Performed]) -> tuple[Performed, ...]:
         kept.append(step)
 
     return tuple(kept)
+
+
+def repeated(steps: Sequence[Performed]) -> set[Performed]:
+    """The steps a task took more than once: a loop, a way round or work that was started over."""
+    times = Counter(map(_done, steps))
+
+    return {step for step in steps if times[_done(step)] > 1}
 
 
 def commits_twice(steps: Sequence[Performed]) -> bool:

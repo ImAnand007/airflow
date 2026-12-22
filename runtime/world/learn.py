@@ -9,7 +9,7 @@ from ..browserread import is_browser_bundle
 from ..grounding import words
 from .asking import template_of
 from .controls import foreseen_risk
-from .detours import is_decided, loses_work, repeats_work, straightened
+from .detours import is_decided, loses_work, repeated, repeats_work, straightened
 from .evidence import expected, is_opposite, narrowed
 from .limits import MAX_STEPS
 from .parameters import (
@@ -42,12 +42,11 @@ def learn(world: World, episode: Episode) -> tuple[World, tuple[Skill, ...]]:
         episode: The task as it was asked and carried out.
 
     Returns:
-        The new world, and the skills that were not in it before.
+        The new world, and the skills that were not in it before or were on trial there.
     """
     steps, values = _taken(episode)
     skills, task = _mended(world, episode, values)
-    own = tuple(step for step in task.steps if step is None or not step.is_aside)
-    lines = [_line_for(part, skills, values) for part in split(replace(task, steps=own), skills)]
+    lines = [_line_for(part, skills, values) for part in _parts(task, skills)]
 
     is_unclear = repeats_work(steps) or loses_work(steps, episode.request)
     request = None if is_unclear else template_of(episode, lines, skills)
@@ -55,16 +54,21 @@ def learn(world: World, episode: Episode) -> tuple[World, tuple[Skill, ...]]:
     if request is not None:
         requests = with_request(requests, request, skills)
 
-    created = tuple(skill for name, skill in skills.items() if name not in world.skills)
+    known = {name for name, skill in world.skills.items() if not skill.is_on_trial}
+    created = tuple(skill for name, skill in skills.items() if name not in known and not skill.is_on_trial)
 
     return World(_with_effects(world.apps, steps, values), skills, requests), created
 
 
-def learn_effects(world: World, episode: Episode) -> World:
-    """Keep only what each step brought up in its app, from a task that is not known to have done what was asked."""
-    apps = _with_effects(world.apps, *_taken(episode))
+def learn_from_failure(world: World, episode: Episode) -> World:
+    """Keep what a task that did not do what was asked still teaches: what each step brought up in its app, and the
+    steps that were seen to work, as skills on trial. The request is only read to tell what in them is the user's."""
+    steps, values = _taken(episode)
+    skills = _with_trials(world.skills, episode, values)
+    apps, used = _with_effects(world.apps, steps, values), {skill.app for skill in skills.values()}
+    kept = {bundle: app for bundle, app in apps.items() if app.effects or bundle in world.apps or bundle in used}
 
-    return replace(world, apps={bundle: app for bundle, app in apps.items() if app.effects or bundle in world.apps})
+    return replace(world, apps=kept, skills=skills)
 
 
 def _taken(episode: Episode) -> tuple[list[Performed], _Values]:
@@ -87,6 +91,41 @@ def _mended(world: World, episode: Episode, values: _Values) -> tuple[dict[str, 
     done = (*episode.steps[:start], *repair.steps, *episode.steps[start + repair.taken:])
 
     return {**world.skills, repair.skill.name: repair.skill}, replace(episode, steps=done)
+
+
+def _parts(episode: Episode, skills: Mapping[str, Skill]) -> list[Part]:
+    own = tuple(step for step in episode.steps if step is None or not step.is_aside)
+
+    return split(replace(episode, steps=own), skills)
+
+
+def _with_trials(known: Mapping[str, Skill], episode: Episode, values: _Values) -> dict[str, Skill]:
+    """The skills with one on trial for the first steps taken in each app, up to the last that was seen to work.
+
+    A step that the task took again ends them, as one that may not be stored does: it is not known which time was
+    right. One that is known stays as it was.
+    """
+    skills = dict(known)
+    again = repeated([step for step in episode.steps if step is not None])
+    for part in _parts(episode, skills):
+        clean = takewhile(lambda step: step is not None and step not in again and _is_usable(step, values), part.steps)
+        steps = straightened(_seen_to_work(tuple(clean), values))
+        if MIN_STEPS_BEFORE_A_GAP <= len(steps) <= MAX_STEPS:
+            _learned(skills, steps, values)
+
+    trials = {name: replace(skill, wins=0, is_on_trial=True) for name, skill in skills.items() if name not in known}
+    return {**trials, **known}               # first, so that a full store drops them before a skill that worked
+
+
+def _seen_to_work(steps: tuple[Performed, ...], values: _Values) -> tuple[Performed, ...]:
+    """The steps up to the last one whose own effect was seen."""
+    while steps:
+        names = named_values((step.action for step in steps), values.said)
+        if expected(steps[-1:], names, values.private):
+            break
+        steps = steps[:-1]
+
+    return steps
 
 
 def _line_for(part: Part, skills: dict[str, Skill], values: _Values) -> Action | None:
@@ -155,10 +194,11 @@ def _learned(skills: dict[str, Skill], steps: tuple[Performed, ...], values: _Va
 
 
 def _improved(skill: Skill, seen: tuple[str, ...]) -> Skill:
-    """A skill that worked again: one that is not trusted starts over when it had expected the wrong thing."""
+    """A skill that worked again: one on trial starts over with what was seen now, and one that is not trusted does
+    when it had expected the wrong thing."""
     expects = narrowed(skill.expects, seen)
-    if not skill.is_trusted and expects != skill.expects:
-        return replace(skill, expects=seen, wins=1, losses=0)
+    if skill.is_on_trial or not skill.is_trusted and expects != skill.expects:
+        return replace(skill, expects=seen, wins=1, losses=0, is_on_trial=False)
 
     return replace(skill.scored(True), expects=expects)
 

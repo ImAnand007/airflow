@@ -26,7 +26,7 @@ def exported(world: World, bundle: str | None = None, private: Collection[str] =
         private: What is known about the person who shares: nothing that says any of it leaves.
     """
     skills = {name: skill for name, skill in world.skills.items()
-              if skill.wins and skill.is_trusted and bundle in (None, skill.app)}
+              if skill.wins and skill.is_proven and bundle in (None, skill.app)}
     apps = {known: app for known, app in world.apps.items() if bundle in (None, known)}
     requests = tuple(request for request in world.requests
                      if bundle is None or any(line.text in skills for line in request.lines))

@@ -37,11 +37,12 @@ def attempted(replies: list[str], lang: str = "en", request: str = REQUESTS[0][1
 
 
 @pytest.mark.parametrize("lang, request_said", REQUESTS)
-def test_a_failed_task_leaves_only_what_its_controls_brought_up(lang: str, request_said: str, world_file: str) -> None:
+def test_a_failed_task_leaves_what_its_controls_brought_up_and_no_request(lang: str, request_said: str, world_file: str) -> None:
     report, _ = attempted(UNFINISHED, lang, request_said)
 
     world = store.load()
-    assert not report.finished and world.skills == {} and world.requests == ()
+    assert not report.finished and world.requests == ()
+    assert [(skill.is_on_trial, len(skill.steps)) for skill in world.skills.values()] == [(True, 3)]
     assert {bundle: app.effects for bundle, app in world.apps.items()} == {NOTES["bundle_id"]: OPENED}
     with open(world_file, encoding="utf-8") as file:
         written = file.read().lower()

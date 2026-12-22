@@ -12,7 +12,7 @@ from .schema import App, Request, Skill, World
 
 VERSION = 1
 SECTIONS = {"version", "skills", "requests", "apps"}
-SKILL_FIELDS = {"app", "does", "parameters", "steps", "expects", "wins", "losses"}
+SKILL_FIELDS = {"app", "does", "parameters", "steps", "expects", "wins", "losses", "trial"}
 REQUEST_FIELDS = {"ask", "lang", "lines", "wins"}
 APP_FIELDS = {"name", "effects", "commands"}
 REQUEST_VERBS = {"run", "open_app"}
@@ -24,7 +24,7 @@ def encode(world: World) -> dict[str, object]:
         "version": VERSION,
         "skills": {name: _filled({"app": skill.app, "does": skill.does, "parameters": list(skill.parameters),
                                   "steps": _lines(skill.steps), "expects": list(skill.expects),
-                                  "wins": skill.wins, "losses": skill.losses})
+                                  "wins": skill.wins, "losses": skill.losses, "trial": skill.is_on_trial})
                    for name, skill in world.skills.items()},
         "requests": [_filled({"ask": request.ask, "lang": request.lang, "lines": _lines(request.lines),
                               "wins": request.wins})
@@ -39,6 +39,7 @@ def encode(world: World) -> dict[str, object]:
 def decode(document: object) -> tuple[World, bool]:
     """The world of a document, within its limits, and whether every entry in it was valid.
 
+    A skill that failed on trial is dropped, with the requests that need it, as one over the limits is.
     An invalid skill, request, effect or command is left out and the rest is kept. A skill with one invalid
     step is left out whole, because its other steps would act on a screen they were not learned on.
 
@@ -52,7 +53,7 @@ def decode(document: object) -> tuple[World, bool]:
     rejected: list[object] = []
     written = {skill.name: skill for skill in _valid(read_pairs(fields, "skills"), _skill, rejected)}
     requests = _valid(read_list(fields, "requests"), lambda raw: _request(raw, written), rejected)
-    skills = _bounded(list(written.values()))
+    skills = _bounded([skill for skill in written.values() if not (skill.is_on_trial and skill.losses)])
     runnable = [request for request in requests if _can_run(request, skills)]
     apps = _valid(read_pairs(fields, "apps"), lambda pair: _app(pair, rejected), rejected)
     world = World({app.bundle: app for app in apps}, skills, tuple(_strongest(runnable, limits.MAX_REQUESTS)))
@@ -85,7 +86,8 @@ def _skill(pair: tuple[object, object]) -> Skill:
                   steps=tuple(read_action(line) for line in read_list(fields, "steps")),
                   parameters=tuple(read_parameter(name) for name in read_list(fields, "parameters")),
                   expects=tuple(map(read_expected, read_list(fields, "expects")))[:limits.MAX_CONTROLS],
-                  wins=read_count(fields, "wins"), losses=read_count(fields, "losses"))
+                  wins=read_count(fields, "wins"), losses=read_count(fields, "losses"),
+                  is_on_trial=bool(fields.get("trial")))
     if not 0 < len(skill.steps) <= limits.MAX_STEPS or any(step.verb == "run" for step in skill.steps):
         raise ValueError("a skill needs a few steps, and none of them runs another skill")
     if len(set(skill.parameters)) < len(skill.parameters):

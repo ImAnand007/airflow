@@ -13,12 +13,12 @@ def with_request(requests: tuple[Request, ...], new: Request, skills: Mapping[st
     """The requests with this one last, in place of the one with the same words, unless that one is shorter.
 
     One that also opens its app stays as it is: it only was in front already this time. One with a skill that
-    is no longer trusted never stays. The same words said in front of another app are another request.
+    is not proven never stays. The same words said in front of another app are another request.
     """
     rivals = [request for request in requests if _is_rival(request, new, skills)]
-    trusted = [rival for rival in rivals if all(skills[line.text or ""].is_trusted for line in _runs(rival))]
+    proven = [rival for rival in rivals if all(skills[line.text or ""].is_proven for line in _runs(rival))]
     latest = new
-    for same in trusted[:1]:
+    for same in proven[:1]:
         if _does_the_same(same, new):
             latest = replace(same, wins=same.wins + 1)
         elif same.wins and _length(same, skills) < _length(new, skills):
