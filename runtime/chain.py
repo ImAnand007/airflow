@@ -6,6 +6,7 @@ from . import hosts
 from . import target as command_target
 from .actions import Action
 from .binding import is_same_title
+from .controlaction import is_editable_text
 from .liveapps import same_app_path
 from .result import DONE, Result
 from .revision import is_same_one
@@ -18,6 +19,7 @@ if TYPE_CHECKING:
 
 STALE_CHAIN = "the destination changed before the next action"
 HAS_KEYBOARD = "it already has the keyboard"
+TEXT_VERBS = frozenset({"type", "paste"})
 ACTS_ON_NOTHING = frozenset({"wait", "answer", "done"})
 
 
@@ -34,6 +36,19 @@ def already_held(action: Action, snapshot: Snapshot) -> Result | None:
         return None
 
     return Result(DONE, action.line(), HAS_KEYBOARD)
+
+
+def misses_a_new_field(before: Snapshot, fresh: Snapshot, action: Action, next_action: Action) -> bool:
+    """Whether a text goes to a field of before a key that opened another one, which has the keyboard now.
+
+    A plan cannot name a field that was not there yet: the text meant for a search box would go into the document.
+    """
+    if action.verb != "key" or next_action.verb not in TEXT_VERBS or next_action.target is None:
+        return False
+
+    known = [element.handle for element in before.elements]
+    return any(element.focused and is_editable_text(element) and element.handle not in known
+               for element in fresh.elements)
 
 
 def ends_for_closed_window(report: Report) -> bool:
