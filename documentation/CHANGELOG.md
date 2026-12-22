@@ -64,6 +64,10 @@ Tasks:
 
 - A task that fails no longer says the success it had told ahead.
 - A paste by its shortcut or its menu item counts as having written.
+- A question ends as soon as the planner gives the same answer twice with no action in between. When the check could not
+  see the answer, looking once more is not taken for a success: the planner gives the answer again or declares it done.
+- A task is no longer given up because the planner wrapped its action lines in a tag: the lines run.
+- The planner thinks when it looks at what it just wrote, so work that is done is not written again as often.
 - Choosing something in a place no longer waits for a menu with the name of that place.
 - A slider named in Spanish with a preposition before its name is found.
 - More buttons count as risky, such as those that place an order, make a payment or a transfer, empty the
