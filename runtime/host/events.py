@@ -245,6 +245,7 @@ def send_mouse(request: MouseEvent, pid: int | None = None) -> None:
     bridge = _bridge()
     kind, which = _mouse_kind(bridge, request.phase, request.button)
     event = bridge.CGEventCreateMouseEvent(None, kind, (request.x, request.y), which)
+    bridge.CGEventSetFlags(event, 0)     # a new event takes the modifiers of the last combo: a click would only add
     if request.click_count is not None:
         bridge.CGEventSetIntegerValueField(event, bridge.kCGMouseEventClickState, request.click_count)
 
