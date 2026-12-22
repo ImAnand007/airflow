@@ -677,7 +677,8 @@ planner left undone is never handed to the local selector (`runtime/live.py`).
 
 A turn is asked to think only when it has something to work out (`runtime/afterthought.py`): its last
 step came to nothing (no effect, a rejected input, a result that is not visible, a stale target, a
-repeated cycle, a `done` that was sent back), its picture carries the click trail described below, or an
+repeated cycle, a `done` that was sent back), its picture carries the click trail described below, it
+looks at what it just wrote (with no thought a model writes the same again instead of ending), or an
 open menu asks for one of its choices, which may write the same value in another way (16:30, 4:30 p.m.).
 That one turn asks OpenRouter for low reasoning effort (`runtime/intelligence/dispatch.py`). An activity,
 a recovery round and the advanced option ask for it whatever the last step did; see

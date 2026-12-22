@@ -16,18 +16,31 @@ from .taskends import KEEP_ACTING, STALE_REPLAN
 SETBACKS = tuple(hint.partition("{")[0] for hint in (
     NO_EFFECT, REJECTED, UNKNOWN, ANSWER_SIGHT_HINT, ACT_FIRST, NOT_DONE, CYCLE, ALREADY_SEEN, KEEP_ACTING, STALE_REPLAN))
 UNDOING = UNDONE_CLICKS.partition("{")[0]
+LOOK = "look"
+WRITING_VERBS = frozenset({"key", "paste", "type"})
 ACTING_VERBS = frozenset(VERBS) - {"look", "wait", "read", "note"}     # the rest leave the last step as it was
 
 
 def is_called_for(history: Sequence[str], notes: Sequence[str] | None, screen: Snapshot | None) -> bool:
     """Whether a turn has something to work out.
 
-    Its last step came to nothing, its clicks undo each other, it is told what clicks uncovered, or an open menu
-    asks for one of its choices, which may write what was asked in another way.
+    Its last step came to nothing, its clicks undo each other, it is told what clicks uncovered, it looks at what it
+    just wrote, which with no thought it writes again, or an open menu asks for one of its choices, which may write
+    what was asked in another way.
     """
     if screen is not None and screen.context_menu or any(note.startswith(UNDOING) for note in notes or ()):
+        return True
+    if _looks_at_what_it_wrote(history):
         return True
 
     said_since = takewhile(lambda line: extract_verb(line) not in ACTING_VERBS, reversed(history))
 
     return clicktrail.is_told(notes) or any(line.startswith(SETBACKS) for line in said_since)
+
+
+def _looks_at_what_it_wrote(history: Sequence[str]) -> bool:
+    """Whether the last step was to look, and the one before looking wrote something or pressed a key."""
+    verbs = [verb for line in history if (verb := extract_verb(line)) in VERBS]
+    looks = len(list(takewhile(lambda verb: verb == LOOK, reversed(verbs))))
+
+    return 0 < looks < len(verbs) and verbs[-looks - 1] in WRITING_VERBS
