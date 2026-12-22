@@ -1,0 +1,32 @@
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+from .typed_command import TypedCommandLease
+
+if TYPE_CHECKING:
+    from .service import Service
+
+STOPPED_COMMAND_POLL_IN_SECONDS = 0.05
+
+
+def wait_for_stopped_command(service: Service) -> None:
+    """Hold a pending restart until a stopped command has let go, so clearing its stop never revives it."""
+    flag = getattr(service, "stop_flag", None)
+    lease = TypedCommandLease(service.live)
+    while flag is not None and flag.is_set() and not service._stopped.is_set():
+        if service._restart_revision is None or lease.acquire():
+            break
+        service._stopped.wait(STOPPED_COMMAND_POLL_IN_SECONDS)
+
+    lease.release()
+
+
+def take_restart(service: Service) -> bool:
+    """Consume the pending restart under the service lock; False when a newer stop replaced it."""
+    revision, service._restart_revision = service._restart_revision, None
+    flag = getattr(service, "stop_flag", None)
+    if revision is None or flag is None or service._closed or service._stopped.is_set():
+        return False
+
+    return flag.revision() == revision and flag.clear_if_current(revision) and not flag.is_set()

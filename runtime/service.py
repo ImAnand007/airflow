@@ -14,6 +14,7 @@ from .listener_health import (
     activation_lost, refuse_activation, refuse_microphone, stop_activation)
 from .model_lifecycle import ModelLifecycle, ReleasableModel
 from .model_loading import _load_models_together
+from .relaunch import take_restart, wait_for_stopped_command
 from .transcriptmask import HIDDEN_TEXT, mask_transcript
 
 if TYPE_CHECKING:
@@ -45,6 +46,7 @@ class Service:
         self._halt = threading.Event()
         self._stopped = threading.Event()
         self._restart_revision: int | None = None
+        self._outlives_stop = False        # the command loop is open: a stopped command leaves it listening
         self._closed = False
         self._lock = threading.RLock()
         self._building = threading.Lock()
@@ -396,7 +398,6 @@ class Service:
             except Exception:  # noqa: BLE001
                 pass
 
-    # ---------------------------------------------------------------- running
     def _reset_stop(self) -> None:
         """Clear the stop signals before starting a new listener."""
         self._halt.clear()
@@ -453,6 +454,7 @@ class Service:
                     self._abort_active_command()
                     raise
 
+            self._outlives_stop = True
             self._emit("state", {"value": "idle"})
             try:
                 source = source or self._microphone(activation)
@@ -477,6 +479,7 @@ class Service:
                 self._abort_active_command()
                 raise self._refuse_activation()
         finally:
+            self._outlives_stop = False
             if activation is not None:
                 stop_activation(activation)
 
@@ -582,12 +585,9 @@ class Service:
                         pass  # The refusal was already reported.
                     except Exception as error:  # noqa: BLE001
                         self._emit("error", {"message": type(error).__name__})
+                    wait_for_stopped_command(self)
                     with self._lock:
-                        revision, self._restart_revision = self._restart_revision, None
-                        flag = getattr(self, "stop_flag", None)
-                        if (revision is not None and not self._closed and not self._stopped.is_set() and flag is not None
-                                and flag.revision() == revision and flag.clear_if_current(revision)
-                                and not flag.is_set()):
+                        if take_restart(self):
                             self._halt.clear()
                             continue
                         if self._closed:
@@ -614,11 +614,11 @@ class Service:
                     self._thread = None
 
     def restart(self) -> None:
-        """Retire the listener and replace it unless a stop arrives."""
+        """Retire the listener and replace it unless it is stopping or a stop arrives."""
         with self._lock:
             flag = getattr(self, "stop_flag", None) or getattr(Service._guards, "stop", None)
             revision = flag.revision() if flag is not None else 0
-            if not self.running or self.stopping or (flag is not None and flag.is_set()):
+            if not self.running or self.stopping or (flag is not None and flag.is_set() and not self._outlives_stop):
                 return
             self._restart_revision = revision
             self._halt.set()
