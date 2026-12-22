@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING
 
 from .. import linebreaks, strictness
@@ -13,6 +13,7 @@ from ..picturebudget import PictureContext, take_context
 from ..revision import located
 from ..risklabels import writes_a_document
 from ..snapshot import Element, Snapshot
+from .meaning import READ_ERRORS
 from .schema import Region
 
 if TYPE_CHECKING:
@@ -24,9 +25,18 @@ KEYBOARD_VERBS = frozenset({"type", "paste", "key"})
 
 
 @dataclass(frozen=True)
+class PlannedPoint:
+    action: Action
+    snapshot: Snapshot
+    origin: list[float] | None
+    context: PictureContext | None
+
+
+@dataclass(frozen=True)
 class Repaint:
     is_uncovered: Callable[[Element, Snapshot], bool] | None = None
     is_open_point: Callable[[Action, Snapshot, list[float] | None], bool] | None = None
+    has_come: Callable[[], bool] | None = None      # whether the line waited for its place to change, and it did
 
     def is_open_to(self, action: Action, snapshot: Snapshot, origin: list[float] | None) -> bool:
         """Whether a line on a point has no risk and lands on what the planner was shown there."""
@@ -41,6 +51,32 @@ class Repaint:
         target = fresh.get(located(action, snapshot, fresh).target)
 
         return fresh if target is not None and self.is_uncovered(target, fresh) else None
+
+    def on_what_came(self, planned: PlannedPoint, read: Callable[[], Snapshot]) -> Snapshot | None:
+        """A newer read for a line on a point that waited for a change, None when it may not run there.
+
+        What came is not what the planner saw, so it may neither have a risk nor be covered.
+        """
+        if strictness.is_strict() or planned.context is None or self.has_come is None or not self.has_come():
+            return None
+        try:
+            fresh = read()
+        except READ_ERRORS:
+            return None
+        if not is_same_place(planned.context, fresh):
+            return None
+
+        _bring_surface(planned, fresh)
+        action = located(planned.action, planned.snapshot, fresh)
+
+        return fresh if self.is_open_to(action, fresh, planned.origin) else None
+
+
+def _bring_surface(planned: PlannedPoint, fresh: Snapshot) -> None:
+    """Add the surface that only a picture showed to a read of the tree, which never lists it."""
+    surface = planned.snapshot.get(planned.action.target)
+    if surface is not None and surface.handle is None:
+        fresh.add([replace(surface, id=max((element.id for element in fresh.elements), default=0) + 1)])
 
 
 def is_insisted_on(refused: Action | None, action: Action) -> bool:

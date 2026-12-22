@@ -50,6 +50,7 @@ class PlaceWaits:
     pace: Pace
     limits: PlaceLimits = PlaceLimits()
     unmet: str = field(default="", init=False)       # why the line that waited was not sent, once one was not
+    has_come: bool = field(default=False, init=False)          # whether the last line waited for a place that changed
     _pending: Trap | None = field(default=None, init=False)
     _comer: Mover | None = field(default=None, init=False)     # what goes to the place, as it will be when it gets there
     _longest_in_seconds: float = field(default=0.0, init=False)
@@ -62,7 +63,7 @@ class PlaceWaits:
 
     def begin(self) -> None:
         """Start a reply with nothing to wait for."""
-        self.unmet, self._pending, self._comer = "", None, None
+        self.unmet, self.has_come, self._pending, self._comer = "", False, None, None
 
     def set(self, point: Point | None, scene: Scene | None) -> None:
         """Hold the next line until what is drawn at a point changes, and see how it is now.
@@ -83,7 +84,7 @@ class PlaceWaits:
 
     def comes(self, is_still_in_front: Callable[[], bool]) -> bool:
         """Wait for the place of the next line; False when nothing came there or the command was stopped."""
-        trap, self._pending = self._pending, None
+        trap, self._pending, self.has_come = self._pending, None, False
         if trap is None:
             return True
 
@@ -93,7 +94,9 @@ class PlaceWaits:
             ending = Ending.LOST
         self.unmet = UNMET.get(ending, "").format(seconds=self._longest_in_seconds)
 
-        return ending is Ending.CAME
+        self.has_come = ending is Ending.CAME
+
+        return self.has_come
 
     def _trap(self, point: Point, scene: Scene) -> Trap:
         now, reach = self.pace.clock(), float(HALF_PLACE_IN_POINTS)

@@ -915,7 +915,8 @@ one ends the reply. A plain `wait` still waits for a change.
 `wait #N x y` holds the next line until what is drawn at a point of the picture changes, in a quiet window too
 (`placewait.py`, `trap.py`). Everything the line needs is checked before, so a bare key or a click on what is drawn goes
 out right after the look that shows the change, with no planner turn in between; a line that names a control is checked
-again on the changed screen first. Only a few points around the place are captured (`Pixels.grab_window` with a part),
+again on the changed screen first, and a click on the very place that changed lands on what came there when a fresh read
+shows it uncovered and without a risk (`runtime/perception/repaint.py: on_what_came`). Only a few points around the place are captured (`Pixels.grab_window` with a part),
 about as often as the capture allows, and compared in color on this Mac with how the place was once it was still
 (`change.py`): a caret and what the compression leaves are no change, and what is there already has to leave first. With
 what goes there known, the place is looked at a little before or after the point, for the line to land with it there. What

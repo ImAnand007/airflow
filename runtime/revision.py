@@ -116,7 +116,7 @@ def located(action: Action, before: Snapshot, after: Snapshot) -> Action:
 
 def _number_in(number: int | None, before: Snapshot, after: Snapshot) -> int | None:
     planned = before.get(number) if number is not None else None
-    if planned is None or planned.handle is None:
+    if planned is None or planned.handle is None and planned.kind != SURFACE_KIND:
         return number
 
     found = [element.id for element in after.elements if is_same_one(planned, element)]

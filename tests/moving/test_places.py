@@ -12,6 +12,7 @@ from runtime.longtask import AutomaticTurns
 from runtime.moving.enums import Ending
 from runtime.moving.limits import PlaceLimits
 from runtime.moving.placewait import UNMET
+from runtime.pointwords import Under
 from runtime.snapshot import Element
 from tests.moving.test_timedwait import TimedBoard
 from tests.moving.worlds import Light, LiveSession, Worm, page
@@ -84,6 +85,20 @@ def test_a_named_control_waits_for_its_place_and_is_checked_before_it_is_pressed
 
     (line, is_at_once, sent_at), = session.ex.ran
     assert (line, is_at_once) == ("press #2", False) and sent_at >= light.on_at
+
+
+def test_a_click_on_the_very_place_that_changed_runs_on_what_came_there() -> None:
+    light, (left, top, width, height) = Light(1.6), Light.PLACE
+    button = Element(2, "AXButton", "button", "Take", frame=[left, top, width, height], in_web=True, handle="take")
+    session = LiveSession(f"{AT_THE_LIGHT}\npress #1 350 480\nlook", "done", draw=light.draw, shown=page(button))
+    session.brain.on_asked = light.begin
+    session.reader.element_at = lambda pid, x, y: button.handle
+    session.ex.read_point = lambda reader, pid, x, y: Under(words=button.label)
+
+    session.handle("When the light turns on, take it", "en")
+
+    (line, is_at_once, sent_at), = session.ex.ran
+    assert (line, is_at_once) == ("press #1 350 480", False) and sent_at >= light.on_at
 
 
 def test_a_look_after_a_wait_for_a_place_waits_too() -> None:

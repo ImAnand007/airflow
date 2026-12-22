@@ -177,7 +177,8 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
         motion = MovingSurface(Pace(self.monotonic, self.reader, is_over), self.watches, self.place_limits)
         words = WordWaits(motion.pace, self._window_only, watch, budget, history, lang)
         visual = first_observation or VisualTurn(is_over, motion.watch, repaint=Repaint(
-            hitcheck.center_check(self.reader), hitcheck.point_check(self.reader, getattr(self.ex, "read_point", None))))
+            hitcheck.center_check(self.reader), hitcheck.point_check(self.reader, getattr(self.ex, "read_point", None)),
+            motion.has_come))
         ocr_cache = self._ocr_cache()
         try:
             if not (is_dry_run or single_action or traversal or look or sight or request.field_labels or "press" in forbid):

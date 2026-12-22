@@ -176,6 +176,10 @@ class MovingSurface:
         """Why a line that waited for a place was not sent, or one that steers got nowhere; empty when none was."""
         return self._places.unmet or self._astray
 
+    def has_come(self) -> bool:
+        """Whether the line that runs now waited for a place, and what is drawn there changed."""
+        return self._places.has_come
+
     def holds(self, action: Action, history: list[str]) -> bool:
         """Hold the next line for the seconds or the place a wait names; False when the reply ends there."""
         if not action.is_trap:

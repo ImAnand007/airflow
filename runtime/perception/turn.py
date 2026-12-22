@@ -17,7 +17,7 @@ from ..snapshot import Element, Snapshot
 from . import editor, submit, targets
 from .meaning import SELECTING_VERBS, Recheck
 from .regions import INDEPENDENT_VERBS, regions_for
-from .repaint import (Repaint, are_own_keys, came_to_nothing, is_as_planned, is_insisted_on, is_same_place,
+from .repaint import (PlannedPoint, Repaint, are_own_keys, came_to_nothing, is_as_planned, is_insisted_on, is_same_place,
                       looks_the_same)
 from .schema import Region, View
 from .views import is_valid_view
@@ -142,7 +142,8 @@ class VisualTurn:
     def _reconfirmed(self, action: Action, snapshot: Snapshot, origin: list[float] | None,
                      read: Callable[[], Snapshot]) -> Snapshot | None:
         if action.start is not None:
-            return snapshot if self._keeps_point(action, snapshot, origin) else None
+            planned = PlannedPoint(action, snapshot, origin, self._bound.context if self._bound else None)
+            return snapshot if self._keeps_point(action, snapshot, origin) else self._repaint.on_what_came(planned, read)
 
         is_drawn_over = self.reason == "region" and action.target is not None
         if are_own_keys(self._last, action, snapshot) and self._bound and is_same_place(self._bound.context, snapshot):
@@ -273,8 +274,7 @@ class VisualTurn:
 
     def close(self) -> None:
         """Disarm the turn and stop its watch; repeated calls do nothing."""
-        self._armed = False
-        self._row = self._edit_matches = None
+        self._armed, self._row, self._edit_matches = False, None, None
         self._close_watch()
         self._structural.clear()
 
