@@ -104,7 +104,8 @@ Claude's short catalog names (`haiku`, `sonnet`, `opus`) are resolved to real mo
 
 The tier chooses the model only: a task round is not asked to think, except an activity, which asks
 for low reasoning from its first round. Reasoning is requested otherwise only when the advanced
-option below asks for it, or on a recovery round. A measured task round on a thinking model spent
+option below asks for it, on a recovery round, or on a turn that has something to work out: its last
+step came to nothing, or its picture shows what earlier clicks uncovered (`runtime/afterthought.py`). A measured task round on a thinking model spent
 400 to 1150 reasoning tokens and 4 to 13 seconds to produce one action line; the same model answers
 in about a second without reasoning.
 
@@ -125,7 +126,7 @@ these options starts a remote planner.
 | Complex tasks | A task phrase, multiple clauses, a difficult control named in the request or on screen, or a goal phrase, in Spanish or English. A task with a chosen complex model uses it even when the request is not complex. |
 | Authorized images | Only a turn that already has permission to send an image. Selecting a model never enables images. |
 | Switch when stuck | Once per task after two ineffective steps or a detected loop, and only for at most `data/fast.yaml: escalation.rounds` (2) rounds, counted only for the rounds the rescue really plans. A rescue round that changed the screen hands the task back to its own fast model, with the rescue's plan in the history; rounds that change nothing end the task as stuck, and so does a read that cannot be verified, which no rescue may overrule. A loop found while the lines are running reaches the rescue too. Recovery applies to every turn, including one with a picture, and only to a model that reads pictures and is no weaker than the one in use. When the recovery model is the model in use, or a weaker one, the round stays on that model and is sent with reasoning: being stuck is answered by thinking, not by a worse model. |
-| Low reasoning effort | Requests low effort only when this option is selected for every request, or on a recovery round. Support and charges depend on the provider. A model family that cannot disable reasoning keeps its own minimum, as `data/providers.yaml` says. |
+| Low reasoning effort | Requests low effort for every request. Without it, only an activity, a recovery round and a turn that has something to work out ask for it. Support and charges depend on the provider. A model family that cannot disable reasoning keeps its own minimum, as `data/providers.yaml` says. |
 | Learn from verified results | Compares the role's model with the default DeepSeek V4.1 Flash route using local metrics. |
 
 The picker offers the models listed for OpenRouter in `data/model_menu.json`. Some models are

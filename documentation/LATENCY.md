@@ -141,7 +141,7 @@ The runtime records several clocks, and none is output throughput:
   speaker finished, and `ms_done` is the end time of the last `done` action. A command with no
   completed action has no value.
 - `judge_calls` and `judge_ms` (session report): how many questions the judge answered and how long
-  it spent. `judge.timeout_ms` (400) bounds one question and `judge.done_timeout_ms` (2500) the
+  it spent. `judge.timeout_ms` (1500) bounds one question and `judge.done_timeout_ms` (4000) the
   completion check; past either limit the local judge answers and the answer is treated as no
   answer. See [Checking results with a fast model](JUDGE.md).
 
