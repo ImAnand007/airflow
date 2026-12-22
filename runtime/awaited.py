@@ -34,7 +34,7 @@ def depends_on_a_condition(request: str, language: str) -> bool:
 
 @lru_cache(maxsize=256)
 def _holds(request: str, language: str, roles: tuple[str, ...]) -> bool:
-    words = _words(request)
+    words = _words(request)[:-1]         # one that ends the request has nothing to depend on: it names a control ("si")
     codes = dict.fromkeys((language, *fallbacks()))
 
     return any(_phrases(code, role).occurs_in(words) for code in codes for role in roles)

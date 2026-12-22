@@ -42,7 +42,7 @@ def test_a_planner_on_this_mac_whose_wait_ends_its_turn_is_not_told_to_stay_on_w
 
 @pytest.mark.parametrize(("request_text", "language"), [
     ("subí apenas un poco el volumen", "es"), ("bajá apenas el brillo", "es"), ("sí, apretá aceptar", "es"),
-    ("press the button after Save", "en"),
+    ("press the button after Save", "en"), ("apretá si", "es"), ("elegí la respuesta si", "es"), ("press If", "en"),
 ])
 def test_a_word_that_is_no_condition_does_not_keep_the_choice_from_the_selector(request_text: str, language: str) -> None:
     assert not depends_on_a_condition(request_text, language)
@@ -68,3 +68,10 @@ def test_a_short_request_with_a_condition_is_planned_whole_instead_of_pressing_w
     local, cloud, executor = _finish(request_text, language)
 
     assert len(cloud.calls) == 1 and local.calls == [] and executor.ran == []
+
+
+@pytest.mark.parametrize(("request_text", "language"), [("apretá si", "es"), ("press If", "en")])
+def test_a_control_named_by_the_last_word_is_still_one_step_for_the_selector(request_text: str, language: str) -> None:
+    router = _router()
+
+    assert not router.is_task(router.parse(request_text, language, final=True), request_text, language)
