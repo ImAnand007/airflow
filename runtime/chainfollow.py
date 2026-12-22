@@ -5,7 +5,7 @@ from collections.abc import Callable, Iterator
 from dataclasses import dataclass, replace
 from typing import Protocol
 
-from . import settling
+from . import livefield, settling
 from .actions import Action, DIRECTIONS
 from .axtree import Snapshot
 from .chain import STALE_CHAIN, can_chain_points, follows
@@ -157,7 +157,7 @@ def _targeted_fresh(host: ChainHost, state: ChainState) -> Snapshot:
 
     maximum_s = max(0.0, host.chain_settle_s)
     deadline = host.monotonic() + maximum_s
-    quiet = _awaits_targeted_change(host, state, maximum_s)
+    quiet = _awaits_typed_text(host, state, deadline) or _awaits_targeted_change(host, state, maximum_s)
     if host.ex.stop.is_set():
         return state.snapshot
     remaining = max(0.0, deadline - host.monotonic())
@@ -167,6 +167,20 @@ def _targeted_fresh(host: ChainHost, state: ChainState) -> Snapshot:
         return state.snapshot
 
     return host._once_it_answers(host._read_front(None), state.pressed)
+
+
+def _awaits_typed_text(host: ChainHost, state: ChainState, deadline: float) -> bool:
+    """Wait for a field to show the text typed into it, which is all that such a step does to it."""
+    field, accessibility = state.snapshot.get(state.action.target), getattr(host.reader, "ax", None)
+    if state.action.verb != "type" or field is None or field.secure or state.result.fallback or state.result.risk:
+        return False
+
+    while not livefield.shows_typed(accessibility, state.action, field):
+        if host.ex.stop.is_set() or host.monotonic() >= deadline:
+            return False
+        host.reader.pump(livefield.POLL_IN_SECONDS)
+
+    return True
 
 
 def _awaits_targeted_change(host: ChainHost, state: ChainState, maximum_s: float) -> bool:

@@ -1283,7 +1283,7 @@ class Executor(CursorActions):
             if self._is_stopped():
                 return fallback, Result(STOPPED, a.line())
             return fallback, Result(FAILED, a.line(), "could not focus the element")
-        time.sleep(0.08)
+        livefield.wait_for_focus(self, el, snap)
         if self._is_stopped():
             return fallback, Result(STOPPED, a.line())
         changed = self._verify_target(el, snap, a.line(), require_focus=True)

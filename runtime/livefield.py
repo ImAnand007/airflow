@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import time
 from collections.abc import Callable
 from typing import Protocol
 
@@ -12,6 +13,8 @@ from .safety import Risk
 from .stopflag import StopFlag
 
 FIELD_DETAIL_CHARS = 80     # what the caller is told a written field now holds: enough to name it
+LONGEST_FOCUS_IN_SECONDS = 0.08     # what a control is given to say it has the keyboard
+POLL_IN_SECONDS = 0.01
 TEXT_FIELD_CHUNK = 16       # characters a text field takes in one key event, which is what makes a long text quick
 
 
@@ -34,6 +37,23 @@ def _accessibility(host: LiveFieldHost) -> object:
 def _field_lost(host: LiveFieldHost, handle: object, snapshot: Snapshot | None) -> Callable[[], bool]:
     """Whether a write in progress must be abandoned: the user stopped, secure input, or the focus moved."""
     return lambda: host.stop.is_set() or host._secure() or handle != host._live_focused_handle(snapshot)
+
+
+def wait_for_focus(host: LiveFieldHost, element: Element, snapshot: Snapshot | None) -> None:
+    """Wait until the app says this control has the keyboard, for as long as one that never says it is given."""
+    deadline = time.monotonic() + LONGEST_FOCUS_IN_SECONDS
+    while element.handle is None or element.handle != host._live_focused_handle(snapshot):
+        if time.monotonic() >= deadline or host.stop.is_set():
+            return
+        time.sleep(POLL_IN_SECONDS)
+
+
+def shows_typed(accessibility: object, action: Action, element: Element | None) -> bool:
+    """Whether a control that is not secret holds exactly what was typed into it."""
+    if action.verb != "type" or element is None or element.secure or element.handle is None or accessibility is None:
+        return False
+
+    return bool(action.text) and backgroundedit.attribute_text(accessibility, element.handle) == action.text
 
 
 def write(host: LiveFieldHost, action: Action, element: Element | None, snapshot: Snapshot | None,
