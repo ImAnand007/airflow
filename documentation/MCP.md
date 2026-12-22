@@ -123,10 +123,11 @@ fail as stale.
 `freefall_stop` sets the same stop flag as the double-Escape key and the takeover watcher, and
 answers `stopped` at once on the input thread without waiting for the batch or task lock. It can
 interrupt a running task or judge, and it sets the stop flag the executor checks during a batch.
-A task still waiting for the lock never starts and never finishes. A task already starting does
-not finish. Both record status `stopped`. Starting a new task after an earlier stop clears that
-older stop when the task begins; a newer stop, including a repeated double Escape, is never
-cleared by an older queued task.
+A task or a judge that arrived before the stop and is still waiting, behind a long batch for
+instance, never starts: the task records status `stopped` and the judge answers with empty text. A
+task already starting does not finish and is `stopped` too. Starting a new task after an earlier stop
+clears that older stop when the task begins; a newer stop, including a repeated double Escape, is
+never cleared by a task that arrived before it.
 
 A `freefall_act` that arrives after `freefall_stop` clears that stop and runs; one that was already
 waiting when the stop arrived does not run. A stop the person raised, by double Escape or by taking

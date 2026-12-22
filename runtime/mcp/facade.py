@@ -49,7 +49,7 @@ class Facade(Protocol):
         """The screen in front as text, and its picture when one was asked for."""
         ...
 
-    def run_task(self, text: str, language: str) -> str:
+    def run_task(self, text: str, language: str, arrival: CancellationMark | None = None) -> str:
         """Start a task and return its identifier at once."""
         ...
 
@@ -65,7 +65,7 @@ class Facade(Protocol):
         """Run one action line through the executor and the local rules."""
         ...
 
-    def judge(self, question: str, language: str) -> str:
+    def judge(self, question: str, language: str, arrival: CancellationMark | None = None) -> str:
         """Answer a question about the screen."""
         ...
 
@@ -73,11 +73,11 @@ class Facade(Protocol):
         """Stop the running task now."""
         ...
 
-    def arrive(self) -> int:
+    def arrive(self) -> CancellationMark:
         """Mark when a request arrived, so a later stop still reaches it."""
         ...
 
-    def resume(self, arrival: int) -> None:
+    def resume(self, arrival: CancellationMark) -> None:
         """Let actions that arrived after freefall_stop run again."""
         ...
 
@@ -126,10 +126,14 @@ class ServiceFacade:
             self._cancellation.keep_observation(mark, lambda: self._identity.remember(snapshot))
             return observation
 
-    def run_task(self, text: str, language: str) -> str:
-        """Start a spoken-style task on its own thread and return its identifier."""
+    def run_task(self, text: str, language: str, arrival: CancellationMark | None = None) -> str:
+        """Start a spoken-style task on its own thread, unless a stop came while it waited; return its identifier."""
         record = self._tasks.create(text)
-        command = self._command(text, language)
+        command = self._command(text, language, arrival)
+        if not self._cancellation.is_current(command.mark):
+            self._tasks.finish(record.identifier, TaskStatus.STOPPED, "")
+            return record.identifier
+
         thread = threading.Thread(target=self._run_task, args=(record.identifier, command),
                                   name="freefall-mcp-task", daemon=True)
         thread.start()
@@ -172,19 +176,19 @@ class ServiceFacade:
                 self._identity.record(action, snapshot, result)
             return ActionResult(line=action.line(), status=result.status, detail=result.detail, is_ok=result.ok)
 
-    def judge(self, question: str, language: str) -> str:
+    def judge(self, question: str, language: str, arrival: CancellationMark | None = None) -> str:
         """Answer a question about the screen through the same session a spoken one uses."""
-        return self._run_command(self._command(question, language)).text
+        return self._run_command(self._command(question, language, arrival)).text
 
     def stop(self) -> None:
         """Stop the running task at once, without waiting for the lock the task holds."""
         self._cancellation.stop(self._live_stop(), self._identity.clear)
 
-    def arrive(self) -> int:
-        """The cancellation revision a request arrived under, read without waiting for the lock."""
-        return self._cancellation.arrive()
+    def arrive(self) -> CancellationMark:
+        """The stops a request arrived after, read without waiting for the lock."""
+        return self._cancellation.capture(self._live_stop())
 
-    def resume(self, arrival: int) -> None:
+    def resume(self, arrival: CancellationMark) -> None:
         """Clear an older freefall_stop once what it stopped has ended; a stop of the person stays."""
         with self._lock:
             self._cancellation.release(arrival, self._live_stop())
@@ -196,8 +200,8 @@ class ServiceFacade:
             self._identity.clear()
             self._apply_mode()
 
-    def _command(self, text: str, language: str) -> _Command:
-        return _Command(text, language, self._cancellation.capture(self._live_stop()))
+    def _command(self, text: str, language: str, arrival: CancellationMark | None) -> _Command:
+        return _Command(text, language, self.arrive() if arrival is None else arrival)
 
     def _run_command(self, command: _Command) -> Ending:
         with self._lock:

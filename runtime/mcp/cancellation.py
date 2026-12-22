@@ -43,16 +43,11 @@ class Cancellation:
             if invalidate is not None:
                 invalidate()
 
-    def arrive(self) -> int:
-        """The cancellation revision a request arrived under."""
-        with self._lock:
-            return self._revision
-
-    def release(self, arrival: int, stop_flag: object | None) -> None:
+    def release(self, arrival: CancellationMark, stop_flag: object | None) -> None:
         """Clear the stop this server raised before a request arrived, never one from the person."""
         with self._lock:
             clear_if_current = getattr(stop_flag, "clear_if_current", None)
-            if self._revision != arrival or self._own_stop is None or not callable(clear_if_current):
+            if self._revision != arrival.revision or self._own_stop is None or not callable(clear_if_current):
                 return
 
             clear_if_current(self._own_stop)

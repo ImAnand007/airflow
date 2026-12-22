@@ -7,6 +7,7 @@ from typing import IO
 
 from ..version import CORE_VERSION
 from . import wire
+from .cancellation import CancellationMark
 from .tools import STOP_TOOL, ToolTable, tool_name
 
 PROTOCOL_VERSION = "2025-06-18"
@@ -70,7 +71,7 @@ class Server:
             return True
         return message.method == "tools/call" and tool_name(message.parameters) == STOP_TOOL
 
-    def _answer(self, message: wire.Message, arrival: int | None = None) -> None:
+    def _answer(self, message: wire.Message, arrival: CancellationMark | None = None) -> None:
         try:
             result = self._result_of(message, arrival)
         except wire.RpcError as error:
@@ -83,7 +84,7 @@ class Server:
 
         self._send(wire.success(message.identifier, result))
 
-    def _result_of(self, message: wire.Message, arrival: int | None) -> object:
+    def _result_of(self, message: wire.Message, arrival: CancellationMark | None) -> object:
         if message.method == "initialize":
             return _initialize()
         if message.method == "ping":

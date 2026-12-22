@@ -20,13 +20,13 @@ class RecordingFacade(FakeFacade):
         super().__init__()
         self.trusted_flags: list[bool] = []
 
-    def run_task(self, text: str, language: str) -> str:
+    def run_task(self, text: str, language: str, arrival: int | None = None) -> str:
         self.trusted_flags.append(access.trusted())
-        return super().run_task(text, language)
+        return super().run_task(text, language, arrival)
 
-    def judge(self, question: str, language: str) -> str:
+    def judge(self, question: str, language: str, arrival: int | None = None) -> str:
         self.trusted_flags.append(access.trusted())
-        return super().judge(question, language)
+        return super().judge(question, language, arrival)
 
 
 class RecordingLive(FakeLive):

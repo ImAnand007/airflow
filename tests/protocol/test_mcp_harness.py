@@ -79,7 +79,7 @@ class FakeFacade:
         picture = b"\xff\xd8\xff" if include_picture else None
         return Observation(text='app "Fake"\n#1 button "Go"', picture=picture)
 
-    def run_task(self, text: str, language: str) -> str:
+    def run_task(self, text: str, language: str, arrival: int | None = None) -> str:
         record = self.table.create(text)
         self.tasks_started.append((text, language))
         if self.block_tasks:
@@ -100,7 +100,7 @@ class FakeFacade:
         self.actions.append((action.line(), language))
         return ActionResult(line=action.line(), status="done")
 
-    def judge(self, question: str, language: str) -> str:
+    def judge(self, question: str, language: str, arrival: int | None = None) -> str:
         self.questions.append((question, language))
         return "yes"
 

@@ -12,6 +12,7 @@ from . import wire
 from .arguments import only, optional_language, read_call, required_text
 from .batch import act
 from .blocks import TextBlock, ToolResult
+from .cancellation import CancellationMark
 from .enums import Mode
 from .facade import Facade
 from .names import (ACT_TOOL, JUDGE_TOOL, OBSERVE_TOOL, RUN_TASK_TOOL, SET_MODE_TOOL, STOP_TOOL, TASKS_TOOL,
@@ -34,22 +35,22 @@ class ToolTable:
         return [{"name": name, "description": self._descriptions[name], "inputSchema": SCHEMAS[name]}
                 for name in TOOL_ORDER]
 
-    def arrive(self) -> int:
+    def arrive(self) -> CancellationMark:
         """Mark when a request arrived, before it waits for its turn."""
         return self._facade.arrive()
 
-    def call(self, parameters: object, arrival: int | None = None) -> dict:
+    def call(self, parameters: object, arrival: CancellationMark | None = None) -> dict:
         """Run one tools/call and return its result object; `arrival` is now when omitted."""
         name, arguments = read_call(parameters)
-        handler = _HANDLERS.get(name)
-        if handler is None:
+        if name not in _HANDLERS and name not in _STOPPABLE_HANDLERS:
             raise wire.RpcError(wire.INVALID_PARAMS, f"unknown tool: {name}")
 
-        if handler is act:
-            self._facade.resume(self.arrive() if arrival is None else arrival)
-
         with untrusted():
-            return handler(self._facade, arguments).as_object()
+            if name in _HANDLERS:
+                return _HANDLERS[name](self._facade, arguments).as_object()
+
+            mark = self.arrive() if arrival is None else arrival
+            return _STOPPABLE_HANDLERS[name](self._facade, arguments, mark).as_object()
 
 
 def build_tools(facade: Facade) -> ToolTable:
@@ -65,9 +66,14 @@ def tool_name(parameters: object) -> str:
     return name if isinstance(name, str) else ""
 
 
-def _run_task(facade: Facade, arguments: dict) -> ToolResult:
+def _act(facade: Facade, arguments: dict, arrival: CancellationMark) -> ToolResult:
+    facade.resume(arrival)
+    return act(facade, arguments)
+
+
+def _run_task(facade: Facade, arguments: dict, arrival: CancellationMark) -> ToolResult:
     only(arguments, frozenset({"text", "language"}))
-    identifier = facade.run_task(required_text(arguments, "text"), optional_language(arguments))
+    identifier = facade.run_task(required_text(arguments, "text"), optional_language(arguments), arrival)
     return ToolResult((TextBlock(identifier),))
 
 
@@ -88,10 +94,10 @@ def _tasks(facade: Facade, arguments: dict) -> ToolResult:
     return ToolResult((TextBlock("\n".join(_task_line(record) for record in records)),))
 
 
-def _judge(facade: Facade, arguments: dict) -> ToolResult:
+def _judge(facade: Facade, arguments: dict, arrival: CancellationMark) -> ToolResult:
     only(arguments, frozenset({"question", "language"}))
     question = required_text(arguments, "question")
-    return ToolResult((TextBlock(facade.judge(question, optional_language(arguments))),))
+    return ToolResult((TextBlock(facade.judge(question, optional_language(arguments), arrival)),))
 
 
 def _stop(facade: Facade, arguments: dict) -> ToolResult:
@@ -115,13 +121,15 @@ def _task_line(record: TaskRecord) -> str:
 
 _HANDLERS: dict[str, Callable[[Facade, dict], ToolResult]] = {
     OBSERVE_TOOL: observe,
-    RUN_TASK_TOOL: _run_task,
     TASK_STATUS_TOOL: _task_status,
     TASKS_TOOL: _tasks,
-    ACT_TOOL: act,
-    JUDGE_TOOL: _judge,
     STOP_TOOL: _stop,
     SET_MODE_TOOL: _set_mode,
+}
+_STOPPABLE_HANDLERS: dict[str, Callable[[Facade, dict, CancellationMark], ToolResult]] = {
+    ACT_TOOL: _act,
+    RUN_TASK_TOOL: _run_task,
+    JUDGE_TOOL: _judge,
 }
 
 
