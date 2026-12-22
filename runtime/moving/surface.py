@@ -52,17 +52,8 @@ class InFront:
 
 
 class MovingSurface:
-    def __init__(self, pace: Pace, reads: StructuralReads | None, limits: PlaceLimits = PlaceLimits(),
-                 *, awaits_news: bool = False) -> None:
-        """Keep, for one request, whether the window in front moves by itself and what that allows.
-
-        Args:
-            pace: The clock, the waits and the stop of the request.
-            reads: What tells that the app changed its tree.
-            limits: How long a line waits for a place.
-            awaits_news: Whether the request depends on something that has not happened yet.
-        """
-        self._awaits_news = awaits_news
+    def __init__(self, pace: Pace, reads: StructuralReads | None, limits: PlaceLimits = PlaceLimits()) -> None:
+        """Keep, for one request, whether the window in front moves by itself and what that allows."""
         self.pace = pace
         self.is_moving = self._is_known = False           # nothing is known before the first look or the first reply
         self._reads = reads
@@ -232,7 +223,7 @@ class MovingSurface:
 
     def lines(self, plan: Iterator[Action], history: list[str]) -> Iterator[Action]:
         """The lines of a reply, which ends where one that sends nothing, as look, waits for a place and nothing comes."""
-        for action in placeless.lines(plan, self._watches_for_news):
+        for action in placeless.lines(plan, self._is_quiet):
             is_sent = action.verb in CHANGES_SCREEN and not action.finds_itself
             if self._places.is_pending and not is_sent and not self.lets(action.line(), history):
                 return
@@ -241,8 +232,8 @@ class MovingSurface:
         if self._places.is_pending:
             self.lets(END_OF_REPLY, history)
 
-    def _watches_for_news(self) -> bool:
-        return self._awaits_news and not (self.is_moving or self._drift.moves())
+    def _is_quiet(self) -> bool:
+        return not (self.is_moving or self._drift.moves())
 
     def has_to_settle(self, was_at_once: bool) -> bool:
         """Whether the next turn waits for what a line did to show: not where the window never rests, nor for no line."""
