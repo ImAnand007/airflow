@@ -701,7 +701,8 @@ selector nor a learned step can check the condition. While the task is on watch:
   time and cost limits, a stop and a closed window do end it.
 - Nothing is learned from the task: its steps alone would run before the thing happens.
 
-A live conversation hands such a request to the same loop with its `task` tool.
+A live conversation hands what has to be done then to the same loop with its `task` tool. That tool returns
+no answer text, so a request only to be told of something is not handed over.
 
 The stop flag remains active throughout. A repeated action cycle or missing field readback
 can stop the task even when turns remain. A cloud task never ends without a reason
