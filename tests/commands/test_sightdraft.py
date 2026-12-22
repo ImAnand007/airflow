@@ -135,6 +135,16 @@ def test_no_sight_draft_is_asked_while_the_words_of_an_activity_are_still_spoken
     assert brain.calls == []
 
 
+def test_no_sight_draft_is_asked_for_a_clause_too_long_to_be_one_step(monkeypatch, request):
+    text = "carry the black cross over to the corner next to the red circle"
+    brain = SightBrain([["done"]])
+    lc, _, _, _ = sight_command(monkeypatch, request, brain, {text: [(0, "other", BRAIN, None, text)]})
+
+    lc.update(text, "en", quiet_ms=120)
+
+    assert lc.drafter.calls == 0 and brain.calls == []
+
+
 def test_a_failed_sight_draft_does_not_hand_its_consumed_picture_to_the_next_planner_call(monkeypatch, request):
     brain = SightBrain([BrainError("stream failed"), ["copy_page", "done"]])
     lc, _, pixels, ex = sight_command(monkeypatch, request, brain)

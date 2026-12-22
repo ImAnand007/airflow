@@ -1059,7 +1059,7 @@ class LiveCommand(LiveMemory, ResultNavigation, ScreenNavigation, statusflags.St
                 "followup": use.active}
         if self._beyond_local(step, r):
             # The cloud planner first, when it may be asked: it is the quickest way to an answer.
-            r = self._escalate(step, r, lang, t0, done, forbid, named, use=use)
+            r = self._escalate(step, r, lang, t0, done, *self._clause_forbid(step, is_planner=True), use=use)
             route = "cloud"
         settled = route == "cloud" and (r.finished or bool(getattr(r, "answer", "")) or step.intent == "task")
         if settled:
@@ -1695,7 +1695,7 @@ class LiveCommand(LiveMemory, ResultNavigation, ScreenNavigation, statusflags.St
         if not steps or steps[0].control or steps[0].status == READY or self._point_shape(steps[0], lang) is not None:
             return
         # Words that do not even start like a command are usually a sentence still being misheard.
-        tasks = self.router.is_task(steps, text, lang)
+        tasks = self._plans_whole(steps, text, lang)
         by_sight = len(steps) == 1 and steps[0].intent != "none" and self._only_by_sight(steps[0], self.pre_snap)
         drafts_by_sight = bool(by_sight and settings.get("sight") and not tasks and not activity_like(text, lang))
         wanted = drafts_by_sight or (tasks and settings.get("enabled") and not config().get("planner_conversation"))
@@ -1762,21 +1762,20 @@ class LiveCommand(LiveMemory, ResultNavigation, ScreenNavigation, statusflags.St
         sure = config().get("min_selector_confidence_cloud", 0.0) if self.cloud is not None else 0.0
         return config().get("min_selector_confidence_unknown", 0.9) if step.intent == "none" else sure
 
-    def _clause_forbid(self, step) -> tuple:
+    def _clause_forbid(self, step, is_planner: bool = False) -> tuple:
         """(the verbs this clause may not use, how an open it names is allowed through).
 
-        A sentence whose verb the rules do not know may press things in the app in front but never
-        open an app or a page: it defaults to no action, and only an open whose app or page was
-        named in the sentence acts. When the user addressed Freefall on purpose (held key, wake
-        phrase) it may act, and still opens only what the sentence names."""
+        The local model is taught to answer another app when the screen does not fit, so it opens only
+        what a sentence names, unless it asks to open something. With a verb the rules do not know the
+        planner is held to that too, and nothing else is done unless Freefall was addressed on purpose."""
+        opens = ("open_app", "open_url", "open_path")
         if step.control:
-            return ("open_app", "open_url", "open_path"), None
-        if step.intent != "none":
+            return opens, None
+        if step.intent == "open" or (is_planner and step.intent != "none"):
             return (), None
-        if self.deliberate:
-            return ("open_app", "open_url", "open_path"), lambda action: self._named(step.text, action)
-        names_an_open = lambda action: (action.verb in ("open_app", "open_url", "open_path")
-                                        and self._named(step.text, action))
+        names_an_open = lambda action: action.verb in opens and self._named(step.text, action)
+        if self.deliberate or step.intent != "none":
+            return opens, names_an_open
         return tuple(v for v in VERBS if v not in ("done", "wait", "read", "answer")), names_an_open
 
     def _spare_connection(self) -> None:
@@ -1885,12 +1884,12 @@ class LiveCommand(LiveMemory, ResultNavigation, ScreenNavigation, statusflags.St
 
     def _plans_whole(self, steps: list, text: str, lang: str) -> bool:
         """Whether the rules do not resolve the whole request, so the planner must plan it whole."""
-        if self.cloud is None or self.ex.dry_run:
+        if self.cloud is None or self.ex.dry_run or not steps:
             return False
 
-        activity = not any(step.control for step in steps) and activity_like(text, lang)
-        return (self.router.is_task(steps, text, lang) or activity
-                or (len(steps) > 1 and not all(step.status == READY for step in steps)))
+        activity = not any(step.control or step.recipe for step in steps) and activity_like(text, lang)
+        return (self.router.is_task(steps, text, lang) or activity or negation.asks_within_limits(text, lang)
+                or ownplanner.outgrows_a_step(steps, self.deliberate))
 
     def _as_task(self, steps: list, text: str, lang: str) -> list:
         """What the rules do not resolve goes to the planner as one task; with no planner their own clauses run."""
@@ -2112,8 +2111,9 @@ class LiveCommand(LiveMemory, ResultNavigation, ScreenNavigation, statusflags.St
         return True
 
     def _negated(self, held: negation.Guard, rep: LiveReport) -> bool:
-        """Stop pending actions and clarify what already happened."""
-        if not held.holds:
+        """Stop pending actions and clarify what already happened, unless a planner can keep to what is forbidden."""
+        has_planner = self.cloud is not None and not self.ex.dry_run
+        if not held.holds or (has_planner and negation.asks_within_limits(rep.transcript, rep.lang)):
             return False
 
         self._hold_negation()

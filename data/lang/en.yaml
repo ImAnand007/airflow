@@ -305,6 +305,8 @@ fast:
   # Nouns that name a video request; with a play site or video frame they turn a polite
   # "see" or "put" into playback, never a destructive action.
   media_words: [video, videos, trailer, trailers, documentary, documentaries, tutorial, tutorials]
+  # What is played by making moves: "play this game" is never the play button of a video.
+  game_words: [game, games, level, levels, puzzle, sudoku, crossword]
   # Ambiguous verbs that mean playback only when the clause names a video or the play site.
   media_verbs: [put]
   # A word naming the media kind at the end of a playback title ("Play the X trailer").
@@ -662,7 +664,9 @@ fast:
   task_markers: ["before saving", "before submitting", "before publishing", draw, sketch, "a diagram", "a chart of", "sort by", "sort them by", "sort it by", "filter by", rename, "move", "save as", "save it as", "save it to", "save the document", "named", "called", "tell me", what, "what's", which, who, "how much", "how many", when, where, why, summarize, summarise, summary, translate, "my profile", "my account",
                  "my orders", "my purchases", "my cart", "my repositories", "my channel", "my messages", "my settings", reply, draft, "fill in", "fill out", compare,
                  cheapest, "most expensive", "best rated", "add to cart", "add it to the cart", "into a document", "in a document", "into a note", "in a note", "in an email",
-                 "and paste", "paste it", "of the page", "of this page", "of the article", "on the internet", "on the web", "find out", "check if", "come back", "go back and"]
+                 "and paste", "paste it", "of the page", "of this page", "of the article", "on the internet", "on the web", "find out", "check if", "come back", "go back and",
+                 # A whole set, its exceptions or a limit: one press is never all of it.
+                 "all the", "all of the", every, each, "one by one", "one at a time", without, except, until]
   # Asking to sign in or to create an account: the sentence is a planner task, not one click.
   # Plain "log in" / "sign in" is a task; as a control's label it is not confirmed.
   account_words: [log in, log me in, sign in, sign me in, create an account, sign up, sign me up, register]

@@ -1,0 +1,100 @@
+# Who has to answer each request with a cloud planner set and a web page in front.
+# planner: a goal, a whole set, a limit or more words than one step has: only the planner reads it whole.
+# held: nothing but a prohibition, or a request taken back: nobody acts.
+# selector: one step on what is on the screen. rules: resolved with no model at all.
+planner:
+  es:
+    - Jugá al ta-te-ti contra la computadora y no pierdas
+    - Juega al tres en raya y no pierdas ninguna partida
+    - Jugar al ajedrez sin perder la reina
+    - Resolvé el buscaminas sin tocar ninguna mina
+    - Adiviná la palabra de cinco letras antes de quedarte sin intentos
+    - Ganale a la computadora al cuatro en línea, jugás con las rojas
+    - Seguí jugando hasta ganar
+    - Encontrá todos los pares del juego de memoria
+    - Encuentra todas las parejas de cartas
+    - Encontrar todos los pares
+    - Cargá en el sistema los seis pedidos recibidos, uno por uno
+    - Carga los seis pedidos en el sistema uno por uno
+    - Cargar cada pedido de la lista en el sistema
+    - Agendá "Dentista" el 18 de marzo de 2027, de 15:00 a 16:30
+    - Cambiá a 1250 el importe de la factura más vieja
+    - En la factura de mayor importe poné la nota "Llamar el lunes"
+    - Borrá las filas repetidas, dejá la primera de cada una
+    - Borrá las filas repetidas pero no borres los originales
+    - Ordená la tabla por fecha y no borres ninguna fila
+    - Pasá de página hasta que aparezca la factura de marzo
+    - Seleccioná todas las casillas
+    - Marcá las tareas vencidas como hechas sin cerrar nada
+    - Apagá todas las notificaciones menos las de seguridad
+    - Poné el tema oscuro sin cambiar nada más
+    - Completa el formulario pero no lo envíes
+    - Completar el formulario con mis datos y no mandarlo
+    - Archivá los correos viejos, no toques los no leídos
+    - Buscá vuelos a Madrid y no compres nada
+    - Buscá un hotel en Roma que no sea caro
+    - Abrí Notas sin cerrar Safari
+    - Abrí la calculadora y no abras Safari
+    - No cierres nada, solo ordená la tabla por fecha
+    - Anotá no tengo tiempo y no borres la nota anterior
+  en:
+    - Play tic-tac-toe against the computer and do not lose
+    - Play the next level and don't die
+    - Clear the minefield without opening a mine
+    - Guess the five letter word before you run out of tries
+    - Beat the computer at connect four, you play red
+    - Keep playing until you win
+    - Find every pair in the memory game
+    - Find all the matching cards
+    - Enter the six orders into the system, one by one
+    - Load each of the orders into the system
+    - Add "Dentist" to the calendar on March 18, 2027, from 3:00 PM to 4:30 PM
+    - Change the amount of the oldest invoice to 1250
+    - Write the note "Call on Monday" in the invoice with the largest amount
+    - Delete the duplicate rows but keep the first of each
+    - Sort the table by date and never delete a row
+    - Keep turning pages until you see the March invoice
+    - Check all the boxes
+    - Turn off every notification except the security ones
+    - Set the dark theme without changing anything else
+    - Fill in the form but don't send it
+    - Reply to the last message and don't send it
+    - Archive the old emails, don't touch the unread ones
+    - Search for flights to Madrid and don't buy anything
+    - Find a hotel in Rome that isn't expensive
+    - Open Notes and don't open Safari
+    - Don't close anything, just sort the table by date
+    - Play this chess game with the white pieces and checkmate the computer
+    - Play this level until you win
+held:
+  es:
+    - "no"
+    - no abras Safari
+    - no lo mandes
+    - no borrar nada
+    - quiero que no abras Safari
+    - quiero que por favor no lo mandes
+    - pará, no lo mandes
+    - un momento, no lo borres
+    - mandalo, no, no lo mandes
+    - mandá el mail a Ana, no lo mandes
+    - borrá la nota, no la borres
+    - borrá la nota y no borres la nota
+    - abrí Safari no
+    - no abras Safari y borrá la nota
+  en:
+    - don't send it
+    - do not open Safari
+    - I don't want to open Safari
+    - I would rather you did not send it
+    - hold on, don't send it
+    - send it, don't send it
+    - send it, no, don't send it
+    - open Safari, no
+    - don't open the note and delete it
+selector:
+  es: [buscá recetas de pizza, cambiá a vista de lista, poné la calculadora científica, agregá a favoritos]
+  en: [search for pizza recipes, switch to list view, add to favorites]
+rules:
+  es: [abrí Notas, abrir la calculadora, bajá, subí el volumen, siguiente canción, cerrá la pestaña, abrí Safari y abrí Notas, anotá no tengo tiempo]
+  en: [open Notes, scroll down, close the tab, turn up the volume, next song, open Safari and open Notes]
