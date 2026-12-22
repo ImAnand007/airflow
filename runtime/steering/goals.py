@@ -3,13 +3,15 @@ from __future__ import annotations
 import numpy
 
 from ..moving.blobs import Blob, blobs_of
-from .field import around, cut, differs
+from .field import around, commonest, cut, differs
+from .limits import LEAST_LEVELS_APART
 from .schema import Goal, Look, Point
 from .track import Track
 
-SNAP_IN_PIXELS = 7.0                 # a point read off a picture is this far from what it names at most
+SNAP_IN_PIXELS = 10.0                # a planner read 15 points off pictures up to 16 screen points from their middle
 LARGEST_HALF_IN_PIXELS = 20.0        # more is a wall or a room, and not one thing to reach
 LEAST_AREA_IN_PIXELS = 3.0
+MOST_COLORS_AT_A_POINT = 4
 SHARE_THAT_CHANGED = 0.7
 WHOLE_LEVEL = 255
 
@@ -24,7 +26,7 @@ def goal_at(point: Point, look: Look, covered: numpy.ndarray, mover: Track) -> G
         mover: What has to get there, which may be right next to it.
     """
     others = covered & differs(look.colors, _color_at(mover.middle, look))
-    near = _thing_at(point, others) or _thing_at(point, covered & _is_alike(point, look, covered)) or _thing_at(point, covered)
+    near = _thing_at(point, others) or _thing_of_one_color(point, look, covered) or _thing_at(point, covered)
     if near is None:
         return Goal(point, (mover.width / 2, mover.width / 2))
 
@@ -64,17 +66,20 @@ def _color_at(place: Point, look: Look) -> numpy.ndarray:
     return look.colors[min(rows - 1, max(0, int(place[1]))), min(columns - 1, max(0, int(place[0])))]
 
 
-def _is_alike(point: Point, look: Look, covered: numpy.ndarray) -> numpy.ndarray:
-    """Where the colors are those of what is drawn at a point: so a thing is told from
-    a wall that touches it."""
-    rows, columns = numpy.nonzero(cut(covered, around(point, SNAP_IN_PIXELS, SNAP_IN_PIXELS)))
-    if not len(rows):
-        return covered
+def _thing_of_one_color(point: Point, look: Look, covered: numpy.ndarray) -> Blob | None:
+    """The thing nearest to a point among those of one color: one that touches a wall is told from it by its color."""
+    box = around(point, SNAP_IN_PIXELS, SNAP_IN_PIXELS)
+    left = cut(look.colors, box)[cut(covered, box)]
+    things: list[Blob] = []
+    for _ in range(MOST_COLORS_AT_A_POINT):
+        if len(left) < LEAST_AREA_IN_PIXELS:
+            break
+        color = commonest(left)
+        thing = _thing_at(point, covered & ~differs(look.colors, color))
+        things += [thing] if thing is not None else []
+        left = left[numpy.abs(left - color).max(axis=1) >= LEAST_LEVELS_APART]
 
-    left, top = max(0, round(point[0] - SNAP_IN_PIXELS)), max(0, round(point[1] - SNAP_IN_PIXELS))
-    nearest = ((columns + left + 0.5 - point[0]) ** 2 + (rows + top + 0.5 - point[1]) ** 2).argmin()
-
-    return ~differs(look.colors, look.colors[rows[nearest] + top, columns[nearest] + left])
+    return min(things, key=lambda blob: _apart(blob, point), default=None)
 
 
 def _moved(blob: Blob, left: float, top: float) -> Blob:

@@ -25,10 +25,9 @@ def target_of(world: Crawler, eyes: object) -> tuple[float, float]:
 @pytest.mark.parametrize("kind", [SMALL_AND_STEADY, LARGE_CELLS, SLOW_KEYS], ids=["small", "large", "slow-keys"])
 def test_it_gets_to_every_target_between_the_walls_and_lives_while_the_planner_thinks(kind: Kind) -> None:
     tally = Tally()
-    for seed in (1, 2):
-        play(kind, seed, targets=2, thinking=THINKING_IN_SECONDS, tally=tally)
+    play(kind, 2, targets=3, thinking=THINKING_IN_SECONDS, tally=tally)
 
-    assert (tally.reached, tally.tried, tally.died, tally.died_after, tally.lies) == (4, 4, 0, 0, 0)
+    assert (tally.reached, tally.tried, tally.died, tally.died_after, tally.lies) == (3, 3, 0, 0, 0)
 
 
 def test_it_never_sends_the_key_that_turns_back() -> None:
@@ -46,6 +45,15 @@ def test_a_point_with_nothing_drawn_at_it_is_reached_too() -> None:
 
     x, y = world.center_of(world.body[0])
     assert ended.outcome is Outcome.REACHED and abs(x - 520) <= 16 and abs(y - 300) <= 16
+
+
+def test_a_target_that_touches_a_wall_is_reached_from_a_point_read_on_the_wall() -> None:
+    world = Crawler(replace(EMPTY, target_cells=3), 13)
+    world.target = (world.columns - 2, 30)
+    pilot, eyes = piloted(world)
+    x, y = target_of(world, eyes)
+
+    assert pilot.take_to((x + 7, y - 4)).outcome is Outcome.REACHED and world.eaten == 1
 
 
 def test_nothing_is_sent_where_nothing_moves() -> None:

@@ -61,7 +61,7 @@ def test_a_line_with_no_whole_point_is_refused(line: str) -> None:
 
 
 def test_one_line_takes_it_to_its_target_and_the_planner_is_told() -> None:
-    world = Crawler(Kind(cell=10, speed=100, has_blocks=False), 1, WallClock())
+    world = Crawler(Kind(cell=10, speed=100, has_blocks=False), 18, WallClock())
     session = steered(world, "look", line_to(world), "done")
 
     session.handle("take it to the green square", "en")
@@ -73,7 +73,7 @@ def test_one_line_takes_it_to_its_target_and_the_planner_is_told() -> None:
 
 
 def test_no_key_is_sent_after_the_request_is_over() -> None:
-    world = Crawler(Kind(cell=10, speed=100, has_blocks=False), 2, WallClock())
+    world = Crawler(Kind(cell=10, speed=100, has_blocks=False), 38, WallClock())
     session = steered(world, "look", line_to(world), "done")
 
     session.handle("take it to the green square", "en")

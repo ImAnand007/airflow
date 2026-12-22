@@ -118,6 +118,8 @@ class MovingSurface:
 
         self._is_known = True
         self.is_moving = self.pace.watch_for(self._drift.moves, FIRST_LOOK_IN_SECONDS)
+        if self.is_moving:
+            self.pace.watch_for(self._can_measure, FIRST_LOOK_IN_SECONDS)
 
         return self.told(picture)
 
@@ -258,6 +260,11 @@ class MovingSurface:
         return Scene(in_front.screen, in_front.view, in_front.window, shots,
                      movers=(movers_in(shots) or self._movers) if self.is_moving and not self._has_sent else (),
                      pictured_at=self._pictured_at, is_moving=self.is_moving, follows_the_picture=not self._has_sent)
+
+    def _can_measure(self) -> bool:
+        from .measure import movers_in
+
+        return bool(movers_in(self._reel.shots()))
 
     def _measured(self, picture: Picture, seconds: float) -> str:
         from .measure import movers_in
