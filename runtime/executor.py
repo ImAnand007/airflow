@@ -19,7 +19,7 @@ from . import target as command_target, targetwindow, valuecontrol, vision
 from .actions import Action
 from .axtree import Element, Snapshot, safety_rules
 from . import axtree, canvasedit, drawing, menus
-from .consent import focus_matches, selection_matches
+from .consent import focus_matches, has_same_title, selection_matches
 from .controls import reports_enabled, reports_focused
 from .cursor import Cursor, CursorActions
 from .droprisk import grip, offset_matches
@@ -614,7 +614,7 @@ class Executor(CursorActions):
         return (
             current.binding == original.binding and original.app.get("pid") == current.app.get("pid")
             and original.app.get("bundle_id") == current.app.get("bundle_id")
-            and original.scope == current.scope and original.window == current.window
+            and original.scope == current.scope and has_same_title(original, current)
             and original.dialog == current.dialog and selection_matches(original, current)
             and (not original.binding or focus_matches(original, current))
         )

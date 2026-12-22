@@ -172,7 +172,7 @@ def _is_same_name(before: Element, after: Element) -> bool:
     """Whether the name is the same, or is a live figure of one element that has not moved."""
     is_in_place = before.handle is not None and before.handle == after.handle and before.frame == after.frame
 
-    return before.label == after.label or is_in_place and livename.is_same_name(before.label, after.label)
+    return before.label == after.label or is_in_place and livename.is_same_element_name(before, after)
 
 
 def is_stale(action: Action, bound_generation: int, current_generation: int) -> bool:

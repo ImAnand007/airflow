@@ -3,10 +3,11 @@ from __future__ import annotations
 import hashlib
 import json
 import threading
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
-from . import strictness
+from . import livename, strictness
 from .actions import Action
+from .binding import is_same_title
 from .snapshot import Element, Snapshot
 
 SELECTABLE_KINDS = frozenset({"row", "cell"})
@@ -91,9 +92,22 @@ def _same_elements(before: list[Element], after: list[Element]) -> bool:
         return False
 
     return all(
-        old.handle is not None and old.handle == new.handle and _element_state(old) == _element_state(new)
+        old.handle is not None and old.handle == new.handle and _is_same_state(old, new)
         for old, new in zip(before, after, strict=True)
     )
+
+
+def _is_same_state(before: Element, after: Element) -> bool:
+    """Whether a live element is as it was, whatever its number in the read is and whatever a figure of its name says."""
+    if not strictness.is_strict() and livename.is_same_element_name(before, after):
+        after = replace(after, id=before.id, label=before.label)
+
+    return _element_state(before) == _element_state(after)
+
+
+def has_same_title(original: Snapshot, current: Snapshot) -> bool:
+    """Whether the window has the title it had, or shows the same page, whose title may tell a price or a count."""
+    return original.window == current.window or not strictness.is_strict() and is_same_title(original, current)
 
 
 def selection_matches(original: Snapshot, current: Snapshot) -> bool:
@@ -114,7 +128,9 @@ def deletion_state_matches(original: Snapshot, current: Snapshot) -> bool:
 
     A window that only draws what is selected in it lists nothing to compare: it is enough that it is the same one.
     """
-    if not original.app.get("pid") or _window(original) != _window(current) or original.binding != current.binding:
+    if not original.app.get("pid") or original.binding != current.binding or not has_same_title(original, current):
+        return False
+    if _window(original) != _window(replace(current, window=original.window)):
         return False
 
     if not any(element.focused for element in original.elements) and not selected_rows(original):
