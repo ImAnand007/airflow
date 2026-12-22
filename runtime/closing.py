@@ -7,6 +7,8 @@ from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
 from . import quoted
+from .actions import VERBS
+from .actiontiming import extract_verb
 from .longtask import NOTHING_CAME
 
 if TYPE_CHECKING:
@@ -22,6 +24,7 @@ if TYPE_CHECKING:
 ASK_INTENT = "ask"
 CLOSE = ("The task has ended. Reply with one answer line only: what was done and what was not, in the "
          "user's language. No other line is accepted.")
+MOST_PLAIN_CHARACTERS = 600
 DEFAULT_UNFINISHED = "I could not finish the task."
 DEFAULT_UNANSWERED = "The model did not answer. Check the connection and try again."
 DEFAULT_UNTOLD = "I could not say what was done."
@@ -184,15 +187,22 @@ def _planned_answer(closing: Closing) -> str:
     report = closing.report
     before = closing.brain.last
     try:
-        lines = closing.brain.plan(report.lang, f"{report.transcript.rstrip()} {CLOSE}", closing.snapshot,
-                                   _shown(closing), **_notes_of(closing))
+        lines = list(closing.brain.plan(report.lang, f"{report.transcript.rstrip()} {CLOSE}", closing.snapshot,
+                                        _shown(closing), **_notes_of(closing)))
         answers = [action.text.strip() for action in lines if action.verb == "answer" and action.text]
     except (BrainError, OSError, RuntimeError, ValueError):
         return ""
     finally:
         _count_call(closing, before)
 
-    return " ".join(answers)
+    return " ".join(answers) if lines else _plain_words(closing.brain.last)
+
+
+def _plain_words(call: Call) -> str:
+    """What the planner said with no answer line around it: its words count, a broken action line does not."""
+    said = " ".join((call.text or "").split())
+
+    return "" if extract_verb(said) in VERBS else said[:MOST_PLAIN_CHARACTERS]
 
 
 def _shown(closing: Closing) -> list[str]:

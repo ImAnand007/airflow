@@ -16,8 +16,8 @@ class Closed:
     sees_content = True
 
     def __init__(self, reply: str = 'answer "closed."', cost: float = 0.25, ms: float = 42.0,
-                 fails: bool = False) -> None:
-        self.reply, self.cost, self.ms, self.fails = reply, cost, ms, fails
+                 fails: bool = False, said: str = "") -> None:
+        self.reply, self.cost, self.ms, self.fails, self.said = reply, cost, ms, fails, said
         self.turns: list[dict[str, object]] = []
         self.notes: list[str] = []
         self.last = Call(provider="fake", model="fake")
@@ -25,7 +25,7 @@ class Closed:
     def plan(self, lang, transcript, snap, history, notes=None):
         self.turns.append({"transcript": transcript, "history": list(history), "snap": snap})
         self.notes = list(notes or [])
-        self.last = Call(provider="fake", model="fake", cost_usd=self.cost, ms_total=self.ms)
+        self.last = Call(provider="fake", model="fake", cost_usd=self.cost, ms_total=self.ms, text=self.said)
         if self.fails:
             raise BrainError("the stream failed")
         yield from parse(self.reply)

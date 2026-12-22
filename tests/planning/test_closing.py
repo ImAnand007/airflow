@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import pytest
+
 from runtime.closing import CLOSE, DEFAULT_UNFINISHED, closing_answer
 from runtime.errors import Unanswered
 from runtime.executor import Result
@@ -228,6 +230,19 @@ def test_a_closing_request_gets_no_screen_when_no_planning_turn_was_given_one() 
     session.handle("play a game", "en", max_rounds=AutomaticTurns(2))
 
     assert planner.turns[-1]["snap"] is None
+
+
+@pytest.mark.parametrize(("said", "answer"), [
+    ("Two orders were loaded;\nthe third one is missing.", "Two orders were loaded; the third one is missing."),
+    ("press #", DEFAULT_UNFINISHED),
+    ("", DEFAULT_UNFINISHED),
+])
+def test_closing_words_with_no_answer_line_around_them_are_still_told(said: str, answer: str) -> None:
+    closed = closing(Closed(reply="", said=said))
+
+    closing_answer(closed)
+
+    assert closed.report.answer == answer
 
 
 class Offline(Planner):
