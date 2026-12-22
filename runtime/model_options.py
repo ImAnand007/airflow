@@ -71,6 +71,9 @@ DISABLED_REASONING = {"enabled": False}
 # effort, and a turn with a picture and reasoning ended at the limit with no line. Only a turn the policy or
 # a stuck-task recovery asks to think gets this room; every other turn keeps its own smaller limit.
 MAX_TOKENS_WITH_REASONING = 4096
+# A turn asked to think that is not done here is going round in circles: 60 thoughts took 1,703 tokens at most,
+# and one that filled the whole room took 18 seconds for nothing. It is asked again for its lines alone.
+MAX_TOKENS_OF_A_THOUGHT = 2048
 
 
 @dataclass(frozen=True)
@@ -199,8 +202,10 @@ def max_tokens(request: ChatRequest, memory: ReasoningMemory | None = None) -> i
     """Never ask for fewer tokens than the model needs, its reasoning included."""
     quirk = registry.quirk_for(request.model)
     minimum = quirk.minimum_max_tokens if quirk is not None else 0
-    if is_reasoning(request, memory):
+    if rejects_disabled_reasoning(request.provider, request.model, memory):
         minimum = max(minimum, MAX_TOKENS_WITH_REASONING)
+    elif request.limited_reasoning:
+        minimum = max(minimum, MAX_TOKENS_OF_A_THOUGHT)
 
     return max(request.max_tokens, minimum)
 

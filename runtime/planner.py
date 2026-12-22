@@ -238,7 +238,8 @@ class ChatBrain:
         request = model_options.ChatRequest(
             provider=self.provider, model=call.model, messages=attempt.messages, temperature=self.temperature,
             max_tokens=attempt.maximum_tokens or self.max_tokens,
-            limited_reasoning=self.limited_reasoning or attempt.reasoning_error is not None,
+            limited_reasoning=(self.limited_reasoning and not attempt.leaves_thought_out
+                               or attempt.reasoning_error is not None),
             is_latency_routed=self.is_latency_routed)
         body = model_options.chat_body(request, self.reasoning_memory)
         call.effective_route = model_options.effective_route(self.provider, body)

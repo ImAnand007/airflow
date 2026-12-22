@@ -48,7 +48,7 @@ def test_a_request_that_reasons_has_room_for_the_thought_and_the_reply() -> None
     body = body_of(limited_reasoning=True)
 
     assert body["reasoning"] != model_options.DISABLED_REASONING
-    assert body["max_tokens"] == model_options.MAX_TOKENS_WITH_REASONING
+    assert body["max_tokens"] == model_options.MAX_TOKENS_OF_A_THOUGHT
 
 
 def test_a_request_that_does_not_reason_keeps_its_short_limit() -> None:
@@ -80,7 +80,7 @@ def test_a_request_that_reasons_has_room_on_another_gateway() -> None:
     finally:
         brain.http.close()
 
-    assert endpoint.bodies[0]["max_tokens"] == model_options.MAX_TOKENS_WITH_REASONING
+    assert endpoint.bodies[0]["max_tokens"] == model_options.MAX_TOKENS_OF_A_THOUGHT
 
 
 def test_a_reply_cut_before_any_line_is_retried_once_with_more_room() -> None:
@@ -155,6 +155,8 @@ def test_a_turn_that_already_had_the_reasoning_room_is_asked_once_for_the_lines_
     first, second = (body["messages"] for body in endpoint.bodies)
     assert lines == ["done"]
     assert second == [*first, {"role": "user", "content": LINES_ONLY}]
+    assert endpoint.bodies[1]["reasoning"] == model_options.DISABLED_REASONING
+    assert endpoint.bodies[1]["max_tokens"] == model_options.MAX_TOKENS_WITH_REASONING
 
 
 def test_a_refusal_fallback_never_reopens_the_room_retry() -> None:
