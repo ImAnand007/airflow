@@ -154,6 +154,7 @@ class _Pack:
         self.search_references = {L.fold(word) for word in f.get("search_references", [])}
         self.reference_joins = {L.fold(word) for word in f.get("reference_joins", [])}
         self.about_words = _phrases(f.get("about_words"))
+        self.subject_openings = _phrases(f.get("subject_openings"))
         self.media_verbs = _phrases(f.get("media_verbs"))
         known_verbs = {phrase for phrase, _ in self.verbs}
         self.search_breaks = _phrases(f.get("search_breaks"))

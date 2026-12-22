@@ -123,6 +123,9 @@ fast:
             "hazme el favor de", "hacé el favor de", "hace el favor de", "hacéme el favor",
             "haceme el favor", "cuando tengas un momento", primero, primera, primer, finalmente,
             seguidamente, "por último", "por ultimo"]
+  # Fillers that, right after a search or a playback verb, are part of what is asked for ("buscá
+  # primera dama"). "primero" alone still orders the request ("buscá primero vuelos").
+  subject_openings: [primer, primera, "primero de", "che guevara"]
   # The words that introduce the topic of a page a site names ("el artículo de Wikipedia sobre X").
   about_words: ["sobre", "acerca de"]
   # Equivalent phrases for recall (runtime/plancache.py): a request that says the same thing with

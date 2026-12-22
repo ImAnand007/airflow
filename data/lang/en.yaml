@@ -99,6 +99,9 @@ fast:
             "do me a favor", "do me a favor and", "do me a favour", "do me a favour and",
             "if you do not mind", "if you don't mind", "when you have a moment", "for me", "for us",
             first, firstly, finally, lastly, afterwards, afterward, "after that"]
+  # Fillers that, right after a search or a playback verb, are part of what is asked for
+  # ("search for first aid", "play Hey Jude").
+  subject_openings: [hey, ok, okay, "come on", first, finally]
   # The words that introduce the topic of a page a site names ("the Wikipedia article about X").
   about_words: ["about"]
   # Equivalent phrases for recall (runtime/plancache.py): a request that says the same thing with

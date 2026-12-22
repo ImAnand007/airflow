@@ -61,6 +61,17 @@ def filler_bounds(pack: PlaybackPack, folded: list[str]) -> tuple[int, int]:
     return start, end
 
 
+def _subject_start(pack: PlaybackPack, folded: list[str]) -> int:
+    """The position after the leading fillers that cannot belong to the subject."""
+    from .playback import filler_before_subject
+
+    start = 0
+    while width := filler_before_subject(pack, folded[start:]):
+        start += width
+
+    return start
+
+
 def _is_video_frame(pack: PlaybackPack, words: list[str]) -> bool:
     """Whether these words are a video-request frame that joins a site."""
     return any(tuple(words) == phrase for phrase in pack.video_prefixes)
@@ -110,12 +121,13 @@ def split_named_site(
     quoted_indices = quoted_indices or set()
     folded = [L.fold(token) for token in tokens]
     first, last = filler_bounds(context.pack, folded)
+    opening = tokens[_subject_start(context.pack, folded):first]
     quoted_indices = {index - first for index in quoted_indices if first <= index < last}
     tokens = tokens[first:last]
     folded = folded[first:last]
 
     if not folded:
-        return None, tokens
+        return None, opening
 
     hit = None
     start = 0
@@ -125,12 +137,14 @@ def split_named_site(
             hit, start = candidate, index
             break
     if hit is None:
-        return None, tokens
+        return None, opening + tokens
     end, url, before, after = hit
     left = start - before if before else 0
     right = end + after if left == 0 else end
 
-    return url, tokens[:left] + tokens[right:]
+    subject = opening + tokens[:left] if left else []
+
+    return url, subject + tokens[right:]
 
 
 def named_site_search(context: PlaybackContext, after: str) -> str | None:

@@ -18,6 +18,9 @@ TOKEN = re.compile(rf"{L.WORD_PATTERN}(?:['’]{L.WORD_PATTERN})*")
 class PlaybackPack(Protocol):
     code: str
     fillers: list[tuple[str, ...]]
+    subject_openings: Sequence[tuple[str, ...]]
+    topic_modifiers: set[str]
+    search_references: set[str]
     about_words: Sequence[tuple[str, ...]]
     contractions: dict[str, tuple[str, ...]]
     video_prefixes: list[tuple[str, ...]]
@@ -107,6 +110,20 @@ def ends(tokens: list[str], phrases: Sequence[tuple[str, ...]]) -> int:
     return 0
 
 
+def filler_before_subject(pack: PlaybackPack, tokens: list[str]) -> int:
+    """Length of the filler these words start with, 0 when it can belong to what is searched for or played."""
+    filler = starts(tokens, 0, pack.fillers)
+    if filler > starts(tokens, 0, pack.subject_openings):
+        return filler
+
+    following = tokens[filler:]
+    subject_starters = pack.search_articles | pack.topic_modifiers | pack.search_references
+    if subject_starters.intersection(following[:1]) or (filler and filler_before_subject(pack, following)):
+        return filler
+
+    return 0
+
+
 def remove_prefix(
     pack: PlaybackPack,
     words: list[str],
@@ -148,7 +165,7 @@ def query(pack: PlaybackPack, words: list[str], keep_articles: bool = False, *, 
     words = [word for word in words if word]
     while words:
         folded = [bare(word) for word in words]
-        prefix = starts(folded, 0, pack.fillers)
+        prefix = filler_before_subject(pack, folded)
         if prefix:
             words = words[prefix:]
             continue
