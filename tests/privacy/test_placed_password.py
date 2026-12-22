@@ -59,3 +59,8 @@ def test_what_follows_a_doubtful_value_is_never_left_in_clear(language: str, sai
 def test_a_password_of_several_words_is_hidden_whole() -> None:
     assert mask_secrets("escribí perro azul en el campo de contraseña", "es") == (
         "escribí {secret.1} en el campo de contraseña", ["perro azul"])
+
+
+@pytest.mark.parametrize("said", ["type . in the password field", "type '' in the password field"])
+def test_a_field_said_with_no_value_hides_nothing(said: str) -> None:
+    assert mask_secrets(said, "en") == (said, [])

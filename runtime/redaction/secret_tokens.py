@@ -69,12 +69,14 @@ def is_word(token: str, words: frozenset[str]) -> bool:
     return bool(word) and not is_quoted(token) and not has_placeholder(token) and word in words
 
 
-def build_found(context: Masking, value: tuple[int, int], next_index: int) -> Found:
-    """Build the finding for the tokens in the range, without its quotes or its closing punctuation."""
+def build_found(context: Masking, value: tuple[int, int], next_index: int) -> Found | None:
+    """Build the finding for the tokens in the range, or None when they are only quotes or punctuation."""
     start = context.tokens[value[0]].start()
     text = context.text[start:context.tokens[value[1] - 1].end()]
     said = text if is_quoted(text) else text.rstrip(TRAILING_PUNCTUATION)
     offset = 1 if is_quoted(said) else 0
+    if len(said) <= 2 * offset:
+        return None
 
     return Found(said[offset:len(said) - offset], start + offset, start + len(said) - offset, next_index)
 

@@ -12,7 +12,7 @@ CLAUSE_ENDS = ".,;!?"
 
 @dataclass(frozen=True)
 class Placed:
-    """A value said together with its password field; `found` is None when it is masked already."""
+    """A value said together with its password field; `found` is None when there is nothing left to hide."""
 
     start: int
     next_index: int
