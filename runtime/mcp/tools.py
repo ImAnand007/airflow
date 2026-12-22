@@ -34,12 +34,19 @@ class ToolTable:
         return [{"name": name, "description": self._descriptions[name], "inputSchema": SCHEMAS[name]}
                 for name in TOOL_ORDER]
 
-    def call(self, parameters: object) -> dict:
-        """Run one tools/call and return its result object."""
+    def arrive(self) -> int:
+        """Mark when a request arrived, before it waits for its turn."""
+        return self._facade.arrive()
+
+    def call(self, parameters: object, arrival: int | None = None) -> dict:
+        """Run one tools/call and return its result object; `arrival` is now when omitted."""
         name, arguments = read_call(parameters)
         handler = _HANDLERS.get(name)
         if handler is None:
             raise wire.RpcError(wire.INVALID_PARAMS, f"unknown tool: {name}")
+
+        if handler is act:
+            self._facade.resume(self.arrive() if arrival is None else arrival)
 
         with untrusted():
             return handler(self._facade, arguments).as_object()

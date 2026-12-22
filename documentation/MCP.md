@@ -121,6 +121,10 @@ not finish. Both record status `stopped`. Starting a new task after an earlier s
 older stop when the task begins; a newer stop, including a repeated double Escape, is never
 cleared by an older queued task.
 
+A `freefall_act` that arrives after `freefall_stop` clears that stop and runs; one that was already
+waiting when the stop arrived does not run. A stop the person raised, by double Escape or by taking
+over, is never cleared by `freefall_act`: it answers `stopped` until a new task begins.
+
 `freefall_act` holds one lock for the whole batch and its post-batch observation. Observing, tasks
 and judging also serialize on that lock and do not interleave with a batch. `freefall_stop` and
 `ping` are answered without waiting for it.

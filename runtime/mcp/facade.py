@@ -68,6 +68,14 @@ class Facade(Protocol):
         """Stop the running task now."""
         ...
 
+    def arrive(self) -> int:
+        """Mark when a request arrived, so a later stop still reaches it."""
+        ...
+
+    def resume(self, arrival: int) -> None:
+        """Let actions that arrived after freefall_stop run again."""
+        ...
+
     def set_mode(self, mode: str) -> None:
         """Switch between acting, guiding and dry runs."""
         ...
@@ -164,6 +172,15 @@ class ServiceFacade:
     def stop(self) -> None:
         """Stop the running task at once, without waiting for the lock the task holds."""
         self._cancellation.stop(self._live_stop(), self._identity.clear)
+
+    def arrive(self) -> int:
+        """The cancellation revision a request arrived under, read without waiting for the lock."""
+        return self._cancellation.arrive()
+
+    def resume(self, arrival: int) -> None:
+        """Clear an older freefall_stop once what it stopped has ended; a stop of the person stays."""
+        with self._lock:
+            self._cancellation.release(arrival, self._live_stop())
 
     def set_mode(self, mode: str) -> None:
         """Switch between acting, guiding and dry runs; an unknown mode is rejected."""

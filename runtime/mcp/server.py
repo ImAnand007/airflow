@@ -50,14 +50,14 @@ class Server:
             if self._answers_instantly(message):
                 self._answer(message)
                 continue
-            self._requests.put(message)
+            self._requests.put((message, self._tools.arrive()))
 
     def _work(self) -> None:
         while True:
-            message = self._requests.get()
-            if message is None:
+            request = self._requests.get()
+            if request is None:
                 return
-            self._answer(message)
+            self._answer(*request)
 
     def _answers_instantly(self, message: wire.Message) -> bool:
         """Whether this request must not queue behind a running task.
@@ -70,9 +70,9 @@ class Server:
             return True
         return message.method == "tools/call" and tool_name(message.parameters) == STOP_TOOL
 
-    def _answer(self, message: wire.Message) -> None:
+    def _answer(self, message: wire.Message, arrival: int | None = None) -> None:
         try:
-            result = self._result_of(message)
+            result = self._result_of(message, arrival)
         except wire.RpcError as error:
             self._send(wire.failure(message.identifier, error))
             return
@@ -83,7 +83,7 @@ class Server:
 
         self._send(wire.success(message.identifier, result))
 
-    def _result_of(self, message: wire.Message) -> object:
+    def _result_of(self, message: wire.Message, arrival: int | None) -> object:
         if message.method == "initialize":
             return _initialize()
         if message.method == "ping":
@@ -91,7 +91,7 @@ class Server:
         if message.method == "tools/list":
             return {"tools": self._tools.descriptions()}
         if message.method == "tools/call":
-            return self._tools.call(message.parameters)
+            return self._tools.call(message.parameters, arrival)
 
         raise wire.RpcError(wire.METHOD_NOT_FOUND, f"unknown method: {message.method}")
 

@@ -24,6 +24,7 @@ class Cancellation:
         self._lock = threading.Lock()
         self._revision = 0
         self._observation_epoch = 0
+        self._own_stop: int | None = None
 
     def capture(self, stop_flag: object | None) -> CancellationMark:
         """Snapshot the cancellation revision and live stop state at scheduling."""
@@ -38,9 +39,23 @@ class Cancellation:
             self._revision += 1
             self._observation_epoch += 1
             if _has_stop(stop_flag):
-                stop_flag.set()
+                self._raise_stop(stop_flag)
             if invalidate is not None:
                 invalidate()
+
+    def arrive(self) -> int:
+        """The cancellation revision a request arrived under."""
+        with self._lock:
+            return self._revision
+
+    def release(self, arrival: int, stop_flag: object | None) -> None:
+        """Clear the stop this server raised before a request arrived, never one from the person."""
+        with self._lock:
+            clear_if_current = getattr(stop_flag, "clear_if_current", None)
+            if self._revision != arrival or self._own_stop is None or not callable(clear_if_current):
+                return
+
+            clear_if_current(self._own_stop)
 
     def capture_observation(self) -> ObservationMark:
         """Start a fresh observation and snapshot the cancellation state it belongs to."""
@@ -72,7 +87,8 @@ class Cancellation:
             if not _has_stop(stop_flag):
                 return self._revision == mark.revision
             if self._revision != mark.revision:
-                _raise_stop(stop_flag)
+                if not stop_flag.is_set():
+                    self._raise_stop(stop_flag)
                 return False
             if mark.live_stop is None:
                 return not stop_flag.is_set()
@@ -83,13 +99,16 @@ class Cancellation:
         with self._lock:
             return self._revision == mark.revision
 
+    def _raise_stop(self, stop_flag: object) -> None:
+        before = capture_stop(stop_flag)
+        is_raised_by_the_person = before.is_set and before.revision != self._own_stop
+
+        stop_flag.set()
+        # A stop of the person landing in between moves the revision further, so it is never cleared as ours.
+        self._own_stop = None if before.revision is None or is_raised_by_the_person else before.revision + 1
+
 
 def _has_stop(stop_flag: object | None) -> bool:
     if stop_flag is None:
         return False
     return all(callable(getattr(stop_flag, name, None)) for name in ("set", "clear", "is_set"))
-
-
-def _raise_stop(stop_flag: object) -> None:
-    if not stop_flag.is_set():
-        stop_flag.set()

@@ -67,6 +67,7 @@ class FakeFacade:
         self.actions: list[tuple[str, str]] = []
         self.questions: list[tuple[str, str]] = []
         self.stopped = 0
+        self.resumed: list[int] = []
         self.mode = Mode.DRY_RUN
         self.table = TaskTable()
         self.block_tasks = False
@@ -106,6 +107,12 @@ class FakeFacade:
     def stop(self) -> None:
         self.stopped += 1
         self.release.set()
+
+    def arrive(self) -> int:
+        return self.stopped
+
+    def resume(self, arrival: int) -> None:
+        self.resumed.append(arrival)
 
     def set_mode(self, mode: str) -> None:
         self.mode = Mode(mode)
