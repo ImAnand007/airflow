@@ -1,6 +1,8 @@
 from ..pagetext import MAX_CHARS
 
 MAX_READS = 6
+MOST_PLACES = 3                  # texts kept without being asked for, of the places the task last came back to
+PLACE_CHARS = 4000
 OLDER_READ_CHARS = 2000
 OLDER_READ_TAIL_CHARS = 50
 OMISSION_MARKER = "\n[... {omitted} characters omitted ...]\n"

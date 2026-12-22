@@ -16,6 +16,7 @@ from .gestures import Sample
 from .identity import Identities
 from .places import FOCUS, Place, Slot
 from .refusals import Refusals
+from .returns import Returns
 from .screen import Screen
 from .unfilled import UnfilledForms
 
@@ -56,6 +57,7 @@ class Visit:
 class RoundTrips:
     def __init__(self, request: str = "") -> None:
         self._atlas, self._forms, self._refusals = Atlas(request), UnfilledForms(), Refusals()
+        self.returns = Returns()
         self.opened_new_place = self.is_left_for_a_wait = False
         self._visits: list[Visit] = []
         self._place: Place | None = None
@@ -184,8 +186,10 @@ class RoundTrips:
             self._atlas.arrive(is_new=earlier is None, is_idle=is_idle)
 
         self._latest[place.words] = place
+        step = self._visits[-1].name if self._visits else ""
+        self.returns.observe(step, has_moved_place=has_moved_place, is_known=earlier is not None)
         self._forms.observe(place.words, snapshot, has_moved_place=has_moved_place, is_idle=is_idle)
-        self._atlas.observe(place.words, snapshot, self._visits[-1].name if self._visits else "")
+        self._atlas.observe(place.words, snapshot, step)
 
     def _open(self, place: Place) -> None:
         self._seen.add(place.words)

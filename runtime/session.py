@@ -299,6 +299,8 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
                     break
                 if progress:
                     given += progress.planning(sees)
+                    if cloud and sees and takes_notes:
+                        reads.keep_place(progress.trips.returns.take(), lambda: self._read(cloud))
                 if escalation is not None:
                     escalation.planned()
                 short_prompt = None

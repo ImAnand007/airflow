@@ -599,6 +599,11 @@ README carries the measured table and its conditions.
   for each step what those places said about the request (`telling.py`) and which links and rows close to it were
   never opened (`leads.py`): the ones in front, or else those of other places and the parts of what is open. A
   control with a risk is never one of them, and a planner that sees no content is told only names of controls.
+- `runtime/progress/returns.py` notices a step that brings back a part of an app the task has seen, by the same
+  control or with the same words. A planner is only shown the screen in front, so the text of that part is then read as
+  its own `read` line does (0.2 s) and goes with its notes as what was last seen there, for the last three of them and
+  4,000 characters each (`runtime/notebook/`): it no longer goes back and forth to see again what it saw. A planner that
+  sees only controls gets none of it.
 - `runtime/progress/refusals.py` remembers what was chosen when a step only added a text that refuses it for what it
   is (`refusals` in `data/lang/*.yaml`). After the second one the planner is told what was refused, to choose another
   one in front, and which parts of what is open it never opened, until it opens one or another choice passes. A text

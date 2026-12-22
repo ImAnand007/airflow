@@ -1,5 +1,10 @@
+from collections.abc import Callable
+
 from ..pagenote import CONTROLS_PAGE_NOTE
+from .limits import PLACE_CHARS
 from .memory import Notebook
+
+AS_LAST_SEEN = "{title}, as last seen after {place}"
 
 
 class PageReads:
@@ -24,6 +29,21 @@ class PageReads:
             return
 
         self.notice = note
+
+    def keep_place(self, place: str, read: Callable[[], tuple[str, list[str]]]) -> None:
+        """Keep the text of a part of the app that the task came back to: the planner sees only the screen in front.
+
+        Args:
+            place: The step that brought it back, empty when none did.
+            read: How to read what is in front.
+        """
+        if not place:
+            return
+
+        note, rows = read()
+        if len(rows) > 1:
+            title = AS_LAST_SEEN.format(title=rows[0], place=place)
+            self.notebook.remember(note, [title, rows[1][:PLACE_CHARS]], place)
 
     def turn_notes(self, *, controls: bool) -> list[str]:
         """Return the task notes and clear page content in controls mode."""

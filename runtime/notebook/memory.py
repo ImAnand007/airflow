@@ -1,5 +1,5 @@
 import hashlib
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from ..axtree import untrusted_text
 from ..pagenote import MAX_SOURCE_CHARS, page_note
@@ -12,6 +12,7 @@ class _Kept:
     read: PageRead
     identity: bytes
     is_clipped: bool = False
+    place: str = ""          # the part of an app a text was kept for without being asked; empty for a read of the planner
 
 
 def _identity(read: PageRead) -> bytes:
@@ -72,15 +73,23 @@ class Notebook:
         """Whether the notebook holds any successful read."""
         return bool(self._kept)
 
-    def remember(self, note: str, rows: list[str]) -> bool:
-        """Keep a successful read; a failed read returns False and stores nothing."""
+    def remember(self, note: str, rows: list[str], place: str = "") -> bool:
+        """Keep a successful read; a failed read returns False and stores nothing.
+
+        Args:
+            note: The note of the read.
+            rows: The title and the text it read, none when it failed.
+            place: What brought the task back to it, for one the planner did not ask for: it takes the place of what the
+                same part of the app said before.
+        """
         read = from_contract(note, rows)
         if read is None:
             return False
 
         identity = _identity(read)
-        self._kept = [entry for entry in self._kept if entry.identity != identity]
-        self._kept.append(_Kept(_retain(read), identity))
+        self._kept = [entry for entry in self._kept if entry.identity != identity and not (place and entry.place == place)]
+        self._kept.append(_Kept(_retain(read), identity, place=place))
+        self._bound_places()
         self._trim_older()
         self._bound()
 
@@ -101,14 +110,23 @@ class Notebook:
 
             read = entry.read
             clipped = PageRead(read.source, _clip_older(read.text), read.note)
-            self._kept[index] = _Kept(clipped, entry.identity, is_clipped=True)
+            self._kept[index] = replace(entry, read=clipped, is_clipped=True)
 
     def _bound(self) -> None:
         while len(self._kept) > limits.MAX_READS:
-            self._kept.pop(0)
+            self._drop_one()
 
         while len(self._kept) > 1 and self._over_budget():
-            self._kept.pop(0)
+            self._drop_one()
+
+    def _bound_places(self) -> None:
+        kept_for_a_place = [entry for entry in self._kept if entry.place]
+        if len(kept_for_a_place) > limits.MOST_PLACES:
+            self._kept.remove(kept_for_a_place[0])
+
+    def _drop_one(self) -> None:
+        """Forget the oldest text that nobody asked for, or else the oldest one."""
+        self._kept.remove(next((entry for entry in self._kept if entry.place), self._kept[0]))
 
     def _over_budget(self) -> bool:
         return self._total_chars() > limits.MAX_TOTAL_CHARS or self._retained_chars() > limits.MAX_TOTAL_CHARS
