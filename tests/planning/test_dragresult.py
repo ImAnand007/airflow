@@ -30,3 +30,11 @@ def test_nothing_is_said_when_the_last_action_dragged_nothing_between_two_points
 @pytest.mark.parametrize("notes", [None, [], ["a page"], [*PICTURED, "a page"]])
 def test_nothing_is_said_without_a_new_picture_to_compare(notes: list[str] | None) -> None:
     assert dragresult.hint([DRAGGED], notes) == ""
+
+
+@pytest.mark.parametrize("command", ["make the photo twice as big", "rotate the arrow"])
+def test_a_resize_or_a_turn_that_the_command_asks_for_is_not_undone(command: str) -> None:
+    told = user_message("en", command, None, [DRAGGED], notes=PICTURED)
+
+    requested, undone = told.index("asks to change its size or to turn it, go on"), told.index("key cmd+z")
+    assert requested < told.index("If it only had to move") < undone

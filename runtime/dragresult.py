@@ -9,9 +9,10 @@ from .result import FAILED, STALE
 
 DRAG_BETWEEN_POINTS = re.compile(rf"drag #\d+ \d+ \d+ \d+ \d+(?!.*   -> (?:{FAILED}|{STALE}): )")
 COMPARE_FIRST = (
-    "The last line dragged something in the picture. Compare first: if what was asked for is where it should be, reply "
-    "done. If it became bigger or smaller or turned over instead of only moving, the drag took one of its handles: reply "
-    "only key cmd+z, and next drag it by its outline, far from every handle.")
+    "The last line dragged something in the picture. Compare first: if it is now as the command asks, reply done. If the "
+    "command asks to change its size or to turn it, go on until it is so. If it only had to move and it became bigger or "
+    "smaller or turned over instead of only moving, the drag took one of its handles: reply only key cmd+z, and next drag "
+    "it by its outline, far from every handle.")
 
 
 def hint(history: Sequence[str], notes: Sequence[str] | None) -> str:
