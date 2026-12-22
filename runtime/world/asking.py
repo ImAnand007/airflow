@@ -32,7 +32,7 @@ def template_of(episode: Episode, lines: list[Action | None], skills: Mapping[st
 
     values = {value for line in lines for value in line.arguments}
     places = _places(episode, values)
-    holes = with_names(_holes(lines, skills, places), episode.request, episode.lang)
+    holes = with_names(_holes(lines, skills, places), episode)
     ask = with_holes(episode.request, holes)
     said = {value: worded(value, holes) for value in holes}
     if ask is None or None in said.values() or not _is_reusable(ask, episode):
@@ -111,11 +111,11 @@ def _is_accounted_for(ask: str, episode: Episode) -> bool:
     """Whether the steps used every folder, name and number of the sentence: a place that was open already or
     a volume that was close to the one asked for may not be so next time. An app is said by the name the
     system shows or by the one its identifier ends in, which no language changes."""
-    used = " ".join(f"{step.app.rpartition('.')[2]} {step.app_name} {step.action.label} {step.action.text}"
-                    for step in episode.steps)
+    used = " ".join(f"{step.app_name} {step.action.label} {step.action.text}" for step in episode.steps)
+    apps = {word for step in episode.steps for word in words(step.app.rpartition(".")[2]).split()}
     folders = listed(episode.lang, "folders")
     said = [word for word in spoken(ask)[1:] if not word.text.startswith("{")]
     named = [word.text for word in said if word.text[0].isupper() or word.folded in folders
              or any(map(str.isdigit, word.text))]
 
-    return set(words(" ".join(named)).split()) <= set(words(used).split())
+    return set(words(" ".join(named)).split()) <= {*words(used).split(), *(apps - folders)}

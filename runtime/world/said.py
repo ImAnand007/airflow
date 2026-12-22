@@ -20,28 +20,33 @@ def is_said(value: str, request: str) -> bool:
     return bool(places([word.folded for word in spoken(value)], [word.folded for word in spoken(request)]))
 
 
-def name_in(value: str, request: str, lang: str) -> str:
+def name_in(value: str, episode: Episode) -> str:
     """The name in a value that is a phrase of the sentence: "Lima" of "Trip to Lima" in "plan the trip to Lima".
 
-    Only after an article or a determiner. The words of a text that is only quoted are the user's, and are not kept.
+    Only after a determiner, and only for what several things of the task are named after. The words of a text
+    that was written once are the user's, and are not kept.
     """
-    sentence, words = spoken(request), spoken(value)
+    sentence, words = spoken(episode.request), spoken(value)
     found = places([word.folded for word in words], [word.folded for word in sentence])
     if len(found) != 1 or not found[0]:
         return value
 
-    is_phrase = sentence[found[0] - 1].folded in listed(lang, "articles", "determiners", "indefinite_articles")
+    is_phrase = sentence[found[0] - 1].folded in listed(episode.lang, "determiners", "indefinite_articles")
     first = next((place for place in range(len(words)) if sentence[found[0] + place].text[0].isupper()), 0)
     is_name = all(word.text[0].isupper() for word in sentence[found[0] + first:found[0] + len(words)])
 
-    return value[words[first].start:words[-1].end] if is_phrase and is_name and first <= MAX_PHRASE_WORDS else value
+    name = value[words[first].start:words[-1].end]
+    written = [step.action.text or "" for step in episode.steps if step and step.action.verb == "type"]
+    is_shared = sum(is_said(name, text) for text in written) > 1
+
+    return name if is_phrase and is_name and is_shared and first <= MAX_PHRASE_WORDS else value
 
 
-def with_names(holes: Mapping[str, str], request: str, lang: str) -> dict[str, str]:
+def with_names(holes: Mapping[str, str], episode: Episode) -> dict[str, str]:
     """The holes with the name in each value as one of its own, under the same name as the value."""
     named: dict[str, str] = {}
     for value, name in holes.items():
-        named[value] = named.setdefault(name_in(value, request, lang), named.get(value, name))
+        named[value] = named.setdefault(name_in(value, episode), named.get(value, name))
 
     return named
 
@@ -102,7 +107,7 @@ def said_values(episode: Episode) -> frozenset[str]:
     names = {label: kind for label, kind in _pressed(steps, episode.request) if _is_value(label, episode)}
     others = named_values(actions)
     holes = {fold(value): name for value, name in {**others, **names}.items() if is_said(value, episode.request)}
-    ask = with_holes(episode.request, with_names(holes, episode.request, episode.lang))
+    ask = with_holes(episode.request, with_names(holes, episode))
 
     return repeated.union(names) if ask is not None and says_enough(ask, episode.lang) else repeated
 

@@ -101,16 +101,33 @@ def test_an_app_is_said_by_the_name_the_system_shows_or_by_its_own(said: str, is
 
 
 @pytest.mark.parametrize("request_text, value, ask", [
-    ("armá el viaje a Lima en Notes", "Viaje a Lima", "armá el viaje a {text} en Notes"),
-    ("anotá pagar deuda de Ana en Notes", "pagar deuda de Ana", None),              # quoted: the words are private
-    ("creá una nota llamada viaje a Lima en Notes", "Viaje a Lima", None),
-    ("armá el viaje a lima en Notes", "Viaje a lima", None),                        # which word is the name?
-    ("armá el informe anual de ventas de Lima en Notes", "Informe anual de ventas de Lima", None),
+    ("armá el viaje a Lima en Finder y Notes", "Viaje a Lima", "armá el viaje a {text} en Finder y Notes"),
+    ("anotá pagar deuda de Ana en Finder y Notes", "pagar deuda de Ana", None),     # its words are private
+    ("agregá un aviso de denunciar a Pedro en Finder y Notes", "Denunciar a Pedro", None),
+    ("creá todo con el nombre viaje a Lima en Finder y Notes", "Viaje a Lima", None),
+    ("armá el viaje a lima en Finder y Notes", "Viaje a lima", None),               # which word is the name?
+    ("armá el informe anual de ventas de Lima en Finder y Notes", "Informe anual de ventas de Lima", None),
 ])
 def test_only_the_name_in_a_phrase_of_the_sentence_is_a_value(request_text: str, value: str, ask: str | None) -> None:
-    task = episode(request_text, step("key cmd+n", NOTES), step(f'type "{value}"', NOTES), lang="es")
+    task = episode(request_text, step(f'type "{value}"'), step("key enter", FINDER, f'row "{value}"'),
+                   step("key cmd+n", NOTES), step(f'type "{value}"', NOTES), lang="es")
 
     assert [request.ask for request in learn(World(), task)[0].requests] == ([ask] if ask else [])
+
+
+def test_the_words_of_a_note_that_was_written_once_are_not_kept() -> None:
+    task = episode("anotá la deuda de Pedro en Notes", step("key cmd+n", NOTES),
+                   step('type "deuda de Pedro"', NOTES), lang="es")
+
+    assert learn(World(), task)[0].requests == ()
+
+
+def test_an_app_whose_identifier_ends_like_a_folder_does_not_stand_for_the_folder() -> None:
+    drawing = ("com.example.Desktop", "Drawing")
+    task = episode("export the cover to Desktop", step('press button "Export"', drawing, 'button "Save"'),
+                   step('press button "Save"', drawing, 'button "Done"'))
+
+    assert learn(World(), task)[0].requests == ()
 
 
 def test_a_longer_value_nobody_said_leaves_no_request() -> None:
