@@ -2,7 +2,9 @@ import random
 
 import pytest
 
+from runtime.playback import TOKEN
 from runtime.quoted import (
+    as_written,
     find_spans,
     has_quotation,
     include_quotation,
@@ -218,3 +220,17 @@ def test_quotation_helpers_follow_the_scanned_spans() -> None:
     assert is_inside(find_spans(text), start, start + 4)
     assert include_quotation(text, start, start + 3) == "“ope”"
     assert strip_quotation_marks(['"cats"', "«dogs»", "O'Brien"]) == ["cats", "dogs", "O'Brien"]
+
+
+@pytest.mark.parametrize(("text", "words"), [
+    ('agendá "Dentista" de 15:00 a 16:30', ["agendá", "Dentista", "de", "15", "00", "a", "16", "30"]),
+    ("write to ana.paz@example.com, please", ["ana", "paz", "example", "com"]),
+])
+def test_a_part_of_a_sentence_keeps_what_was_written_between_its_words(text: str, words: list[str]) -> None:
+    assert as_written(text, TOKEN, words) in text
+    assert as_written(text, TOKEN, words) != " ".join(words)
+
+
+def test_words_that_are_not_together_in_the_sentence_are_joined() -> None:
+    assert as_written("one, two, three", TOKEN, ["one", "three"]) == "one three"
+    assert as_written("one, two", TOKEN, []) == ""

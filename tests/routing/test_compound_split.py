@@ -111,3 +111,13 @@ def test_the_pack_keeps_activity_verbs_apart_from_activity_nouns(code: str, verb
     assert (fold(noun),) not in spoken.activity_verbs
     assert (fold(noun),) in spoken.activity
     assert (fold(verb),) in spoken.activity
+
+
+@pytest.mark.parametrize(("code", "text"), [
+    ("es", 'Agendá "Dentista" el 18 de marzo, de 15:00 a 16:30'),
+    ("en", 'Schedule "Dentist" on March 18, from 15:00 to 16:30'),
+])
+def test_a_request_reaches_the_planner_as_it_was_written(code: str, text: str) -> None:
+    steps = _router().parse(text, code, final=True)
+
+    assert [step.text for step in steps] == [text]

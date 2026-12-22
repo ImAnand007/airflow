@@ -116,6 +116,17 @@ def include_quotation(text: str, start: int, end: int) -> str:
     return opening_mark + text[start:end] + closing_mark
 
 
+def as_written(text: str, token: re.Pattern[str], words: list[str]) -> str:
+    """The part of a sentence that these words of it are, with what stands between them: "16:30", an address."""
+    found = list(token.finditer(text))
+    said = [match[0] for match in found]
+    place = next((at for at in range(len(said)) if words and said[at:at + len(words)] == words), None)
+    if place is None:
+        return " ".join(words)
+
+    return include_quotation(text, found[place].start(), found[place + len(words) - 1].end())
+
+
 def _quotation_mark_indices(text: str) -> set[int]:
     """Indices of the quotation marks that open or close a scanned span."""
     indices: set[int] = set()

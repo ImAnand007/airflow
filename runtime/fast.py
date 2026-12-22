@@ -963,7 +963,7 @@ class Router:
         for i, (intent, vlen, tok, raw, after) in enumerate(cl):
             last = i == len(cl) - 1
             closed = final or not last
-            said = " ".join(raw)
+            said = quoted.as_written(text, _TOKEN, raw)
             prefix = self._leading_site(p, tok, 0, min(vlen, len(tok))) if vlen else None
             leading_site = prefix[1] if prefix and prefix[0] < vlen else None
             if (intent == "other" and playback.matches_media_verb(p, tok[:vlen])
