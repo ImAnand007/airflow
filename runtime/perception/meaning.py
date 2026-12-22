@@ -10,9 +10,10 @@ from ..clipboard_shortcuts import normalized_keys
 from ..consent import selected_rows
 from ..progress.edits import TOGGLES
 from ..revision import is_same_one, is_same_window
+from ..risklabels import writes_a_document
 from ..safety import classify, is_erase
 from ..snapshot import Element, Snapshot
-from . import editor
+from . import editor, submit
 
 if TYPE_CHECKING:
     from ..desktopstate.guard import StructuralGuard, StructuralReads
@@ -92,9 +93,8 @@ def _is_plain(action: Action, snapshot: Snapshot) -> bool:
         return False
     if is_erase(action) and strictness.is_strict():
         return False
-    if editor.names_textarea(action, snapshot):
-        return False
-    if _presses_enter(action) and any(element.focused and element.in_web for element in snapshot.elements):
+    if not _ends_a_line_of_a_document(action, snapshot) and (
+            editor.names_textarea(action, snapshot) or _presses_enter(action) and _is_in_a_page(snapshot)):
         return False
 
     return not _failed(snapshot) and classify(action, snapshot) is None
@@ -102,6 +102,16 @@ def _is_plain(action: Action, snapshot: Snapshot) -> bool:
 
 def _presses_enter(action: Action) -> bool:
     return action.verb == "key" and normalized_keys(action.text or "").rsplit("+", 1)[-1] == "enter"
+
+
+def _is_in_a_page(snapshot: Snapshot) -> bool:
+    return any(element.in_web for element in _focused(snapshot))
+
+
+def _ends_a_line_of_a_document(action: Action, snapshot: Snapshot) -> bool:
+    """Whether a bare Enter goes to a document or a sheet of a page, where it sends nothing."""
+    return submit.is_enter(action) and _is_in_a_page(snapshot) and all(
+        writes_a_document(element, snapshot.elements) for element in _focused(snapshot))
 
 
 def _failed(snapshot: Snapshot) -> bool:

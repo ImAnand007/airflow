@@ -150,6 +150,27 @@ def test_what_is_written_is_erased_where_the_keyboard_still_is_on_a_page_that_ne
     assert settled(DELETE, [page], before=page) is None
 
 
+def test_enter_ends_a_line_of_a_document_that_did_not_change_on_a_page_that_never_rests(
+        monkeypatch: pytest.MonkeyPatch) -> None:
+    enter, written = Action("key", text="enter"), screen(replace(CELL, value="=SUM(B2:B4)"), SAVE)
+    noisy = ("region",) * MAX_READS
+
+    assert settled(enter, [written], before=written, reasons=noisy) is written
+    assert settled(enter, [screen(CELL, SAVE)], before=written, reasons=noisy) is None
+    assert settled(Action("key", text="cmd+enter"), [written], before=written, reasons=noisy) is None
+
+    monkeypatch.setenv("AIRFLOW_STRICT", "1")
+    assert settled(enter, [written], before=written, reasons=noisy) is None
+
+
+@pytest.mark.parametrize("element", [
+    replace(CELL, label="Message Ana"), replace(CELL, role="AXTextField", kind="textfield")])
+def test_enter_that_may_send_what_is_written_in_a_page_keeps_the_strict_rule(element: Element) -> None:
+    page = screen(element, SAVE)
+
+    assert settled(Action("key", text="enter"), [page], before=page) is None
+
+
 @pytest.mark.parametrize("fresh", [
     screen(replace(CELL, handle="another"), SAVE), screen(replace(CELL, value="other"), SAVE),
     screen(CELL, SAVE, dialog="sheet"), screen(LIST, ROW, SAVE), screen(replace(LIST), SAVE),

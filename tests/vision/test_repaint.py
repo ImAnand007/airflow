@@ -258,3 +258,18 @@ def test_enter_follows_what_was_typed_in_a_cell_although_the_table_was_drawn_aga
     ran = board.turn.confirmed(Action("key", text="enter"), now, None, lambda: replace(now, texts=["1250"]))
 
     assert (ran is not None) is runs
+
+
+@pytest.mark.parametrize("key", ["enter", "delete"])
+def test_a_first_key_goes_to_the_document_of_a_page_that_is_drawn_again_with_the_same_text(key: str) -> None:
+    board = Board()
+    cell = Element(3, "AXTextArea", "textarea", "B5", frame=[20.0, 5.0, 8.0, 8.0], handle="grid", focused=True,
+                   in_web=True, value="=SUM(B2:B4)")
+    now = replace(board.read(), elements=[cell])
+    record_revision(now, board.cache.watch(APP["pid"]))
+    board.turn.arm(now, board.cache)
+    board.factory.watches[-1].changed_regions.add((20.0, 5.0, 8.0, 8.0))
+
+    ran = board.turn.confirmed(Action("key", text=key), now, None, lambda: replace(now, texts=["Saved"]))
+
+    assert ran is not None
