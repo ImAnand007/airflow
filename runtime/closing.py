@@ -11,8 +11,10 @@ from .actions import VERBS
 from .actiontiming import extract_verb
 from .longtask import NOTHING_CAME
 from .progress.messages import CHANGES_SCREEN
+from .session_policy import redact_line
 
 if TYPE_CHECKING:
+    from .errors import BrainError
     from .historyprivacy import PlannerHistory
     from .longtask import Budget
     from .planner import Call
@@ -28,6 +30,13 @@ CLOSE = ("The task has ended. Reply with one answer line only: what was done and
 MOST_PLAIN_CHARACTERS = 600
 DEFAULT_UNFINISHED = "I could not finish the task."
 DEFAULT_UNANSWERED = "The model did not answer. Check the connection and try again."
+DEFAULT_ACCOUNT_REFUSED = "The provider rejected the account. Check the key or sign in again in Providers."
+DEFAULT_NO_CREDIT = "The account has no credit left. Add credit or choose another account in Providers."
+DEFAULT_RATE_LIMITED = "The provider is limiting requests, or the account reached its limit. Try again in a moment."
+UNANSWERED = ("unanswered", DEFAULT_UNANSWERED)
+ACCOUNT_REFUSED = ("account_refused", DEFAULT_ACCOUNT_REFUSED)
+STATUS_PHRASES = {401: ACCOUNT_REFUSED, 403: ACCOUNT_REFUSED, 402: ("no_credit", DEFAULT_NO_CREDIT),
+                  429: ("rate_limited", DEFAULT_RATE_LIMITED)}
 DEFAULT_UNTOLD = "I could not say what was done."
 DEFAULT_COST_LIMIT = "I stopped: this request reached its limit of US${dollars}. You can change it in Settings."
 
@@ -44,6 +53,17 @@ class Closing:
     ticket: Ticket | None
     account: Callable[[Report], None]
     notes: list[str] = field(default_factory=list)
+
+
+def record_failure(report: Report, error: BrainError) -> None:
+    """Say why the planner failed in the person's language, keeping the service's own reason as the note."""
+    phrase = STATUS_PHRASES.get(error.status_code) or (UNANSWERED if error.is_passing else None)
+    if phrase is None:
+        report.error = str(error)
+        return
+
+    report.note, report.is_unanswered = redact_line(str(error)), True
+    report.error = _answer_phrase(report.lang, *phrase)
 
 
 def close_report(closing: Closing, write: Callable[[Report], None]) -> None:
@@ -104,7 +124,7 @@ def _local_reason(closing: Closing) -> str:
         return cost_limit_reason(report.lang, closing.budget.most_usd)
 
     if report.is_unanswered:
-        return _answer_phrase(report.lang, "unanswered", DEFAULT_UNANSWERED)
+        return report.error
 
     return untold_reason(report.lang) if report.finished else unfinished_reason(report.lang)
 

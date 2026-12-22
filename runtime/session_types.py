@@ -24,7 +24,7 @@ class Report:
     answer: str = ""                                  # what the brain has to tell the user (a result, a reply)
     is_answer_unchecked: bool = False                 # it was written before its effect was seen, or its done was sent back
     error: str = ""
-    is_unanswered: bool = False                       # the planner's connection was lost for good
+    is_unanswered: bool = False                       # the planner could not be reached or refused the account
     note: str = ""
     no_effect_steps: int = 0
     cloud_calls: int = 0

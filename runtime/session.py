@@ -18,7 +18,7 @@ from .privatelog import MAX_LOG_BYTES as MAX_LOG_BYTES, append_jsonl as append_j
 from .actions import TREE_CHANGING
 from .answerrequest import AnswerRequest
 from .chain import already_held, ends_for_closed_window, repeat_key
-from .closing import Closing, close_report, is_written_ahead, nothing_came
+from .closing import Closing, close_report, is_written_ahead, nothing_came, record_failure
 from .escalation import Escalation, can_escalate
 from .executor import DONE, REFUSED, STALE, STOPPED, Executor
 from .incremental.adapter import NativeOcrCache
@@ -574,7 +574,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
                     self.reader, round_wait, cloud=cloud, stopped=self.ex.stop.is_set, read_window=self._window_only))
         except BrainError as error:
             if not self._stop_if_requested(rep):
-                rep.error, rep.is_unanswered = str(error), error.is_passing
+                record_failure(rep, error)
 
             self._account(rep)
         finally:
