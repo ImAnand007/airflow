@@ -28,7 +28,7 @@ OpenAI-compatible wire. `auto` picks the first usable account among `key`, `clau
 keychain.
 
 For the subscription accounts, the authenticated CLI program controls which models are available.
-Choose a model under [Advanced options](INTELLIGENCE.md#advanced-options) or leave it on
+Choose a model in [Account and model](INTELLIGENCE.md#model-and-priority) or leave it on
 **Automatic** for the defaults above. Two alternatives worth comparing on your own tasks are
 the following models.
 
@@ -57,10 +57,10 @@ to the round count for a long one.
 
 ## Latency routing
 
-Latency routing is optional and off by default. With OpenRouter as the primary account,
-**Settings > Intelligence > Advanced options** lets the user enable it. The boolean is saved as
-`latency_routing` in the Intelligence policy (`intelligence.json`), is valid only for an OpenRouter
-primary, and is cleared when the primary account changes. It does not itself enable cloud planning
+Latency routing is optional and off by default. With OpenRouter as the primary account, the user
+enables it with the boolean `latency_routing` in the Intelligence policy (`intelligence.json`),
+edited while the app is closed. It has no switch in the settings window, is valid only for an
+OpenRouter primary, and is cleared when the primary account changes. It does not itself enable cloud planning
 or images.
 
 `FREEFALL_ROUTING` overrides the saved switch for that process. When it is set, a trimmed and

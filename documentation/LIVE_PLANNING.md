@@ -5,8 +5,21 @@ When enabled, Freefall uses Gemini Live 1 with discrete text turns for cloud pla
 
 ## Enable
 
-1. Open **Settings > Intelligence** and select **Gemini**.
-2. Open **Advanced options** and turn on the experimental text-only option.
+1. Open **Settings > Providers** and select **Gemini**.
+2. Quit the app and write this in `~/Library/Application Support/Freefall/intelligence.json`. The
+   settings window has no switch for the option.
+
+   ```json
+   {
+     "primary": "gemini",
+     "fallback": "none",
+     "profile": "balanced",
+     "model": "",
+     "limit_cents": 0,
+     "alert_percent": 80,
+     "gemini_live": true
+   }
+   ```
 
 Use a direct Gemini API key. The model must be set to **Automatic**, and no fallback account may
 be selected. The option is incompatible with a nonzero monthly budget. Leave it off if you rely on

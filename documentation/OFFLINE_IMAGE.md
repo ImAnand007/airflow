@@ -160,11 +160,11 @@ closed instead of being fetched, libraries that honor the Hugging Face offline v
 download models, and Hugging Face Hub telemetry is disabled.
 
 That launch environment does not set `FREEFALL_CLOUD=0`, so it does not disable the opt-in cloud
-planner or ordinary network actions. Cloud planning stays off until the user enables it. To keep
-planning local, choose **Only on this Mac** in **Settings > Intelligence** (saved as `"cloud":
-false`), or start the core with `FREEFALL_CLOUD=0`, which forces local planning for one run even
-after consent is saved. Looking is on by default; turn **Look at the screen when it has to** off
-in **Settings > General**, or set `FREEFALL_LOOK=0`, to prevent screen pictures from being sent when
+planner or ordinary network actions. Cloud planning stays off until the user enables it by choosing
+a provider. To go back to local planning, disconnect that provider in **Settings > Providers**
+(saved as `"cloud": false`), or start the core with `FREEFALL_CLOUD=0`, which forces local planning
+for one run even after consent is saved. Looking is on by default; turn **Look only when it is
+needed** off in **Settings > Screen**, or set `FREEFALL_LOOK=0`, to prevent screen pictures from being sent when
 cloud planning is enabled. These controls do not isolate the
 network: the offline image is not an offline runtime switch or sandbox, and opening a browser or
 app can still use the network. For a checkout run, `tools/checks/dev_launch.py --offline` also sets

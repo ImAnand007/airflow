@@ -50,9 +50,10 @@ stream stops.
   (`runtime/cloud.py`), in this order:
   - `FREEFALL_CLOUD` when it is set (`1`, `true`, `yes`, `on`, `auto` enable; `0`, `false`, `no`,
     `off` disable);
-  - otherwise the saved menu choice in the settings file ("Automatic" is `"cloud": true`, "Only
-    on this Mac" is `"cloud": false`); an explicit `"cloud": false` keeps planning local even when
-    an account is named or a key is stored;
+  - otherwise the saved choice in the settings file (`"cloud": true` or `"cloud": false`; the Python
+    menu bar app names them "Automatic" and "Only on this Mac", and in the Mac app choosing a
+    provider turns it on and disconnecting the one in use turns it off); an explicit `"cloud":
+    false` keeps planning local even when an account is named or a key is stored;
   - otherwise, if the user never chose, naming an account in the settings file or
     `FREEFALL_PLANNER` counts as consent (except `none` and unknown values); when the account is
     `auto`, `OPENROUTER_API_KEY` must be stored in Freefall's keychain entry (a key only in the
@@ -68,7 +69,7 @@ stream stops.
   `codex` program the user is already signed in to with their subscription; `none` and `auto` are
   specials. `auto` takes the first usable of key, Claude and ChatGPT, and only when cloud use is on
   as described above. A named account is never silently replaced by another; an optional backup
-  account selected in Advanced options may retry once before the first action after a quota or
+  account selected in Settings > Account and model may retry once before the first action after a quota or
   rate-limit failure, except for pictures, custom system instructions, ongoing conversations, or
   any retry that would expose more window content. The model picker reads
   `data/model_menu.json` locally and can discover a vendor's own model list. Subscription defaults
@@ -89,7 +90,7 @@ stream stops.
   `secrets.get` reads a key from the environment first, then the login keychain; a key that is only
   in the shell is not consent and does not enable cloud use. In the CLI path, storing
   `OPENROUTER_API_KEY` in Freefall's keychain entry enables cloud use under the `auto` account
-  unless the user has saved an explicit cloud choice (such as `"cloud": false`, "Only on this Mac");
+  unless the user has saved an explicit cloud choice (such as `"cloud": false`);
   a stored key for another vendor is not consent by itself. Naming an account in the settings file
   or `FREEFALL_PLANNER` is also consent when no cloud choice is saved, as described above.
 
@@ -188,7 +189,9 @@ page text from `read`, do not work with this value.
 `look.always: true`, so a picture of the window in front is attached to every turn of a
 picture-capable planner, not only a turn with no names. The runtime reads the saved app setting and
 `FREEFALL_LOOK`, with `FREEFALL_LOOK=1` turning looking on for one run and any other value turning
-it off for that run (the environment overrides the saved setting). A picture can leave only when
+it off for that run (the environment overrides the saved setting). In the Mac app, turn off **Look
+only when it is needed** in Settings > Screen to send no picture at all; turning off only **Always
+show the screen to the model** keeps the pictures a turn cannot do without. A picture can leave only when
 cloud planning is enabled by consent, looking is on, `cloud_sees` is `content`, and the selected
 planner is a vision-capable API or gateway planner; the subscription CLI planners (`claude` and
 `chatgpt`) are text-only and never receive one. In that case the planner is given a picture for the
@@ -337,7 +340,7 @@ and `models/`. Local stores that hold anything derived from requests are:
 - `usage.sqlite3` (`runtime/metrics/`): event kind, provider and model, timestamps, counts
   (including actions and pictures sent), durations, token counts, outcomes, costs and route
   outcomes; it excludes audio, transcripts, window content, image content and credentials. Usage
-  history can be paused, exported as aggregate CSV or cleared in Settings > Usage & metrics;
+  history can be paused, exported as aggregate CSV or cleared in Settings > Usage and metrics;
   clearing also removes `logs/usage.jsonl` and its rotations. `intelligence.json` holds non-secret
   policy preferences. See [INTELLIGENCE.md](INTELLIGENCE.md).
 - Optional local lessons (`lessons.json`, off by default) keep only a failure code, language and
@@ -430,7 +433,7 @@ network isolation. The `runtime` command has no `--offline` switch.
 
 Processing is local unless you enable cloud planning; there is no required account or server of
 ours that stores your data. You can inspect, export or delete the local files at any time;
-usage history can be paused, exported as aggregate CSV or cleared in Settings > Usage & metrics,
+usage history can be paused, exported as aggregate CSV or cleared in Settings > Usage and metrics,
 plan memory can be cleared from the app, and saved facts can be forgotten or cleared by voice,
 typed commands or `python -m runtime.recall` (`clear` removes every scope). Task notes and the OCR
 cache are dropped when a task ends. For privacy questions, open an issue or contact the repository

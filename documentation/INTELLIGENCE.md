@@ -55,12 +55,15 @@ and whether it is usable without further credentials). A fixed model choice is a
 
 For an optional text-only connection to Gemini, see [Live planning](LIVE_PLANNING.md).
 
-## Advanced options
+## Model and priority
 
-Choose a provider, expand **Advanced options**, select a **Model**, and save. **Recommended**
-groups three starting points by speed, balance, and precision. These suggestions reflect provider
-guidance. Results depend on the task, account, and service load. **Other models** lists the
-remaining choices. The selected identifier appears below the menu.
+Choose a provider, open **Settings > Account and model** and pick a **Model**; the choice is saved
+at once. **Recommended** groups three starting points by speed, balance, and precision. These
+suggestions reflect provider guidance. Results depend on the task, account, and service load.
+**Other models** lists the remaining choices. This page has these menus for OpenRouter, Gemini,
+Vercel AI Gateway, Claude and ChatGPT. For another provider with a saved key, right-click it in
+**Settings > Providers** and pick **Choose model**. Anthropic has no model menu in the app: it uses
+the `default_model` of `data/providers.yaml`.
 
 For Claude and ChatGPT, Freefall passes the selection to the installed program. Access depends
 on your plan and CLI version. Claude's `haiku`, `sonnet`, and `opus` aliases follow the CLI's
@@ -78,10 +81,9 @@ A reply the model cut at its token limit before any action line is retried once 
 room the reasoning path uses, and only when that room is really larger; a reply the provider filtered
 or closed, and a turn that already had that room, is an error, not a silent success. Every request
 of a turn is charged to the turn, so a retried turn counts both.
-**Automatic** preserves the provider defaults independently of recommendation labels. With a
-key-based account, it also unlocks
-**Priority**. **Balanced** can use recorded successful calls to prefer a faster model in the same
-family when its observed average cost is no higher. It compares time to the first complete action
+**Automatic** preserves the provider defaults independently of recommendation labels. **Priority**
+applies while **Model** is **Automatic**. **Balanced** can use recorded successful calls to prefer a
+faster model in the same family when its observed average cost is no higher. It compares time to the first complete action
 line over at least five successful text calls per model. If there are no such timings in the
 family, it can use older time-to-first-token measurements. The two measures are never mixed.
 
@@ -113,7 +115,7 @@ Claude's short catalog names (`haiku`, `sonnet`, `opus`) are resolved to real mo
 `data/model_names.yaml`.
 
 The tier chooses the model only: a task round is not asked to think, except an activity, which asks
-for low reasoning from its first round. Reasoning is requested otherwise only when the advanced
+for low reasoning from its first round. Reasoning is requested otherwise only when the `reasoning`
 option below asks for it, on a recovery round, or on a turn that has something to work out: its last
 step came to nothing, its picture shows what earlier clicks uncovered, or an open menu asks for one of
 its choices (`runtime/afterthought.py`).
@@ -128,37 +130,43 @@ ChatGPT subscription keeps its model too, and runs its program with the `thinkin
 `data/planners.yaml` on a turn whose last step came to nothing. The extra quality and time of these
 turns have not been measured against either service.
 
-**Fast** and **Precise** pick the catalog recommendation of that name for a command; a task uses the
-fast one unless the priority is **Precise**, which uses the precise one for tasks too.
+The **Speed** and **Precision** priorities pick the catalog's fast and precise recommendations for a
+command; a task uses the fast one unless the priority is **Precision**, which uses the precise one for
+tasks too.
 
 ## Route difficult OpenRouter tasks
 
-With **OpenRouter** selected, open **Advanced options**, set **Model** to **Automatic**, and choose
-**Balanced** under **Priority**. DeepSeek V4.1 Flash remains the default.
+With **OpenRouter** selected, open **Settings > Account and model**, set **Model** to **Automatic**,
+and choose **Balanced** under **Priority**. DeepSeek V4.1 Flash remains the default. The settings
+window has the first three options of the table. The last two have no switch there: with the app
+closed, set `"reasoning": true` or `"adaptive": true` in
+`~/Library/Application Support/Freefall/intelligence.json`, which the app writes the first time you
+change something on that page.
 
 A fixed model or a different priority suspends these routing preferences. Switching accounts clears
-them while preserving the monthly limit and warning percentage. With **Only on this Mac**, none of
+them while preserving the monthly limit and warning percentage. With cloud planning off, none of
 these options starts a remote planner.
 
 | Option | When it applies |
 | --- | --- |
 | Complex tasks | A task phrase, multiple clauses, a difficult control named in the request or on screen, or a goal phrase, in Spanish or English. A task with a chosen complex model uses it even when the request is not complex. |
-| Authorized images | Only a turn that already has permission to send an image. Selecting a model never enables images. |
-| Switch when stuck | Once per task after two ineffective steps or a detected loop, and only for at most `data/fast.yaml: escalation.rounds` (2) rounds, counted only for the rounds the rescue really plans. A rescue round that changed the screen hands the task back to its own fast model, with the rescue's plan in the history; rounds that change nothing end the task as stuck, and so does a read that cannot be verified, which no rescue may overrule. A loop found while the lines are running reaches the rescue too. Recovery applies to every turn, including one with a picture, and only to a model that reads pictures and is no weaker than the one in use. When the recovery model is the model in use, or a weaker one, the round stays on that model and is sent with reasoning: being stuck is answered by thinking, not by a worse model. |
-| Low reasoning effort | Requests low effort for every request. Without it, only an activity, a recovery round and a turn that has something to work out ask for it. Support and charges depend on the provider. A model family that cannot disable reasoning keeps its own minimum, as `data/providers.yaml` says. |
-| Learn from verified results | Compares the role's model with the default DeepSeek V4.1 Flash route using local metrics. |
+| Tasks with an image | Only a turn that already has permission to send an image. Selecting a model never enables images. |
+| Switch model when stuck | Once per task after two ineffective steps or a detected loop, and only for at most `data/fast.yaml: escalation.rounds` (2) rounds, counted only for the rounds the rescue really plans. A rescue round that changed the screen hands the task back to its own fast model, with the rescue's plan in the history; rounds that change nothing end the task as stuck, and so does a read that cannot be verified, which no rescue may overrule. A loop found while the lines are running reaches the rescue too. Recovery applies to every turn, including one with a picture, and only to a model that reads pictures and is no weaker than the one in use. When the recovery model is the model in use, or a weaker one, the round stays on that model and is sent with reasoning: being stuck is answered by thinking, not by a worse model. |
+| Low reasoning effort (`reasoning`) | Requests low effort for every request. Without it, only an activity, a recovery round and a turn that has something to work out ask for it. Support and charges depend on the provider. A model family that cannot disable reasoning keeps its own minimum, as `data/providers.yaml` says. |
+| Learn from verified results (`adaptive`) | Compares the role's model with the default DeepSeek V4.1 Flash route using local metrics. |
 
 The picker offers the models listed for OpenRouter in `data/model_menu.json`. Some models are
 text-only, and a fixed text-only choice rejects picture requests. Automatic recovery uses the
-account's balanced recommendation by default; you can choose another recovery model or turn
-recovery off. A recovery model is distinct from the backup account used for quota errors.
+account's balanced recommendation by default; you can turn recovery off, or name another model as
+`recovery_model` in `intelligence.json`. A recovery model is distinct from the backup account used
+for quota errors.
 
 Choosing a model authorizes its provider to process the existing planner request for that role. A
 switch starts a fresh conversation containing the current request, relevant action history, and
 permitted window context. All proposed actions still pass through the same local safety checks.
 Reasoning and learning are off by default, and no trial calls are made to collect samples.
 
-With learning and usage recording enabled, **Usage & metrics** shows verified successes over
+With learning and usage recording enabled, Freefall keeps verified successes over
 scored attempts by model and role. Only a visible goal can confirm success. A stalled loop or
 unverified effect counts as failure. Cancellation, refusal, and a planner's unsupported claim of
 success are never counted as success. Only the final uninterrupted model and role phase receives
@@ -173,10 +181,10 @@ forces a model change.
 
 ## OpenRouter latency routing
 
-With OpenRouter as the primary account, **Advanced options** lets you turn latency routing on or
-off. It is optional, off unless enabled, and saved as the boolean `latency_routing` in the
-Intelligence policy (`intelligence.json`). It is valid only for an OpenRouter primary, and
-switching accounts clears it with the other routing choices. Turning it on does not enable cloud
+With OpenRouter as the primary account, latency routing can be turned on with the boolean
+`latency_routing` in the Intelligence policy (`intelligence.json`), edited while the app is closed.
+It is optional, off unless enabled, and has no switch in the settings window. It is valid only for
+an OpenRouter primary, and switching accounts clears it with the other routing choices. Turning it on does not enable cloud
 planning or images.
 
 When on, OpenRouter requests to the default endpoint sort providers by latency and drop a trailing
@@ -195,7 +203,7 @@ Flash on `:nitro` remains the default, with latency routing off unless enabled.
 
 ## Read usage
 
-Open **Settings > Usage & metrics** and select a time range. Refresh to include recent commands. A
+Open **Settings > Usage and metrics** and select a time range. A
 single command can involve multiple model calls, including speculative attempts. Cached input and
 reasoning tokens are included in their corresponding totals where reported. Speech duration
 includes captured silence. Missing counts and prices can make totals incomplete. Subscription
@@ -213,9 +221,9 @@ rotations, not only the database: the core exposes `runtime.usage_log.clear()` f
 
 ## Set a monthly API budget
 
-Set a USD amount and a warning percentage under **Advanced options**. Warnings appear in
-**Intelligence** and **Usage & metrics**. Zero disables the limit. The budget counts metered API
-calls made through Freefall while enabled, starting at activation. It uses reported costs where
+Under **Monthly API budget** in **Settings > Account and model**, set a USD amount and a warning
+percentage. The same card shows what the month has used. Zero disables the limit. The budget counts
+metered API calls made through Freefall while enabled, starting at activation. It uses reported costs where
 available and estimates supported Gemini prices from tokens. Provider invoices can differ.
 
 Freefall checks the limit before each metered API call. One call can take the total over the limit.

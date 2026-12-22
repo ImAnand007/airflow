@@ -308,10 +308,10 @@ Consent is resolved in this order (`runtime/cloud.py`):
 
 1. `FREEFALL_CLOUD` when set to a recognized value: `1`, `true`, `yes`, `on` or `auto` enables;
    `0`, `false`, `no` or `off` disables.
-2. The saved menu choice in the settings file: **Automatic** (`"cloud": true`) or **Only on this
-   Mac** (`"cloud": false`). An explicit `"cloud": false` keeps planning local even when an account
-   is named or a stored key exists. Changing only `account` keeps that saved `cloud` choice, so an
-   explicit off stays off; `account: none` saves `cloud: false`.
+2. The saved choice in the settings file: `"cloud": true` (**Automatic** in the Python menu bar app)
+   or `"cloud": false` (**Only on this Mac** there). An explicit `"cloud": false` keeps planning
+   local even when an account is named or a stored key exists. Changing only `account` keeps that
+   saved `cloud` choice, so an explicit off stays off; `account: none` saves `cloud: false`.
 3. When neither is set: naming an account in the settings file `account` field or in
    `FREEFALL_PLANNER` counts as consent, except `none` and unknown values. Account values are
    `auto`, `none`, any vendor of `data/providers.yaml` (`key`, `gemini`, `vercel`, `openai`,
@@ -331,9 +331,11 @@ To enable cloud planning explicitly:
   Together, Fireworks, Cerebras, NVIDIA, Hugging Face, a local server such as Ollama, LM Studio or
   vLLM, a server compatible with the OpenAI API, or Claude or ChatGPT through the installed
   program) and complete its authorization (paste and verify a key, or sign in on the program).
-  Choosing and authorizing a provider saves the account and enables **Automatic**. To stop remote
-  requests, turn on **Only on this Mac**, which keeps saved connections while blocking remote
-  planning. A stored key by itself does not enable the Mac app.
+  Choosing and authorizing a provider saves the account and enables cloud planning. To stop remote
+  requests, right-click the provider in use and choose **Disconnect from Freefall**: planning goes
+  back to this Mac and a stored key is removed. To keep the key, quit the app and set
+  `"cloud": false` in `~/Library/Application Support/Freefall/settings.json`; choosing a provider
+  turns it on again. A stored key by itself does not enable the Mac app.
 - **Terminal:** store an API key in the login keychain under Freefall's service `freefall`, never in
   a project file:
 
