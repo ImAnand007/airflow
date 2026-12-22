@@ -9,7 +9,7 @@ from dataclasses import replace
 
 from vendor.opendive.mac import tree as T
 
-from . import apps, capabilities, chain, clipboard, controlaction, copydispatch, copyguard
+from . import apps, backgroundedit, capabilities, chain, clipboard, controlaction, copydispatch, copyguard
 from . import fileguard, linebreaks, livefield, menushortcut, savepanel
 from . import clipboard_shortcuts, handback, hitcheck, host, keys, liveapps, point
 from .background import Events, Ports, Request, as_result, deliver, key_request, press_request, scroll_request, typing_request, verify
@@ -1616,18 +1616,8 @@ class Executor(CursorActions):
         field, ax = self._focused_in_target(), self.reader.ax
         if field is None:
             return None
-        try:
-            text = ax.attr_raw(field, "AXValue")
-            if not isinstance(text, str) or not text:
-                return None
-            length = len(text.encode("utf-16-le")) // 2            # accessibility counts as the system does
-            make = getattr(ax.AS, "AXValueCreate", None)
-            whole = make(ax.AS.kAXValueCFRangeType, (0, length)) if make is not None else (0, length)
-            if ax.set_attr(field, "AXSelectedTextRange", whole) not in (0, None, True):
-                return None
-        except Exception:  # noqa: BLE001
-            return None
-        return Result(DONE, a.line(), "selected in its window")
+
+        return Result(DONE, a.line(), "selected in its window") if backgroundedit.select_whole(ax, field) else None
 
     # ---- an element's own menu (what a secondary click shows) -------------------------------
 

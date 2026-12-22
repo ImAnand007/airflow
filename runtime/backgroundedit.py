@@ -100,6 +100,21 @@ def has_text_carrying_the_tail(value: str, selected: str, text: str) -> bool:
     return bool(tail) and text.endswith(tail)
 
 
+def select_whole(accessibility: Accessibility, handle: object) -> bool:
+    """Select all the text a field says it holds; False when it holds none or takes no selection."""
+    try:
+        text = accessibility.attr_raw(handle, "AXValue")
+        if not isinstance(text, str) or not text:
+            return False
+        length = len(text.encode("utf-16-le")) // 2            # accessibility counts as the system does
+        make = getattr(accessibility.AS, "AXValueCreate", None)
+        whole = make(accessibility.AS.kAXValueCFRangeType, (0, length)) if make is not None else (0, length)
+
+        return accessibility.set_attr(handle, "AXSelectedTextRange", whole) in (0, None, True)
+    except Exception:  # noqa: BLE001  a field that cannot be asked was not selected
+        return False
+
+
 def attribute_text(accessibility: Accessibility, handle: object, name: str = "AXValue") -> str | None:
     """An attribute's whole text, past the host's cut of the converted read."""
     raw = _raw_attribute(accessibility, handle, name)
