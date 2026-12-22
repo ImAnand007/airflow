@@ -105,6 +105,20 @@ def test_mac_audio_out_keeps_only_a_small_amount_of_audio_queued() -> None:
     assert set(outdata.tolist()) == {5}
 
 
+def test_mac_audio_out_plays_a_long_reply_whole_when_it_arrives_faster_than_it_plays() -> None:
+    factory = FakeStreamFactory()
+    audio = MacAudioOut(stream_factory=factory)
+    rate = 1000
+    seconds = 30
+
+    for second in range(seconds):
+        audio.play(np.full(rate, second + 1, dtype=np.int16).tobytes(), rate)
+    outdata = np.zeros(seconds * rate, dtype=np.int16)
+    factory.streams[0].fill(outdata)
+
+    assert outdata[::rate].tolist() == list(range(1, seconds + 1))
+
+
 def test_mac_audio_out_opens_a_new_stream_when_the_rate_changes() -> None:
     factory = FakeStreamFactory()
     audio = MacAudioOut(stream_factory=factory)

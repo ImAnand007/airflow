@@ -11,7 +11,7 @@ from ..realtime.schema import AudioOut, Speaker
 
 DEFAULT_RATE = 0.5
 DEFAULT_WORDS_PER_MINUTE = 175.0
-MAXIMUM_QUEUED_SECONDS = 2.0
+MAXIMUM_QUEUED_SECONDS = 300.0  # a reply arrives faster than it plays: a lower cap cuts its start
 
 
 class OutputStream(Protocol):
