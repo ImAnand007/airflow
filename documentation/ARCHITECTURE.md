@@ -334,8 +334,8 @@ drives is looked up through the app (`runtime/targetwindow.py`, with the exact w
 `runtime/host/windowid.py`) and rechecked, so a task that opens a tab or a window keeps working in
 the same app. `dispatch.py` chooses a strategy per operation: `press.py` uses the control's own
 accessibility action (`AXPress`, `AXShowMenu`, `AXPick`, `AXConfirm`, `AXIncrement` and the like),
-`typing.py` inserts at the caret and replaces the whole value when the selection covers it,
-`scroll.py` uses `AXScrollToVisible`, and `keys.py` posts keys, text, a click at a window point or
+`typing.py` inserts at the caret, and replaces the whole value of a named one-line field or when the
+selection covers it, `scroll.py` uses `AXScrollToVisible`, and `keys.py` posts keys, text, a click at a window point or
 a wheel turn to the target process only. Every strategy that has a control reads it or its window
 back (`verify.py`); a key or a text with no target control is reported as sent but cannot be read
 back. A press or write whose native call raised or timed out is reported as accepted and final
