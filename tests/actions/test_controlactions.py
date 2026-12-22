@@ -124,11 +124,11 @@ def test_a_focused_select_only_control_refuses_text_without_sending_keys(verb: s
 
 
 @pytest.mark.parametrize("verb", ["type", "paste"])
-def test_a_numbered_control_refuses_typing_and_points_to_its_arrow_keys(verb: str) -> None:
+def test_a_numbered_control_refuses_words_and_points_to_its_arrow_keys(verb: str) -> None:
     slider = element(1, "Red", "AXSlider", "slider", value="200", value_range="0..255")
     reader = FakeReader({"h1": {"AXRole": "AXSlider", "AXTitle": "Red"}})
     executor = RecordingExecutor(reader)
-    line = 'type #1 "200"' if verb == "type" else "paste #1"
+    line = 'type #1 "bright"' if verb == "type" else "paste #1"
 
     result = executor.run(parse_line(line), snapshot(slider), "en")
 

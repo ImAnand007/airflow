@@ -14,7 +14,7 @@ from . import fileguard, livefield, menushortcut, savepanel
 from . import clipboard_shortcuts, handback, hitcheck, host, keys, liveapps, point
 from .background import Events, Ports, Request, as_result, deliver, key_request, press_request, scroll_request, typing_request, verify
 from . import lang as L, livecontrol, me, pasteguard, pointrules, seencheck, selection as text_selection, surface
-from . import successor, target as command_target, targetwindow, vision
+from . import successor, target as command_target, targetwindow, valuecontrol, vision
 from .actions import Action
 from .axtree import Element, Snapshot, safety_rules
 from . import canvasedit, drawing
@@ -326,7 +326,7 @@ class Executor(CursorActions):
                 return Result(FAILED, line, f"no element #{a.target} in the snapshot")
             if not el.enabled and a.verb in _ELEMENT_VERBS:
                 return Result(FAILED, line, "element is disabled")
-            if a.verb in ("type", "paste"):
+            if a.verb in ("type", "paste") and not valuecontrol.is_number_for(a, el):
                 refused = self._refuse_text_control(el, line)
                 if refused is not None:
                     return refused
@@ -1328,6 +1328,8 @@ class Executor(CursorActions):
         return fallback, None
 
     def _do_type(self, a, el, snap, risk) -> Result:
+        if (written := valuecontrol.write(self, a, el, snap)) is not None:
+            return written
         fallback = None
         if el is not None:
             fallback, refused = self._focus(a, el, snap, risk)

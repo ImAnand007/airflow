@@ -81,3 +81,7 @@ def test_the_planner_prompt_fits_its_size_budget() -> None:
 
 def test_planner_instructions_do_not_teach_literal_backslash_n_as_newline() -> None:
     assert "\\n" not in _text()
+
+
+def test_a_slider_a_stepper_and_a_date_take_their_value_in_one_line() -> None:
+    assert 'type #N "30"  set slider, stepper or date #N, written the way it is listed' in _text()
