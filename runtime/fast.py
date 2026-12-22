@@ -9,7 +9,7 @@ from dataclasses import dataclass
 import yaml
 
 from . import aboutsearch, apps, environment, negation, ownsearch, playback, quoted, references, routing
-from . import jotted, lang as L, searchgrammar, visible
+from . import awaited, jotted, lang as L, searchgrammar, visible
 from .pack import (
     PackSource,
     _Pack,
@@ -819,11 +819,11 @@ class Router:
     def is_task(self, steps: list, text: str, code: str) -> bool:
         """A whole request is a task when what the rules cannot resolve is task-like, or is more
         than one clause (one step on one screen is the selector's; a sequence needs a plan)."""
-        if any(step.intent == "goal" for step in steps):
-            return True
+        open_steps = [s for s in steps if s.status != READY]
+        if any(step.intent == "goal" for step in steps) or (open_steps and awaited.depends_on_a_condition(text, code)):
+            return True         # neither a rule nor a choice among names can check a condition
         if any(step.control for step in steps):
             return False
-        open_steps = [s for s in steps if s.status != READY]
         return bool(open_steps) and (len(open_steps) >= 2 or any(
             s.intent == "ask" or self.task_like(s.text, code) or self.account_like(s.text, code)
             for s in open_steps))

@@ -1015,6 +1015,16 @@ described_goals:
              pocos, pocas, mi, mis, tu, tus, su, sus, este, esta, estos, estas, ese, esa, esos, esas, esto, eso, aquel,
              aquella, que, como, quien, cuanto, cuando, donde, si]
 
+# Palabras de un pedido que puede depender de algo que todavía no pasó (runtime/awaited.py). Con cualquiera de ellas se le
+# dice al planificador cómo esperarlo, y solo él decide si hay algo que esperar: por eso la lista es amplia. Un pedido
+# con una de las condiciones además se planifica en vez de apretar el control que nombra. Van con sus acentos.
+awaited:
+  conditions: [si, cuando, "en cuanto", "una vez que", "ni bien", "tan pronto como", "apenas termine", "apenas acabe",
+               "apenas empiece", "apenas llegue", "apenas aparezca", "apenas haya", "apenas esté", "apenas se",
+               "apenas baje", "apenas suba"]
+  times: [apenas, "hasta que", "a que", "después de que", "despues de que", "después que", "antes de que", "antes que",
+          mientras]
+
 # Un pedido que solo pide esperar ("esperá hasta que termine la descarga"), que queda hecho sin ninguna acción cuando
 # termina la espera (runtime/progress/waiting.py). Tiene que estar hecho solo de estas palabras y en este orden: lo
 # que lo abre, y después lo que se espera y cómo termina, o al revés. No va ninguna palabra que también pueda ser

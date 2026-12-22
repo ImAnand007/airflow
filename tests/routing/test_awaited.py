@@ -1,0 +1,62 @@
+from __future__ import annotations
+
+import pytest
+
+from runtime.awaited import STAY_ON_WATCH, depends_on_a_condition, hint
+from runtime.live import LiveCommand
+from runtime.request import user_message
+from tests.routing.test_activity_routing import _router
+from tests.support.live_fakes import FakeExecutor, FakeSession, screen as screen
+
+
+@pytest.mark.parametrize(("request_text", "language"), [
+    ("If Samir declines, page the backup", "en"), ("once each window shows Open, give it a bypass", "en"),
+    ("buy as soon as it goes above 28.90", "en"), ("keep an eye on it until she answers", "en"),
+    ("apenas termine la descarga, avisame", "es"), ("si sube de 28,90 comprá", "es"),
+    ("avisame cuando conteste", "es"), ("esperá hasta que termine", "es"), ("después de que cargue apretá enviar", "es"),
+    ("en cuanto termine cerralo", "es"), ("if it ends close it", "es"),
+])
+def test_a_request_with_a_condition_or_a_time_is_told_how_to_wait_after_the_command(request_text: str,
+                                                                                 language: str) -> None:
+    message = user_message(language, request_text, None, [])
+
+    assert message.index(request_text) < message.index(STAY_ON_WATCH)
+
+
+@pytest.mark.parametrize(("request_text", "language"), [
+    ("open the settings", "en"), ("play some music", "en"), ("abrí Spotify", "es"), ("sí, mandalo", "es"),
+    ("decime cuándo se abrió el incidente", "es"), ("bajá el volumen", "es"),
+])
+def test_a_request_with_none_of_those_words_is_told_nothing_more(request_text: str, language: str) -> None:
+    assert hint(request_text, language) == ""
+    assert STAY_ON_WATCH not in user_message(language, request_text, None, [])
+
+
+@pytest.mark.parametrize(("request_text", "language"), [
+    ("subí apenas un poco el volumen", "es"), ("bajá apenas el brillo", "es"), ("sí, apretá aceptar", "es"),
+    ("press the button after Save", "en"),
+])
+def test_a_word_that_is_no_condition_does_not_keep_the_choice_from_the_selector(request_text: str, language: str) -> None:
+    assert not depends_on_a_condition(request_text, language)
+
+
+def _finish(request_text: str, language: str) -> tuple[FakeSession, FakeSession, FakeExecutor]:
+    local, cloud, executor = FakeSession(), FakeSession(), FakeExecutor()
+    live = LiveCommand(local, executor, router=_router(), log=lambda *_: None, cloud=cloud)
+    try:
+        live.finish(request_text, language)
+    finally:
+        live.close()
+
+    return local, cloud, executor
+
+
+@pytest.mark.parametrize(("request_text", "language"), [
+    ("si sube de 28,90 comprá", "es"), ("press buy if it drops below 20", "en"),
+    ("if the light goes green press go", "en"), ("apretá pausa apenas termine el tema", "es"),
+])
+def test_a_short_request_with_a_condition_is_planned_whole_instead_of_pressing_what_it_names(request_text: str,
+                                                                                         language: str) -> None:
+    local, cloud, executor = _finish(request_text, language)
+
+    assert len(cloud.calls) == 1 and local.calls == [] and executor.ran == []

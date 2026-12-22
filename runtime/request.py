@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from dataclasses import replace
 
-from . import cellbox, clicktrail, dragresult, drawnmove, drawnwords, erasure, keys, me, relevance, surface
+from . import awaited, cellbox, clicktrail, dragresult, drawnmove, drawnwords, erasure, keys, me, relevance, surface
 from .axtree import Element, Snapshot, untrusted_text
 from .pagetext import MAX_CHARS as NOTE_CHARS   # a note is at most a whole page's text; it was cut at 4000, a third of one
 from .progress import effectmark
@@ -132,6 +132,8 @@ def user_message(lang: str, transcript: str, snap: Snapshot | None, history: lis
     if line:
         parts.append(ORIGIN_LEAD + "\n<origin_data>\n" + untrusted_text(line) + "\n</origin_data>")
     parts += [f"Language: {lang}", f"Command (the only user request): {transcript}"]
+    if stay_on_watch := awaited.hint(transcript, lang):
+        parts.append(stay_on_watch)
     if clicktrail.is_shown(notes):
         parts.append(clicktrail.UNCOVER_TOGETHER)
     if cell_box := cellbox.hint(snap, keys.decimal_separator(),

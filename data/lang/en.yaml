@@ -897,6 +897,13 @@ described_goals:
              many, several, few, my, your, his, her, our, their, its, it, it's, he, she, they, we, you, i, this, that,
              these, those, how, what, who, when, where, why, whether, if, one]
 
+# Words of a request that may depend on something that has not happened yet (runtime/awaited.py). With any of them the
+# planner is told how to wait for it, and it alone decides whether there is something to wait for, so the list is wide.
+# A request with one of the conditions is also planned instead of pressing the control it names.
+awaited:
+  conditions: [if, when, whenever, "as soon as", "the moment", "once it", "once it's", "once the", "once there"]
+  times: [once, until, till, after, before, while]
+
 # A request that asks for nothing but to wait ("wait until the download finishes"), which is done with no action once
 # the wait is over (runtime/progress/waiting.py). It has to be made of these words alone, in this order: what opens
 # it, then what is awaited and how it ends, or the other way round. A word that could also be an instruction said

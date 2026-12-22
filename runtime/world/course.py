@@ -8,6 +8,7 @@ from threading import Thread
 from typing import TYPE_CHECKING
 
 from ..actions import Action
+from ..awaited import depends_on_a_condition
 from ..effects import Effect
 from ..progress.effectmark import CHOSEN, ENTRY_SEPARATOR
 from ..result import DONE, FAILED, STOPPED, Result
@@ -55,7 +56,8 @@ class Course:
         """Carry out a request that is already known, or the first part of it that is. A small planner chooses among
         the skills that are proven instead."""
         request, lang = self.report.transcript, self.report.lang
-        lines = match.known(self.world, request, lang, bundle)
+        is_conditional = depends_on_a_condition(request, lang)      # a learned line would run without checking it
+        lines = () if is_conditional else match.known(self.world, request, lang, bundle)
         if lines:
             self.follow(chain(lines, (Action("done"),)), is_known=True)
             return
@@ -65,7 +67,8 @@ class Course:
                             if not (needs_a_text and formats_nothing(skill.steps)))
         proven = tuple(skill for skill in self.skills if skill.is_proven)
         if self.brain.cloud:
-            self._begin_prefix(bundle)
+            if not is_conditional:
+                self._begin_prefix(bundle)
         elif proven:
             self.follow(choose(self.brain, self.report, match.catalog(proven, self.world.apps)))
 
