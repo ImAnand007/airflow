@@ -241,10 +241,8 @@ class Executor(CursorActions):
         return keys.press(combo, should_stop=self._is_stopped, pid=pid)
 
     def _type_text(self, text: str) -> bool:
-        pid = self._key_process()
-        if pid is None:
-            return keys.type_text(text, chunk=livefield.typing_chunk(self), should_stop=self._is_stopped)
-        return keys.type_text(text, chunk=livefield.typing_chunk(self), should_stop=self._is_stopped, pid=pid)
+        return keys.type_text(text, chunk=livefield.typing_chunk(self), should_stop=self._is_stopped,
+                              pid=self._key_process(), fills_cells=livefield.is_in_a_sheet(self))
 
     def _opens_in_background(self) -> bool:
         """Whether what is opened must not take the screen from the app the user is in."""

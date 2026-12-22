@@ -108,12 +108,15 @@ def press(combo: str, should_stop: Callable[[], bool] | None = None, pid: int | 
 
 
 def type_text(text: str, chunk: int = 16, delay: float = 0.004,
-              should_stop: Callable[[], bool] | None = None, pid: int | None = None) -> bool:
-    """Use physical keys for single characters, line breaks and tabs, and Unicode for text fields or unmapped keys."""
+              should_stop: Callable[[], bool] | None = None, pid: int | None = None, fills_cells: bool = False) -> bool:
+    """Use physical keys for single characters, line breaks and tabs, and Unicode for text fields or unmapped keys.
+
+    fills_cells: the text goes in a sheet, where a line break or a tab changes cell. A text with tabs always does.
+    """
     if is_hardware_app():
         return _type_as_keys(text, should_stop)
 
-    fills_cells = "\t" in text
+    fills_cells = fills_cells or "\t" in text
     for part in _parts(text, chunk):
         if should_stop is not None and should_stop():
             return False

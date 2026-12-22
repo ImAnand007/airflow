@@ -135,12 +135,17 @@ def has_an_unnamed_place(host: LiveFieldHost, snapshot: Snapshot | None) -> bool
     return isinstance(role, str) and role not in EVERYWHERE_ROLES
 
 
+def is_in_a_sheet(host: LiveFieldHost) -> bool:
+    """Whether the text being typed goes in the cells of a sheet."""
+    return bool(getattr(host._ctx, "is_in_a_sheet", False))
+
+
 def typing_chunk(host: LiveFieldHost) -> int:
     """How many characters go in one key event: anything but a text field (a calculator, a list that
     selects as one types, a game) reads keys one by one, and given "1234+5678=" in one piece takes the "1"."""
     if host.dry_run:
         return TEXT_FIELD_CHUNK
-    if getattr(host._ctx, "is_in_a_sheet", False):     # its cells open and close with the keys of each letter
+    if is_in_a_sheet(host):     # its cells open and close with the keys of each letter
         return 1
     try:
         accessibility = _accessibility(host)
