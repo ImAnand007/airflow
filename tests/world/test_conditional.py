@@ -22,7 +22,7 @@ def test_a_request_with_a_condition_is_never_carried_out_before_the_planner_read
 def test_the_known_first_part_of_a_request_with_a_condition_is_not_carried_out_first() -> None:
     ask("make a folder called Taxes in Notes", [*LEARNING, NAMING])
 
-    _, desk, _ = ask("make a folder called Trips in Notes and show the sidebar when the meeting ends", ["done"])
+    _, desk, _ = ask("make a folder called Trips in Notes and show the sidebar as soon as the meeting ends", ["done"])
 
     assert desk.rows == []
 
