@@ -10,7 +10,7 @@ from functools import partial
 
 from vendor.opendive.mac import tree as T
 
-from . import apps, backgroundedit, capabilities, chain, clipboard, controlaction, copydispatch, copyguard
+from . import apps, backgroundedit, capabilities, cellbox, chain, clipboard, controlaction, copydispatch, copyguard
 from . import fileguard, linebreaks, livefield, menushortcut, savepanel, strictness
 from . import clickmark, clipboard_shortcuts, handback, hitcheck, host, keys, liveapps, point
 from .background import Events, Ports, Request, as_result, deliver, key_request, press_request, scroll_request, typing_request, verify
@@ -1261,7 +1261,8 @@ class Executor(CursorActions):
         if self._is_stopped():
             return fallback, Result(STOPPED, a.line())
         live = self._live_focused_handle(snap)
-        is_clicked = a.verb in ("type", "paste") and el.handle != live and not self._says_it_has_focus(el)
+        is_clicked = a.verb in ("type", "paste") and el.handle != live and (
+            cellbox.holds_an_address(el) or not self._says_it_has_focus(el))
         ok = not is_clicked and el.handle is not None and (
             el.handle == live or self.reader.ax.set_attr(el.handle, "AXFocused", True) == 0)
         if not ok and el.frame and el.frame[2] > 0:

@@ -122,6 +122,27 @@ def test_a_named_field_beside_the_cells_is_typed_into_without_a_click() -> None:
     assert result.status == DONE and keys.typed == ["B4"] and keys.clicks == []
 
 
+@pytest.mark.parametrize(("value", "is_clicked"), [("A1", True), ("Budget", False)])
+def test_the_box_with_the_address_of_the_cell_is_clicked_before_it_is_typed_in(value: str, is_clicked: bool) -> None:
+    reader = sheet("grid")
+    reader.ax.says("field", AXRole="AXTextField", AXTitle="Buscar", AXEnabled=True)
+
+    class Box(Sheet):
+        def _click(self, x: float, y: float, **options: object) -> bool:
+            super()._click(x, y, **options)
+            reader.ax.focus = "field"
+            return True
+
+    keys = Box(reader)
+    box = field(2, value=value, frame=[10.0, 10.0, 60.0, 20.0])
+    reader.ax.set_attr = lambda handle, name, on: setattr(reader.ax, "focus", handle) or 0
+
+    result = keys.run(parse_line('type #2 "B5"'), snapshot(box), "es")
+
+    assert result.status == DONE, result.detail
+    assert keys.typed == ["B5"] and bool(keys.clicks) is is_clicked
+
+
 def test_a_button_of_an_app_takes_no_text_and_one_of_a_page_that_reads_keys_does() -> None:
     reader = LiveReader()
     reader.ax.focus = "play"

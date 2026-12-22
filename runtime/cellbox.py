@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import re
 
-from .snapshot import Snapshot
+from .snapshot import Element, Snapshot
 
 BOX_KINDS = frozenset({"textfield", "combobox"})
 CELL_ADDRESS = re.compile(r"[A-Z]{1,3}[1-9][0-9]{0,6}")
@@ -13,8 +13,13 @@ REACH_BY_ADDRESS = ('The field #{id} holds the address of the current cell of th
 def hint(snapshot: Snapshot | None) -> str:
     """How to reach a cell when a field of the window holds the address of the current one, or an empty text."""
     for element in snapshot.elements if snapshot is not None else ():
-        is_box = element.kind in BOX_KINDS and element.enabled and not element.secure and element.handle is not None
-        if is_box and CELL_ADDRESS.fullmatch(element.value.strip()):
+        if holds_an_address(element) and element.enabled and element.handle is not None:
             return REACH_BY_ADDRESS.format(id=element.id)
 
     return ""
+
+
+def holds_an_address(element: Element) -> bool:
+    """Whether a field shows the address of a cell. A sheet only follows it after a real click, not a focus set for it."""
+    return (element.kind in BOX_KINDS and not element.secure
+            and CELL_ADDRESS.fullmatch(element.value.strip()) is not None)
