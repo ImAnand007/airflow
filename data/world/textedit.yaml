@@ -1,0 +1,69 @@
+# Skills that come with Freefall, in the format of world.yaml (documentation/MEMORY.md#skills-that-come-with-freefall).
+# verified: where they were seen to work, as the languages the app was in and the version of macOS.
+verified: {macos: "26.3", interfaces: [es]}
+skills:
+  bold words in textedit:
+    app: com.apple.TextEdit
+    does: puts words of the open TextEdit document in bold
+    parameters: [text]
+    steps: ['select_text "{text}"', key cmd+b]
+  bold words in textedit and save:
+    app: com.apple.TextEdit
+    does: puts words of the open TextEdit document in bold and saves it
+    parameters: [text]
+    steps: ['select_text "{text}"', key cmd+b, key cmd+s]
+  italic words in textedit:
+    app: com.apple.TextEdit
+    does: puts words of the open TextEdit document in italics
+    parameters: [text]
+    steps: ['select_text "{text}"', key cmd+i]
+  underline words in textedit:
+    app: com.apple.TextEdit
+    does: underlines words of the open TextEdit document
+    parameters: [text]
+    steps: ['select_text "{text}"', key cmd+u]
+  center text in textedit:
+    app: com.apple.TextEdit
+    does: centers the paragraph of the cursor in TextEdit
+    steps: ['press checkbox "centrar"']
+    expects: ['checkbox "centrar" on']
+  align text right in textedit:
+    app: com.apple.TextEdit
+    does: aligns the paragraph of the cursor to the right in TextEdit
+    steps: ['press checkbox "alinear a la derecha"']
+    expects: ['checkbox "alinear a la derecha" on']
+  align text left in textedit:
+    app: com.apple.TextEdit
+    does: aligns the paragraph of the cursor to the left in TextEdit
+    steps: ['press checkbox "alinear a la izquierda"']
+    expects: ['checkbox "alinear a la izquierda" on']
+  replace all in textedit:
+    app: com.apple.TextEdit
+    does: replaces a text everywhere in the open TextEdit document
+    parameters: [search, replacement]
+    steps:
+    - key cmd+alt+f
+    - type searchfield "Buscar" "{search}"
+    - type textfield "Reemplazar" "{replacement}"
+    - press button "Todo"
+    - press button "OK"
+requests:
+- {ask: 'poné en negrita la palabra {text}', lang: es, lines: ['run "bold words in textedit" "{text}"']}
+- {ask: 'put the word {text} in bold', lang: en, lines: ['run "bold words in textedit" "{text}"']}
+- {ask: 'make the word {text} bold', lang: en, lines: ['run "bold words in textedit" "{text}"']}
+- {ask: 'poné en negrita la palabra {text} y guardá el documento', lang: es, lines: ['run "bold words in textedit and save" "{text}"']}
+- {ask: 'put the word {text} in bold and save the document', lang: en, lines: ['run "bold words in textedit and save" "{text}"']}
+- {ask: 'poné en cursiva la palabra {text}', lang: es, lines: ['run "italic words in textedit" "{text}"']}
+- {ask: 'put the word {text} in italics', lang: en, lines: ['run "italic words in textedit" "{text}"']}
+- {ask: 'subrayá la palabra {text}', lang: es, lines: ['run "underline words in textedit" "{text}"']}
+- {ask: 'underline the word {text}', lang: en, lines: ['run "underline words in textedit" "{text}"']}
+- {ask: centrá el texto, lang: es, lines: ['run "center text in textedit"']}
+- {ask: center the text, lang: en, lines: ['run "center text in textedit"']}
+- {ask: alineá el texto a la derecha, lang: es, lines: ['run "align text right in textedit"']}
+- {ask: align the text to the right, lang: en, lines: ['run "align text right in textedit"']}
+- {ask: alineá el texto a la izquierda, lang: es, lines: ['run "align text left in textedit"']}
+- {ask: align the text to the left, lang: en, lines: ['run "align text left in textedit"']}
+- {ask: 'reemplazá {search} por {replacement} en todo el documento', lang: es, lines: ['run "replace all in textedit" "{search}" "{replacement}"']}
+- {ask: 'replace {search} with {replacement} in the whole document', lang: en, lines: ['run "replace all in textedit" "{search}" "{replacement}"']}
+apps:
+  com.apple.TextEdit: {name: TextEdit}

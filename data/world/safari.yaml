@@ -1,0 +1,37 @@
+# Skills that come with Freefall, in the format of world.yaml (documentation/MEMORY.md#skills-that-come-with-freefall).
+# verified: where they were seen to work, as the languages the app was in and the version of macOS.
+verified: {macos: "26.3", interfaces: [es]}
+skills:
+  open private window in safari:
+    app: com.apple.Safari
+    does: opens a new private window in Safari
+    steps: [key cmd+shift+n]
+  open new tab in safari:
+    app: com.apple.Safari
+    does: opens an empty tab in Safari
+    steps: [key cmd+t]
+  make page larger in safari:
+    app: com.apple.Safari
+    does: zooms in on the page in Safari
+    steps: [key cmd+plus]
+  make page smaller in safari:
+    app: com.apple.Safari
+    does: zooms out of the page in Safari
+    steps: [key cmd+-]
+  show page in actual size in safari:
+    app: com.apple.Safari
+    does: takes the zoom of the page in Safari back to normal
+    steps: [key cmd+0]
+requests:
+- {ask: abrí una ventana privada, lang: es, lines: ['run "open private window in safari"']}
+- {ask: open a private window, lang: en, lines: ['run "open private window in safari"']}
+- {ask: abrí una pestaña nueva, lang: es, lines: ['run "open new tab in safari"']}
+- {ask: open a new tab, lang: en, lines: ['run "open new tab in safari"']}
+- {ask: agrandá la página, lang: es, lines: ['run "make page larger in safari"']}
+- {ask: make the page larger, lang: en, lines: ['run "make page larger in safari"']}
+- {ask: achicá la página, lang: es, lines: ['run "make page smaller in safari"']}
+- {ask: make the page smaller, lang: en, lines: ['run "make page smaller in safari"']}
+- {ask: poné la página en tamaño normal, lang: es, lines: ['run "show page in actual size in safari"']}
+- {ask: show the page in its actual size, lang: en, lines: ['run "show page in actual size in safari"']}
+apps:
+  com.apple.Safari: {name: Safari}

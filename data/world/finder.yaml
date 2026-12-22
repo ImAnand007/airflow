@@ -1,0 +1,77 @@
+# Skills that come with Freefall, in the format of world.yaml (documentation/MEMORY.md#skills-that-come-with-freefall).
+# verified: where they were seen to work, as the languages the app was in and the version of macOS.
+verified: {macos: "26.3", interfaces: [es]}
+skills:
+  create folder in finder:
+    app: com.apple.finder
+    does: makes a new folder in the open Finder window and names it
+    parameters: [text]
+    steps: [key cmd+shift+n, 'type "{text}"', key enter]
+    expects: ['row "{text}"', 'cell "{text}"']
+  rename in finder:
+    app: com.apple.finder
+    does: gives a file or folder of the open Finder window a new name
+    parameters: [row, text]
+    steps: ['press row "{row}"', 'key enter on row "{row}"', 'type "{text}"', key enter]
+    expects: ['row "{text}"', 'cell "{text}"']
+  duplicate in finder:
+    app: com.apple.finder
+    does: makes a copy of a file or folder of the open Finder window
+    parameters: [row]
+    steps: ['press row "{row}"', 'key cmd+d on row "{row}"']
+  compress in finder:
+    app: com.apple.finder
+    does: makes a zip file of a file or folder of the open Finder window
+    parameters: [row]
+    steps: ['press row "{row}"', 'menu menubutton "Acción"', 'press menuitem "Comprimir “{row}”"']
+  make alias in finder:
+    app: com.apple.finder
+    does: makes an alias of a file or folder of the open Finder window
+    parameters: [row]
+    steps: ['press row "{row}"', 'key cmd+ctrl+a on row "{row}"']
+  show finder window as icons:
+    app: com.apple.finder
+    does: shows the open Finder window as icons
+    steps: [key cmd+1]
+  show finder window as list:
+    app: com.apple.finder
+    does: shows the open Finder window as a list
+    steps: [key cmd+2]
+  show finder window as columns:
+    app: com.apple.finder
+    does: shows the open Finder window in columns
+    steps: [key cmd+3]
+  show finder window as gallery:
+    app: com.apple.finder
+    does: shows the open Finder window as a gallery
+    steps: [key cmd+4]
+requests:
+- {ask: 'creá una carpeta llamada {text}', lang: es, lines: ['run "create folder in finder" "{text}"']}
+- {ask: 'creá una carpeta que se llame {text}', lang: es, lines: ['run "create folder in finder" "{text}"']}
+- {ask: 'create a folder named {text}', lang: en, lines: ['run "create folder in finder" "{text}"']}
+- {ask: 'make a new folder called {text}', lang: en, lines: ['run "create folder in finder" "{text}"']}
+- {ask: 'renombrá el archivo {file} a {file_2}', lang: es, lines: ['run "rename in finder" "{file}" "{file_2}"']}
+- {ask: 'cambiale el nombre al archivo {file} por {file_2}', lang: es, lines: ['run "rename in finder" "{file}" "{file_2}"']}
+- {ask: 'renombrá la carpeta {row} a {text}', lang: es, lines: ['run "rename in finder" "{row}" "{text}"']}
+- {ask: 'rename the file {file} to {file_2}', lang: en, lines: ['run "rename in finder" "{file}" "{file_2}"']}
+- {ask: 'rename the folder {row} to {text}', lang: en, lines: ['run "rename in finder" "{row}" "{text}"']}
+- {ask: 'duplicá el archivo {file}', lang: es, lines: ['run "duplicate in finder" "{file}"']}
+- {ask: 'duplicá la carpeta {row}', lang: es, lines: ['run "duplicate in finder" "{row}"']}
+- {ask: 'duplicate the file {file}', lang: en, lines: ['run "duplicate in finder" "{file}"']}
+- {ask: 'duplicate the folder {row}', lang: en, lines: ['run "duplicate in finder" "{row}"']}
+- {ask: 'comprimí el archivo {file}', lang: es, lines: ['run "compress in finder" "{file}"']}
+- {ask: 'comprimí la carpeta {row}', lang: es, lines: ['run "compress in finder" "{row}"']}
+- {ask: 'compress the file {file}', lang: en, lines: ['run "compress in finder" "{file}"']}
+- {ask: 'compress the folder {row}', lang: en, lines: ['run "compress in finder" "{row}"']}
+- {ask: 'creá un alias del archivo {file}', lang: es, lines: ['run "make alias in finder" "{file}"']}
+- {ask: 'make an alias of the file {file}', lang: en, lines: ['run "make alias in finder" "{file}"']}
+- {ask: mostrá los archivos como iconos, lang: es, lines: ['run "show finder window as icons"']}
+- {ask: show the files as icons, lang: en, lines: ['run "show finder window as icons"']}
+- {ask: mostrá los archivos como lista, lang: es, lines: ['run "show finder window as list"']}
+- {ask: show the files as a list, lang: en, lines: ['run "show finder window as list"']}
+- {ask: mostrá los archivos en columnas, lang: es, lines: ['run "show finder window as columns"']}
+- {ask: show the files in columns, lang: en, lines: ['run "show finder window as columns"']}
+- {ask: mostrá los archivos como galería, lang: es, lines: ['run "show finder window as gallery"']}
+- {ask: show the files as a gallery, lang: en, lines: ['run "show finder window as gallery"']}
+apps:
+  com.apple.finder: {name: Finder}

@@ -1,0 +1,17 @@
+# Skills that come with Freefall, in the format of world.yaml (documentation/MEMORY.md#skills-that-come-with-freefall).
+# verified: where they were seen to work, as the languages the app was in and the version of macOS.
+verified: {macos: "26.3", interfaces: [es]}
+skills:
+  open section of system settings:
+    app: com.apple.systempreferences
+    does: opens a section of the sidebar of System Settings
+    parameters: [row]
+    steps: ['press row "{row}"']
+    expects: ['cell "{row}"']
+requests:
+- {ask: 'andá a la sección de {row}', lang: es, lines: ['run "open section of system settings" "{row}"']}
+- {ask: 'abrí Ajustes del Sistema y andá a la sección de {row}', lang: es, lines: ['open_app "com.apple.systempreferences"', 'run "open section of system settings" "{row}"']}
+- {ask: 'go to the {row} section', lang: en, lines: ['run "open section of system settings" "{row}"']}
+- {ask: 'open System Settings and go to the {row} section', lang: en, lines: ['open_app "com.apple.systempreferences"', 'run "open section of system settings" "{row}"']}
+apps:
+  com.apple.systempreferences: {name: System Settings}

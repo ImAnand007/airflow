@@ -1,0 +1,19 @@
+# Skills that come with Freefall, in the format of world.yaml (documentation/MEMORY.md#skills-that-come-with-freefall).
+# verified: where they were seen to work, as the languages the app was in and the version of macOS.
+verified: {macos: "26.3", interfaces: [es]}
+skills:
+  show scientific calculator:
+    app: com.apple.calculator
+    does: shows the scientific keys of the Calculator
+    steps: [key cmd+2]
+  show basic calculator:
+    app: com.apple.calculator
+    does: shows the basic keys of the Calculator
+    steps: [key cmd+1]
+requests:
+- {ask: poné la calculadora en modo científico, lang: es, lines: ['run "show scientific calculator"']}
+- {ask: put the calculator in scientific mode, lang: en, lines: ['run "show scientific calculator"']}
+- {ask: poné la calculadora en modo básico, lang: es, lines: ['run "show basic calculator"']}
+- {ask: put the calculator in basic mode, lang: en, lines: ['run "show basic calculator"']}
+apps:
+  com.apple.calculator: {name: Calculator}
