@@ -248,7 +248,8 @@ class ChatBrain:
             max_tokens=attempt.maximum_tokens or self.max_tokens,
             limited_reasoning=(self.limited_reasoning and not attempt.leaves_thought_out
                                or attempt.reasoning_error is not None),
-            is_latency_routed=self.is_latency_routed)
+            is_latency_routed=(self.is_latency_routed
+                               or call.route == model_options.LIVE_ROUTE and self._is_default_openrouter()))
         body = model_options.chat_body(request, self.reasoning_memory)
         body = localrequest.fitted(body, self, was_refused_picture=attempt.dropped_picture)
         call.effective_route = model_options.effective_route(self.provider, body)

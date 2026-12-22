@@ -8,6 +8,7 @@ from pathlib import Path
 from .. import awaited, longtask, look, watchadvice
 from ..fast import Router
 from ..lang import all_packs, fold
+from ..model_options import LIVE_ROUTE
 from ..moving import telling
 from ..progress.goals import parse_goal
 from ..routing import activity_like
@@ -91,7 +92,7 @@ class Routing:
                 return self._clear_complex_route(request, recovery_route)
 
         if live := self._live_model(request):
-            return self._clear_complex_route(request, Route("live", live, reasoning=self.policy.reasoning, tier=tier))
+            return self._clear_complex_route(request, Route(LIVE_ROUTE, live, reasoning=self.policy.reasoning, tier=tier))
 
         if request.picture:
             return self._clear_complex_route(request, self._picture_route(tier, is_activity))

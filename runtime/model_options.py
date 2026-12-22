@@ -11,6 +11,7 @@ NITRO_SUFFIX = ":nitro"
 NITRO_ROUTING = "nitro"
 DEFAULT_ROUTING = "default"
 LATENCY_SORT = "latency"
+LIVE_ROUTE = "live"            # a task that has to act in time: it is worth the price of the fast tier
 PRIORITY_TIER = "priority"     # served first when the model has it, and by its other endpoints when it does not
 REFUSAL_STATUS = 400
 LOW_REASONING_EFFORT = "low"

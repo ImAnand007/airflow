@@ -20,7 +20,7 @@ STREAM = (
 
 
 def exchange(provider: str = "openrouter", *, routing: str = "", model: str | None = None,
-             base_url: str | None = None, escalate: str | None = None) -> tuple[ChatBrain, httpx.Request]:
+             base_url: str | None = None, escalate: str | None = None, route: str = "") -> tuple[ChatBrain, httpx.Request]:
     requests: list[httpx.Request] = []
 
     def handler(request: httpx.Request) -> httpx.Response:
@@ -36,6 +36,7 @@ def exchange(provider: str = "openrouter", *, routing: str = "", model: str | No
     brain.http.close()
     brain.http = httpx.Client(transport=httpx.MockTransport(handler))
     brain.log_usage = False
+    brain.route = route
     if escalate is not None:
         brain.escalate(escalate)
 
@@ -142,3 +143,12 @@ def test_unsupported_routing_values_keep_default_openrouter_semantics(routing: s
     assert body["model"] == DEFAULT_OPENROUTER_MODEL
     assert "provider" not in body
     assert brain.last.model == DEFAULT_OPENROUTER_MODEL
+
+
+@pytest.mark.parametrize(("route", "base_url", "tier"), [
+    ("live", None, "priority"), ("fast", None, None), ("live", "https://custom.example/v1", None)])
+def test_only_a_task_that_has_to_act_in_time_pays_for_the_fast_tier_by_itself(
+        route: str, base_url: str | None, tier: str | None) -> None:
+    _, request = exchange(route=route, base_url=base_url)
+
+    assert json.loads(request.content).get("service_tier") == tier
