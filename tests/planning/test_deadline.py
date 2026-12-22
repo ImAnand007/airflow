@@ -37,6 +37,12 @@ def test_the_seconds_go_on_when_the_clock_is_no_longer_shown() -> None:
     assert "30 s are left" in note
 
 
+def test_nothing_is_told_by_a_clock_that_stopped() -> None:
+    shown = ((0.0, "1:59:00"), (5.0, "1:59:05"), (10.0, "1:59:05"), (30.0, "1:59:05"))
+
+    assert _told("before 2:00:00", *((second, ["Timer", clock]) for second, clock in shown)) == ""
+
+
 @pytest.mark.parametrize(("said", "before", "after"), [
     ("before it fills", "9:41:00", "9:41:10"),
     ("between 9:42 and 9:50", "9:41:00", "9:41:10"),

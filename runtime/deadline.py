@@ -27,6 +27,7 @@ class Deadline:
         self._hour = ""
         self._first: dict[str, Reading] = {}
         self._ticking: Reading | None = None
+        self._ticking_label: str | None = None
 
     def begin(self, said: str) -> None:
         """Take the only hour named in the request and in what the planner waits for."""
@@ -45,7 +46,9 @@ class Deadline:
             reading = Reading(_seconds_of(text), self._clock())
             first = self._first.setdefault(label, reading)
             if reading.clock_seconds != first.clock_seconds and _went_on_with_the_time(first, reading):
-                self._ticking = reading
+                self._ticking, self._ticking_label = reading, label
+            elif label == self._ticking_label:
+                self._ticking = None             # it was paused or set again, so it no longer tells how long is left
 
     def note(self) -> str:
         """The seconds to the hour or since it, for the planner, or an empty text when it is far or unknown."""
