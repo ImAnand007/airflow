@@ -379,7 +379,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
                                 rep.error = UNVERIFIED
                             break
                         replan = self.judging.complete(Completion(
-                            progress, EvidenceRequest(rep, snap, picture), automatic))
+                            progress, EvidenceRequest(rep, snap, picture), automatic, early_done))
                         break
                     if not may_run(action):
                         rep.not_run(action.line(), NOT_ALLOWED_LINE, _elapsed_ms(t0))

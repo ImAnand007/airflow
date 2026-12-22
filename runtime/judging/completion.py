@@ -11,6 +11,7 @@ from .evidence import EvidenceRequest, evidence_for
 
 if TYPE_CHECKING:
     from ..session_types import Report
+    from .early import EarlyDone
 
 NOT_DONE = "The check could not see the request completed. Look once more and reply done again if it is complete."
 NOTHING_DONE = "nothing was done: the planner declared the request finished before any action"
@@ -22,6 +23,7 @@ class Completion:
     progress: Progress | None
     evidence: EvidenceRequest
     is_automatic: bool = False
+    early: EarlyDone | None = None
 
 
 SUCCESS_STATUSES = frozenset((DONE, DRY, NOOP))
@@ -91,8 +93,7 @@ def should_replan(completion: Completion, judging: Judging | None) -> bool:
             judging.record_overrule()
         return False
 
-    probability = judging.probability(task_done(), evidence_for(completion.evidence),
-                                      judging.done_timeout_in_seconds)
+    probability = _done_probability(completion, judging)
     if probability is None:
         return progress.request_finish()
     if probability <= judging.not_done_threshold:
@@ -106,6 +107,15 @@ def should_replan(completion: Completion, judging: Judging | None) -> bool:
         return True
 
     return _accept_done(progress)
+
+
+def _done_probability(completion: Completion, judging: Judging) -> float | None:
+    """The early check's answer when it saw this same evidence, or else a new one."""
+    answer = completion.early.answer_for(completion.evidence) if completion.early is not None else None
+    if answer is not None:
+        return answer
+
+    return judging.probability(task_done(), evidence_for(completion.evidence), judging.done_timeout_in_seconds)
 
 
 def _accept_done(progress: Progress) -> bool:
