@@ -311,7 +311,7 @@ fast:
       do: ["back"]
     - say: ["andá a la página siguiente", "andá para adelante", "adelante", "página siguiente", "avanzá"]
       do: ["forward"]
-    - say: ["abrí una pestaña nueva", "abrir una pestaña nueva", "nueva pestaña", "pestaña nueva"]
+    - say: ["abrí una pestaña nueva", "abrir una pestaña nueva", "abrí una nueva pestaña", "abrir una nueva pestaña", "nueva pestaña", "pestaña nueva"]
       do: ["tab new"]
     - say: ["cerrá la pestaña", "cerrar la pestaña", "cerrá esta pestaña", "cerrá esa pestaña"]
       do: ["tab close"]

@@ -130,3 +130,11 @@ def test_parenthetical_descriptions_are_not_keyboard_shortcuts(live: Commands) -
     live.snapshot.add([button("Play (ad)")])
     report = live.finish("play this video", "en")
     assert not live.ex.lines and report.error
+
+
+@pytest.mark.parametrize(("code", "text"), [
+    ("es", "abrí una pestaña nueva"), ("es", "abrí una nueva pestaña"), ("en", "open a new tab")])
+def test_a_new_tab_is_opened_and_not_looked_for_on_screen(live: Commands, code: str, text: str) -> None:
+    step, = live.router.parse(text, code, final=True)
+
+    assert step.recipe == ("tab new",)

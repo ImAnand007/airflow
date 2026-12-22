@@ -78,8 +78,8 @@ def _navigation(tokens: list[str], rules: Rules, pack: _Pack) -> Request | None:
     start = pack.fillers.width_at(tokens, 0)
     for phrase in rules.navigate:
         end = start + len(phrase)
-        if tuple(tokens[start:end]) != phrase:
-            continue
+        if tuple(tokens[start:end]) != phrase or tokens[end:end + 1] and tokens[end] in pack.indefinite_articles:
+            continue                         # "a new tab" is none of those that are there
 
         subject = _content(tokens[end:], pack.fillers, pack.articles)
         if len(subject) > 1 and subject[0] in rules.collections:
