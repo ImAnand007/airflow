@@ -45,7 +45,9 @@ risk_labels:
   delete: [eliminar, borrar, suprimir, vaciar, descartar, trasladar a la papelera, mover a la papelera,
            enviar a la papelera, tirar a la papelera,
            transferir al basurero, mover al basurero, trasladar al basurero, enviar al basurero]
-  pay: [pagar, comprar, suscribirse, suscribirme, finalizar compra, realizar pedido, confirmar pedido]
+  pay: [pagar, comprar, suscribirse, suscribirme, finalizar compra, realizar pedido, confirmar pedido,
+        finalizar la compra, confirmar la compra, realizar el pedido, confirmar el pedido, finalizar pedido,
+        finalizar el pedido, hacer pedido, hacer el pedido, tramitar pedido, tramitar el pedido]
   # Labels of controls that create an account or sign in with an identity: they are asked as
   # `credentials`, with the label in the question. Plain "Iniciar sesión" is not here: opening
   # the page or sending a form the user filled is not confirmed.

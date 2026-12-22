@@ -37,7 +37,9 @@ stop_phrases: ["stop", "stop it", "that's enough", "enough", "halt", "cancel", "
 risk_labels:
   send: [send, post, publish, reply all, tweet, submit]
   delete: [delete, remove, erase, empty trash, discard, move to trash, move to bin]
-  pay: [pay, buy, purchase, subscribe, place order, checkout, check out, confirm order]
+  pay: [pay, buy, purchase, subscribe, place order, checkout, check out, confirm order,
+        place the order, place your order, confirm the order, confirm your order, complete order, complete your order,
+        order now]
   # Labels of controls that create an account or sign in with an identity: they are asked as
   # `credentials`, with the label in the question. Plain "log in" / "sign in" is not here: opening
   # the page or submitting a form the user filled is not confirmed.
