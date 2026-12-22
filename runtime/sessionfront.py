@@ -17,6 +17,8 @@ if TYPE_CHECKING:
     from .revision import Revision, Ticket
     from .screencache import ScreenCache, Watch
 
+PAGE_DATE_ORDER = " A field that shows its own order, such as mm/dd/yyyy, takes that one."
+
 
 class SessionFront:
     reader: object
@@ -136,6 +138,7 @@ class SessionFront:
             order = ""
         if order:
             said += f"\nOn this system a date is typed into a date field as digits in this order: {order} (never a month's name)."
+            said += PAGE_DATE_ORDER if url else ""
         if snap.is_windowless:
             said += "\nThis app is in front with no window open: open one with key cmd+n or with an item of its menus, in the list."
         if snap.dialog:
