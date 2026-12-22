@@ -3,6 +3,7 @@ from __future__ import annotations
 import re
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
+from math import inf
 
 from .figures import Figures
 from .snapshot import Snapshot
@@ -10,6 +11,7 @@ from .surface import SURFACE_KIND
 
 MOST_SIGHTINGS = 12
 MOST_CHARACTERS = 160
+MOMENT_SECONDS = 10.0
 APPEARED = "appeared"
 WENT = "went"
 LEAD = "On watch for {seconds} s."
@@ -35,6 +37,7 @@ class Sightings:
         self._began_at_s = self._news_at_s = 0.0
         self._reads: dict[str, tuple[frozenset[str], frozenset[str]]] = {}
         self._kept: list[Sighting] = []
+        self._went_at_s: dict[str, float] = {}
         self._figures = Figures()
 
     def begin(self) -> None:
@@ -75,14 +78,24 @@ class Sightings:
 
     def _keep(self, changes: Iterable[tuple[str, str]]) -> None:
         for change, text in changes:
-            latest = next((sighting for sighting in reversed(self._kept) if _names_the_same(sighting.text, text)), None)
-            if latest is None or (latest.change == APPEARED and change == WENT):
-                self._kept.append(Sighting(self._seconds(), change, text[:MOST_CHARACTERS]))
-                self._news_at_s = self._clock() if change == APPEARED else self._news_at_s
-            elif latest.change == WENT and change == APPEARED:
-                self._kept.remove(latest)        # it is back as it was: a page draws again, or a read missed it
+            self._keep_one(change, text[:MOST_CHARACTERS])
 
-        while len(self._kept) > MOST_SIGHTINGS:
+    def _keep_one(self, change: str, text: str) -> None:
+        name = _name(text)
+        latest = next((sighting for sighting in reversed(self._kept) if _name(sighting.text) == name), None)
+        if change == APPEARED and self._clock() - self._went_at_s.get(name, -inf) <= MOMENT_SECONDS:
+            if latest is not None and latest.change == WENT:
+                self._kept.remove(latest)        # it is back as it was: a page draws again, or a read missed it
+            return
+        if latest is not None and latest.change == change:
+            return
+
+        if change == APPEARED:
+            self._news_at_s = self._clock()
+        else:
+            self._went_at_s[name] = self._clock()
+        self._kept.append(Sighting(self._seconds(), change, text))
+        if len(self._kept) > MOST_SIGHTINGS:
             self._kept.remove(next((sighting for sighting in self._kept if sighting.change == WENT), self._kept[0]))
 
     def _seconds(self) -> int:
@@ -103,9 +116,9 @@ def _changes(before: frozenset[str], after: frozenset[str]) -> list[tuple[str, s
     return [(APPEARED, text) for text in came] + [(WENT, text) for text in went]
 
 
-def _names_the_same(kept: str, text: str) -> bool:
-    """Whether two texts are one, whatever hour a clock in them shows."""
-    return _CLOCK.sub("", kept) == _CLOCK.sub("", text[:MOST_CHARACTERS])
+def _name(text: str) -> str:
+    """What tells a text from others, whatever hour a clock in it shows."""
+    return _CLOCK.sub("", text)
 
 
 def _wordings(texts: frozenset[str]) -> frozenset[str]:

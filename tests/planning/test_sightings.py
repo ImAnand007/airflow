@@ -106,3 +106,23 @@ def test_what_appeared_is_kept_when_many_texts_go_with_it() -> None:
     note = _watching((0, _shows(*row)), (1, _shows(*row, "Offer")), (9, _shows("Session over")))
 
     assert '1 s appeared: "Offer"' in note and '9 s appeared: "Session over"' in note
+
+
+def test_a_page_that_one_read_missed_whole_is_no_news() -> None:
+    page = [f"Row {'x' * place}" for place in range(1, 3 * MOST_SIGHTINGS)]
+
+    note = _watching((0, _shows(*page)), (3, _shows("Offer")), (5, _shows(*page, "Offer")))
+
+    assert note.splitlines()[1:] == ['3 s appeared: "Offer"']
+
+
+def test_a_text_that_is_back_after_a_while_is_news() -> None:
+    seconds = [0.0]
+    sightings = Sightings(lambda: seconds[0])
+    sightings.begin()
+    for second, status in ((0.0, "Online"), (5.0, "Offline"), (100.0, "Online")):
+        seconds[0] = second
+        sightings.see("one", _shows("Chat", status))
+
+    assert '100 s appeared: "Online"' in sightings.note()
+    assert sightings.quiet_seconds() == 0.0
