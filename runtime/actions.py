@@ -7,6 +7,7 @@ from dataclasses import dataclass, field, replace
 from .actionnumber import ParseError, line_excerpt, parse_number
 from .actionpatterns import DRAG, LINE, MAX_NUMBER_DIGITS as MAX_NUMBER_DIGITS, NAMED, POINT, PROGRAM, QUOTED
 from .actiontext import escape, escape_line_breaks, unescape
+from .linerepair import LineRepair
 from .linestream import MAX_ERROR_LENGTH as MAX_ERROR_LENGTH, MAX_ERRORS as MAX_ERRORS, MAX_LINE_LENGTH, LineBuffer
 from .toolmarkup import ToolMarkup, has_tool_markup, record_error
 
@@ -222,7 +223,6 @@ def parse_line(line: str) -> Action | None:
         # The valid shapes are read above; anything reaching here is malformed.
         raise ParseError(f"{verb} needs quoted values and nothing else: {shown}")
     elif verb == "drag":
-        # The two valid shapes are read above; anything reaching here is malformed.
         raise ParseError(f"drag needs #A #B, #A dx dy or #A x1 y1 x2 y2: {shown}")
     elif verb in ("done", "wait", "back", "forward", "read", "erase", "look", "long"):
         if target is not None or text is not None:
@@ -242,8 +242,7 @@ def parse(text: str) -> list[Action]:
             a = parse_line(line)
         except ParseError:
             continue
-        if a is not None:
-            out.append(a)
+        out += [a] if a is not None else []
     return out
 
 
@@ -253,6 +252,7 @@ class LineStream:
     def __init__(self) -> None:
         self._markup = ToolMarkup()
         self._line = LineBuffer(self._markup)
+        self._repair = LineRepair()
         self.errors: list[str] = self._markup.errors
         self.emitted = 0
 
@@ -276,6 +276,7 @@ class LineStream:
         """End the stream, returning the action of its last line if it is complete."""
         out: list[Action] = []
         self._end_line(out)
+        self._read_each(self._repair.left_open(at_end=True), out)
         return out
 
     def _append(self, delta: str, start: int, end: int) -> None:
@@ -283,18 +284,16 @@ class LineStream:
             record_error(self.errors, f"action line too long: exceeds {MAX_LINE_LENGTH} characters")
 
     def _end_line(self, out: list[Action]) -> None:
-        line = self._line.take_line()
-        if line is not None:
-            self._take(line, out)
+        whole = self._repair.whole(self._line.take_line() or "")
+        self._read_each([whole] if whole is not None else self._repair.left_open(), out)
 
-    def _take(self, line: str, out: list[Action]) -> None:
-        if self._markup.blocks():
-            return
-        try:
-            action = parse_line(line)
-        except ParseError as error:
-            record_error(self.errors, str(error))
-            return
-        if action is not None:
-            out.append(action.at(self.emitted))
-            self.emitted += 1
+    def _read_each(self, lines: list[str], out: list[Action]) -> None:
+        for line in lines if not self._markup.blocks() else []:
+            try:
+                action = parse_line(line)
+            except ParseError as error:
+                record_error(self.errors, str(error))
+                continue
+            if action is not None:
+                out.append(action.at(self.emitted))
+                self.emitted += 1

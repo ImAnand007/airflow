@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import re
 
-WRITING_VERBS = frozenset({"type", "copy"})     # their text has lines and cells; an address, a path or a name has none
+WRITING_VERBS = frozenset({"type", "copy", "select_text"})     # their text has lines and cells; an address, a path or a name has none
 
 _ESCAPED_CHARACTER = re.compile(r'\\([\\"])')
 _ESCAPED_WRITING = re.compile(r'\\([\\"nt])')
