@@ -182,16 +182,17 @@ def test_a_request_that_was_lost_before_any_line_is_sent_once_more(tmp_path: Pat
     assert gateway.calls == 2
 
 
-def test_a_request_that_is_lost_twice_is_not_sent_again(tmp_path: Path) -> None:
+def test_a_request_that_keeps_being_lost_is_given_up(tmp_path: Path) -> None:
     path = tmp_path / "usage.sqlite3"
     measurement = Measurement(Store(path))
     gateway = Gateway("openrouter", 503)
     dispatch = VisualDispatch(gateway.brain, Controls(Policy(), Allowance(path), measurement, lambda: True))
+    dispatch.resend_pauses = (0.0, 0.0)
 
     with pytest.raises(BrainError):
         list(dispatch.plan("en", "request", None, []))
     measurement.close()
-    assert gateway.calls == 2
+    assert gateway.calls == 3
 
 
 def test_quota_after_a_partial_action_never_replays_it(tmp_path: Path) -> None:

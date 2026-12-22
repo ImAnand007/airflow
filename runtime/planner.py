@@ -31,6 +31,7 @@ PROVIDERS = {
     for vendor in provider_directory.vendors()
 }
 LATENCY_ROUTING = "latency"
+CONNECT_TIMEOUT_IN_SECONDS = 3.0     # a connection takes 0.04 s; one that hangs is lost and is worth trying again
 
 
 @dataclass
@@ -92,7 +93,7 @@ class ChatBrain:
             raise BrainError(f"{p['key_env']} is not set")
         self.temperature, self.max_tokens = temperature, max_tokens
         self.http = local_endpoint.make_http_client(
-            httpx.Timeout(timeout, read=p["silence"] or timeout), self.cloud, httpx.Client)
+            httpx.Timeout(timeout, read=p["silence"] or timeout, connect=CONNECT_TIMEOUT_IN_SECONDS), self.cloud, httpx.Client)
         self.log_usage: bool = True
         self.last = Call()
         self.vault = None                # the user's own data and this utterance's secrets, when there are any

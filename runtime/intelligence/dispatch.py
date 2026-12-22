@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import time
 from collections.abc import Callable, Iterator
 from copy import copy
 from dataclasses import dataclass, replace
@@ -25,6 +26,8 @@ if TYPE_CHECKING:
     from ..progress.tracker import Progress
     from ..measurement import Measurement
 
+RESEND_PAUSES_IN_SECONDS = (0.0, 2.0)     # a lost request is sent again at once, and once more when the network had time
+
 
 @dataclass(frozen=True)
 class Controls:
@@ -47,6 +50,7 @@ class Dispatch:
         self.last = Call()
         self.vault: Vault | None = None
         self.origin: Snapshot | None = None
+        self.resend_pauses = RESEND_PAUSES_IN_SECONDS
 
     def warm(self) -> None:
         """Never contact a retired account or start the fallback speculatively."""
@@ -62,23 +66,24 @@ class Dispatch:
     def _run(self, request: Request) -> Iterator[Action]:
         revision = self.controls.revision
         ticket = revision.ticket() if revision else None
-        yielded = False
-        try:
-            for action in self._attempt(self.primary, request, ticket):
-                yielded = True
-                yield action
-            return
-        except BrainError as error:
-            is_quota = error.status_code in (402, 429)
-            if yielded or not (error.is_passing or is_quota and self.controls.backup):
-                raise
+        yielded = is_quota = False
+        pauses = iter(self.resend_pauses)
+        while not is_quota:
+            try:
+                for action in self._attempt(self.primary, request, ticket):
+                    yielded = True
+                    yield action
+                return
+            except BrainError as error:
+                is_quota = error.status_code in (402, 429)
+                pause = next(pauses, None) if error.is_passing else None
+                if yielded or pause is None and not (is_quota and self.controls.backup):
+                    raise
 
-        if not self.controls.current() or (ticket and not revision.is_current(ticket)):
-            raise BrainError("The request changed")
-        if not is_quota:
-            again = replace(request, conversation=self._fresh_conversation(request))
-            yield from self._attempt(self.primary, again, ticket)
-            return
+            time.sleep(pause or 0.0)
+            if not self.controls.current() or (ticket and not revision.is_current(ticket)):
+                raise BrainError("The request changed")
+            request = replace(request, conversation=self._fresh_conversation(request))
 
         backup = self.controls.backup()
         if not self.sees_content and backup.sees_content:

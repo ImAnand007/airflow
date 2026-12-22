@@ -170,7 +170,7 @@ def test_the_brain_table_is_built_from_the_same_file() -> None:
     assert set(PROVIDERS) == {vendor.name for vendor in VENDORS}
     assert PROVIDERS["openrouter"] == {"base_url": "https://openrouter.ai/api/v1",
                                       "model": "deepseek/deepseek-v4.1-flash-1214:nitro",
-                                      "key_env": "OPENROUTER_API_KEY", "cloud": True, "silence": 15.0}
+                                      "key_env": "OPENROUTER_API_KEY", "cloud": True, "silence": 6.0}
     assert PROVIDERS["local"]["cloud"] is False and PROVIDERS["local"]["key_env"] is None
 
 
