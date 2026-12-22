@@ -46,12 +46,21 @@ def run_conversation(service: Service) -> bool:
     service._emit("state", {"value": "listening"})
     runner.start()
     runner.wait()
+    _close_player(service)
     if runner.reason not in (Reason.MICROPHONE, Reason.FAILED) or service.is_set():
         return True
     message = ENDED_MESSAGES[runner.reason]
     service.warnings.append(message)
     _failed(service, selected, message)
     return False
+
+
+def _close_player(service: Service) -> None:
+    """Silence the reply still queued and give the output device back."""
+    player = getattr(service, "audio_out", None)
+    if player is not None:
+        service.audio_out = None
+        player.stop()
 
 
 def _is_service_stopping(service: Service) -> bool:
