@@ -21,3 +21,20 @@ YOUNGEST_AGE_IN_SECONDS = 0.25       # closer than this, too little has moved to
 OLDEST_AGE_IN_SECONDS = 3.0
 MOST_PICTURES_KEPT = 12
 SHRINK = 2
+
+# What tells how a thing moves in the small views of a window.
+LONGEST_REEL_IN_SECONDS = 3.0
+LEAST_SHOTS = 4                      # of one thing, that agree on the way and the speed
+LEAST_SPAN_IN_SECONDS = 0.35
+LEAST_APART_IN_SECONDS = 0.06        # two views closer than this show one step of a scene in two halves
+LEAST_LEVELS_APART = 24              # from what is behind it: less is a shade, or what the compression leaves
+LEAST_AREA_IN_PIXELS = 3.0           # of a small view
+LEAST_WAY_IN_POINTS = 20
+MOST_MOVERS = 3                      # told to the planner
+MOST_THINGS = 40                     # more than this at once are a scene and not a few things in it
+LARGEST_SHARE_OF_WINDOW = 0.12       # more than this that is new at once is a scene that scrolls
+LEAST_ALIKE_IN_A_SCROLL = 5          # this many things with one speed are one scene
+
+BETWEEN_TURNS_PACE_IN_SECONDS = 0.15   # the views taken while the next turn opens, which its picture is measured with
+LONGEST_BETWEEN_TURNS_IN_SECONDS = 3.0
+SENDING_IN_SECONDS = 0.15              # from a line that arrives to the event it sends, as measured in live tasks

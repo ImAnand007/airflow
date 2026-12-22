@@ -578,6 +578,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
             self._account(rep)
         finally:
             visual.close()
+            motion.close()
             self.ex.point_origin = None
             notes = reads.finish(controls)
             ocr_cache.clear()

@@ -63,6 +63,36 @@ def quiet(at: float) -> Image.Image:
     return scene((300, 400, 45, 12))
 
 
+class Worm:
+    """Something small that goes on by itself in the way of the last arrow key."""
+
+    WAYS = {"up": (0, -1), "down": (0, 1), "left": (-1, 0), "right": (1, 0)}
+    LENGTH, THICKNESS, SPEED_IN_POINTS = 40, 8, 120
+
+    def __init__(self, x: float, y: float, way: str) -> None:
+        self.turns = [(time.monotonic(), x, y, way)]      # each since when, from where and which way its front goes
+
+    def steer(self, way: str) -> None:
+        now = time.monotonic()
+        self.turns.append((now, *self.front(now), way))
+
+    def front(self, now: float) -> tuple[float, float]:
+        """Where its front is, on the way of its last turn."""
+        since, x, y, way = self.turns[-1]
+        across, down = self.WAYS[way]
+        gone = self.SPEED_IN_POINTS * (now - since)
+
+        return x + across * gone, y + down * gone
+
+    def draw(self, _: float) -> Image.Image:
+        (x, y), (across, down) = self.front(time.monotonic()), self.WAYS[self.turns[-1][3]]
+        half, behind = self.THICKNESS / 2, self.LENGTH - self.THICKNESS / 2
+        ends = sorted((x - across * behind, x)), sorted((y - down * behind, y))
+
+        return scene((ends[0][0] - half, ends[1][0] - half, ends[0][1] - ends[0][0] + 2 * half,
+                      ends[1][1] - ends[1][0] + 2 * half))
+
+
 class Planner:
     cloud = sees_content = True
 
@@ -89,6 +119,7 @@ class Hands:
     def __init__(self, reader: PictureReader) -> None:
         self.reader, self.stop, self.review = reader, StopFlag(), None
         self.ran: list[tuple[str, bool, float]] = []
+        self.on_line: Callable[[Action], None] = lambda action: None     # what a line does to the window
 
     def run(self, action: Action, snapshot: Snapshot, lang: str, wait: bool = True, moment=None) -> Result:
         if moment is not None and not moment.is_same_window():
@@ -96,6 +127,7 @@ class Hands:
         if moment is not None:
             moment.arrive()
         self.ran.append((action.line(), moment is not None, time.monotonic()))
+        self.on_line(action)
 
         return Result(DONE, action.line())
 

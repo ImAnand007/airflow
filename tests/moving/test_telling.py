@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from dataclasses import replace
 
 import pytest
@@ -83,7 +84,8 @@ def test_a_task_on_a_window_that_moves_tells_it_with_the_time_measured_there() -
 
     first, second, _ = [turn["notes"][-1] for turn in session.brain.turns]
     assert telling.MOVES not in first
-    assert telling.MOVES in second and telling.EARLIER in second and "The first line of a reply runs here about 0." in second
+    assert telling.MOVES in second and telling.EARLIER in second
+    assert re.search(r"The first line of a reply runs here about [01]\.\d s", second)
 
 
 def test_a_quiet_window_is_told_as_ever() -> None:

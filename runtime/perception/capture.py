@@ -12,7 +12,7 @@ from .schema import Region, View
 
 if TYPE_CHECKING:
     from ..picturescreen import Captured, PictureScreen
-    from .watch import Watch
+    from .watch import Pacing, Watch
 
 THUMBNAIL_LONGEST_EDGE_IN_PIXELS = 320
 
@@ -117,6 +117,7 @@ def start_watch(
     source: Source,
     stopped: Callable[[], bool],
     on_visual_change: Callable[[], None] | None = None,
+    pacing: Pacing | None = None,
 ) -> Watch:
     """Start observing the bound source window until consent or stop ends the watch.
 
@@ -124,11 +125,13 @@ def start_watch(
         screen: The injected screen used for consent, identity and capture.
         source: The original capture identity and the initial view of the watch.
         stopped: Asked before and after each observation; True ends observation.
+        on_visual_change: Told once, when something is drawn.
+        pacing: How often it looks, as every turn does when left out.
 
     Returns:
         The running watch, which owns the final synchronous capture when closed.
     """
-    from .watch import Watch
+    from .watch import Pacing, Watch
 
     context = source.context
 
@@ -142,7 +145,7 @@ def start_watch(
 
         return view
 
-    watch = Watch(source.initial, capture_view, stopped, on_visual_change=on_visual_change)
+    watch = Watch(source.initial, capture_view, stopped, pacing or Pacing(), on_visual_change=on_visual_change)
     watch.start()
     return watch
 

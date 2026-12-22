@@ -22,11 +22,18 @@ PLAN_AHEAD = (
     "depends on what moves, act as always.")
 
 
-def told(picture: Picture, earlier: list[Shown], reply_in_seconds: float | None) -> Picture:
-    """The planner's copy of a picture of what moves by itself: that it does, how it moved and how long a reply takes."""
+def told(picture: Picture, earlier: list[Shown], reply_in_seconds: float | None, measured: str = "") -> Picture:
+    """The planner's copy of a picture of what moves by itself: that it does, how it moved and how long a reply takes.
+
+    Args:
+        picture: The picture of the window as it is now.
+        earlier: The small ones that go under it.
+        reply_in_seconds: How long after a picture the first line of a reply has run here.
+        measured: What was measured of what moves (runtime/moving/words.py).
+    """
     image = picture.image() if earlier else None
     seconds = REPLY_TIME.format(seconds=reply_in_seconds) if reply_in_seconds is not None else ""
-    note = " ".join(filter(None, (MOVES, seconds, EARLIER if image is not None else "")))
+    note = " ".join(filter(None, (MOVES, seconds, EARLIER if image is not None else "", measured)))
     if image is None:
         return replace(picture, motion_note=note)
 
