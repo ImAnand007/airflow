@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
+from functools import lru_cache
 
 from .. import lang as L
 
@@ -66,6 +67,16 @@ def is_word(token: str, words: frozenset[str]) -> bool:
     """Return whether the token is an unquoted plain word in the vocabulary."""
     word = L.fold(token.rstrip(TRAILING_PUNCTUATION))
     return bool(word) and not is_quoted(token) and not has_placeholder(token) and word in words
+
+
+def build_found(context: Masking, value: tuple[int, int], next_index: int) -> Found:
+    """Build the finding for the tokens in the range, without its quotes or its closing punctuation."""
+    start = context.tokens[value[0]].start()
+    text = context.text[start:context.tokens[value[1] - 1].end()]
+    said = text if is_quoted(text) else text.rstrip(TRAILING_PUNCTUATION)
+    offset = 1 if is_quoted(said) else 0
+
+    return Found(said[offset:len(said) - offset], start + offset, start + len(said) - offset, next_index)
 
 
 def split_separator(token: str) -> tuple[str, str] | None:
@@ -135,3 +146,25 @@ def _separator_token_match(tokens: list[re.Match[str]], index: int) -> TermMatch
         return index, True, None
     start = token_match.start() + 1
     return index, True, Found(tail, start, start + len(tail), index + 1)
+
+
+def is_disfluency(token: str) -> bool:
+    """Return whether the token is only a hesitation, such as "uh"."""
+    if is_quoted(token) or has_placeholder(token):
+        return False
+    word = L.fold(token.rstrip(TRAILING_PUNCTUATION))
+
+    return bool(word) and word in _fillers()
+
+
+@lru_cache(maxsize=1)
+def _fillers() -> frozenset[str]:
+    words: set[str] = set()
+    for pack in L.all_packs():
+        fast = pack.fast or {}
+        for filler in fast.get("fillers") or []:
+            folded = L.fold(str(filler)).strip()
+            if folded and " " not in folded:
+                words.add(folded)
+
+    return frozenset(words)

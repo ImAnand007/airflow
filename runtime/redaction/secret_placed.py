@@ -3,7 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from .. import lang as L
-from .secret_tokens import TRAILING_PUNCTUATION, Found, Masking, has_placeholder, is_quoted, is_word, match_term
+from .secret_tokens import TRAILING_PUNCTUATION, Found, Masking, build_found, has_placeholder, is_word, match_term
 
 MAXIMUM_VALUE_WORDS = 4
 MAXIMUM_NAME_WORDS = 1
@@ -154,13 +154,7 @@ def _skip(context: Masking, index: int, words: frozenset[str]) -> int:
 
 
 def _placed(context: Masking, index: int, value: tuple[int, int], next_index: int) -> Placed:
-    start = context.tokens[value[0]].start()
-    text = context.text[start:context.tokens[value[1] - 1].end()]
-    if has_placeholder(text):
+    if any(has_placeholder(match.group()) for match in context.tokens[value[0]:value[1]]):
         return Placed(index, next_index, None)
 
-    said = text if is_quoted(text) else text.rstrip(TRAILING_PUNCTUATION)
-    offset = 1 if is_quoted(said) else 0
-    found = Found(said[offset:len(said) - offset], start + offset, start + len(said) - offset, next_index)
-
-    return Placed(index, next_index, found)
+    return Placed(index, next_index, build_found(context, value, next_index))

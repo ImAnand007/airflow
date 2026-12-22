@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field
-from functools import lru_cache
 
 from .. import lang as L
 from .secret_reverse import (
@@ -18,6 +17,7 @@ from .secret_tokens import (
     ValueScan,
     Vocabulary,
     has_placeholder,
+    is_disfluency,
     is_quoted,
     is_word,
     match_term,
@@ -167,7 +167,7 @@ def _collect_words_after(context: Masking, scan: ValueScan) -> Found | None:
     while index < len(context.tokens):
         token_match = context.tokens[index]
         token = token_match.group()
-        if _is_disfluency(token):
+        if is_disfluency(token):
             _add_disfluency(draft, token_match, token)
             index += 1
             continue
@@ -271,24 +271,3 @@ def _is_nonvalue(context: Masking, token: str) -> bool:
         is_word(token, words)
         for words in (vocabulary.nonvalues, vocabulary.particles, vocabulary.for_words)
     )
-
-
-def _is_disfluency(token: str) -> bool:
-    if is_quoted(token) or has_placeholder(token):
-        return False
-    word = L.fold(token.rstrip(TRAILING_PUNCTUATION))
-
-    return bool(word) and word in _fillers()
-
-
-@lru_cache(maxsize=1)
-def _fillers() -> frozenset[str]:
-    words: set[str] = set()
-    for pack in L.all_packs():
-        fast = pack.fast or {}
-        for filler in fast.get("fillers") or []:
-            folded = L.fold(str(filler)).strip()
-            if folded and " " not in folded:
-                words.add(folded)
-
-    return frozenset(words)
