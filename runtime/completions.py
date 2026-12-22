@@ -5,11 +5,7 @@ import time
 from collections.abc import Iterable, Iterator
 from typing import TYPE_CHECKING
 
-import httpx
-
-from .accountrefusal import INVALID_REQUEST_STATUS, account_status
 from .actions import Action, LineStream
-from .errors import NO_CREDIT_STATUS, RATE_LIMIT_STATUS
 from .replythought import AnswerText
 from .usage import failure_status, fields, read_chat_usage
 
@@ -18,9 +14,6 @@ if TYPE_CHECKING:
 
 MAXIMUM_EVENT_CHARACTERS = 64 * 1024
 MAXIMUM_REPLY_CHARACTERS = 256 * 1024
-MAXIMUM_REFUSAL_CHARACTERS = 200
-REASONING_MENTION = "reasoning"
-PICTURE_REFUSAL = "image input is not supported"     # llama.cpp says it with a 500, as if the server had failed
 TRUNCATED_FINISH_REASON = "length"
 CUT_FINISH_REASONS = frozenset({TRUNCATED_FINISH_REASON, "content_filter", "error"})
 _INCOMPLETE = object()
@@ -31,60 +24,6 @@ class StreamFailure(ValueError):
         super().__init__("invalid completion stream")
         self.status_code = failure_status(error)
         self.is_malformed = error is None
-
-
-def _error_of(response: httpx.Response) -> dict[str, object]:
-    try:
-        body = json.loads(response.read())
-    except (ValueError, RecursionError, httpx.HTTPError, httpx.StreamError):
-        return {}
-    if isinstance(body, list) and len(body) == 1:     # Gemini wraps the error of its chat endpoint in a list
-        body = body[0]
-
-    return fields(fields(body).get("error"))
-
-
-def refusal_status(response: httpx.Response) -> int:
-    """The status of a refusal, read as what it says when its vendor reports the account with another one."""
-    if response.status_code == RATE_LIMIT_STATUS and failure_status(_error_of(response)) == NO_CREDIT_STATUS:
-        return NO_CREDIT_STATUS
-    if response.status_code == INVALID_REQUEST_STATUS:
-        return account_status(_error_of(response)) or INVALID_REQUEST_STATUS
-
-    return response.status_code
-
-
-def _message_of(response: httpx.Response) -> str | None:
-    message = _error_of(response).get("message")
-    if not isinstance(message, str) or not message.strip():
-        return None
-
-    return message
-
-
-def refusal_reason(response: httpx.Response) -> str | None:
-    """The provider's own short reason for refusing a request, cut and escaped for display."""
-    message = _message_of(response)
-    if message is None:
-        return None
-
-    from .axtree import untrusted_text
-
-    return untrusted_text(message, MAXIMUM_REFUSAL_CHARACTERS)
-
-
-def refusal_mentions_reasoning(response: httpx.Response) -> bool:
-    """Whether the vendor's own refusal message names reasoning, the only reason to remember one."""
-    message = _message_of(response)
-
-    return message is not None and REASONING_MENTION in message.lower()
-
-
-def refuses_pictures(response: httpx.Response) -> bool:
-    """Whether the server itself says that the model it serves reads no pictures, whatever the status."""
-    message = _message_of(response)
-
-    return message is not None and PICTURE_REFUSAL in message.lower()
 
 
 def _without_line_ending(line: str) -> str:

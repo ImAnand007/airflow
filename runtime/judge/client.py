@@ -6,7 +6,7 @@ from dataclasses import dataclass
 import httpx
 
 from .. import model_options
-from ..completions import refusal_reason
+from ..refusals import refusal_reason
 from .schema import JudgeError
 
 Complete = Callable[[list[dict[str, object]], int, float], str]

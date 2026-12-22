@@ -7,9 +7,9 @@ import httpx
 
 from . import model_options
 from .completions import ReplyCut, StreamFailure
-from .completions import refusal_mentions_reasoning, refusal_reason, refusal_status, refuses_pictures
 from .errors import BrainError, Unanswered, Unreadable, api_error
 from .providers import registry
+from .refusals import refusal_mentions_reasoning, refusal_reason, refusal_status, refuses_pictures
 from .unsettled import forget_request
 
 if TYPE_CHECKING:

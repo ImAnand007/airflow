@@ -12,10 +12,11 @@ import yaml
 from .. import local_endpoint, secrets
 from ..actions import Action, LineStream
 from ..axtree import ROOT
-from ..completions import CUT_REPLY, MAXIMUM_REPLY_CHARACTERS, ReplyCut, StreamFailure, refusal_status
+from ..completions import CUT_REPLY, MAXIMUM_REPLY_CHARACTERS, ReplyCut, StreamFailure
 from ..errors import BrainError, Interrupted, api_error
 from ..interruption import guarded_lines
 from ..planner import Call, element_counts, pictured_frame, request_timeout, system_prompt, user_message
+from ..refusals import refusal_status
 from ..retrying import cut_error, lost_error, stream_error
 from ..usage import ClaudeUsage
 from ..usage_log import USAGE_LOG, usage_row, write_usage

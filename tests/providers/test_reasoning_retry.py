@@ -5,10 +5,11 @@ import json
 import httpx
 import pytest
 
-from runtime import completions, model_options
+from runtime import model_options
 from runtime.conversation import Conversation
 from runtime.errors import BrainError
 from runtime.planner import ChatBrain, system_prompt
+from runtime.refusals import MAXIMUM_REFUSAL_CHARACTERS
 
 MODEL = "example/plain-model"
 PICTURE = "data:image/jpeg;base64,AAAA"
@@ -185,7 +186,7 @@ def test_a_long_or_markup_refusal_message_is_cut_and_escaped() -> None:
     finally:
         brain.http.close()
 
-    assert str(raised.value) == "openrouter HTTP 400: &lt;" + "a" * (completions.MAXIMUM_REFUSAL_CHARACTERS - 1)
+    assert str(raised.value) == "openrouter HTTP 400: &lt;" + "a" * (MAXIMUM_REFUSAL_CHARACTERS - 1)
 
 
 @pytest.mark.parametrize("body", [{}, {"error": "images"}, {"error": {"message": "   "}}])
