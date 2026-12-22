@@ -76,20 +76,23 @@ class RoundState:
 
     def record_action(self, action: Action, watch: tuple[Watch, int] | None,
                       *, is_browser: bool, snapshot: Snapshot | None = None,
-                      read_back: bool = False) -> None:
-        """Record a host action and whether its app watch may end the settle wait early."""
-        self.selection = None
+                      is_direct: bool = True, read_back: bool = False) -> None:
+        """Record a host action and whether its app watch may end the settle wait early.
+
+        Only a direct action, one with no fallback and no risk, may: its effect still counts once it was seen.
+        """
+        self.before, self.selection = snapshot, None
+        direct = snapshot if is_direct else None
         first_action = not self.host_action_ran
-        safe = snapshot is not None and is_same_app_change(action, snapshot, is_browser=is_browser)
+        safe = direct is not None and is_same_app_change(action, direct, is_browser=is_browser)
         verified = read_back and safe
-        if first_action and watch is None and not is_browser and snapshot and not verified:
-            self.selection = selection(action, snapshot)
+        if first_action and watch is None and not is_browser and direct and not verified:
+            self.selection = selection(action, direct)
 
         self.host_action_ran = True
         self.quiet_watch = watch
         self.read_back = verified if first_action else self.read_back and verified
-        self.before = snapshot
-        self.signature_before = signature(snapshot) if snapshot is not None else None
+        self.signature_before = signature(direct) if direct is not None else None
         eligible = watch is not None and safe
         self.can_wait_for_quiet = self.can_wait_for_quiet and eligible
 

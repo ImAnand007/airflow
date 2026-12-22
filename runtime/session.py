@@ -492,9 +492,9 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
                         pictures.remember_click(snap, picture, clickmark.for_action(action) if clicked else None)
                     ran += 1
                     is_browser = self._is_browser((snap.app or {}).get("bundle_id"))
-                    direct = res.status == DONE and not (is_dry_run or res.fallback or res.risk)
-                    round_wait.record_action(action, heard if cloud else None, is_browser=is_browser,
-                                             snapshot=snap if direct else None,
+                    before = snap if res.status == DONE and not is_dry_run else None
+                    round_wait.record_action(action, heard if cloud else None, is_browser=is_browser, snapshot=before,
+                                             is_direct=not (res.fallback or res.risk),
                                              read_back=settling.verified_success(res))
                     now = time.perf_counter()
                     debug.result(action.verb, res.status)
