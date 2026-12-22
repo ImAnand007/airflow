@@ -56,7 +56,7 @@ es:
       - >-
         ^(?:en [^,]+?,? )?(?:pon|pone|poner|ajusta|ajustar|arrastra|arrastrar|mover|move|mueve)
         (?:el |la |un |una )?(?:control deslizante|deslizante|slider)
-        (?!(?:en|al|a|hasta)\b)(?P<control>.+?)
+        (?:de(?:l| la)? )?(?!(?:en|al|a|hasta)\b)(?P<control>.+?)
         (?:en|al|a|hasta) (?P<number>-?\d+(?:\.\d+)?)$
     option:
       - >-

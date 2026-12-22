@@ -214,3 +214,12 @@ def test_named_options_can_contain_conjunctions_before_the_control_name() -> Non
     assert english.control.expected == "brightness and contrast"
     assert spanish is not None and spanish.control is not None
     assert spanish.control.name == "campo e-mail"
+
+
+def test_a_spanish_slider_named_with_a_preposition_is_the_one_with_that_name() -> None:
+    commands = ["poné el control deslizante de volumen en 30", "ajustá el slider del volumen a 30",
+                "arrastrá el deslizante de la opacidad hasta 30", "poné el control deslizante Desenfoque en 30"]
+    goals = [parse_goal(command, "es") for command in commands]
+
+    assert [goal.control.name for goal in goals] == ["volumen", "volumen", "opacidad", "desenfoque"]
+    assert goals[0].inspect(snapshot(slider(1, "Volumen", "30"))) == Outcome.REACHED
