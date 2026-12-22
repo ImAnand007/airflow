@@ -9,7 +9,7 @@ from dataclasses import dataclass
 import yaml
 
 from . import aboutsearch, apps, environment, negation, ownsearch, playback, quoted, references, routing
-from . import awaited, jotted, lang as L, searchgrammar, visible
+from . import awaited, clausewords, jotted, lang as L, searchgrammar, visible
 from .pack import (
     PackSource,
     _Pack,
@@ -242,14 +242,14 @@ class Router:
                 continue
             continues_scroll = (n > 0 and i + n < len(tok)
                                 and self._only_scroll_prefix(p, tok[start:i])
-                                and self._starts_scroll(p, tok[i + n:]))
+                                and clausewords.starts_scroll(p, tok[i + n:]))
             if n and i + n < len(tok) and not continues_scroll:
                 parts.append((start, i))
                 start = i = i + n
             elif i > start and after_pause[i] and not in_quotation[i] \
-                    and (self._starts_verb(p, tok, i, len(tok)) or self._starts_scroll(p, tok[i:])
-                         or self._starts_window(p, tok[i:])
-                         or self._starts_player(p, tok[i:])) \
+                    and (self._starts_verb(p, tok, i, len(tok)) or clausewords.starts_scroll(p, tok[i:])
+                         or clausewords.starts_window(p, tok[i:])
+                         or clausewords.starts_player(p, tok[i:])) \
                     and not self._only_fillers(p, tok[start:i]) \
                     and not self._only_scroll_prefix(p, tok[start:i]) \
                     and not self._is_site_phrase(p, tok, start, i):
@@ -290,13 +290,13 @@ class Router:
                     intent = "search"
                     vlen, leading_site = noun
             names_a_result = any(token in p.ordinals or token in p.play_controls for token in tok[a:b])
-            direction, longer = self._scroll(p, tok[a:b])
+            direction, longer = clausewords.scroll(p, tok[a:b])
             if direction is not None or longer:
                 intent, vlen = "scroll", 0                   # "andá abajo de todo" is not an `open`
-            side, wider = self._window(p, tok[a:b])
+            side, wider = clausewords.window(p, tok[a:b])
             if side is not None or (wider and not names_a_result):
                 intent, vlen = "window", 0
-            control, more = self._player(p, tok[a:b])
+            control, more = clausewords.player(p, tok[a:b])
             if (control is not None or (more and not names_a_result)) and intent not in ("scroll", "window"):
                 intent, vlen = "player", 0                   # a video page's own control, where one is in front
             if out and (intent == "none" or (intent == "other" and self._is_video_clause(p, out[-1][2])
@@ -331,70 +331,11 @@ class Router:
         return bool(words) and any(words == phrase for phrase in p.scroll_grammar.prefixes)
 
     @staticmethod
-    def _scroll(p: _Pack, toks: list[str]) -> tuple[str | None, bool]:
-        """(direction, could still get longer) for these words: ("down", True) is "bajá", which
-        a "bajá un poco" may still complete; (None, False) is not a scroll phrase at all."""
-        words = _content(toks, p.fillers, p.articles)
-        if not words:
-            return None, False
-        direction = next((d for w, d in p.scroll if w == words), None)
-        longer = any(len(w) > len(words) and w[:len(words)] == words for w, _ in p.scroll)
-        if direction is not None:
-            return direction, longer
-        grammar_direction, grammar_longer = p.scroll_grammar.match(words)
-        return grammar_direction, longer or grammar_longer
-
-    @staticmethod
-    def _starts_scroll(p: _Pack, toks: list[str]) -> bool:
-        """Whether a scroll phrase begins with the first of these words."""
-        words = _content(toks, p.fillers, p.articles)
-        if not words:
-            return False
-        if any(words[:len(phrase)] == phrase for phrase, _ in p.scroll):
-            return True
-        return p.scroll_grammar.match(words).direction is not None
-
-    @staticmethod
-    def _window(p: _Pack, toks: list[str]) -> tuple[str | None, bool]:
-        """(side, could still get longer) for these words: (None, True) is the beginning of a
-        phrase ("ventana"), which a "ventana a la izquierda" may still complete; (None, False) is
-        not a window phrase at all."""
-        words = _content(toks, p.fillers, p.articles)
-        if not words:
-            return None, False
-        side = next((s for w, s in p.window if w == words), None)
-        longer = any(len(w) > len(words) and w[:len(words)] == words for w, _ in p.window)
-        return side, longer
-
-    @staticmethod
-    def _starts_window(p: _Pack, toks: list[str]) -> bool:
-        """Whether a window phrase begins with the first of these words."""
-        words = _content(toks, p.fillers, p.articles)
-        return bool(words) and any(words[:len(phrase)] == phrase for phrase, _ in p.window)
-
-    @staticmethod
-    def _starts_player(p: _Pack, toks: list[str]) -> bool:
-        """Whether a player-control phrase begins with the first of these words."""
-        words = _content(toks, p.fillers, p.articles)
-        return bool(words) and any(words[:len(phrase)] == phrase for phrase, _ in p.player)
-
-    @staticmethod
-    def _player(p: _Pack, toks: list[str]) -> tuple[str | None, bool]:
-        """(control, could still get longer) for these words, the way a scroll phrase is read:
-        ("play", True) is "pausá", which a "pausá el video" may still complete."""
-        words = _content(toks, p.fillers, p.articles)
-        if not words:
-            return None, False
-        control = next((c for w, c in p.player if w == words), None)
-        longer = any(len(w) > len(words) and w[:len(words)] == words for w, _ in p.player)
-        return control, longer
-
-    @staticmethod
     def _whole_player(p: _Pack, clauses: list) -> str | None:
         """The player control a whole one-clause request asks for, or None."""
         if len(clauses) != 1 or clauses[0][0] != "player":
             return None
-        control, _ = Router._player(p, clauses[0][2])
+        control, _ = clausewords.player(p, clauses[0][2])
         return control
 
     def _clean(self, p: _Pack, tok: list[str]) -> list[str]:
@@ -689,7 +630,7 @@ class Router:
     def _scroll_step(self, p: _Pack, tok: list[str], closed: bool) -> tuple[str, str | None]:
         """(status, line) for a scroll clause. Ready the moment its words are one whole phrase,
         like an app name; a clause that names no direction takes the default once it is closed."""
-        direction, longer = self._scroll(p, tok)
+        direction, longer = clausewords.scroll(p, tok)
         if direction is None:
             default = config().get("scroll", {}).get("default_direction") if closed else None
             if default and p.bare_scroll.match(_content(tok, p.fillers, p.articles)):
@@ -702,7 +643,7 @@ class Router:
     def _window_step(self, p: _Pack, tok: list[str], closed: bool) -> tuple[str, str | None]:
         """(status, line) for a window clause, the way a scroll clause is decided: ready when its
         words are one whole phrase; the beginning of a longer one waits for a close."""
-        side, longer = self._window(p, tok)
+        side, longer = clausewords.window(p, tok)
         if side is None:
             return (BRAIN if closed else WAIT), None
         if longer and not closed:
@@ -1063,7 +1004,7 @@ class Router:
             elif intent == "window":
                 status, line = self._window_step(p, tok[vlen:], closed)
             elif intent == "player":
-                control, more = self._player(p, tok[vlen:])
+                control, more = clausewords.player(p, tok[vlen:])
                 if control and player_key(site, control) and (closed or not more):
                     status, line = READY, _player_line(control)
                 else:
