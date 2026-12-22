@@ -85,6 +85,13 @@ class LearnedSession:
 
         return self.course.follow(chain((action,), plan))
 
+    def _screen_for(self, left: Action, snapshot: Snapshot) -> Snapshot:
+        """The screen a line that was left to the session is checked on: a new read when it names a control by number."""
+        if left.verb == "done":
+            return self._window_only()
+
+        return self._read_front(None) if left.target is not None else snapshot
+
     def _keep_step(self, action: Action, snapshot: Snapshot, result: Result) -> None:
         if self.course is not None:
             self.course.record(action, snapshot, result)

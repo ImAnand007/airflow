@@ -238,3 +238,15 @@ def test_a_learned_line_scrolls_the_list_of_the_app_in_front() -> None:
     session._open_course(Opening(Report("en", "open it"), [], 0.0, lambda: False, lambda action: True))
 
     assert [area.handle for area in session.course.performer.areas_around(["row"])] == ["list"]
+
+
+@pytest.mark.parametrize(("numbered", "turns", "rows"), [("press #3", 1, ["Taxes"]), ("press #9", 2, [])])
+def test_a_numbered_line_after_a_named_one_is_checked_on_the_screen_it_left(
+        numbered: str, turns: int, rows: list[str]) -> None:
+    desk = Desk()
+    desk.app, desk.is_open = NOTES, True
+
+    _, desk, planner = ask("a folder called Taxes", [f'type textfield "Name" "Taxes"\n{numbered}\ndone', "done"], desk=desk)
+
+    assert desk.rows == rows
+    assert [system for _, _, system in planner.requests].count("") == turns

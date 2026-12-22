@@ -81,12 +81,12 @@ class Course:
             if line.verb == "done" and self.trace.is_verified:
                 self.report.finished = True
                 return None
-            if line.verb in FOR_THE_SESSION:
+            if line.verb in FOR_THE_SESSION or line.target is not None:
                 return line
             if line.verb == "answer":
                 self.report.answer = line.text or ""
                 continue
-            if line.target is not None or not self._perform(line):
+            if not self._perform(line):
                 return None
 
         return None

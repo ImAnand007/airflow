@@ -411,8 +411,8 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
                         if left is None:
                             replan = not progress or progress.missed(action)
                             break
-                        snap = self._window_only() if left.verb == "done" else snap
-                        held.append((left, self.generation))
+                        snap = self._screen_for(left, snap)
+                        held.append((left, self.generation if left.target is None else reply.generation))
                         continue
                     if action.verb == "type" and action.text and not cloud:
                         action = replace(action, text=dictated.whole(transcript, action.text, lang))
