@@ -7,6 +7,84 @@ All notable changes to Freefall are documented in this file. The format is based
 
 ## [Unreleased]
 
+### Launch fixes (2026-12-22)
+
+Listening and speaking:
+
+- "Stop" is heard when it follows the wake phrase or the greeting, and "cancel" stops a task too.
+- Saying "stop" also ends a command that was typed.
+- A request said after the greeting while holding the key runs without asking the planner.
+- A sentence still being said when a task ends is heard from its first word.
+
+Understanding a request:
+
+- What only you have, such as your mail or your files, is never looked up on the web.
+- What is asked after a search is carried out instead of becoming part of the search.
+- A site inside another one is searched by its own address.
+- A note leaves out the words that introduce it, and words that only say what it is about are not typed.
+- Polite and everyday English requests open apps and sites and press the volume and playback keys with
+  no model.
+
+Acting on the screen:
+
+- A page inside a sheet or a scrolled list can be acted on.
+- Controls whose names carry invisible direction marks can be acted on.
+- An app that stops answering no longer holds a read past its time.
+- A file shown as an icon opens instead of only being selected.
+- In a window behind another app, an item of a list is selected instead of opened, typing in a named field
+  replaces what it holds, and keys go one by one where the window reads them so.
+- `paste` works with a picture or a file in the clipboard.
+
+Tasks:
+
+- A task that fails no longer says the success it had told ahead.
+- A paste by its shortcut or its menu item counts as having written.
+- Choosing something in a place no longer waits for a menu with the name of that place.
+- A slider named in Spanish with a preposition before its name is found.
+- More buttons count as risky, such as those that place an order, make a payment or a transfer, empty the
+  trash or create an account.
+
+Planner and cost:
+
+- A request that the service limits for a moment is sent again.
+- A refused account, one with no credit, a limited one and a reached monthly budget are told in your
+  language.
+- A request the service never took no longer blocks the monthly limit.
+- The menu item a request names stays listed on a page and on later turns, and the history of a browser
+  with no page open is not sent.
+- Turns do less local work: labels are scored once per command, the controls of two reads are compared
+  faster, and the words at a clicked point are read again only when its pixels changed.
+
+Live conversation:
+
+- A session that drops is reported and the command loop takes over.
+- The queued reply is silenced when the conversation ends, and a long reply plays whole.
+- The conversation stays open while a task you stopped winds down.
+
+Learned skills:
+
+- A `world.yaml` that names an entry twice is kept aside instead of losing one of them.
+- A name you said stays out of `world.yaml` also when the words of the request are not kept.
+
+Another agent over MCP:
+
+- A task whose action did not happen is reported as failed, unless its planner finished it.
+- Actions sent after `freefall_stop` run; a stop of yours stays.
+- A task is read in the language it is written in, and a language with no pack is rejected.
+- When Freefall cannot start, the error says what is missing.
+
+Mac app and settings:
+
+- The privacy page lists your voice among what leaves the Mac while a live conversation is on.
+- The panel says how a command ended in the interface language.
+- Start and stop stay in reach while a model downloads, and Start is offered when a live conversation is
+  saved and the core is stopped.
+- Freefall asks macOS for Screen Recording, so System Settings lists it.
+- The guide comes back when macOS reopens the app before you closed it.
+- What an interrupted installation left on disk is removed by the next one.
+- A setting changed after a stopped command applies, a saved account this version does not know shows as
+  none, and warnings found while Freefall starts reach the app.
+
 ### Learned skills and a steadier loop (2026-12-21)
 
 - **Freefall learns from what it finishes.** A task that ended well leaves a program made of its
