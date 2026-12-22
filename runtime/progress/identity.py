@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from ..actions import Action
 from ..binding import Binding
-from ..snapshot import Snapshot
+from ..snapshot import Element, Snapshot
 from .screen import visibly_different
 
 
@@ -23,6 +23,7 @@ class Identities:
     def __init__(self) -> None:
         self._handles: list[object] = []
         self._pictures: list[bytes] = []
+        self._controls: dict[tuple, tuple[bool, int]] = {}
 
     def handle(self, reference: object) -> tuple[bool, int]:
         """Keep equal native references together for this task, including unhashable handles."""
@@ -64,9 +65,17 @@ class Identities:
             return "id", identifier
 
         if element.handle is not None:
-            return "handle", self.handle(element.handle)
+            return "handle", self._control(element)
 
         if element.frame:
             return "frame", element.kind, tuple(element.frame)
 
         return "id", identifier
+
+    def _control(self, element: Element) -> tuple[bool, int]:
+        """The first reference seen of a control: a panel that opens again is built anew, with new references."""
+        reference = self.handle(element.handle)
+        if not element.frame:
+            return reference
+
+        return self._controls.setdefault((element.kind, element.label, tuple(element.frame)), reference)

@@ -85,6 +85,39 @@ def test_a_round_trip_is_noticed_when_each_picture_comes_after_the_read() -> Non
     assert history[-1] == CYCLE.format(width=2, count=2)
 
 
+def test_opening_and_leaving_a_panel_built_anew_each_time_is_a_cycle() -> None:
+    def view(name: str, build: int) -> Snapshot:
+        control = Element(1, "AXButton", "button", name, frame=[10.0, 20.0, 80.0, 30.0], handle=[name, build])
+        return Snapshot({"pid": 1}, elements=[control])
+
+    history: list[str] = []
+    progress = Progress(Report("en", ""), history, None)
+    here = view("Edit", 0)
+    assert progress.observe(here)
+
+    for build, name in enumerate(["Cancel", "Edit"] * 2):
+        progress.applied(Action("press", target=1), here)
+        here = view(name, build)
+        assert progress.observe(here)
+
+    assert history[-1] == CYCLE.format(width=2, count=2)
+
+
+def test_controls_of_one_name_at_two_places_are_not_one_step_repeated() -> None:
+    page = Snapshot({"pid": 1}, elements=[
+        Element(number, "AXButton", "button", "Edit", frame=[10.0, 40.0 * number, 80.0, 30.0], handle=[number])
+        for number in range(1, 7)])
+    history: list[str] = []
+    progress = Progress(Report("en", ""), history, None)
+    assert progress.observe(page)
+
+    for element in page.elements:
+        progress.applied(Action("press", target=element.id), page)
+        assert progress.observe(page)
+
+    assert not any("in a cycle" in line for line in history)
+
+
 def _picture_of(shade: int) -> Picture:
     image, buffer = Image.new("RGB", (400, 300), (shade, shade, shade)), BytesIO()
     image.save(buffer, format="PNG")
