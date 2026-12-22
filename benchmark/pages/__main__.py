@@ -50,7 +50,7 @@ def _parser() -> argparse.ArgumentParser:
 
 def _serve(options: argparse.Namespace) -> int:
     with make_server(options.port) as server:
-        print(f"http://{HOST}:{server.server_port}/  (stop with control C)")
+        print(f"http://{HOST}:{server.server_port}/  (stop with control C)", flush=True)
         try:
             server.serve_forever()
         except KeyboardInterrupt:
