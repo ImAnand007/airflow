@@ -272,7 +272,7 @@ class ChatBrain:
                 if lines.response.status_code != 200:
                     lines.response.read()          # the retry reads its reason once the stream is closed
                     raise retrying.Refused(lines.response, body)
-                if attempt.dropped_picture:
+                if attempt.reads_no_pictures:
                     model_options.remember_text_only(self.provider, call.model)
                 if attempt.remembers_reasoning:
                     model_options.remember_rejects_disabled_reasoning(self.provider, call.model, self.reasoning_memory)

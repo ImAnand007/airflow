@@ -41,7 +41,11 @@ def fitted(body: dict[str, object], planner: LocalPlanner, was_refused_picture: 
         body = {**body, "messages": _without_look(body["messages"])}
 
     vendor = registry.vendor_for(planner.provider)
-    frame = read_frame(planner.http, planner.base_url) if vendor is not None and vendor.takes_grammar else None
+    if vendor is None or not vendor.takes_grammar:
+        return body
+
+    chosen = {name: body[name] for name in vendor.without_thought if name in body}
+    frame = read_frame(planner.http, planner.base_url, chosen)
     if frame is None:
         return body
 

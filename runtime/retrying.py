@@ -9,7 +9,7 @@ from . import model_options
 from .completions import ReplyCut, StreamFailure
 from .errors import BrainError, Unanswered, Unreadable, api_error
 from .providers import registry
-from .refusals import refusal_mentions_reasoning, refusal_reason, refusal_status, refuses_pictures
+from .refusals import refusal_mentions_reasoning, refusal_reason, refusal_status, refuses_pictures, refuses_size
 from .unsettled import forget_request
 
 if TYPE_CHECKING:
@@ -26,6 +26,7 @@ class Attempt:
     lang: str
     reasoning_error: BrainError | None = None
     dropped_picture: bool = False
+    reads_no_pictures: bool = False
     remembers_reasoning: bool = False
     maximum_tokens: int | None = None
     leaves_thought_out: bool = False
@@ -60,22 +61,24 @@ def lost_error(error: httpx.HTTPError, provider: str, call: Call) -> Unanswered:
 def next_attempt(call: Call, attempt: Attempt, refused: Refused) -> Attempt:
     """The one retry a refusal allows, or the first refusal raised when none is left."""
     forget_request(call)
+    response = refused.response
     vendor = registry.vendor_for(call.provider)
-    reads_no_pictures = vendor is not None and vendor.is_local and refuses_pictures(refused.response)
-    decision = model_options.Refusal(refusal_status(refused.response), refused.body, call.has_picture,
-                                     attempt.reasoning_error is not None, reads_no_pictures).retry()
+    is_local = vendor is not None and vendor.is_local
+    decision = model_options.Refusal(refusal_status(response), refused.body, call.has_picture,
+                                     attempt.reasoning_error is not None,
+                                     refuses_pictures=is_local and refuses_pictures(response),
+                                     refuses_no_thought=is_local and refusal_mentions_reasoning(response)).retry()
     if decision is model_options.Retry.WITH_REASONING:
-        error = refusal_error(refused.response, call.provider)
-        return replace(attempt, reasoning_error=error,
-                       remembers_reasoning=refusal_mentions_reasoning(refused.response))
+        error = refusal_error(response, call.provider)
+        return replace(attempt, reasoning_error=error, remembers_reasoning=refusal_mentions_reasoning(response))
     if decision is model_options.Retry.WITHOUT_PICTURE:
         call.has_picture, call.picture_omitted = False, True
         return Attempt(model_options.without_picture(attempt.messages), attempt.lang,
-                       attempt.reasoning_error, dropped_picture=True,
+                       attempt.reasoning_error, dropped_picture=True, reads_no_pictures=not refuses_size(response),
                        maximum_tokens=attempt.maximum_tokens)
     if attempt.reasoning_error is not None:
         raise attempt.reasoning_error
-    raise refusal_error(refused.response, call.provider)
+    raise refusal_error(response, call.provider)
 
 
 def after_cut(cut: ReplyCut, body: dict[str, object], attempt: Attempt) -> Attempt | None:

@@ -22,6 +22,10 @@
 # grammar         optional, for a llama.cpp server alone: it tells how its model writes an answer (/apply-template)
 #                 and takes a grammar with each request, so the reply can only be action lines. Without it, a model
 #                 trained to call tools calls the verbs instead of writing the lines, and nothing runs.
+# without_thought optional: the fields that tell the server to answer at once, sent with every turn that is not asked to
+#                 think. An open model that can think does it on every turn otherwise, and its thought takes the time
+#                 and the room of the answer. Ollama and llama.cpp document reasoning_effort "none"; vLLM and mlx-lm
+#                 pass chat_template_kwargs to the template of the model; LM Studio documents neither, and gets both.
 # limit_field     optional: the field that carries the most tokens a reply may take, "max_tokens" when it is not given.
 #                 openai: its chat completions reference says that max_tokens is deprecated, that its reasoning models
 #                 reject it, and that max_completion_tokens replaces it with the same meaning.
@@ -154,6 +158,10 @@ providers:
     models_path: /models
     vision: unknown
     silence_s: 120
+    without_thought:
+      reasoning_effort: none
+      chat_template_kwargs:
+        enable_thinking: false
     grammar: true
   ollama:
     base_url: http://127.0.0.1:11434/v1
@@ -164,6 +172,8 @@ providers:
     models_path: /models
     vision: unknown
     silence_s: 120
+    without_thought:
+      reasoning_effort: none
   lmstudio:
     base_url: http://127.0.0.1:1234/v1
     key_env: null
@@ -173,6 +183,10 @@ providers:
     models_path: /models
     vision: unknown
     silence_s: 120
+    without_thought:
+      reasoning_effort: none
+      chat_template_kwargs:
+        enable_thinking: false
   vllm:
     base_url: http://127.0.0.1:8000/v1
     key_env: null
@@ -182,6 +196,9 @@ providers:
     models_path: /models
     vision: unknown
     silence_s: 120
+    without_thought:
+      chat_template_kwargs:
+        enable_thinking: false
   compatible:
     base_url: ""
     key_env: COMPATIBLE_API_KEY

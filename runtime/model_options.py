@@ -36,6 +36,7 @@ class Refusal:
     has_picture: bool
     has_retried_reasoning: bool
     refuses_pictures: bool = False
+    refuses_no_thought: bool = False
 
     def retry(self) -> Retry:
         """What the next attempt should change, NONE when nothing is left to try: what keeps the
@@ -45,7 +46,8 @@ class Refusal:
             return Retry.WITHOUT_PICTURE
         if self.status_code != REFUSAL_STATUS:
             return Retry.NONE
-        if is_reasoning_refusal(self.status_code, self.body) and not self.has_retried_reasoning:
+        needs_reasoning = self.refuses_no_thought or is_reasoning_refusal(self.status_code, self.body)
+        if needs_reasoning and not self.has_retried_reasoning:
             return Retry.WITH_REASONING
         if self.has_picture:
             return Retry.WITHOUT_PICTURE
@@ -105,7 +107,7 @@ def chat_body(request: ChatRequest, memory: ReasoningMemory | None = None) -> di
 
     if request.provider != "openrouter":
         body["stream_options"] = {"include_usage": True}
-        return body
+        return body | without_thought(request, memory)
 
     body["usage"] = {"include": True}
     body["reasoning"] = reasoning(request, memory)
@@ -247,6 +249,15 @@ def reasoning(request: ChatRequest, memory: ReasoningMemory | None = None) -> di
         return {"effort": LOW_REASONING_EFFORT}
 
     return dict(DISABLED_REASONING)
+
+
+def without_thought(request: ChatRequest, memory: ReasoningMemory | None = None) -> dict[str, object]:
+    """How this server is told that the model answers at once: nothing when it may think, or when no field says so."""
+    vendor = registry.vendor_for(request.provider)
+    if vendor is None or is_reasoning(request, memory):
+        return {}
+
+    return dict(vendor.without_thought)
 
 
 def rejects_disabled_reasoning(provider: str, model: str, memory: ReasoningMemory | None = None) -> bool:

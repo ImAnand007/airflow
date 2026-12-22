@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from collections.abc import Mapping
+
 import httpx
 
 from .linegrammar import ReplyFrame
@@ -10,12 +12,13 @@ QUESTION, THOUGHT, ANSWER = "frame question", "frame thought", "frame answer"
 ASKED = {"role": "user", "content": QUESTION}
 
 
-def read_frame(http: httpx.Client, base_url: str) -> ReplyFrame | None:
+def read_frame(http: httpx.Client, base_url: str, chosen: Mapping[str, object] | None = None) -> ReplyFrame | None:
     """Ask a llama.cpp server how the model it serves writes an answer, from that model's own chat template.
 
     Args:
         http: The planner's client.
         base_url: The planner's endpoint on this Mac.
+        chosen: What the request tells the template, such as not to think.
 
     Returns:
         The marks around a thought and an answer, or None when the server does not tell them.
@@ -23,7 +26,7 @@ def read_frame(http: httpx.Client, base_url: str) -> ReplyFrame | None:
     url = base_url.removesuffix("/v1") + TEMPLATE_PATH
     answer = {"role": "assistant", "content": ANSWER}
     try:
-        prompt, answered, reasoned = (_written(http, url, messages) for messages in (
+        prompt, answered, reasoned = (_written(http, url, {**(chosen or {}), "messages": messages}) for messages in (
             [ASKED], [ASKED, answer], [ASKED, {**answer, "reasoning_content": THOUGHT}]))
     except (httpx.HTTPError, ValueError):
         return None
@@ -48,8 +51,8 @@ def frame_between(prompt: str, answered: str, reasoned: str) -> ReplyFrame | Non
     return ReplyFrame(opens_answer, opens_thought, closes_thought)
 
 
-def _written(http: httpx.Client, url: str, messages: list[dict[str, str]]) -> str:
-    response = http.post(url, json={"messages": messages}, timeout=TEMPLATE_TIMEOUT_IN_SECONDS).raise_for_status()
+def _written(http: httpx.Client, url: str, asked: dict[str, object]) -> str:
+    response = http.post(url, json=asked, timeout=TEMPLATE_TIMEOUT_IN_SECONDS).raise_for_status()
     body = response.json()
     prompt = body.get("prompt") if isinstance(body, dict) else None
     if not isinstance(prompt, str):

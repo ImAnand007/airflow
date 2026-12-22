@@ -343,7 +343,7 @@ def test_without_a_conversation_the_request_body_is_unchanged(monkeypatch):
     list(brain.plan("es", "abrí notas", snapshot, history))
 
     body = requests[-1]
-    assert set(body) == {"model", "stream", "temperature", "max_tokens", "messages", "stream_options"}
+    assert set(body) == {*"model stream temperature max_tokens messages stream_options chat_template_kwargs".split()}
     assert body["messages"] == [
         {"role": "system", "content": system_prompt()},
         {"role": "user", "content": user_message("es", "abrí notas", snapshot, history, private=False, values=True)},

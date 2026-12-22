@@ -15,12 +15,13 @@ LOCAL_BASE_URL_ERROR = "a local vendor needs a base_url"
 LONGEST_SILENCE_IN_SECONDS = 120
 _KEY_NAME_PATTERN = re.compile(r"[A-Z][A-Z0-9_]*\Z")
 _ENTRY_FIELDS = frozenset({"account", "base_url", "key_env", "cloud", "default_model", "wire",
-                           "models_path", "vision", "silence_s", "grammar", "limit_field"})
+                           "models_path", "vision", "silence_s", "grammar", "limit_field", "without_thought"})
 _QUIRK_FIELDS = frozenset({"prefixes", "rejects_temperature", "rejects_disabled_reasoning",
                            "minimum_max_tokens", "cache_system", "caches_unasked", "thinking",
                            "points_in_thousandths"})
 _QUIRK_REQUIRED = frozenset({"prefixes", "rejects_temperature", "rejects_disabled_reasoning",
                              "minimum_max_tokens"})
+_NO_THOUGHT_FIELDS = frozenset({"reasoning_effort", "chat_template_kwargs"})
 _ROOT_FIELDS = frozenset({"providers", "quirks"})
 
 _LOADED: tuple[tuple[Vendor, ...], tuple[Quirk, ...]] | None = None
@@ -86,6 +87,7 @@ def _parse_vendor(name: object, entry: object) -> Vendor:
         silence_in_seconds=_parse_silence(entry.get("silence_s"), name),
         takes_grammar=_parse_boolean(entry.get("grammar", False), name),
         limit_field=_parse_limit_field(entry.get("limit_field", DEFAULT_LIMIT_FIELD), name),
+        without_thought=_parse_without_thought(entry.get("without_thought", {}), name),
     )
 
 
@@ -178,6 +180,13 @@ def _require_unique(parsed_vendors: tuple[Vendor, ...]) -> None:
     keys_seen = [vendor.key_env for vendor in parsed_vendors if vendor.key_env is not None]
     if len(set(keys_seen)) != len(keys_seen):
         raise ValueError("two vendors share a key name")
+
+
+def _parse_without_thought(raw: object, name: str) -> dict[str, object]:
+    if not isinstance(raw, dict) or not set(raw) <= _NO_THOUGHT_FIELDS:
+        raise ValueError(f"vendor {name!r} has no known way to answer without a thought")
+
+    return raw
 
 
 def _parse_quirks(raw: object) -> tuple[Quirk, ...]:

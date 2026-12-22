@@ -9,19 +9,27 @@ from .errors import NO_CREDIT_STATUS, RATE_LIMIT_STATUS
 from .usage import failure_status, fields
 
 MAXIMUM_REFUSAL_CHARACTERS = 200
-REASONING_MENTION = "reasoning"
-PICTURE_REFUSAL = "image input is not supported"     # llama.cpp says it with a 500, as if the server had failed
+REASONING_MENTIONS = ("reasoning", "thinking")
+# How a server on this Mac says that its model reads no pictures, whatever the status: llama.cpp with a 500, as if it
+# had failed, and mlx-lm with a 404.
+PICTURE_REFUSALS = ("image input is not supported", "only 'text' content type is supported")
+# And that the request does not fit in the context its model was loaded with, which a picture alone may cause.
+SIZE_REFUSALS = ("context size", "context length", "context window")
 
 
-def _error_of(response: httpx.Response) -> dict[str, object]:
+def _raw_error_of(response: httpx.Response) -> object:
     try:
         body = json.loads(response.read())
     except (ValueError, RecursionError, httpx.HTTPError, httpx.StreamError):
-        return {}
+        return None
     if isinstance(body, list) and len(body) == 1:     # Gemini wraps the error of its chat endpoint in a list
         body = body[0]
 
-    return fields(fields(body).get("error"))
+    return fields(body).get("error")
+
+
+def _error_of(response: httpx.Response) -> dict[str, object]:
+    return fields(_raw_error_of(response))
 
 
 def refusal_status(response: httpx.Response) -> int:
@@ -55,13 +63,21 @@ def refusal_reason(response: httpx.Response) -> str | None:
 
 def refusal_mentions_reasoning(response: httpx.Response) -> bool:
     """Whether the vendor's own refusal message names reasoning, the only reason to remember one."""
-    message = _message_of(response)
-
-    return message is not None and REASONING_MENTION in message.lower()
+    return _mentions(response, REASONING_MENTIONS)
 
 
 def refuses_pictures(response: httpx.Response) -> bool:
     """Whether the server itself says that the model it serves reads no pictures, whatever the status."""
-    message = _message_of(response)
+    return _mentions(response, PICTURE_REFUSALS)
 
-    return message is not None and PICTURE_REFUSAL in message.lower()
+
+def refuses_size(response: httpx.Response) -> bool:
+    """Whether the request was too long for the context the server gave its model."""
+    return _mentions(response, SIZE_REFUSALS)
+
+
+def _mentions(response: httpx.Response, phrases: tuple[str, ...]) -> bool:
+    error = _raw_error_of(response)     # mlx-lm writes it as a bare text
+    message = error if isinstance(error, str) else _message_of(response) or ""
+
+    return any(phrase in message.lower() for phrase in phrases)

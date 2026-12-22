@@ -1,6 +1,7 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
+from collections.abc import Mapping
+from dataclasses import dataclass, field
 from enum import Enum
 
 WIRES = ("chat", "anthropic")
@@ -31,6 +32,7 @@ class Vendor:
     silence_in_seconds: float | None = None
     takes_grammar: bool = False
     limit_field: str = DEFAULT_LIMIT_FIELD
+    without_thought: Mapping[str, object] = field(default_factory=dict, hash=False)
 
     @property
     def is_local(self) -> bool:
