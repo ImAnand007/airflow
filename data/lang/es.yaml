@@ -929,6 +929,22 @@ wake: ["che", "ché", "chè", "che compu", "oye che", "hola che",
        "hola freefall", "hola free fall", "oye freefall", "oye free fall",
        "che freefall", "che free fall"]
 
+# Lo que espera un pedido ("hasta que haya un ganador"): un texto que se busca en la pantalla cuando está entre
+# comillas, escrito como un nombre o dicho como texto, y si no solo una descripción, que ningún texto muestra
+# palabra por palabra (runtime/progress/described.py). Cada palabra va en minúsculas y sin acentos.
+described_goals:
+  exists: ["hasta que haya"]
+  says: ["hasta que diga"]
+  that_says: ["que diga", "que dice"]
+  reports: [que]                             # "hasta que diga que terminó" no es un texto
+  articles: [el, la, un, una]
+  text_nouns: [palabra, texto, frase, mensaje, titulo, etiqueta, encabezado, cartel, aviso]
+  openings: [el, la, los, las, lo, un, una, unos, unas, uno, algun, alguno, alguna, algunos, algunas, alguien, algo,
+             "no", nadie, nada, ningun, ninguno, ninguna, mas, menos, bastante, bastantes, suficiente, suficientes,
+             al, otro, otra, otros, otras, ambos, ambas, cada, todo, toda, todos, todas, muchos, muchas, varios, varias,
+             pocos, pocas, mi, mis, tu, tus, su, sus, este, esta, estos, estas, ese, esa, esos, esas, esto, eso, aquel,
+             aquella, que, como, quien, cuanto, cuando, donde, si]
+
 list_navigation:
   page_actions: ["bajá", "bajar", "desplazate", "desplázate hacia abajo", "bajá por la página"]
   actions: ["bajá", "bajar", "desplázate", "andá", "ir", "ve"]

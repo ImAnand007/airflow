@@ -844,6 +844,21 @@ answers:
 wake: ["hey che", "computer", "hey computer", "hey chay", "hey shay", "hey chey",
        "hey freefall", "hey free fall"]
 
+# What a request waits for ("until there is a winner"): a text to look for on the screen when it is quoted,
+# written as a name or said to be a text, and else only a description, which no text shows word for word
+# (runtime/progress/described.py). Every word is folded: lowercase and without accents.
+described_goals:
+  exists: ["until there is", "until there's"]
+  says: ["until it says"]
+  that_says: ["that says", "that reads", saying]
+  reports: [that]                            # "until it says that it finished" is not a text
+  articles: [a, an, the]
+  text_nouns: [word, text, phrase, message, title, label, heading, sign, notice]
+  openings: [a, an, the, some, someone, somebody, something, any, anyone, anybody, anything, "no", nobody, nothing,
+             none, more, less, fewer, most, enough, at, another, other, all, both, each, every, everyone, everything,
+             many, several, few, my, your, his, her, our, their, its, it, it's, he, she, they, we, you, i, this, that,
+             these, those, how, what, who, when, where, why, whether, if, one]
+
 list_navigation:
   page_actions: ["scroll down", "scroll", "scroll down the page"]
   actions: ["scroll", "scroll down", "move down", "go", "jump"]

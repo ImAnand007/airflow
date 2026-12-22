@@ -32,7 +32,8 @@ from .picturebudget import PictureBudget
 from .picturescreen import PictureScreen
 from .planner import BrainError, ChatBrain
 from .pointfresh import PointLine, revive_point_line
-from .progress.goals import Outcome, parse_goal
+from .progress.described import visible_goal
+from .progress.goals import Outcome
 from .progress.messages import ANSWER_SIGHT_HINT
 from .progress.reading import Recognizer, read_goal_text
 from .progress.tracker import Progress, STUCK, UNVERIFIED
@@ -40,9 +41,8 @@ from .progress.traversal import Traversal
 from .recall.delivery import RecallDelivery, RecallTurn
 from .revision import STALE_READ, SUPERSEDED, Reply, Revision, behind_menu, is_same_element, is_stale, why_stale
 from .rows import is_forward_scroll
-from .session_policy import load_app_notes, load_waits as _waits, log_fields
+from .session_policy import load_app_notes, load_waits as _waits, log_fields, recognize_lines as recognize_lines
 from .session_policy import keep_words as keep_words, public_action_line as public_action_line
-from .session_policy import recognize_lines as recognize_lines
 from .session_policy import redact_line as redact_line, should_read_pixels as should_read_pixels
 from .session_types import FrontContext as FrontContext, Report
 from .sessionfront import SessionFront
@@ -169,7 +169,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
             pictures = looking.PictureRequest(screen, PictureBudget(budget.pictures))
         other_side = otherside.OtherSide(self.reader, self.ex.stop.is_set, budget, pictures, self._window_only)
         tracks_progress = traversal is not None or (cloud and not is_dry_run)
-        goal = traversal.goal if traversal else parse_goal(transcript, lang) if tracks_progress else None
+        goal = traversal.goal if traversal else visible_goal(transcript, lang) if tracks_progress else None
         progress = Progress(rep, history, goal) if tracks_progress else None
         escalation = Escalation(self.brain) if progress is not None and can_escalate(self.brain) else None
         ends, rounds, reply = TaskEnds(), 0, None

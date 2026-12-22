@@ -47,6 +47,11 @@ class Goal:
         """Whether what looks like a control may be the place to choose in: an app, a site or a page."""
         return self.control is not None and self.control.kind is ControlKind.OPTION
 
+    @property
+    def is_text(self) -> bool:
+        """Whether it is met by words on the screen and not by a number, a control or the end of a list."""
+        return self.control is None and not self.readings and not self.ends_at_list_end
+
     def when_shown(self, snapshot: Snapshot) -> Goal | None:
         """This goal once the control it may be about is on the screen, or None."""
         return self if self.control is not None and shows_control(snapshot, self.control) else None
