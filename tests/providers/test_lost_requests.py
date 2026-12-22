@@ -9,7 +9,7 @@ import pytest
 
 from runtime.errors import BrainError
 from runtime.intelligence.budget import Allowance
-from runtime.intelligence.dispatch import Controls, VisualDispatch
+from runtime.intelligence.dispatch import Controls, Dispatch, VisualDispatch
 from runtime.intelligence.policy import Policy
 from runtime.measurement import Measurement
 from runtime.metrics import Store
@@ -19,6 +19,8 @@ from runtime.providers.anthropic import AnthropicBrain
 from runtime.providers.custom import CustomEndpoint
 from runtime.providers.generic import ChatProvider
 from runtime.providers.schema import Vendor
+from tests.providers.test_subscription_choice import CLAUDE_EVENTS, SequentialRunner, provider_for
+from tests.support.providers_fakes import FakeProcess
 
 CLOUD_VENDORS = tuple(vendor for vendor in registry.vendors() if vendor.cloud)
 CUSTOM = CustomEndpoint("https://compatible.example/v1", "compatible-model")
@@ -100,9 +102,12 @@ def test_the_anthropic_stream_is_lost_before_the_whole_request_times_out() -> No
 
 @pytest.mark.parametrize("failure", [
     httpx.ConnectTimeout("hung"), httpx.ConnectError("lost"), httpx.ReadTimeout("silent"), 503, 529,
-], ids=["hung", "lost", "silent", "unavailable", "overloaded"])
+    message_stream(error_event("overloaded_error")), message_stream(error_event("api_error")),
+    message_stream(error_event("timeout_error")),
+], ids=["hung", "lost", "silent", "unavailable", "overloaded", "overloaded_in_stream", "failed_in_stream",
+        "late_in_stream"])
 def test_an_anthropic_request_that_was_lost_is_sent_again(
-    anthropic_over: Build, failure: Exception | int,
+    anthropic_over: Build, failure: Exception | int | str,
 ) -> None:
     service = Service(failure, ANSWER)
 
@@ -129,3 +134,16 @@ def test_an_anthropic_reply_that_failed_after_an_action_is_never_replayed(anthro
     with pytest.raises(BrainError):
         next(stream)
     assert service.calls == 1
+
+
+def test_an_overload_the_claude_program_reports_is_answered_by_another_run(tmp_path: Path) -> None:
+    overload = json.dumps({"type": "stream_event", "event": error_event("overloaded_error")})
+    runner = SequentialRunner([FakeProcess(lines=[overload]), FakeProcess(lines=CLAUDE_EVENTS)])
+    path = tmp_path / "usage.sqlite3"
+    measurement = Measurement(Store(path))
+    brain = provider_for("claude", runner, tmp_path).brain()
+    dispatch = Dispatch(brain, Controls(Policy(), Allowance(path), measurement, lambda: True))
+
+    assert [action.verb for action in dispatch.plan("en", "run", None, [])] == ["done"]
+    measurement.close()
+    assert len(runner.calls) == 2
