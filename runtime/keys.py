@@ -21,6 +21,7 @@ _MODIFIER_CODES = {"cmd": 55, "command": 55, "shift": 56, "alt": 58, "option": 5
                    "ctrl": 59, "control": 59}
 DRAG_HOLD_START_S = 0.15
 DRAG_HOLD_END_S = 0.3
+_CELL_PAUSE_SECONDS = 0.05     # a sheet closes a cell and opens the next: keys that come sooner stay in the first
 _PRESS_HOLD_SECONDS = 0.01
 _PHONE_HOLD_SECONDS = 0.008
 _PHONE_STEP_SECONDS = 0.012
@@ -112,15 +113,19 @@ def type_text(text: str, chunk: int = 16, delay: float = 0.004,
     if is_hardware_app():
         return _type_as_keys(text, should_stop)
 
+    fills_cells = "\t" in text
     for part in _parts(text, chunk):
         if should_stop is not None and should_stop():
             return False
 
-        stroke = MOVING_STROKES.get(part) or (layout.resolve(part) if chunk == 1 else None)
+        moving = MOVING_STROKES.get(part)
+        stroke = moving or (layout.resolve(part) if chunk == 1 else None)
+        if moving and fills_cells:
+            events.pause(_CELL_PAUSE_SECONDS)
         for down in (True, False):
             events.send_key(stroke or part, down, pid)
 
-        events.pause(delay)
+        events.pause(_CELL_PAUSE_SECONDS if moving and fills_cells else delay)
 
     return True
 
