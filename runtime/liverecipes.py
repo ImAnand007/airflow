@@ -5,11 +5,28 @@ import time
 from .actions import parse_line
 from .describe import line_description
 from .executor import REFUSED
-from .live_results import _action_verb
+from .host.events import MEDIA
+from .live_results import _action_verb, _failure_summary, _first_failed_result
 from .session_types import Report
 
 
+def is_system_key(line: str) -> bool:
+    """Whether a line presses a key of the whole Mac (the volume, what plays), which no window answers."""
+    return line.removeprefix("key ") in MEDIA
+
+
 class RecipeRunner:
+    def _stands_on_what_ran(self) -> bool:
+        """Whether the steps before this one happened, and what they opened is in front and ready for a key."""
+        if self._app_the_request_opened() is None:
+            failed = _first_failed_result(self.results)
+            why = f"an earlier step did not happen ({_failure_summary(failed)})" if failed is not None else ""
+        else:
+            why = self._settle()
+        self.halted = self.halted or why
+
+        return not self.halted
+
     def _recipe(self, step, lang: str, read_each_line: bool = False) -> None:
         """A task that is always done the same way (data/lang: recipes): its lines, in order, on
         this thread, each one waiting for the one before (an app is in front before a key is
@@ -28,6 +45,8 @@ class RecipeRunner:
                 self.halted = "the app that was opened did not come to the front"
                 return
             self.session.reader.pump(0.35)
+        elif acts and self.submitted > 0 and not self._stands_on_what_ran():
+            return
         t0 = self.t_ref if self.t_ref is not None else time.perf_counter()
         rep = Report(lang=lang, transcript=step.text)
         rep.t0 = t0
@@ -63,8 +82,8 @@ class RecipeRunner:
                 break
             if self.ex.dry_run:
                 continue
-            if step.intent == "math" and action.verb != "open_app":
-                self.session.reader.pump(0.03)            # keys into a calculator: nothing to wait for
+            if (step.intent == "math" and action.verb != "open_app") or is_system_key(line):
+                self.session.reader.pump(0.03)            # keys into a calculator, or the volume: nothing to wait for
                 continue
             self.session.reader.pump(0.6 if action.verb == "open_app" else 0.35)     # the window or the new document appears
             if read_each_line:

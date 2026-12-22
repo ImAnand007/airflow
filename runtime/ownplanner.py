@@ -16,6 +16,13 @@ class Clause(Protocol):
     text: str
 
 
+def is_known(step: Step) -> bool:
+    """Whether a clause says by itself what it asks for, so an activity word in it ("play", "turn") means nothing."""
+    is_on_screen = bool(step.control or step.ordinal) or step.is_media
+
+    return is_on_screen or (step.status == READY and (bool(step.recipe) or step.intent == "player"))
+
+
 def plans_in_cloud(live: object) -> bool:
     """Whether the session's own brain is a cloud planner, as with a planner named on the command line."""
     brain = getattr(getattr(live, "session", None), "brain", None)

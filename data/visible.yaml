@@ -1,7 +1,7 @@
 es:
   playback: [reproducir, reproducí, reproduce, reproduzca, reproduzcas, reproducime, poné, poneme, pon, play]
   objects: [video, audio, clip]
-  connectors: [de, del, en, sobre, acerca]
+  connectors: [de, del, en, sobre, acerca, con]
   labels: [reproducir, reproducir video, reproducir el video, iniciar reproducción, reproducir multimedia, reproducir vídeo, botón de reproducción]
   navigate: [vamos, andá, andate, ir, ve, llevarme, llevame, volvé, volvamos, cambiá, cambiar,
              abrí, abrime, abre, abrir, seleccioná, seleccionar, entrá, entrar]
@@ -12,7 +12,7 @@ es:
 en:
   playback: [play, start, play back, resume playing]
   objects: [video, audio, clip]
-  connectors: ["on", about, for, of, named, called, titled]
+  connectors: ["on", about, for, of, with, named, called, titled]
   labels: [play, play video, play the video, play media, start playback, play movie, play button]
   navigate: [open, go to, take me to, switch to, go back to, let s go to, select]
   collections: [chat, conversation, thread, project, document, channel, tab]

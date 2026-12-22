@@ -203,7 +203,8 @@ fast:
   verbs:
     # A polite or modal request is the verb: the whole phrase asks for the action, so the
     # target is clean afterwards ("can you open Notes" -> Notes).
-    open: [open, open up, "just open", launch, start, show me, show, go to, take me to, bring up, pull up,
+    open: [go into, go in, get into,
+           open, open up, "just open", launch, start, show me, show, go to, take me to, bring up, pull up,
            can you open, could you open, would you open, can you show me, do you mind opening,
            would you mind opening, i want to open, i want to see, i need to see, i'd like to open, i wanna see,
            let's go to, can you go to, could you go to, i wanna open,
@@ -262,7 +263,8 @@ fast:
   jot_words: [note down, jot down]
   # Tasks that are always done the same way: the whole sentence ({text} at the end for what is dictated) and its lines.
   recipes:
-    - say: ["find on this page {text}", "find in this page {text}", "search this page for {text}", "find the word {text} on this page", "look for {text} on this page"]
+    - say: ["(find|search|look) (on|in) (this|the) page (for |){text}", "(search|check) (this|the) page for {text}",
+            "(find|search for|look for|look up) (the word |){text} (on|in) (this|the) (page|document)"]
       do: ["key cmd+f", 'type "{text}"', "key enter"]
     - say: ["write a note that says {text}", "write a note saying {text}", "make a note that says {text}", "create a note that says {text}", "new note that says {text}",
             "take a note {text}", "note down {text}",
@@ -333,7 +335,8 @@ fast:
       do: ["tab new"]
     - say: ["close the tab", "close this tab", "close that tab"]
       do: ["tab close"]
-    - say: ["create a note", "new note", "make a new note", "open a new note"]
+    - say: ["create a note", "new note", "make a note", "create a new note", "start a new note", "add a new note",
+            "make a new note", "open a new note"]
       do: ['@app notes', "key cmd+n"]
     - say: ["record a voice memo", "start recording a voice memo", "new voice memo", "record a voice note", "start recording", "record audio"]
       do: ['@app voice memos', "key cmd+n"]
@@ -435,6 +438,7 @@ fast:
     cmd+t: [tab, tabs, page, pages]
   search_articles: [the, a, an, my]
   indefinite_articles: [a, an]
+  definite_articles: [the]
   # What asks for one more thing after a search ("search for the weather and tell me if it rains"). Each one
   # speaks to Airflow or acts on what was found, so it is never part of what is searched for.
   search_breaks: ["tell me", "let me know", "read it", "read me", "summarize it", "summarise it", "summarize them",
@@ -507,8 +511,11 @@ fast:
     unmute: ["unmute the video", "unmute the sound", "turn the video sound on", "turn the video sound back on"]
     fullscreen: ["full screen", "fullscreen", "make it full screen", "take the video full screen",
                  "put the video in full screen"]
-    windowed: ["exit full screen", "leave full screen", "get out of full screen"]
-    forward: ["skip forward", "skip ahead", "go forward a bit", "fast forward", "forward a bit", "advance the video"]
+    windowed: ["go out of full screen", "close full screen", "stop full screen",
+               "exit full screen", "leave full screen", "get out of full screen"]
+    forward: ["skip forward", "skip ahead", "skip ahead a little", "skip ahead a bit", "skip forward a bit",
+              "skip forward a little", "jump ahead", "go ahead a bit",
+              "go forward a bit", "fast forward", "forward a bit", "advance the video"]
     backward: ["skip back", "go back a bit", "rewind", "rewind a bit", "back a bit", "back up a bit"]
     next: ["next video", "the next video", "next one", "the next one", "play the next video", "skip to the next video"]
     captions: ["turn on captions", "turn on subtitles", "show subtitles", "captions on", "subtitles on",
@@ -795,9 +802,16 @@ fast:
   # Plain "log in" / "sign in" is a task; as a control's label it is not confirmed.
   account_words: [log in, log me in, sign in, sign me in, create an account, sign up, sign me up, register]
   folder_words: [folder, directory]
+  # What goes to an app or a site only when its name follows ("switch to Notes", "put on Netflix"), and never on a
+  # guess: with any other words after it the verb means something else ("switch to the next tab").
+  switch_verbs: [switch, "switch over", "switch back", swap, "swap over", "go back", "get back", jump, "jump over",
+                 "jump back", flip, "flip over", "flip back", change, move, "move over", "bring me", "get me", "put on",
+                 "i need", "i want", return, "head over", "hop over", "back"]
+  # What closes the app whose name follows.
+  quit_verbs: [quit, close, "close out", "close down", exit, shut, "shut down", kill, "get out of", "quit out of"]
   # An open request with one of these words can still say what to show ("show me pictures of
   # cats"), so it opens nothing until the user pauses.
-  show_words: [show, see]
+  show_words: [show, see, put, need, want]
   # Generic head nouns that sit between the verb and the name ("the Notes app", "the YouTube page").
   app_words: [app, application, page, site, website]
   # Generic home-page descriptors. They are only removed from an open target and never select
@@ -853,6 +867,8 @@ fast:
   # "open the first one", "play the second video": the nth result on the page.
   # `on` is quoted: YAML 1.1 would otherwise read the bare word as the boolean true.
   ordinals: {first: 1, second: 2, third: 3, fourth: 4, fifth: 5, last: -1}
+  # What is listed with the newest on top: "the last message" is not the last one of the list, so a model decides.
+  newest_first: [chat, chats, conversation, conversations, message, messages, mail, mails, email, emails]
   result_words: [result, results, video, videos, option, link, product, item, article, post, channel, song, one, that, shows, up, "on", list]
   # Phrases that point at a row by its name (made locally by training/generate.py)
   templates:
@@ -1165,3 +1181,190 @@ recollection:
     invalid: "That memory command is not clear enough."
     refused: "I cannot change that memory."
     unavailable: "I cannot reach the saved memories right now."
+
+# Everyday commands carried out with no model (runtime/commandwords.py): how each of the ones data/fast.yaml describes
+# (commands) is asked for. In a pattern, `<name>` is any phrase of that list of `words`, `[this]` may be missing and
+# `(a|b)` is one of the two. Articles and fillers are not written. Only a whole request counts: with one word more
+# ("close the tab on the left") a model decides.
+commands:
+  skipped: [the, a, an, my, to, of]
+  courtesy: ["can you", "could you", "would you", "will you", please, just, "i want", "i want you", "i'd like",
+             "i'd like you", "i would like", "i would like you", "i need", "i need you", "let's", "go ahead and",
+             "go ahead", "can i", "can we", "you can", "would you mind", now, so, alright, "all right", actually]
+  endings: [please, now, "right now", again, "for me", thanks, "thank you", "real quick", quickly, "one more time"]
+  words:
+    open: [open, "open up", create, make, start, launch, "give me", "get me", add, opening]
+    close: [close, closing, shut, "close out", "close down", kill]
+    go: [go, "go on", "go over", jump, "jump over", switch, "switch over", skip, move, "move on", "move over", flip,
+         "take me", change, show me]
+    back: [go, "go back", back, jump, "jump back", switch, "switch back", return, "take me", "take me back", move,
+           "move back"]
+    bit: [bit, little, "little bit", more, "bit more", "little more", "little bit more", "some more", touch, tad, lot,
+          notch]
+    this: [this, that, it]
+    song: [song, track, tune]
+    sound: [volume, sound, audio, music]
+    screen: [screen, display, monitor, computer, mac, laptop, brightness]
+    machine: [computer, mac, laptop, everything, video, music, sound, audio, volume, song, speakers]
+    press: [press, hit, push, tap, click, "press on", "tap on"]
+  say:
+    volume_up:
+      - "(turn|crank|bump|pump) up [<sound>] [<bit>]"
+      - "(turn|crank|bump|pump) (<sound>|it|this|that) up [<bit>]"
+      - "(raise|increase|boost) <sound> [<bit>]"
+      - "[<bit>] louder [<bit>]"
+      - "make it [<bit>] louder"
+      - "(volume|sound) up [<bit>]"
+      - "(more volume|volume higher)"
+    volume_down:
+      - "(turn|bring) down [<sound>] [<bit>]"
+      - "(turn|bring) (<sound>|it|this|that) down [<bit>]"
+      - "(lower|decrease|reduce) <sound> [<bit>]"
+      - "[<bit>] (quieter|softer)"
+      - "make it [<bit>] (quieter|softer)"
+      - "(volume|sound) down [<bit>]"
+      - "(less volume|volume lower)"
+    mute:
+      - "(mute|unmute|silence) [<this>|<machine>]"
+      - "turn (sound|audio|volume) (off|on)"
+      - "turn (off|on) (sound|audio|volume)"
+      - "(kill|cut) (sound|audio|volume)"
+    brightness_up:
+      - "(turn|bump) up [<screen>] brightness [<bit>]"
+      - "(turn|bump) [<screen>] brightness up [<bit>]"
+      - "(raise|increase|boost) [<screen>] brightness [<bit>]"
+      - "(brightness up|brighten) [<screen>] [<bit>]"
+      - "make <screen> [<bit>] brighter"
+      - "more brightness"
+      - "brighter"
+    brightness_down:
+      - "(turn|bring) down [<screen>] brightness [<bit>]"
+      - "(turn|bring) [<screen>] brightness down [<bit>]"
+      - "(lower|decrease|reduce) [<screen>] brightness [<bit>]"
+      - "brightness down [<bit>]"
+      - "(dim|darken) [<screen>] [<bit>]"
+      - "make <screen> [<bit>] (darker|dimmer)"
+      - "less brightness"
+      - "dimmer"
+    playpause:
+      - "(pause|unpause|resume) [<this>|<song>|music|video|podcast|movie|playback|playing]"
+      - "stop (<song>|music|video|podcast|movie)"
+      - "(keep playing|continue playing|play|press play|hit play|play it|play music again|press pause|hit pause)"
+    track_next:
+      - "[<go>|play|skip|put on] next <song>"
+      - "(skip|change) [<this>] <song>"
+      - "skip (this|it|this one)"
+    track_previous:
+      - "[<back>|play|put on] (previous|last) <song>"
+      - "play (previous|last) one"
+    tab_new:
+      - "[<open>] [me] [another|new|another new|fresh] new tab"
+      - "<open> (another|fresh) tab"
+      - "another tab"
+    tab_close:
+      - "<close> [<this>|current] tab"
+      - "<close> tab i'm on"
+    tab_next:
+      - "[<go>] next tab [over]"
+      - "[<go>] tab (right|on right)"
+      - "switch tabs"
+    tab_previous:
+      - "[<back>] previous tab"
+      - "[<back>] tab (left|on left)"
+      - "(go back|back|switch back|jump back|switch|go) (other tab|one tab|last tab i was on)"
+      - "(go back|back|switch back) tab"
+    tab_reopen:
+      - "(reopen|re-open|restore|bring back|undo close|get back|recover) [last|closed|last closed] tab
+         [i just closed|i closed|you closed|that i just closed|that i closed]"
+      - "open [back up] [last] (closed tab|tab i just closed|tab i closed|tab that i just closed) [back up]"
+      - "(bring|get) [last] tab back"
+    tab_first: ["[<go>|<open>|go back] (first tab|tab (one|1)|tab number (one|1))"]
+    tab_second: ["[<go>|<open>|go back] (second tab|tab (two|2)|tab number (two|2))"]
+    tab_third: ["[<go>|<open>|go back] (third tab|tab (three|3)|tab number (three|3))"]
+    tab_fourth: ["[<go>|<open>|go back] (fourth tab|tab (four|4)|tab number (four|4))"]
+    tab_last: ["<go> last tab"]
+    window_new:
+      - "[<open>] [another] new window"
+      - "<open> another window"
+    window_close:
+      - "<close> [<this>|current] window"
+    window_minimize:
+      - "(minimize|minimise) [<this>|current] [window|app|application]"
+      - "make [<this>] window small"
+    window_full:
+      - "(maximize|maximise) [<this>|current] [window|app|application]"
+      - "make [<this>] window (bigger|big|full size)"
+    app_hide:
+      - "hide [<this>|current] (app|application|window|program)"
+    app_quit:
+      - "(quit|<close>|exit|leave) [<this>|current] (app|application|program)"
+    fullscreen:
+      - "[go|make <this>|make [<this>] (window|video|app)|enter|put <this> in|put [<this>] (window|video|app) in|
+         turn on|watch <this> in|switch] (fullscreen|full screen) [mode]"
+      - "(exit|leave|get out|turn off|close|go out|stop) (fullscreen|full screen) [mode]"
+    screenshot:
+      - "[take|grab|get|snap|capture|make] [me] screenshot [screen|<this>]"
+      - "(take|grab|snap) (picture|capture) screen"
+      - "(capture screen|screen capture|take screen capture|screenshot <this>)"
+    back:
+      - "[go|take me|navigate] back [page|one page|one]"
+      - "[go back|go|back|return|take me back] previous page"
+      - "go back [page] i was on"
+    forward:
+      - "[go|navigate] forward [page|one page|one]"
+      - "[go] next page"
+    reload:
+      - "(reload|refresh|re-load) [<this>] [page|site|website|web page|webpage|tab|browser]"
+      - "load [<this>] page again"
+    find:
+      - "(find|search) (on|in) [<this>] page"
+      - "search [<this>] page"
+      - "open find bar"
+    zoom_in:
+      - "zoom in [<bit>] [on <this>|on page]"
+      - "(more zoom|make zoom bigger)"
+    zoom_out:
+      - "zoom out [<bit>] [on page]"
+      - "zoom <this> out [<bit>]"
+    zoom_reset:
+      - "(reset zoom|reset zoom level|actual size|normal size|zoom normal|zoom back normal|normal zoom)"
+      - "(set|put) zoom back normal"
+    text_bigger:
+      - "make [<this>] (text|font|letters|page|words) [<bit>] (bigger|larger)"
+      - "(bigger|larger) (text|font)"
+      - "(increase|enlarge) (text|font) [size]"
+    text_smaller:
+      - "make [<this>] (text|font|letters|page|words) [<bit>] smaller"
+      - "smaller (text|font)"
+      - "(decrease|reduce) (text|font) [size]"
+    undo:
+      - "undo [<this>|last thing|last change|change|last one|last step|what i did|what i just did]"
+      - "(command|control) z"
+    redo:
+      - "redo [<this>|last thing|last change|change|last one]"
+    copy:
+      - "copy [selection|selected text|what's selected|what i selected]"
+    paste:
+      - "paste [clipboard|what i copied|what i just copied|copied text|text i copied]"
+    cut:
+      - "cut [selection|selected text|what's selected|what i selected]"
+    select_all:
+      - "select (all|everything|whole thing|all text|all it|whole document|all text on page)"
+      - "highlight (all|everything|all text)"
+    copy_all:
+      - "copy (all|everything|all text|all it|whole thing|whole document)"
+    save:
+      - "save [<this>|document|file|changes|this document|this file|everything|work|all changes|progress|what i did]"
+    print:
+      - "print [<this>|page|document|file|this page|this document|this file]"
+    document_new:
+      - "[<open>] [blank|new blank] new (document|file|doc)"
+      - "<open> blank document"
+    key_enter: ["[<press>] (enter|return) [key]"]
+    key_escape: ["[<press>] (escape|esc) [key]"]
+    key_tab: ["<press> tab [key]"]
+    key_space: ["<press> (space|spacebar|space bar) [key]"]
+    key_up: ["[<press>] (up arrow|arrow up) [key]"]
+    key_down: ["[<press>] (down arrow|arrow down) [key]"]
+    key_left: ["[<press>] (left arrow|arrow left) [key]"]
+    key_right: ["[<press>] (right arrow|arrow right) [key]"]

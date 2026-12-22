@@ -10,7 +10,7 @@ from .input_mode import acting_on as acting_on, current as current_app
 
 MAGIC = 0x63686501
 MODIFIER_KEYCODES = (55, 56, 58, 59)
-MEDIA = {"playpause": 16, "next": 17, "previous": 18, "volumeup": 0, "volumedown": 1, "mute": 7}
+MEDIA = dict(playpause=16, next=17, previous=18, volumeup=0, volumedown=1, mute=7, brightnessup=2, brightnessdown=3)
 MODS = {"cmd": "kCGEventFlagMaskCommand", "command": "kCGEventFlagMaskCommand",
         "shift": "kCGEventFlagMaskShift", "alt": "kCGEventFlagMaskAlternate",
         "option": "kCGEventFlagMaskAlternate", "opt": "kCGEventFlagMaskAlternate",

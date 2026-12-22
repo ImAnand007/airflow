@@ -63,9 +63,9 @@ def test_every_phrase_becomes_its_line(code):
 
 
 def test_a_word_that_a_longer_phrase_can_extend_waits_for_a_close():
-    assert steps("bajá", "es") == [("scroll", WAIT, None)]
     assert steps("bajá", "es", final=True) == [("scroll", READY, "scroll down")]
-    assert steps("bajá un poco", "es") == [("scroll", READY, "scroll down")]
+    assert steps("bajá un poco", "es") == [("scroll", WAIT, None)]    # "... el volumen"
+    assert steps("bajá un poco", "es", quiet_ms=240) == steps("scrolleá para abajo", "es")
     assert steps("down", "en") == [("scroll", WAIT, None)]
     assert steps("down", "en", quiet_ms=200) == [("scroll", WAIT, None)]   # silence alone closes nothing
     assert steps("más", "es", final=True) == [("scroll", BRAIN, None)]     # only the start of a phrase

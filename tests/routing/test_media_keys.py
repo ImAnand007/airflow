@@ -29,8 +29,8 @@ def test_media_requests_are_rules(code, text, lines):
     assert [(s.status, s.recipe) for s in steps] == [(READY, lines)]
 
 
-@pytest.mark.parametrize("text", ["bajale un poco el brillo", "subí el volumen al máximo", "bajá un poco",
-                                  "pasá a la siguiente pestaña", "pasá a la siguiente canción de la lista"])
+@pytest.mark.parametrize("text", ["subí el volumen al máximo", "bajá un poco",
+                                  "pasá a la siguiente canción de la lista"])
 def test_a_request_about_something_else_presses_no_media_key(text):
     steps = Router().parse(text, "es", final=True)
 

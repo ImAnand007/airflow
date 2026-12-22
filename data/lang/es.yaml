@@ -244,7 +244,8 @@ fast:
            andá a, andá al, andá, andar a, andar al, andar, ve a, ir a, entrá a, entrá, entrar a, llevame a, vamos a, vayamos a, vayamos al, quiero que vayamos a, quiero que vayamos al,
            quiero abrir, quiero ver, necesito ir a, necesito ver, podés abrir, puedes abrir, podrías abrir,
            me abrís, me mostrás, fijate en, fijate]
-    search: [buscá, busca, buscame, buscáme, búscame, buscar, buscaba, buscás, buscas, busco,
+    search: [googleame, googlea, googleas, googlees, buscate, buscá, busca, buscame, buscáme, búscame, buscar,
+             buscaba, buscás, buscas, busco,
              buscamos, busquemos, busques, googleá, averiguá, averiguar, consultá, consultar,
              encontrás, encontras, encontramos, encuentro, encuentras, encuentre, encontremos,
              buscarme, "podés buscar", "podrías buscar", "puedes buscar", "podés buscarme",
@@ -307,7 +308,14 @@ fast:
   # Tasks that are always done the same way: the whole sentence (with {text} at the end for what
   # is dictated) and its lines.
   recipes:
-    - say: ["buscá en esta página {text}", "buscá en esta página la palabra {text}", "buscá en la página {text}", "buscá en la página la palabra {text}", "encontrá en esta página {text}", "buscá acá {text}"]
+    - say: ["(buscá|buscar|busca|buscame|encontrá|encontrar|encontrame) (en esta página|en la página|en este
+     documento|acá) {text}",
+            "(buscá|buscar|busca|buscame|encontrá|encontrar|encontrame) (en esta página|en la página|en este
+             documento) la palabra {text}",
+            "(buscá|buscar|busca|buscame|encontrá|encontrar|encontrame) {text} (en esta página|en la página|en este
+             documento)",
+            "(buscá|buscar|busca|buscame|encontrá|encontrar|encontrame) la palabra {text} (en esta página|en la
+             página|en este documento)"]
       do: ["key cmd+f", 'type "{text}"', "key enter"]
     - say: ["escribí una nota que diga {text}", "escribir una nota que diga {text}", "escribime una nota que diga {text}", "hacé una nota que diga {text}",
             "creá una nota que diga {text}", "crear una nota que diga {text}", "nueva nota que diga {text}", "anotá {text}", "anotame {text}", "anotar {text}",
@@ -373,7 +381,8 @@ fast:
       do: ["tab new"]
     - say: ["cerrá la pestaña", "cerrar la pestaña", "cerrá esta pestaña", "cerrá esa pestaña"]
       do: ["tab close"]
-    - say: ["creá una nota", "crear una nota", "nueva nota", "hacé una nota nueva", "abrí una nota nueva"]
+    - say: ["(creá|crear|creame|hacé|haceme|abrí) una nota nueva", "(creá|crear|creame|hacé|haceme) una nueva nota",
+            "creá una nota", "crear una nota", "nueva nota", "hacé una nota nueva", "abrí una nota nueva"]
       do: ['@app notas', "key cmd+n"]
     - say: ["grabá una nota de voz", "grabar una nota de voz", "grabame una nota de voz", "poné a grabar una nota de voz", "empezá a grabar una nota de voz",
             "nueva nota de voz", "grabá un audio", "grabar un audio", "poné a grabar", "empezá a grabar", "grabá una nota de audio"]
@@ -496,6 +505,7 @@ fast:
     cmd+t: [pestaña, pestañas, pestana, pestanas, página, páginas, pagina, paginas]
   search_articles: [el, la, los, las, un, una, mi, mis]
   indefinite_articles: [un, una]
+  definite_articles: [el, la, los, las]
   # What asks for one more thing after a search ("buscá el clima y decime si llueve"). Each one speaks to
   # Airflow or acts on what was found, so it is never part of what is searched for.
   search_breaks: [decime, decinos, contame, explicame, avisame, leeme, leelo, resumime, resumilo, resumila,
@@ -578,7 +588,10 @@ fast:
                "retrocedé un poco", "volvé para atrás un poco"]
     next: ["el siguiente", "siguiente", "siguiente video", "el siguiente video", "pasá al siguiente video",
            "poné el siguiente video"]
-    captions: ["poné subtítulos", "poné los subtítulos", "activá los subtítulos", "subtítulos", "subtitulos",
+    captions: ["ponele subtítulos", "ponele los subtítulos", "sacale los subtítulos", "poneme subtítulos",
+               "poner subtítulos",
+               "activar subtítulos", "con subtítulos",
+               "poné subtítulos", "poné los subtítulos", "activá los subtítulos", "subtítulos", "subtitulos",
                "sacá los subtítulos", "quitá los subtítulos", "desactivá los subtítulos"]
     restart: ["desde el principio", "volvé el video al principio", "poné el video desde el principio",
               "empezá de nuevo el video", "reiniciá el video"]
@@ -910,9 +923,16 @@ fast:
   account_words: [iniciá sesión, inicia sesión, iniciar sesión, logueate, loguearme, entrá a mi cuenta,
                   creá una cuenta, crear una cuenta, registrate, registrame]
   folder_words: [carpeta, directorio]
+  # What goes to an app or a site only when its name follows ("pasá a Notas", "poné Netflix"), and never on a guess:
+  # with any other words after it the verb means something else ("pasá a la siguiente canción").
+  switch_verbs: [pasá, pasar, pasame, pasate, pasás, pasemos, cambiá, cambiar, cambiame, cambiate, volvé, volver,
+                 vuelve,
+                 volvamos, volveme, regresá, saltá, poné, poner, pon, poneme, quiero, necesito, dame, traeme, "andate"]
+  # What closes the app whose name follows.
+  quit_verbs: [cerrá, cerrar, cierra, cerrame, cerrás, cierres, "salí de", "salir de", "sal de", matá]
   # An open request with one of these words can still say what to show ("mostrame fotos de
   # gatos"), so it opens nothing until the user pauses.
-  show_words: [mostrame, mostrá, mostrar, mostrás, muéstrame, muestra, ver]
+  show_words: [poné, poner, pon, poneme, quiero, necesito, mostrame, mostrá, mostrar, mostrás, muéstrame, muestra, ver]
   # Generic head nouns that sit between the verb and the name ("la app de notas",
   # "el sitio de YouTube").
   app_words: [app, aplicación, página, sitio]
@@ -967,6 +987,8 @@ fast:
     ajustes: "Ajustes del Sistema"
   # "entrá a la primera", "poné el segundo video": the nth result on the page
   ordinals: {primero: 1, primera: 1, primer: 1, segundo: 2, segunda: 2, tercero: 3, tercera: 3, tercer: 3, cuarto: 4, cuarta: 4, quinto: 5, quinta: 5, último: -1, última: -1}
+  # What is listed with the newest on top: "el último mensaje" is not the last one of the list, so a model decides.
+  newest_first: [chat, chats, conversación, conversaciones, mensaje, mensajes, mail, mails, correo, correos, email]
   result_words: [resultado, resultados, video, videos, opción, link, enlace, producto, artículo, publicación, canal, tema, canción, nota, uno, una, que, aparece, sale, lista]
   # Phrases that point at a row by its name (made locally by training/generate.py)
   templates:
@@ -1349,3 +1371,200 @@ recollection:
     invalid: "No entendí ese comando de memoria."
     refused: "No puedo cambiar esa memoria."
     unavailable: "No puedo acceder a las memorias guardadas en este momento."
+
+# Órdenes de todos los días que se cumplen sin ningún modelo (runtime/commandwords.py): cómo se pide cada una de las que
+# describe data/fast.yaml (commands). En una frase, `<palabra>` es cualquiera de su lista de `words`, `[esto]` puede
+# faltar y `(a|b)` es una de las dos. Los artículos y las muletillas no se escriben. Solo cuenta un pedido entero: con
+# una palabra de más ("cerrá la pestaña de la izquierda") decide un modelo.
+commands:
+  skipped: [el, la, los, las, un, una, mi, mis, de, del, al, a, en]
+  courtesy: ["me", "podés", "podrías", "podría", "puedes", "querés", "quiero", "quiero que", "quisiera", "necesito",
+             "necesito que", "te pido que", "por favor", "porfa", "che", "tenés que", "hay que", "vamos a", "a ver si"]
+  endings: ["por favor", "porfa", "gracias", "ya", "ahora", "ahora mismo", "de una", "nomás", "dale", "che", "rápido",
+            "otra vez", "de nuevo"]
+  words:
+    open: [abrí, abrir, abre, abrime, abrite, abrirme, abrís, abras, abra, "hacé", "agregá", "poneme"]
+    close: [cerrá, cerrar, cierra, cerrame, cerrarme, cerrás, cierres, cierre]
+    go: [andá, andate, ir, ve, vamos, pasá, pasar, pasame, pasate, pasás, pases, cambiá, cambiar, cambiate, saltá,
+         saltar, movete, llevame, poné, poner, pon, poneme]
+    back: [volvé, volver, vuelve, volveme, volvamos, vuelvas, regresá, regresar, andá, ir, pasá, retrocedé, retroceder]
+    put: [poné, poner, pon, poneme, ponés, pongas, ponela, ponelo, ponerla, ponerlo, dejá, dejame, dejar, activá,
+          activar]
+    raise: [subí, subir, sube, subile, subime, subirle, subís, suba, subas, aumentá, aumentar, aumenta, levantá]
+    lower: [bajá, bajar, baja, bajale, bajame, bajarle, bajás, baje, bajes, reducí, reducir, reduce, disminuí,
+            disminuir]
+    bit: [poco, poquito, toque, cachito, más, "poco más", "toque más", "poquito más", "otro poco"]
+    this: [esta, esa, este, ese, esto, eso]
+    next: [siguiente, próxima, próximo]
+    track: [canción, tema, track, pista]
+    machine: [compu, computadora, mac, máquina, música, video, tele]
+    press: [apretá, apretar, aprieta, apretame, tocá, tocar, toca, presioná, presionar, presiona, pulsá, pulsar, pulsa,
+            "dale", "dale al", "mandá", "mandale", "hacé", "poné"]
+  say:
+    volume_up:
+      - "<raise> [<bit>] (volumen|sonido|audio) [<bit>] [<machine>]"
+      - "<raise> (<bit> música|música [<bit>])"
+      - "(más|dame más) (volumen|sonido|fuerte|alto)"
+      - "subile [<bit>]"
+      - "(poné|poner|ponelo|ponela) más (fuerte|alto|alta)"
+    volume_down:
+      - "<lower> [<bit>] (volumen|sonido|audio) [<bit>] [<machine>]"
+      - "<lower> (<bit> música|música <bit>)"
+      - "bajale música"
+      - "menos (volumen|sonido|fuerte)"
+      - "bajale [<bit>]"
+      - "(poné|poner|ponelo|ponela) más (bajo|baja|despacio)"
+    mute:
+      - "(silenciá|silenciar|silencia|muteá|mutear|mutea|mute) [todo|sonido|volumen|audio|<machine>]"
+      - "<put> [<machine>] (mudo|mute|silencio)"
+      - "(sacá|sacar|sacale|quitá|quitar|quitale|apagá|apagar|cortá|cortar) (sonido|audio|volumen) [<machine>]"
+      - "(desmuteá|desmutear|desmutea) [<machine>|sonido]"
+      - "(sacá|quitá|sacar|quitar) (silencio|mudo|mute)"
+      - "(activá|activar|devolvé|devolveme|prendé) (sonido|audio|volumen)"
+    brightness_up:
+      - "<raise> [<bit>] brillo [<bit>] [pantalla|<machine>]"
+      - "(más|dame más|poné más) brillo [pantalla]"
+      - "(aclará|aclarar|iluminá|iluminar) [<bit>] pantalla [<bit>]"
+    brightness_down:
+      - "<lower> [<bit>] brillo [<bit>] [pantalla|<machine>]"
+      - "(menos|poné menos) brillo [pantalla]"
+      - "(oscurecé|oscurecer|atenuá|atenuar) [<bit>] pantalla [<bit>]"
+    playpause:
+      - "(pausá|pausar|pausa|pausalo|pausala|pausame) [<this>|<track>|música|video|podcast|película|spotify]"
+      - "(pará|parar|frená|frenar|detené|detener|cortá) (<track>|música|video|podcast)"
+      - "<put> (pausa|play)"
+      - "ponele (pausa|play)"
+      - "(reanudá|reanudar|despausá|continuá|continuar|seguí|retomá) (<track>|música|video|podcast|reproducción)"
+      - "(play|dale play)"
+    track_next:
+      - "[<go>|poné|escuchar|dale] <next> <track>"
+      - "[<go>|poné] <track> (siguiente|que sigue)"
+      - "(cambiá|cambiar|cambiame) [<this>] canción"
+      - "(saltá|saltar|saltate|salteá|saltear|salteate) (<this> <track>|<track>|<this>)"
+      - "(saltala|saltalo|salteala)"
+    track_previous:
+      - "[<back>|poné|poner|poneme] <track> anterior"
+      - "[<back>|poné|poner|poneme] anterior <track>"
+      - "(poné|poneme) anterior"
+    tab_new:
+      - "[<open>] [otra] (pestaña nueva|nueva pestaña)"
+      - "<open> otra pestaña"
+      - "otra pestaña"
+    tab_close:
+      - "<close> [<this>] pestaña [actual|abierta|que estoy viendo]"
+    tab_next:
+      - "[<go>] <next> pestaña"
+      - "[<go>] pestaña (siguiente|próxima|que sigue|lado|derecha)"
+      - "(cambiá|cambiar|cambiame) pestaña"
+    tab_previous:
+      - "[<back>] pestaña (anterior|izquierda)"
+      - "[<back>] anterior pestaña"
+      - "(volvé|volver|vuelve|regresá) otra pestaña"
+    tab_reopen:
+      - "(reabrí|reabrir|reabre|reabrime|recuperá|recuperar|recuperame) [última] pestaña
+         [cerrada|cerrado|que cerré|que acabo cerrar|que recién cerré|que cerraste|última]"
+      - "<open> [de nuevo|otra vez] [última] pestaña (cerrada|que cerré|que acabo cerrar|que recién cerré|que cerraste)
+         [de nuevo|otra vez]"
+      - "volvé abrir [última] pestaña [cerrada|que cerré|que acabo cerrar|que recién cerré|que cerraste]"
+    tab_first: ["[<go>|<open>|volvé] (primera pestaña|pestaña (uno|1))"]
+    tab_second: ["[<go>|<open>|volvé] (segunda pestaña|pestaña (dos|2))"]
+    tab_third: ["[<go>|<open>|volvé] (tercera pestaña|pestaña (tres|3))"]
+    tab_fourth: ["[<go>|<open>|volvé] (cuarta pestaña|pestaña (cuatro|4))"]
+    tab_last: ["[<go>|<open>|volvé] última pestaña"]
+    window_new:
+      - "[<open>] [otra] (ventana nueva|nueva ventana)"
+      - "<open> otra ventana"
+    window_close:
+      - "<close> [<this>] (ventana|ventanita) [actual]"
+    window_minimize:
+      - "(minimizá|minimizar|minimiza|minimizame|minimizala) [<this>] [ventana|app|aplicación|programa] [actual]"
+    window_full:
+      - "(maximizá|maximizar|maximiza|maximizame|maximizala) [<this>] [ventana|app|aplicación] [actual]"
+      - "(agrandá|agrandar|agranda|agrandame) [<this>] ventana [al máximo|máximo]"
+      - "<put> [<this>] ventana (grande|máximo|toda pantalla)"
+    app_hide:
+      - "(ocultá|ocultar|oculta|ocultame|escondé|esconder|esconde|escondeme) [<this>] (app|aplicación|ventana|programa)"
+    app_quit:
+      - "(<close>|salí|salir|sal) [<this>] (app|aplicación|programa) [actual]"
+    fullscreen:
+      - "[<put>|pasá|pasar|pasalo|verlo] [<this>] [ventana|app|aplicación|video] pantalla completa"
+      - "(salí|salir|sal|sacá|sacar|quitá|quitar) [modo] pantalla completa"
+    screenshot:
+      - "(sacá|sacar|saca|sacame|saques|hacé|hacer|haceme|tomá|tomar|toma|tomame) (captura
+          [pantalla]|screenshot|pantallazo)"
+      - "(sacá|sacar|sacame|sacale|hacé|haceme) foto pantalla"
+      - "(capturá|capturar|capturame) pantalla"
+      - "(captura pantalla|screenshot|pantallazo)"
+    back:
+      - "(volvé|volver|vuelve|volveme|andá|ir|ve|regresá|regresar) [para|hacia] atrás"
+      - "[<back>] página anterior"
+      - "[<back>] anterior página"
+      - "[volvé|andá|ir] (página|una) atrás"
+      - "atrás"
+    forward:
+      - "(andá|ir|ve|volvé|volver) [para|hacia] adelante"
+      - "[andá|ir|pasá] página siguiente"
+      - "adelante"
+    reload:
+      - "(recargá|recargar|recarga|recargame|refrescá|refrescar|refresca|refrescame) [<this>]
+          [página|web|sitio|pestaña]"
+      - "(actualizá|actualizar|actualiza|actualizame) [<this>] (página|web|sitio|pestaña)"
+      - "(volvé|volver) cargar [<this>] página"
+    find:
+      - "(buscá|buscar|busca) [<this>] página"
+      - "(abrí|abrir) buscador página"
+    zoom_in:
+      - "(hacé|hacer|haceme|<raise>|agrandá|acercá|poné|dale) [más|<bit>] zoom [<bit>]"
+      - "(acercá|acercar|acercame) [<bit>] [pantalla|página|imagen]"
+      - "(más zoom|zoom más)"
+    zoom_out:
+      - "(<lower>|sacá|sacar|sacale|quitá|quitale|achicá) [<bit>] zoom [<bit>]"
+      - "(alejá|alejar|alejame) [<bit>] [zoom] [pantalla|página|imagen]"
+      - "menos zoom"
+    zoom_reset:
+      - "(zoom normal|tamaño (normal|real|original))"
+      - "(poné|volvé|volver|restablecé|restablecer) (zoom [normal]|zoom cien|tamaño (normal|real|original))"
+    text_bigger:
+      - "(agrandá|agrandar|agrandame|aumentá|aumentar) [<bit>] (letra|letras|texto|página) [<bit>]"
+      - "(poné|poneme) letra más grande"
+      - "letra más grande"
+    text_smaller:
+      - "(achicá|achicar|achicame|reducí|reducir) [<bit>] (letra|letras|texto|página) [<bit>]"
+      - "(poné|poneme) letra más (chica|pequeña)"
+      - "letra más (chica|pequeña)"
+    undo:
+      - "(deshacé|deshacer|deshace|deshacelo|deshacéme|deshagas) [<this>|último|lo último|último cambio|cambio|lo que
+          hice]"
+      - "(control|comando|ctrl) (z|zeta)"
+    redo:
+      - "(rehacé|rehacer|rehace|rehacelo) [<this>|último|lo último|cambio|último cambio]"
+    copy:
+      - "(copiá|copiar|copia|copialo|copiala|copiame|copies) [lo seleccionado|selección|texto seleccionado|lo que
+          seleccioné]"
+    paste:
+      - "(pegá|pegar|pega|pegalo|pegala|pegame|pegues) [lo que copié|lo que acabo copiar|lo copiado|texto
+          copiado|portapapeles]"
+    cut:
+      - "(cortá|cortar|corta|cortame) (lo seleccionado|selección|texto seleccionado|lo que seleccioné)"
+      - "cortar"
+    select_all:
+      - "(seleccioná|seleccionar|selecciona|seleccioname|seleccionalo|selecciones|marcá|marcar) todo
+          [texto|documento|lo que hay]"
+    copy_all:
+      - "(copiá|copiar|copia|copiame) todo [texto|documento|lo que hay]"
+    save:
+      - "(guardá|guardar|guarda|guardalo|guardes|salvá)
+         [<this>] [documento|archivo|cambios|todo|progreso|trabajo|los cambios|lo que hice]"
+    print:
+      - "(imprimí|imprimir|imprime|imprimilo|imprimime) [<this>] [página|documento|archivo|hoja]"
+    document_new:
+      - "[<open>|creá|crear|creame|empezá] (documento nuevo|nuevo documento|archivo nuevo|nuevo archivo)"
+      - "(creá|crear|creame) (documento|archivo)"
+    key_enter: ["[<press>] [tecla] (enter|intro|return)"]
+    key_escape: ["[<press>] [tecla] (escape|esc)"]
+    key_tab: ["<press> [tecla] (tab|tabulador)"]
+    key_space: ["<press> [tecla] (espacio|barra espaciadora|espaciadora)"]
+    key_up: ["[<press>] (flecha|flechita) [para|hacia] arriba"]
+    key_down: ["[<press>] (flecha|flechita) [para|hacia] abajo"]
+    key_left: ["[<press>] (flecha|flechita) [para|hacia] izquierda"]
+    key_right: ["[<press>] (flecha|flechita) [para|hacia] derecha"]

@@ -183,12 +183,12 @@
 {"say": "tocá la pestaña de ofertas", "site": null, "expect": [{"status": "brain"}], "group": "brain"}
 {"say": "hacé clic en iniciar sesión", "site": null, "expect": [{"status": "brain"}], "group": "brain"}
 {"say": "presioná el botón de enviar", "site": null, "expect": [{"status": "brain"}], "group": "brain"}
-{"say": "cerrá esta ventana", "site": null, "expect": [{"status": "brain"}], "group": "brain"}
+{"say": "cerrá esta ventana", "site": null, "expect": [{"status": "ready"}], "group": "command"}
 {"say": "pausá la música", "site": null, "expect": [{"status": "ready"}], "group": "media"}
 {"say": "subí el volumen", "site": null, "expect": [{"status": "ready"}], "group": "media"}
 {"say": "escribí hola en el buscador", "site": null, "expect": [{"status": "brain"}], "group": "brain"}
 {"say": "reproducí el siguiente tema", "site": null, "expect": [{"status": "brain"}], "group": "brain"}
-{"say": "volvé a la pestaña anterior", "site": null, "expect": [{"status": "brain"}], "group": "brain"}
+{"say": "volvé a la pestaña anterior", "site": null, "expect": [{"status": "ready"}], "group": "command"}
 {"say": "agregá al carrito", "site": null, "expect": [{"status": "brain"}], "group": "brain"}
 {"say": "abrime la pestaña de ofertas", "site": null, "expect": [{"status": "brain"}], "group": "brain"}
 {"say": "enviá el mensaje", "site": null, "expect": [{"status": "brain"}], "group": "brain"}

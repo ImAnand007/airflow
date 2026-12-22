@@ -11,6 +11,7 @@ from .ownthings import OwnThings
 from .phrases import PhraseIndex
 from .playback import TOKEN as _TOKEN, starts as _starts
 from .scrollgrammar import ScrollGrammar
+from .spokenpattern import every_wording
 from .verbindex import VerbIndex
 
 _SCROLL: dict | None = None
@@ -176,6 +177,8 @@ class _Pack:
         self.verbs.extend((phrase, "other") for phrase in {*self.media_verbs, *self.search_breaks} - known_verbs)
         self.verbs.sort(key=lambda x: len(x[0]), reverse=True)
         self.verb_index = VerbIndex(self.verbs)
+        self.switch_verbs = _phrases(f.get("switch_verbs"))
+        self.quit_verbs = _phrases(f.get("quit_verbs"))
         self.folder_words = {L.fold(str(w)) for w in f.get("folder_words") or []}
         self.show_words = {L.fold(str(w)) for w in f.get("show_words") or []}
         self.app_words = {L.fold(str(w)) for w in f.get("app_words") or []}
@@ -192,6 +195,7 @@ class _Pack:
         self.media_suffixes = _phrases(f.get("media_suffixes"))
         self.search_suffixes = _phrases(f.get("search_suffixes"))
         self.search_articles = {L.fold(word) for word in f.get("search_articles", [])}
+        self.definite_articles = {L.fold(word) for word in f.get("definite_articles", [])}
         self.indefinite_articles = {L.fold(word) for word in f.get("indefinite_articles", [])}
         self.search_prefixes = _phrases(f.get("search_prefixes"))
         self.contractions = {L.fold(str(key)): tuple(token for part in value for token in L.fold(str(part)).split())
@@ -215,6 +219,7 @@ class _Pack:
         self.folders = {L.fold(str(k)): source.expand_folder(str(v)) for k, v in (f.get("folders") or {}).items()}
         self.aliases = {L.fold(str(k)): str(v) for k, v in (f.get("aliases") or {}).items()}
         self.ordinals = {L.fold(str(k)): int(v) for k, v in (f.get("ordinals") or {}).items()}
+        self.newest_first = {L.fold(str(w)) for w in f.get("newest_first") or []}
         self.result_words = {L.fold(str(w)) for w in f.get("result_words") or []}
         self.play_controls = {L.fold(str(w)) for w in f.get("play_controls") or []}
         self.play_generic = set(_phrases(f.get("play_generic")))
@@ -273,8 +278,8 @@ class _Pack:
         # memo"): [(the words before the free text, whether free text follows, the action lines)].
         self.recipes = []
         for r in f.get("recipes") or []:
-            for phrase in r.get("say") or []:
-                before, free, after = str(phrase).partition("{text}")
+            for phrase in (said for written in r.get("say") or [] for said in every_wording(str(written))):
+                before, free, after = phrase.partition("{text}")
                 words = tuple(L.fold(w) for w in _TOKEN.findall(before))
                 tail = tuple(L.fold(w) for w in _TOKEN.findall(after))      # "go back to the {text} page"
                 self.recipes.append((words, bool(free), tuple(str(x) for x in r.get("do") or []), tail))

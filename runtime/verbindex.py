@@ -16,6 +16,26 @@ def _matches_at(tokens: Sequence[str], start: int, phrase: Sequence[str]) -> boo
     return True
 
 
+def near(word: str, verb: str) -> bool:
+    """Whether `word` is `verb` with one letter missing, added or changed."""
+    if word == verb or len(word) < 3 or len(verb) < 4 or abs(len(word) - len(verb)) > 1:
+        return False
+
+    if len(word) == len(verb):
+        at = [i for i, (x, y) in enumerate(zip(word, verb)) if x != y]
+    else:
+        short, long_ = (word, verb) if len(word) < len(verb) else (verb, word)
+        at = [i for i in range(len(long_)) if long_[:i] + long_[i + 1:] == short][:1]
+
+    if len(at) != 1:
+        return False
+
+    if at[0] == 0:
+        return len(word) != len(verb) and max(len(word), len(verb)) >= 5
+
+    return True
+
+
 class VerbIndex:
     def __init__(self, verbs: Iterable[VerbPhrase]) -> None:
         grouped: dict[str, list[VerbPhrase]] = {}

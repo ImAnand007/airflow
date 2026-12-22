@@ -7,6 +7,14 @@
 # valid: the router waits until nothing longer can follow, or the sentence is closed.
 es:
   down:
+    - bajá más
+    - bajá un poco más
+    - bajá otro poco
+    - un poco para abajo
+    - seguí para abajo
+    - bajame un poco
+    - bajate un poco
+    - bajame la página
     - bajá
     - baja
     - bajar
@@ -26,6 +34,14 @@ es:
     - scrollear para abajo
     - abajo
   up:
+    - subí más
+    - subí un poco más
+    - subí otro poco
+    - un poco para arriba
+    - seguí para arriba
+    - subime un poco
+    - subite un poco
+    - subime la página
     - subí
     - subi
     - subir
@@ -44,6 +60,15 @@ es:
     - scrollear para arriba
     - arriba
   top:
+    - volvé arriba de todo
+    - volver arriba de todo
+    - andá hasta arriba
+    - andá hasta arriba de todo
+    - volvé hasta arriba
+    - ir arriba de todo
+    - ir hasta arriba
+    - llevame arriba de todo
+    - scrollear hasta arriba
     - andá arriba de todo
     - andá al principio
     - andá al tope
@@ -78,6 +103,16 @@ es:
     - subí hasta el principio de la página
     - subí hasta el inicio de la página
   bottom:
+    - volvé abajo de todo
+    - andá hasta abajo
+    - andá hasta abajo de todo
+    - ir abajo de todo
+    - ir hasta abajo
+    - ir hasta el final
+    - llevame abajo de todo
+    - llevame al final
+    - scrollear hasta abajo
+    - al final de la página
     - andá abajo de todo
     - andá al final
     - andá al fondo
@@ -110,6 +145,18 @@ es:
     - final de la página
 en:
   down:
+    - a little lower
+    - a bit lower
+    - a little further down
+    - a bit further down
+    - scroll further down
+    - down a little
+    - keep scrolling down
+    - keep going down
+    - scroll down more
+    - scroll down a little more
+    - scroll down some
+    - scroll a bit
     - scroll down
     - scroll down once
     - scroll down a bit
@@ -127,6 +174,18 @@ en:
     - further down
     - a little down
   up:
+    - a little higher
+    - a bit higher
+    - a little further up
+    - a bit further up
+    - scroll further up
+    - up a little
+    - keep scrolling up
+    - keep going up
+    - scroll up more
+    - scroll up a little more
+    - scroll up some
+    - scroll back up
     - scroll up
     - scroll up once
     - scroll up a bit
@@ -142,6 +201,17 @@ en:
     - up a bit
     - further up
   top:
+    - go to the top of the page
+    - scroll to the top of the page
+    - go all the way up
+    - go all the way back up
+    - scroll all the way back up
+    - all the way up
+    - take me to the top
+    - take me back to the top
+    - go up to the top
+    - scroll up to the top
+    - back up to the top
     - scroll to the top
     - scroll to the very top
     - scroll all the way up
@@ -158,6 +228,15 @@ en:
     - go to the beginning
     - start of the page
   bottom:
+    - go to the bottom of the page
+    - scroll to the bottom of the page
+    - go all the way down
+    - all the way down
+    - take me to the bottom
+    - go to the very bottom
+    - go down to the bottom
+    - scroll down to the bottom
+    - go to the end of the page
     - scroll to the bottom
     - scroll to the very bottom
     - scroll all the way down

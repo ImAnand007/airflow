@@ -47,8 +47,8 @@ def test_sites_search_and_what_is_left_to_the_brain():
         (READY, 'open_url "https://www.google.com/search?q=flights+to+Bariloche"')]
     assert st("abrí el calendario y andá a hoy", "es", final=True) == [(READY, 'open_app "Calendar"'), (BRAIN, None)]
     assert st("open notes and type this is a note", "en", final=True) == [(READY, 'open_app "Notes"'), (BRAIN, None)]
-    assert st("cerrá la ventana", "es", final=True) == [(BRAIN, None)]
-    assert st("cerrá la ventana", "es", quiet_ms=400) == [(WAIT, None)]     # silence alone never gives up
+    assert st("cerrá la ventana del medio", "es", final=True) == [(BRAIN, None)]
+    assert st("cerrá la ventana del medio", "es", quiet_ms=400) == [(WAIT, None)]     # silence alone never gives up
 
 
 def test_folders_and_a_clause_without_a_verb_joins_the_previous_one():

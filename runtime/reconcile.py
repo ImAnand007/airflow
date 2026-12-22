@@ -3,7 +3,7 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
-from .fast import READY, Step
+from .fast import Step
 from .lang import fold
 
 _BRAIN_LINE = "@brain"
@@ -33,7 +33,7 @@ def reconcile(steps: Sequence[Step], fired_clauses: FiredClauses) -> Reconciliat
     Returns:
         The misfires and whether the latest clause is released or the command halts.
     """
-    final = {step.index: (step.line if step.status == READY else _BRAIN_LINE) for step in steps}
+    final = {step.index: step.outcome or _BRAIN_LINE for step in steps}
     words = {step.index: fold(step.text).split() for step in steps}
     repeats = {step.index for step in steps if step.repeat}
     indices = sorted(fired_clauses.lines)

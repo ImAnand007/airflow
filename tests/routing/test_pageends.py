@@ -34,11 +34,13 @@ def test_the_end_of_the_page_is_a_scroll_to_the_bottom(text: str) -> None:
     ("bajar hasta el final", "scroll bottom"), ("bajar hasta abajo de todo", "scroll bottom"),
     ("subir hasta arriba de todo", "scroll top"),
 ])
-def test_the_infinitive_reaches_the_end_without_delaying_the_plain_scroll(text: str, line: str) -> None:
+def test_the_infinitive_reaches_the_end_and_alone_scrolls_once_nothing_more_is_said(text: str, line: str) -> None:
     whole, = router().parse(text, "es", final=True)
-    plain, = router().parse(text.split()[0], "es")
+    heard, = router().parse(text.split()[0], "es")
+    plain, = router().parse(text.split()[0], "es", quiet_ms=240)
 
     assert whole.recipe == (line,)
+    assert (heard.intent, heard.status) == ("scroll", WAIT)
     assert (plain.intent, plain.status) == ("scroll", READY)
 
 

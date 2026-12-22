@@ -9,7 +9,7 @@ from dataclasses import dataclass
 import yaml
 
 from . import aboutsearch, apps, environment, negation, ownsearch, playback, quoted, references, routing
-from . import awaited, clausewords, jotted, lang as L, searchgrammar, visible
+from . import appswitch, awaited, clausewords, commandwords, jotted, lang as L, searchgrammar, visible
 from .pack import (
     PackSource,
     _Pack,
@@ -37,6 +37,7 @@ from .site_urls import (
     site_sort_url as site_sort_url,
 )
 from .until import repeatable_line, without_until
+from .verbindex import near as _near
 
 READY, WAIT, BRAIN = "ready", "wait", "brain"
 # A name said with a possessive ("Ada Lovelace's profile") carries the marker, not the name.
@@ -71,26 +72,15 @@ class Step:
     control: routing.Request | None = None
     reference: references.Reference | None = None
     is_unplaced: bool = False                      # a web search or a note whose request names no place for it
+    is_early: bool = False                         # a known task that may run before the sentence ends
+    is_media: bool = False                         # what is played is a song or a video, never a game
 
-
-def _near(word: str, verb: str) -> bool:
-    """Whether `word` is `verb` with one letter missing, added or changed."""
-    if word == verb or len(word) < 3 or len(verb) < 4 or abs(len(word) - len(verb)) > 1:
-        return False
-
-    if len(word) == len(verb):
-        at = [i for i, (x, y) in enumerate(zip(word, verb)) if x != y]
-    else:
-        short, long_ = (word, verb) if len(word) < len(verb) else (verb, word)
-        at = [i for i in range(len(long_)) if long_[:i] + long_[i + 1:] == short][:1]
-
-    if len(at) != 1:
-        return False
-
-    if at[0] == 0:
-        return len(word) != len(verb) and max(len(word), len(verb)) >= 5
-
-    return True
+    @property
+    def outcome(self) -> str | None:
+        """What tells two readings of a ready step apart, or None while it is not ready."""
+        if self.status != READY:
+            return None
+        return "@recipe " + "; ".join(self.recipe) if self.recipe else self.line
 
 
 def _is_math_framing(p: _Pack, text: str) -> bool:
@@ -148,6 +138,7 @@ def _opened_browser(line: str | None, browser: str | None) -> bool:
 class Router:
     def __init__(self, memory=None, apps_index=None, apps_resolve=None, is_folder=None):
         self._packs: dict[str, _Pack] = {}
+        self._commands: dict[str, commandwords.CommandWords] = {}
         self._memory = memory
         self._memory_hit: str | None = None
         self.browser_path = default_browser
@@ -165,6 +156,12 @@ class Router:
             )
             self._packs[code] = _Pack(code, source)
         return self._packs[code]
+
+    def commands(self, code: str) -> commandwords.CommandWords:
+        """The everyday commands of a language, read once."""
+        if code not in self._commands:
+            self._commands[code] = commandwords.build(self.pack(code))
+        return self._commands[code]
 
     @staticmethod
     def _site_in_range(folded: list[str], start: int, end: int) -> tuple[int, int, str] | None:
@@ -299,6 +296,12 @@ class Router:
             control, more = clausewords.player(p, tok[a:b])
             if (control is not None or (more and not names_a_result)) and intent not in ("scroll", "window"):
                 intent, vlen = "player", 0                   # a video page's own control, where one is in front
+            switch = appswitch.width_after_courtesy(p, tok[a:b], p.switch_verbs)
+            if switch and appswitch.is_a_known_place(p, self._clean(p, tok[a + switch:b]), self._apps_index()):
+                intent, vlen = "open", switch                # "pasá a Notas": only a name that is there, never a guess
+            if intent == "none" and not (out and out[-1][0] in ("search", "play")) and (
+                    self.commands(p.code).find(tok[a:b]).command or self._app_closed(p, tok[a:b])):
+                intent, vlen = "command", 0                  # "... and silence" after a search is what is searched for
             if out and (intent == "none" or (intent == "other" and self._is_video_clause(p, out[-1][2])
                                              and not (names_a_result or p.search_breaks.width_at(tok, a)))):
                 pi, pv, pt, pr, pa = out[-1]
@@ -416,8 +419,8 @@ class Router:
         while start < len(tokens) and (width := _starts(tokens, start, p.fillers)):
             start += width
 
-        return any(free and words and tuple(tokens[start:start + len(words)]) == words
-                   for words, free, _lines, _tail in p.recipes)
+        return any(free and words and not tail and tuple(tokens[start:start + len(words)]) == words
+                   for words, free, _lines, tail in p.recipes)
 
     @staticmethod
     def _site_with(p: _Pack, folded: list[str]) -> tuple[int, int, str] | None:
@@ -623,11 +626,12 @@ class Router:
     def _nth(p: _Pack, words: list[str]) -> int:
         """Which of the results on screen the words ask for, or 0 when they ask for none."""
         rest = [t for t in words if t not in p.articles]
-        if rest and rest[0] in p.ordinals and all(t in p.result_words for t in rest[1:]):
-            return p.ordinals[rest[0]]
+        if rest and rest[0] in p.ordinals and all(t in p.result_words or t in p.newest_first for t in rest[1:]):
+            nth = p.ordinals[rest[0]]
+            return 0 if nth < 0 and p.newest_first.intersection(rest) else nth      # the last message: which end is it?
         return 0
 
-    def _scroll_step(self, p: _Pack, tok: list[str], closed: bool) -> tuple[str, str | None]:
+    def _scroll_step(self, p: _Pack, tok: list[str], closed: bool, quiet: bool = False) -> tuple[str, str | None]:
         """(status, line) for a scroll clause. Ready the moment its words are one whole phrase,
         like an app name; a clause that names no direction takes the default once it is closed."""
         direction, longer = clausewords.scroll(p, tok)
@@ -636,7 +640,8 @@ class Router:
             if default and p.bare_scroll.match(_content(tok, p.fillers, p.articles)):
                 return READY, f"scroll {default}"
             return (BRAIN if closed else WAIT), None
-        if longer and not closed:
+        longer = longer or self.commands(p.code).find(tok).can_become_another       # "bajá un poco ... el brillo"
+        if longer and not (closed or quiet):
             return WAIT, None
         return READY, f"scroll {direction}"
 
@@ -766,7 +771,7 @@ class Router:
         if any(step.control for step in steps):
             return False
         return bool(open_steps) and (len(open_steps) >= 2 or any(
-            s.intent == "ask" or self.task_like(s.text, code) or self.account_like(s.text, code)
+            s.intent == "ask" or (not s.ordinal and self.task_like(s.text, code)) or self.account_like(s.text, code)
             for s in open_steps))
 
     def _recipe(self, p: _Pack, text: str) -> tuple | None:
@@ -783,7 +788,7 @@ class Router:
                 continue
             rest = tok[a + len(words):]
             if tail:                                   # the phrase goes on after the free text
-                if len(rest) <= len(tail) or tuple(rest[-len(tail):]) != tail:
+                if len(rest) <= len(tail) or tuple(rest[-len(tail):]) != tail or rest[0] in p.definite_articles:
                     continue
                 rest = rest[:-len(tail)]
                 end = found[a + len(words) + len(rest) - 1].end()
@@ -795,6 +800,20 @@ class Router:
             if not free and (not rest or self._only_fillers(p, rest)):
                 return lines
         return None
+
+    def _command_lines(self, command: commandwords.Command, is_page: bool, is_last: bool) -> tuple[str, ...]:
+        """The action lines of an everyday command said here, or none when it cannot be carried out by rule."""
+        lines = command.lines_in(is_page)
+        if not lines or not lines[0].startswith(commandwords.OPENS_AN_APP):
+            return lines
+        path = self._apps_index().get(lines[0].removeprefix(commandwords.OPENS_AN_APP)) if is_last else None
+        return (_app_line(path), *lines[1:]) if path else ()
+
+    def _app_closed(self, p: _Pack, tok: list[str]) -> tuple[str, ...]:
+        """The lines that close the app these words name, wherever it is, or none."""
+        width = appswitch.width_after_courtesy(p, tok, p.quit_verbs)
+        path = appswitch.app_to_quit(p, self._clean(p, tok[width:]), self._apps_index()) if width else None
+        return (_app_line(path), "key cmd+q") if path else ()
 
     def _math(self, p: _Pack, text: str, code: str, site: str | None) -> list[Step] | None:
         """Resolve an arithmetic request and its optional destination."""
@@ -828,7 +847,8 @@ class Router:
         """Route an utterance, keeping context-dependent searches intact until speech ends."""
         if parse_goal(text, code) is not None or routing.phrases(code).is_interactive(text):
             return [Step(0, "goal", BRAIN if final else WAIT, None, text)]
-        if final and (parts := routing.split_open_and_activity(text, code)):
+        parts = routing.split_open_and_activity(text, code) if final else None
+        if parts and not self.commands(code).find([L.fold(token) for token in _TOKEN.findall(parts[1])]).command:
             opened = self.parse(parts[0], code, final=True, site=site)
             return [*opened, Step(len(opened), "task", BRAIN, None, parts[1])]
         resolved, clauses = self._language_and_clauses(text, code)
@@ -843,7 +863,7 @@ class Router:
         said = " ".join(rest)
         settings = config().get("repeat") or {}
         resolved = self._parse(said, code, closed, 0.0, site)
-        if len(resolved) != 1 or resolved[0].status != READY:
+        if len(resolved) != 1 or resolved[0].status != READY or (resolved[0].recipe and not closed):
             return step
 
         line = repeatable_line(resolved[0].recipe or (resolved[0].line,), settings.get("lines") or ())
@@ -875,6 +895,8 @@ class Router:
             if control and player_key(site, control):
                 return [Step(0, "player", READY, _player_line(control), text)]
             lines = self._recipe(p, text)
+            if lines and lines[0] == commandwords.SEARCHES_THE_PAGE and len(cl) > 1:
+                lines = None                          # "search the page for shoes and open Notes": two requests
             if lines and lines[0].startswith("@app "):
                 path = self._apps_index().get(lines[0][5:])
                 if not path:
@@ -895,7 +917,7 @@ class Router:
                 sums = self._math(p, text, code, site)
                 if sums:
                     return sums
-        soft = quiet_ms >= config().get("soft_close_ms", 160)
+        soft, grown = quiet_ms >= config().get("soft_close_ms", 160), quiet_ms >= commandwords.grown_close_ms()
         steps: list[Step] = []
         opened = False                       # an earlier clause of this command opened something
         browser = False                      # ... and what it opened was a browser
@@ -914,11 +936,31 @@ class Router:
             elif intent == "open" and playback.media_request(context, tok[vlen:]):
                 intent = "play"
             ordinal_request = intent == "other" and self._nth(p, tok[vlen:])
+            control = clausewords.player(p, tok)[0] if intent == "player" else None
+            is_moved = ((intent == "scroll" and clausewords.scroll(p, tok)[0])
+                        or (intent == "window" and clausewords.window(p, tok)[0]))
+            named = requests[i] is not None and requests[i].target in (routing.Target.CLOSE, routing.Target.PLAY)
+            if not is_moved and not named and not (control and player_key(site, control)):
+                heard = self.commands(code).find(tok)
+                lines = (self._command_lines(heard.command, bool(site or browser), last) if heard.command
+                         else self._app_closed(p, tok))
+                if lines and (closed or grown or not heard.can_become_another):
+                    steps.append(Step(i, "recipe", READY, None, said, recipe=lines,
+                                      is_early=heard.command is not None and heard.command.is_early))
+                    if commandwords.leaves_the_page(lines, bool(site)):
+                        site, browser = None, True
+                    continue
+                if lines or intent == "command":
+                    steps.append(Step(i, "none", BRAIN if closed else WAIT, None, said))
+                    continue
             if requests[i] is not None and not ordinal_request:
-                steps.append(Step(i, "control", BRAIN if closed else WAIT, None, said, control=requests[i]))
+                closing = self.commands(code).find(tok).command if requests[i].target is routing.Target.CLOSE else None
+                steps.append(Step(
+                    i, "control", BRAIN if closed else WAIT, None, said, control=requests[i],
+                    recipe=self._command_lines(closing, bool(site or browser), last) if closing else ()))
                 continue
             remembered = ""
-            follow, is_unplaced = 0, False
+            follow, is_unplaced, is_on_player = 0, False, playback.is_play_site(site, _SITES)
             domain = _DOMAIN.search(after) if intent in ("open", "want") else None
             extra = self._clean(p, tok[vlen:]) if domain else []
             if domain and len(extra) > domain.group(1).count(".") + 1:
@@ -1000,7 +1042,7 @@ class Router:
                 else:
                     status, line = BRAIN, None
             elif intent == "scroll":
-                status, line = self._scroll_step(p, tok[vlen:], closed)
+                status, line = self._scroll_step(p, tok[vlen:], closed, grown)
             elif intent == "window":
                 status, line = self._window_step(p, tok[vlen:], closed)
             elif intent == "player":
@@ -1031,7 +1073,9 @@ class Router:
                     browser = False
             elif status == BRAIN:
                 opened = True
+            is_media = follow > 0 and p.game_words.isdisjoint(tok) and (
+                is_on_player or playback.media_request(context, tok[vlen:]))
             step_intent = "none" if intent == "want" and status != READY else ("open" if intent == "want" else intent)
             steps.append(Step(i, step_intent, status, line, said, ordinal, remembered if status == READY else "",
-                              follow if status == READY else 0, is_unplaced=is_unplaced))
+                              follow if status == READY else 0, is_unplaced=is_unplaced, is_media=is_media))
         return steps

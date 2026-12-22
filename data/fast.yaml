@@ -429,3 +429,65 @@ judge:
 # said near the Mac can act; turn it on only on a Mac that a single person uses.
 listening:
   unattributed: ignore
+
+# Everyday commands (runtime/commandwords.py): what each one does. The words that ask for it are the `commands`
+# block of each language pack (data/lang). `page` replaces the lines when a web page is in front, and `where`
+# keeps a command to a page or to an app. A `new` one is not said of what is there already ("the new window").
+# One marked `early` is undone at no cost, so it may run while the person is still speaking: once the next step
+# begins, or after the pause of `soft_close_ms`. Every other one waits for the end of the sentence.
+# grown_close_ms: the pause that closes words that could still go on ("bajá", "bajá el volumen").
+grown_close_ms: 240
+commands:
+  volume_up: {do: ["key volumeup", "key volumeup"], early: true}
+  volume_down: {do: ["key volumedown", "key volumedown"], early: true}
+  mute: {do: ["key mute"]}
+  brightness_up: {do: ["key brightnessup", "key brightnessup"], early: true}
+  brightness_down: {do: ["key brightnessdown", "key brightnessdown"], early: true}
+  playpause: {do: ["key playpause"]}
+  track_next: {do: ["key next"]}
+  track_previous: {do: ["key previous"]}
+  tab_new: {do: ["tab new"], early: true, new: true}
+  tab_close: {do: ["tab close"]}
+  tab_next: {do: ["tab next"], early: true}
+  tab_previous: {do: ["tab previous"], early: true}
+  tab_reopen: {do: ["key cmd+shift+t"], where: page}
+  tab_first: {do: ["key cmd+1"], where: page, early: true}
+  tab_second: {do: ["key cmd+2"], where: page, early: true}
+  tab_third: {do: ["key cmd+3"], where: page, early: true}
+  tab_fourth: {do: ["key cmd+4"], where: page, early: true}
+  tab_last: {do: ["key cmd+9"], where: page, early: true}
+  window_new: {do: ["key cmd+n"], new: true}
+  window_close: {do: ["key cmd+w"], page: ["key cmd+shift+w"]}
+  window_minimize: {do: ["key cmd+m"]}
+  window_full: {do: ["window full"], early: true}
+  app_hide: {do: ["key cmd+h"]}
+  app_quit: {do: ["key cmd+q"]}
+  fullscreen: {do: ["key ctrl+cmd+f"]}
+  screenshot: {do: ["key cmd+shift+3"]}
+  back: {do: [back]}
+  forward: {do: [forward]}
+  reload: {do: ["key cmd+r"], where: page}
+  find: {do: ["key cmd+f"], early: true}
+  zoom_in: {do: ["key cmd+plus"], early: true}
+  zoom_out: {do: ["key cmd+minus"], early: true}
+  zoom_reset: {do: ["key cmd+0"], early: true}
+  text_bigger: {do: ["key cmd+plus"], where: page, early: true}
+  text_smaller: {do: ["key cmd+minus"], where: page, early: true}
+  undo: {do: ["key cmd+z"]}
+  redo: {do: ["key cmd+shift+z"]}
+  copy: {do: [copy]}
+  paste: {do: [paste]}
+  cut: {do: ["key cmd+x"]}
+  select_all: {do: ["select all"], early: true}
+  copy_all: {do: ["select all", copy]}
+  save: {do: ["key cmd+s"], where: app}
+  print: {do: ["key cmd+p"]}
+  document_new: {do: ["key cmd+n"], where: app, new: true}
+  key_enter: {do: ["key enter"]}
+  key_escape: {do: ["key escape"]}
+  key_tab: {do: ["key tab"]}
+  key_space: {do: ["key space"]}
+  key_up: {do: ["key up"]}
+  key_down: {do: ["key down"]}
+  key_left: {do: ["key left"]}
+  key_right: {do: ["key right"]}

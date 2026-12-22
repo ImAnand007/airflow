@@ -142,12 +142,12 @@
 {"say": "click the deals tab", "site": null, "expect": [{"status": "brain"}], "group": "brain"}
 {"say": "click the login button", "site": null, "expect": [{"status": "brain"}], "group": "brain"}
 {"say": "press the send button", "site": null, "expect": [{"status": "brain"}], "group": "brain"}
-{"say": "close this window", "site": null, "expect": [{"status": "brain"}], "group": "brain"}
+{"say": "close this window", "site": null, "expect": [{"status": "ready"}], "group": "command"}
 {"say": "pause the music", "site": null, "expect": [{"status": "ready"}], "group": "media"}
 {"say": "turn up the volume", "site": null, "expect": [{"status": "ready"}], "group": "media"}
 {"say": "type hello in the search box", "site": null, "expect": [{"status": "brain"}], "group": "brain"}
-{"say": "play the next song", "site": null, "expect": [{"status": "brain"}], "group": "brain"}
-{"say": "go back to the previous tab", "site": null, "expect": [{"status": "brain"}], "group": "brain"}
+{"say": "play the next song", "site": null, "expect": [{"status": "ready"}], "group": "command"}
+{"say": "go back to the previous tab", "site": null, "expect": [{"status": "ready"}], "group": "command"}
 {"say": "add to cart", "site": null, "expect": [{"status": "brain"}], "group": "brain"}
 {"say": "open the deals tab", "site": null, "expect": [{"status": "brain"}], "group": "brain"}
 {"say": "send the message", "site": null, "expect": [{"status": "brain"}], "group": "brain"}

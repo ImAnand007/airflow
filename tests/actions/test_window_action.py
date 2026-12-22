@@ -45,8 +45,8 @@ def test_a_window_request_is_ready_in_both_languages(code, text, line):
 
 
 @pytest.mark.parametrize("code, text", [
-    ("es", "abrime la ventana nueva"), ("es", "cerrá esta ventana"), ("es", "andá a la ventana"),
-    ("en", "open the window"), ("en", "close this window"), ("en", "show me the window"),
+    ("es", "abrime la ventana nueva"), ("es", "andá a la ventana"),
+    ("en", "open the window"), ("en", "show me the window"),
 ])
 def test_words_about_a_window_that_ask_for_nothing_of_the_sort(code, text):
     assert all(status != READY for _, status, _ in clauses(text, code, final=True)), text

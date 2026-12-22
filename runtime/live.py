@@ -733,7 +733,7 @@ class LiveCommand(LiveMemory, RecipeRunner, ResultNavigation, ScreenNavigation, 
             self._player_origin = self._read_front(menus=False).binding
         prev = self.prev
         if fresh:
-            self.prev = {s.index: (s.line if s.status == READY else fold(s.text)) for s in steps}
+            self.prev = {s.index: s.outcome or fold(s.text) for s in steps}
         for s in steps:
             if self.halted or self.ex.stop.is_set():
                 return
@@ -742,11 +742,11 @@ class LiveCommand(LiveMemory, RecipeRunner, ResultNavigation, ScreenNavigation, 
             last = s.index == len(steps) - 1
             if s.status not in (READY, BRAIN):
                 break
-            if not final and (s.repeat or s.intent in ("player", "control", "goal")):
+            if not final and (s.repeat or s.intent in ("player", "control", "goal") or (s.recipe and not s.is_early)):
                 break                                 # a repetition starts once the sentence has ended
-            agreed = fresh and prev.get(s.index) == (s.line if s.status == READY else fold(s.text))
+            agreed = fresh and prev.get(s.index) == (s.outcome or fold(s.text))
             if not final:
-                if last and not (settled or (agreed and confident)):
+                if last and not (settled or (agreed and confident and not s.recipe)):
                     break
                 if not last and not agreed:
                     break
@@ -755,7 +755,7 @@ class LiveCommand(LiveMemory, RecipeRunner, ResultNavigation, ScreenNavigation, 
             if s.intent == "open":
                 self.last_site = None                 # going somewhere else: the old page is no longer the context
             if s.status == READY and s.recipe:
-                self.fired[s.index], self.fired_text[s.index] = "@recipe", s.text
+                self.fired[s.index], self.fired_text[s.index] = s.outcome or "", s.text
                 self._hold()
                 self._recipe(s, lang, read_each_line=s.intent == "repeat")
             elif s.status == READY and final and self._superseded(s, steps):
@@ -1141,6 +1141,9 @@ class LiveCommand(LiveMemory, RecipeRunner, ResultNavigation, ScreenNavigation, 
             return False
         elif not matches and request.target is Target.PLAY and player_key(page.url, "resume"):
             action = Action("key", text="player.resume")
+        elif not matches and step.recipe:             # nothing on the window says "close": the window itself is
+            self._recipe(step, lang)
+            return True
         else:
             self.halted = "could not identify a single visible button"
             return True
@@ -1825,7 +1828,7 @@ class LiveCommand(LiveMemory, RecipeRunner, ResultNavigation, ScreenNavigation, 
         if self.cloud is None or self.ex.dry_run or not steps:
             return False
 
-        activity = not any(step.control or step.recipe for step in steps) and activity_like(text, lang)
+        activity = not any(map(ownplanner.is_known, steps)) and activity_like(text, lang)
         return (self.router.is_task(steps, text, lang) or activity or negation.asks_within_limits(text, lang)
                 or ownplanner.outgrows_a_step(steps, self.deliberate) or frontsearch.is_wanted(self, steps))
 
