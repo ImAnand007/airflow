@@ -176,6 +176,14 @@ def test_what_was_there_from_the_start_does_not_excuse_a_step_that_never_finds_i
     assert (outcome.result.status, outcome.is_at_fault) == (FAILED, is_at_fault)
 
 
+def test_a_skill_that_finds_its_place_already_open_is_not_wrong():
+    mac = Mac(screen('button "Back"', 'button "Show"'))
+
+    outcome = run_new(mac, "key cmd+,", 'press button "Privacy"', expects=('button "Back"', 'button "Show"'))
+
+    assert (outcome.result.status, outcome.is_at_fault) == (FAILED, False)
+
+
 def test_a_missing_control_that_the_caller_named_is_not_the_fault_of_the_skill():
     outcome = perform(Mac(screen('row "Ana"')), 'run "new" "Bob"', skill('open row "{who}"', parameters=("who",)))
 

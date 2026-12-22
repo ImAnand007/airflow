@@ -4,6 +4,7 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 
 from ..actions import Action, parse_line
+from ..longtask import signature
 from ..result import FAILED, REFUSED, STOPPED, Result
 from ..snapshot import Snapshot
 from .controls import holds, is_shown, sets_state
@@ -70,8 +71,10 @@ class Program:
         return {one for one in self.expects if one.is_on(screen)} if is_own else set()
 
     def is_done(self, start: Snapshot | None, screen: Snapshot) -> bool:
-        """Whether all that is expected shows. What the first step that ran already found there says nothing."""
-        was_there = start is not None and self.shown_on(start) == self.expects
+        """Whether all that is expected shows. What was there before the steps that ran says nothing, unless they
+        changed nothing: then there was nothing left to do."""
+        has_changed = start is not None and signature(start) != signature(screen)
+        was_there = has_changed and self.shown_on(start) == self.expects
 
         return bool(self.expects) and not was_there and self.shown_on(screen) == self.expects
 
