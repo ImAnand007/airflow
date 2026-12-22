@@ -18,7 +18,7 @@ Listening and speaking:
 
 Understanding a request:
 
-- What only you have, such as your mail or your files, is never looked up on the web.
+- More requests for what only you have, such as your mail or your files, are no longer looked up on the web.
 - What is asked after a search is carried out instead of becoming part of the search.
 - A site inside another one is searched by its own address.
 - A note leaves out the words that introduce it, and words that only say what it is about are not typed.
