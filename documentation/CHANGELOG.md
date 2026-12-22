@@ -16,6 +16,8 @@ Spreadsheets and documents:
 - Text goes wherever the keyboard is: a list, a drawn surface or a page that reads single keys, not only a text field.
 - A text that takes the place of a selected one in the window in front is typed with real keys, which an app applies
   where it may only show a text written through accessibility.
+- The planner is told to write the formulas of a sheet with the decimal mark and the argument separator of the system, and
+  to use the other marks if the cells show an error. It fills the cells of a column with one line.
 - A document is opened by its path.
 - A drawn document, sheet or slide of a page takes clicks and text, and a cell is reached by its address.
 - A click that was refused because the page moved is run when it looks the same or is asked for again.
