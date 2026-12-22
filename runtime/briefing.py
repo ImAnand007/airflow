@@ -6,7 +6,8 @@ from .longtask import WAITED
 from .progress.messages import CHANGES, NO_EFFECT, UNKNOWN
 from .snapshot import Snapshot
 
-LOOKS_ONLY = ("look   ->", "wait   ->", "long   ->")
+LONG_TASK = "long   ->"
+LOOKS_ONLY = ("look   ->", "wait   ->", LONG_TASK)
 OVERTAKEN = CHANGES | {NO_EFFECT, UNKNOWN}      # what the change that arrived later makes out of date
 WAITED_ONCE = WAITED.format(n=1)
 TURNS_WITH_MENUS = 2          # in a row in one app; the menu bar is often the longest part of a turn
@@ -36,11 +37,16 @@ def _last_word(history: list[str]) -> str:
 
 
 def told(history: list[str]) -> list[str]:
-    """What ran, with the word that the screen changed only after the last step: the screen itself shows the rest."""
+    """What ran, with the word that the screen changed only after the last step: the screen itself shows the rest.
+
+    A wait right after a step that worked is not told as fruitless, unless the task waits for somebody else.
+    """
+    awaits_others = any(line.startswith(LONG_TASK) for line in history)
     lines: list[str] = []
     for step in _steps(history):
         changed = any(line in CHANGES for line in step)
-        lines += [line.partition("   ->")[0] if changed and line == WAITED_ONCE else line
+        is_answered = changed and not awaits_others
+        lines += ["wait" if is_answered and line == WAITED_ONCE else line
                   for line in step if not changed or line not in OVERTAKEN]
 
     return lines + history[-1:] if history and history[-1] in CHANGES else lines
