@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from dataclasses import replace
 
+from runtime.figures import LEAD
 from runtime.placed import WINDOW_ROLE
 from runtime.sightings import MOST_CHARACTERS, MOST_SIGHTINGS, Sightings
 from runtime.snapshot import Element, Snapshot
@@ -39,10 +40,11 @@ def test_a_text_that_came_and_went_is_told_with_its_seconds() -> None:
     assert note.splitlines()[1:] == ['7 s appeared: "Turn left at the bridge"', '9 s went: "Turn left at the bridge"']
 
 
-def test_a_figure_that_ticks_is_not_told() -> None:
+def test_a_figure_that_changes_is_told_as_a_figure_and_an_hour_that_ticks_is_not() -> None:
     note = _watching((0, _shows("Bid 28.84", "9:41")), (1, _shows("Bid 28.90", "9:42")), (2, _shows("Bid 28.91", "9:43", "7")))
 
-    assert note == "On watch for 2 s. No text appeared or went on the screen since then."
+    assert note.splitlines() == ["On watch for 2 s. No text appeared or went on the screen since then.",
+                                 LEAD, "Bid 28.84 -> Bid 28.90 -> Bid 28.91"]
 
 
 def test_a_control_is_told_when_no_text_changed() -> None:

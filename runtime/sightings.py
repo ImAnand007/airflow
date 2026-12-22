@@ -4,6 +4,7 @@ import re
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 
+from .figures import Figures
 from .snapshot import Snapshot
 from .surface import SURFACE_KIND
 
@@ -34,6 +35,7 @@ class Sightings:
         self._began_at_s = 0.0
         self._reads: dict[str, tuple[frozenset[str], frozenset[str]]] = {}
         self._kept: list[Sighting] = []
+        self._figures = Figures()
 
     def begin(self) -> None:
         """Count the seconds from now."""
@@ -41,6 +43,7 @@ class Sightings:
 
     def see(self, reader: str, snapshot: Snapshot) -> None:
         """Compare a read with the one before it by the same reader: two readers may not list the same texts."""
+        self._figures.see(snapshot.texts)
         shown = (frozenset(snapshot.texts), _labels(snapshot))
         before = self._reads.get(reader)
         self._reads[reader] = shown
@@ -55,16 +58,15 @@ class Sightings:
     def forget_screen(self) -> None:
         """Start from the next read: what an action of the task changed is no news."""
         self._reads.clear()
+        self._figures.forget()
 
     def note(self) -> str:
         """What came and went, for the planner."""
         lead = LEAD.format(seconds=self._seconds())
-        if not self._kept:
-            return f"{lead} {NO_CHANGES}"
-
         lines = [f'{sighting.second} s {sighting.change}: "{sighting.text}"' for sighting in self._kept]
+        came_and_went = "\n".join((f"{lead} {CHANGES_LEAD}", *lines)) if lines else f"{lead} {NO_CHANGES}"
 
-        return "\n".join((f"{lead} {CHANGES_LEAD}", *lines))
+        return "\n".join(filter(None, (came_and_went, self._figures.note())))
 
     def _keep(self, changes: Iterable[tuple[str, str]]) -> None:
         for change, text in changes:

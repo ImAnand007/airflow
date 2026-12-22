@@ -693,8 +693,10 @@ selector nor a learned step can check the condition. While the task is on watch:
   screen that stays the same every `long_task.wait_ceiling_s`, or every `long_task.watch_clock_s` when
   an hour was named, because the time of day that ticks counts as no change.
 - What came and went is kept with its second, twelve texts at most (`runtime/sightings.py`), and told
-  to the planner as a note, unless it sees only the names of controls. Nothing is read during the
-  planner's own reply.
+  to the planner as a note, unless it sees only the names of controls. A text that only went for a moment
+  is no news, and what went is dropped before what appeared. Under it go the last values of the named
+  figures that changed (`runtime/figures.py`), so a price that rose between two turns is told. Nothing is
+  read during the planner's own reply.
 - A `done` or an answer right after the planner's own wait gets one reminder that it is on watch. What
   the planner says next stands, so it ends the task as always.
 - Waits do not add up to the limits that end a task, and a line that the moving screen dropped counts only once
