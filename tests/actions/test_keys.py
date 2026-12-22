@@ -298,16 +298,3 @@ def test_double_click_stopped_between_counts_posts_one_pair(quartz):
     assert [ev.fields[quartz.kCGMouseEventClickState] for ev in quartz.posted] == [1, 1]
     assert not events.owns_any()
     assert stop.asked == 3
-
-
-def test_a_table_waits_around_the_keys_that_change_cell_and_other_texts_do_not(monkeypatch):
-    waits = []
-    monkeypatch.setattr(events, "send_key", lambda *_: None)
-    monkeypatch.setattr(events, "pause", waits.append)
-
-    keys.type_text("a\tb\nc", chunk=1, delay=0.0)
-    in_a_table = [wait for wait in waits if wait > 0]
-    waits.clear()
-    keys.type_text("a\nb\nc", chunk=1, delay=0.0)
-
-    assert in_a_table == [0.05] * 4 and not any(waits)

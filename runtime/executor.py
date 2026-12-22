@@ -1388,6 +1388,7 @@ class Executor(CursorActions):
         changed = self._verify_input(el, snap, a.line())
         if changed is not None:
             return changed
+        self._ctx.is_in_a_sheet = bool(cellbox.hint(snap))
         if self._type_text(text) is False:
             return Result(STOPPED, a.line(), "stopped while typing")
 

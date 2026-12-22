@@ -127,6 +127,8 @@ def typing_chunk(host: LiveFieldHost) -> int:
     selects as one types, a game) reads keys one by one, and given "1234+5678=" in one piece takes the "1"."""
     if host.dry_run:
         return TEXT_FIELD_CHUNK
+    if getattr(host._ctx, "is_in_a_sheet", False):     # its cells open and close with the keys of each letter
+        return 1
     try:
         accessibility = _accessibility(host)
         front = host.reader.front() or {}
