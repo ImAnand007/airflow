@@ -70,6 +70,7 @@ class DelegatedTask:
         self._stopping = threading.Event()
         self._screen_changed = False
         self._held_stop_revision: int | None = None
+        self._last_stop_revision: int | None = None
 
     def start(self, text: str) -> str:
         """Begin one task on its own thread, or report the one already running."""
@@ -114,7 +115,7 @@ class DelegatedTask:
         was_stopped = self._executor_stop.is_set()
         owns_stop = not was_stopped and self._executor_stop.set_if_current(revision)
         if owns_stop:
-            self._held_stop_revision = revision + 1
+            self._held_stop_revision = self._last_stop_revision = revision + 1
         if self.wait(TASK_JOIN_TIMEOUT_IN_SECONDS) and owns_stop:
             self._release_stop()
         return settings.result("stopped")
@@ -123,6 +124,10 @@ class DelegatedTask:
         """The stop left set for a worker that is still winding down, or None when a newer one took over."""
         held = self._held_stop_revision
         return held if held == self._executor_stop.revision() else None
+
+    def has_set_stop(self, revision: int) -> bool:
+        """Whether this stop is the last one the task set to end its own work, and not a stop key."""
+        return self._last_stop_revision == revision
 
     def cancel(self) -> None:
         """Cancel the running worker and wait for it to finish.

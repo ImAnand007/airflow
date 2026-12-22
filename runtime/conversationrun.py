@@ -2,6 +2,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from .relaunch import carry_restart_past_task
+
 if TYPE_CHECKING:
     from .service import Service
 
@@ -28,6 +30,8 @@ def run_conversation(service: Service) -> bool:
     if hasattr(agent, "retiring"):
         agent.retiring = runner.retiring
     holds_barge_in = getattr(agent, "is_holding_barge_in_stop", None)
+    if callable(holds_barge_in):
+        service._outlives_stop = holds_barge_in
 
     def can_stream() -> bool:
         if _is_service_stopping(service):
@@ -46,6 +50,9 @@ def run_conversation(service: Service) -> bool:
     service._emit("state", {"value": "listening"})
     runner.start()
     runner.wait()
+    service._outlives_stop = lambda: False
+    if _is_service_stopping(service):
+        carry_restart_past_task(service, getattr(runner, "_task", None))
     _close_player(service)
     if runner.reason == Reason.STOPPED or service.is_set():
         return True

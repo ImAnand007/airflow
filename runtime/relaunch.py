@@ -5,6 +5,7 @@ from typing import TYPE_CHECKING
 from .typed_command import TypedCommandLease
 
 if TYPE_CHECKING:
+    from .realtime.task import DelegatedTask
     from .service import Service
 
 STOPPED_COMMAND_POLL_IN_SECONDS = 0.05
@@ -20,6 +21,16 @@ def wait_for_stopped_command(service: Service) -> None:
         service._stopped.wait(STOPPED_COMMAND_POLL_IN_SECONDS)
 
     lease.release()
+
+
+def carry_restart_past_task(service: Service, task: DelegatedTask | None) -> None:
+    """Keep a pending restart when the first stop after it is the one its conversation set to end its own task."""
+    with service._lock:
+        revision = service._restart_revision
+        if revision is None or task is None or not task.has_set_stop(revision + 1):
+            return
+
+        service._restart_revision = revision + 1
 
 
 def take_restart(service: Service) -> bool:

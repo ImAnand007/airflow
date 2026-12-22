@@ -47,7 +47,7 @@ class Service:
         self._halt = threading.Event()
         self._stopped = threading.Event()
         self._restart_revision: int | None = None
-        self._outlives_stop = False        # the command loop is open: a stopped command leaves it listening
+        self._outlives_stop = lambda: False    # whether the listener goes on after the stop that is set now
         self._closed = False
         self._lock = threading.RLock()
         self._building = threading.Lock()
@@ -454,7 +454,7 @@ class Service:
                     self._abort_active_command()
                     raise
 
-            self._outlives_stop = True
+            self._outlives_stop = lambda: True
             self._emit("state", {"value": "idle"})
             try:
                 source = source or self._microphone(activation)
@@ -479,7 +479,7 @@ class Service:
                 self._abort_active_command()
                 raise self._refuse_activation()
         finally:
-            self._outlives_stop = False
+            self._outlives_stop = lambda: False
             if activation is not None:
                 stop_activation(activation)
 
@@ -618,7 +618,7 @@ class Service:
         with self._lock:
             flag = getattr(self, "stop_flag", None) or getattr(Service._guards, "stop", None)
             revision = flag.revision() if flag is not None else 0
-            if not self.running or self.stopping or (flag is not None and flag.is_set() and not self._outlives_stop):
+            if not self.running or self.stopping or (flag is not None and flag.is_set() and not self._outlives_stop()):
                 return
             self._restart_revision = revision
             self._halt.set()

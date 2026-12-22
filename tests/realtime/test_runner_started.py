@@ -63,6 +63,7 @@ class WrapperService:
         self._lock = threading.RLock()
         self._halt = threading.Event()
         self._stopped = threading.Event()
+        self._restart_revision: int | None = None
         self.stop_flag = StopFlag()
         self.events: list[tuple[str, dict]] = []
         self.started = threading.Event()
