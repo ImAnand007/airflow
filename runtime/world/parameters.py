@@ -17,6 +17,8 @@ FIELD_KINDS = frozenset(("textfield", "searchfield", "combobox", "textarea"))
 MAX_NAME_CHARACTERS = 24
 
 _NAME_PART = re.compile(r"[a-z0-9]+")
+_PLACE = re.compile(r"\{\w+\}")
+_QUOTED = re.compile(r"""[“"«„‘]([^“”"«»„‘’]+)[”"»“’]""")
 
 
 def contents(action: Action, said: Collection[str] = ()) -> Iterator[tuple[str, str]]:
@@ -26,7 +28,9 @@ def contents(action: Action, said: Collection[str] = ()) -> Iterator[tuple[str, 
         action: A line that names its control.
         said: The names of controls that the user said as values.
     """
-    if is_named_by_content(action) or action.label in said:
+    if name := _quoted(action, said):
+        yield name, action.kind
+    elif is_named_by_content(action) or action.label in said:
         yield action.label, action.kind
     if action.verb in TEXT_NAMES and action.text:
         yield action.text, _name_of_field(action) or TEXT_NAMES[action.verb]
@@ -57,10 +61,19 @@ def unused(name: str, taken: Collection[str]) -> str:
     return chosen
 
 
+def quoted(label: str) -> str:
+    """The name that a control quotes in its own, `report.txt` of `Compress “report.txt”`, or nothing."""
+    found = _QUOTED.findall(label)
+
+    return found[0] if len(found) == 1 else ""
+
+
 def generalized(action: Action, names: Mapping[str, str]) -> Action:
     """The line with a `{parameter}` in place of every value of the user."""
     is_value = action.label in names and (is_named_by_content(action) or action.kind not in FIELD_KINDS)
     label = placeholder(names[action.label]) if is_value else action.label
+    if name := _quoted(action, names):
+        label = action.label.replace(name, placeholder(names[name])) if name in names else label
     has_content = action.verb in TEXT_NAMES and action.text
 
     return replace(action, label=label, text=placeholder(names[action.text]) if has_content else action.text, raw="")
@@ -107,8 +120,20 @@ def placeholder(name: str) -> str:
     return "{" + name + "}"
 
 
+def _quoted(action: Action, said: Collection[str]) -> str:
+    """The value of the user that a control of the app quotes in its name, or nothing."""
+    name = "" if action.kind in CONTENT_KINDS else quoted(action.label)
+
+    return name if name in said or is_content(name) or _PLACE.fullmatch(name) else ""
+
+
 def _compared(step: Action, action: Action) -> Iterator[tuple[object, object, bool]]:
-    yield step.label, action.label, True
+    name, done = quoted(step.label), quoted(action.label)
+    if done and _PLACE.fullmatch(name):
+        yield name, done, True
+        yield step.label.replace(name, ""), action.label.replace(done, ""), False
+    else:
+        yield step.label, action.label, True
     yield step.text, action.text, False
     yield _shape(step), _shape(action), False
 

@@ -13,7 +13,7 @@ from .detours import is_decided, loses_work, repeated, repeats_work, straightene
 from .evidence import expected, is_opposite, narrowed
 from .limits import MAX_STEPS
 from .parameters import (
-    arguments_for, as_effect, contents, generalized, is_named_by_content, named_values, names_in, unused,
+    arguments_for, as_effect, contents, generalized, is_named_by_content, named_values, names_in, quoted, unused,
 )
 from .parts import Part, split
 from .privacy import mentions
@@ -76,6 +76,7 @@ def _taken(episode: Episode) -> tuple[list[Performed], _Values]:
     steps = [step for step in episode.steps if step is not None]
     said = said_values(episode).union(episode.values)
     owned = [value for step in steps for value, _ in contents(step.action, said)]
+    said = said.union(name for step in steps if (name := quoted(step.action.label)) in owned)
 
     return steps, _Values(said, frozenset([*episode.private, *episode.values, *owned]))
 
@@ -148,7 +149,8 @@ def _is_usable(step: Performed, values: _Values) -> bool:
     is_literal = not is_named_by_content(action) and action.label not in values.said
     if not step.app or action.verb == "run" or "{" in f"{action.text}{action.label}":
         return False
-    if is_literal and mentions(action.label, values.private):
+    name = quoted(action.label)
+    if is_literal and mentions(action.label.replace(name, "") if name in values.said else action.label, values.private):
         return False
     if action.verb == "save":                # the file is there by now, so it would always read as an overwrite
         return True
