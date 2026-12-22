@@ -12,6 +12,8 @@ from .site_catalog import (
 )
 
 _DOMAIN = re.compile(r"(?<![\w@.])((?:[a-z0-9-]+\.)+[a-z]{2,})(?![\w.]*@)\b", re.I)
+# The edition searched when nothing says which language the request is in.
+DEFAULT_EDITION = "en"
 _TLDS = {
     "com", "org", "net", "ar", "io", "dev", "app", "edu", "gob", "gov", "es", "co", "ai", "tv",
     "me", "info", "uk", "mx", "br", "cl", "uy", "us", "de", "fr", "it",
@@ -27,8 +29,14 @@ def _encoded(query: str, style: str) -> str:
     return urllib.parse.quote_plus(query)
 
 
-def site_search_url(url: str | None, query: str) -> str | None:
-    """The search-results URL of the site that `url` belongs to, when we know how it searches."""
+def site_search_url(url: str | None, query: str, language: str = DEFAULT_EDITION) -> str | None:
+    """The search-results URL of the site that `url` belongs to, when we know how it searches.
+
+    Args:
+        url: Any address of the site.
+        query: What to search for.
+        language: The language of the request, for a site with an edition in each language.
+    """
     host = _url_host(url)
     if not host:
         return None
@@ -38,7 +46,7 @@ def site_search_url(url: str | None, query: str) -> str | None:
         return None
 
     template, style = config()["site_search"][domain]
-    return template.format(q=_encoded(query, style))
+    return template.format(q=_encoded(query, style), language=language)
 
 
 def _site_address(url: str | None, what: str) -> tuple[str, str] | None:
@@ -159,9 +167,9 @@ class _Sites:
         """Whether this root site has its own search results page."""
         return _is_search_root(url)
 
-    def search_url(self, url: str | None, query: str) -> str | None:
+    def search_url(self, url: str | None, query: str, language: str) -> str | None:
         """The search-results URL of the site that `url` belongs to."""
-        return site_search_url(url, query)
+        return site_search_url(url, query, language)
 
     def play_site(self) -> str | None:
         """The configured site where playback searches happen."""

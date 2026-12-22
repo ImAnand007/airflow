@@ -20,11 +20,12 @@ def steps(text: str, code: str) -> list[tuple[str, str | None]]:
 
 
 def test_opening_a_topic_named_with_an_about_phrase_searches_the_named_site() -> None:
-    wikipedia = 'open_url "https://es.wikipedia.org/w/index.php?search=ada+lovelace"'
-    assert steps("abrí el artículo de Wikipedia sobre Ada Lovelace", "es") == [(READY, wikipedia)]
-    assert steps("open the Wikipedia article about Ada Lovelace", "en") == [(READY, wikipedia)]
-    assert steps("open the article about Ada Lovelace on Wikipedia", "en") == [(READY, wikipedia)]
-    assert steps("abrí el artículo sobre Ada Lovelace en Wikipedia", "es") == [(READY, wikipedia)]
+    spanish = 'open_url "https://es.wikipedia.org/w/index.php?search=ada+lovelace"'
+    english = 'open_url "https://en.wikipedia.org/w/index.php?search=ada+lovelace"'
+    assert steps("abrí el artículo de Wikipedia sobre Ada Lovelace", "es") == [(READY, spanish)]
+    assert steps("open the Wikipedia article about Ada Lovelace", "en") == [(READY, english)]
+    assert steps("open the article about Ada Lovelace on Wikipedia", "en") == [(READY, english)]
+    assert steps("abrí el artículo sobre Ada Lovelace en Wikipedia", "es") == [(READY, spanish)]
 
 
 def test_opening_a_site_without_a_topic_is_still_just_the_site() -> None:

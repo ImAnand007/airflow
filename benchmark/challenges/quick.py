@@ -38,9 +38,10 @@ class Result:
     ms_done: float
 
 
-def _expected(kind: str, target: str) -> str:
+def _expected(kind: str, target: str, language: str) -> str:
     if kind in fixtures()["search"]:
-        return f'open_url "{fixtures()["search"][kind]}{quote_plus(target)}"'
+        address = fixtures()["search"][kind].replace("{language}", language)
+        return f'open_url "{address}{quote_plus(target)}"'
     if kind == "website":
         return f'open_url "{fixtures()["sites"][target]}"'
     if kind == "openapp":
@@ -62,7 +63,7 @@ def requests() -> tuple[Request, ...]:
         family = str(entry["kind"])
         for language in LANGUAGES:
             command, target = _strings(entry[language], 2)
-            expected = _expected(family, target)
+            expected = _expected(family, target, language)
             items.append(Request(identifier, language, family, command, expected, int(family == "play")))
 
     return tuple(items)

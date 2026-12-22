@@ -15,7 +15,7 @@ sites:
 search:
   google: https://www.google.com/search?q=
   github: https://github.com/search?q=
-  wikipedia: https://es.wikipedia.org/w/index.php?search=
+  wikipedia: https://{language}.wikipedia.org/w/index.php?search=
   video: https://www.youtube.com/results?search_query=
   play: https://www.youtube.com/results?search_query=
 es:

@@ -57,11 +57,12 @@ sites:
   openrouter: "https://openrouter.ai"
   hugging face: "https://huggingface.co"
 # How a search inside each site works: "abrí Mercado Libre ... buscame una licuadora" goes
-# straight to that site's results, with no model. {q} is what was asked to be searched for.
+# straight to that site's results, with no model. {q} is what was asked to be searched for, and
+# {language} the code of the language of the request, for a site with an edition in each language.
 site_search:
   "mercadolibre.com.ar": "https://listado.mercadolibre.com.ar/{q}"
   "youtube.com": "https://www.youtube.com/results?search_query={q}"
-  "wikipedia.org": "https://es.wikipedia.org/w/index.php?search={q}"
+  "wikipedia.org": "https://{language}.wikipedia.org/w/index.php?search={q}"
   "google.com": "https://www.google.com/search?q={q}"
   "github.com": "https://github.com/search?q={q}"
   "twitch.tv": "https://www.twitch.tv/search?term={q}"

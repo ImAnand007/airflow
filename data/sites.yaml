@@ -4,7 +4,8 @@
 # "andá a YouTube"). The runtime decides with this data, not with a model: `names` are the
 # forms people say and that a speech recogniser writes (lowercase, without accents), `url`
 # is the home page, and `search` is the site's results template when it is known and has
-# been verified to respond.
+# been verified to respond. {language} in it is the code of the language of the request, for a
+# site with an edition in each language.
 #
 # `search_style` says how {q} is encoded: "plus" (spaces become +, the default), "dashes"
 # (spaces become -) or "percent" (they become %20).
@@ -921,7 +922,7 @@
 - id: "wikipedia"
   url: "https://www.wikipedia.org"
   names: {es: ["wikipedia", "wiki", "la wiki"], en: ["wikipedia", "wiki"]}
-  search: "https://es.wikipedia.org/w/index.php?search={q}"
+  search: "https://{language}.wikipedia.org/w/index.php?search={q}"
   search_style: "plus"
   result_path: "/wiki/"          # a result is an article
   result_skip: ["/wiki/Wikipedia:", "/wiki/Especial:", "/wiki/Special:", "/wiki/Categor", "/wiki/Ayuda:", "/wiki/Help:", "/wiki/Portal:"]   # not a notice, a category or a help page

@@ -126,7 +126,7 @@ def test_a_search_that_names_its_site_searches_there():
     assert st("search YouTube for Spinetta", "en", final=True) == [(READY, youtube)]
     assert st("search for Spinetta on YouTube", "en", final=True) == [(READY, youtube)]
     assert st("look up Bariloche on Wikipedia", "en", final=True) == [
-        (READY, 'open_url "https://es.wikipedia.org/w/index.php?search=Bariloche"')]
+        (READY, 'open_url "https://en.wikipedia.org/w/index.php?search=Bariloche"')]
     assert st("search on GitHub for whisper", "en", final=True) == [
         (READY, 'open_url "https://github.com/search?q=whisper"')]
     # a query that only looks like a site name is not hijacked

@@ -45,7 +45,7 @@ class SiteCatalogue(Protocol):
         """Whether this root site has its own search results page."""
         ...
 
-    def search_url(self, url: str | None, query: str) -> str | None:
+    def search_url(self, url: str | None, query: str, language: str) -> str | None:
         """The search-results URL of the site that `url` belongs to."""
         ...
 

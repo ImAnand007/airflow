@@ -143,7 +143,7 @@ def named_site_search(context: PlaybackContext, after: str) -> str | None:
         return None
     cleaned, _ = query(context.pack, words, is_play_site(url, context.catalogue), literal=bool(quoted_indices))
 
-    return context.catalogue.search_url(url, cleaned) if cleaned else None
+    return context.catalogue.search_url(url, cleaned, context.pack.code) if cleaned else None
 
 
 def named_site(context: PlaybackContext, after: str) -> str | None:

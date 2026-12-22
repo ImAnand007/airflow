@@ -43,7 +43,7 @@ MAX_TEXTS = 60
 MAX_PAGE_ELEMENTS = 260
 MIN_NAMED = 12
 MAX_NAMED = 600
-QUERY = "notebook"                    # the neutral query for the catalogue's search pages
+LANGUAGE, QUERY = "en", "notebook"    # the edition and the neutral query of the catalogue's search pages
 
 # Never on the page: their content is code, not what a user can act on, and `<head>` is metadata.
 SKIP_TAGS = {"script", "style", "noscript", "template", "svg", "head"}
@@ -413,14 +413,14 @@ def fetch(url: str, timeout: float = 15.0) -> str | None:
 
 
 def search_url(template: str, style: str | None, query: str) -> str:
-    """The search template with `{q}` filled in, encoded the way the site wants it."""
+    """The search template with `{q}` filled in, encoded the way the site wants it, in the edition of LANGUAGE."""
     if style == "dashes":
         encoded = urllib.parse.quote(query.replace(" ", "-"), safe="")
     elif style == "percent":
         encoded = urllib.parse.quote(query, safe="")
     else:
         encoded = urllib.parse.quote_plus(query, safe="")
-    return template.replace("{q}", encoded)
+    return template.replace("{language}", LANGUAGE).replace("{q}", encoded)
 
 
 def pages(sites: list[dict]) -> list[tuple[str, str]]:

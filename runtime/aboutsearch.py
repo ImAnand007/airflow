@@ -21,7 +21,7 @@ def site_topic_search(
         return None
     cleaned, _ = playback.query(pack, topic)
 
-    return catalogue.search_url(url, cleaned) if cleaned else None
+    return catalogue.search_url(url, cleaned, pack.code) if cleaned else None
 
 
 def _after_about(pack: playback.PlaybackPack, folded: list[str]) -> int | None:
@@ -48,7 +48,7 @@ def _site_in(context: playback.PlaybackContext, folded: list[str]) -> str | None
     """The address of the longest searchable known site named in these words, or None."""
     best: tuple[int, str] | None = None
     for name, url in context.catalogue.sites().items():
-        if not context.catalogue.search_url(url, "q"):
+        if not context.catalogue.search_url(url, "q", context.pack.code):
             continue
         parts = name.split()
         count = len(parts)

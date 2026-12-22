@@ -946,7 +946,7 @@ class Router:
             trailing = self._trailing_search(p, text)
             if trailing is not None:
                 query, url = trailing
-                line = site_search_url(url, query)
+                line = site_search_url(url, query, code)
                 if line:
                     return [Step(0, "search", READY, f'open_url "{line}"', text)]
             if not has_control_request:
@@ -1009,7 +1009,7 @@ class Router:
                 q, video = playback.query(
                     p, quoted.strip_quotation_marks(query_words), keep_articles, literal=bool(quoted.find_spans(after)))
                 destination = leading_site or (config().get("play_site") if video else site)
-                here = site_search_url(destination, q) if q else None
+                here = site_search_url(destination, q, code) if q else None
                 named = playback.named_site_search(context, after) if q else None
                 known = named or here                         # a site named in the clause wins over the one in front
                 web = config()["search_url"].format(q=urllib.parse.quote_plus(q))
@@ -1035,13 +1035,13 @@ class Router:
                 rest = [t for t in tok[vlen:] if t not in p.articles]
                 there = None
                 if q and named_url:
-                    there = site_search_url(named_url, q)
+                    there = site_search_url(named_url, q, code)
                 elif q and leading_site:
-                    there = site_search_url(leading_site, q)
+                    there = site_search_url(leading_site, q, code)
                 elif q and site:
-                    there = site_search_url(site, q) or site_search_url(config().get("play_site"), q)
+                    there = site_search_url(site, q, code) or site_search_url(config().get("play_site"), q, code)
                 elif q and not (opened and not site):
-                    there = site_search_url(config().get("play_site"), q)
+                    there = site_search_url(config().get("play_site"), q, code)
                 if not q or (rest and (rest[0] in p.ordinals or rest[0] in p.play_controls)):
                     # "play", "play the first one", "play the next song": the player on screen decides
                     status, line = (BRAIN if closed else WAIT), None
