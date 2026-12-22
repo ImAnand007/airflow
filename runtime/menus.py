@@ -7,7 +7,7 @@ from typing import Protocol
 
 from .axtree import note_context_menu, open_menu
 
-MENU_ANCESTORS = 6      # how far up from an element the menu's holder is looked for
+MENU_ANCESTORS = 40     # how far up from an element the menu's holder is looked for: a page nests deep
 
 
 class MenuAX(Protocol):

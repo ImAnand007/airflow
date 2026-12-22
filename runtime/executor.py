@@ -82,7 +82,7 @@ _ELEMENT_VERBS = ("press", "type", "paste", "focus", "open", "menu", "select_tex
 # How long an element's own menu is given to appear after it was asked for.
 MENU_WAIT_S = 0.8
 MENU_POLL_S = 0.05
-MENU_ANCESTORS = 6          # how far up from the element the open menu is looked for
+MENU_ANCESTORS = 40         # how far up from the element the open menu is looked for: a page nests deep
 MENU_NONE_AT_POINT = "no readable menu appeared at that point; the same items may be in the menu bar"
 WINDOW_ANCESTORS = 16       # how far up from an element its enclosing window is looked for
 FOCUS_ANCESTORS = 16        # how far up from the app's focused element the read's own is looked for

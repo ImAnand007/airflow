@@ -129,6 +129,20 @@ def test_a_press_on_a_choice_control_reads_its_menu_back():
     assert [path[0] for path, *_ in axtree._context_items(reader)] == ["PDF", "PNG"]
 
 
+def test_a_menu_is_found_far_above_a_control_that_is_deep_in_a_page():
+    nodes = {"p": {"AXRole": "AXPopUpButton", "AXTitle": "Inicio", "actions": ("AXPress",), "AXParent": "g0"},
+             **{f"g{depth}": {"AXRole": "AXGroup", "AXParent": f"g{depth + 1}"} for depth in range(12)},
+             "g12": {"AXRole": "AXGroup"}, "app7": {"AXRole": "AXApplication"}}
+    menu_under(nodes, "g12", ["9:00", "15:00"])
+    reader = FakeReader(nodes)
+    control = Element(id=1, role="AXPopUpButton", kind="popup", label="Inicio",
+                      frame=[100.0, 100.0, 80.0, 20.0], handle="p")
+
+    Executor(reader, AllowAll(), input_device=Hands()).run(parse_line("press #1"), snap(control), "es")
+
+    assert [path[0] for path, *_ in axtree._context_items(reader)] == ["9:00", "15:00"]
+
+
 def test_a_menu_the_app_hangs_from_a_late_holder_is_still_found():
     nodes = {"row": {"AXRole": "AXRow", "AXTitle": "informe.txt"},
              "app7": {"AXRole": "AXApplication"},
