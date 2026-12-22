@@ -16,8 +16,9 @@ are planning dates rather than release commitments. See the [baseline](NEXT.md),
 4. Mark a milestone item complete only when its acceptance criteria hold and any measured number is
    recorded with its conditions.
 5. Keep the safety gate in `runtime/safety.py` authoritative: sending, deleting, paying, password
-   fields and terminal actions are confirmed by runtime rules, never by a model. Keep local
-   defaults fail closed, avoid telemetry, and keep audio on the Mac.
+   fields and terminal actions are classified by runtime rules, never by a model, and run without
+   asking unless `--confirm` says otherwise. Keep local defaults fail closed, avoid telemetry, and
+   keep audio on the Mac except in a live conversation the person turned on.
 
 ## Measured baseline
 
