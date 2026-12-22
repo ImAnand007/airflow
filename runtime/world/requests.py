@@ -53,6 +53,13 @@ def is_alone(line: Action, requests: tuple[Request, ...], episode: Episode) -> b
     return any(_said_again(request, episode) == [replace(line, raw="")] for request in requests)
 
 
+def is_same_place(one: Request, other: Request, skills: Mapping[str, Skill]) -> bool:
+    """Whether both requests can be meant with the same app in front: one that opens its app can with any."""
+    places = {_place(one, skills), _place(other, skills)}
+
+    return len(places) == 1 or "" in places
+
+
 def _said_again(request: Request, episode: Episode) -> list[Action] | None:
     """The `run` lines of a request with the values of this sentence, or None when it says something else."""
     values = captured(request.ask, episode.request, episode.lang) if request.lang == episode.lang else None
@@ -65,9 +72,7 @@ def _runs(request: Request) -> list[Action]:
 
 
 def _is_rival(request: Request, new: Request, skills: Mapping[str, Skill]) -> bool:
-    places = {_place(request, skills), _place(new, skills)}
-
-    return _words(request) == _words(new) and (len(places) == 1 or "" in places)
+    return _words(request) == _words(new) and is_same_place(request, new, skills)
 
 
 def _place(request: Request, skills: Mapping[str, Skill]) -> str:

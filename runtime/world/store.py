@@ -49,7 +49,7 @@ def load(path: str | None = None) -> World:
     access.require_trusted()
 
     try:
-        return _read(_target(path))[0]
+        return _read(location(path))[0]
     except OSError:                          # nothing is known then, and a command goes on without it
         return World()
 
@@ -72,36 +72,37 @@ def update(change: Callable[[World], World], path: str | None = None) -> World:
         ValueError: The new world is too large to store; the file is left as it was.
     """
     access.require_trusted()
-    target = _target(path)
+    target = location(path)
     with exclusive(target):
         stored, is_whole = _read(target)
         changed, _ = codec.decode(codec.encode(change(stored)))
         if changed == stored:
             return stored
 
-        content = _serialized(changed)
+        content = serialized(changed)
         if not is_whole:
             write_private(target + ASIDE_SUFFIX, read_private(target, MAX_FILE_BYTES))
         write_private(target, content)
 
-    return _parsed(content)[0]               # parsed here, so the next command does not wait for it
+    return parsed(content)[0]                # parsed here, so the next command does not wait for it
 
 
 def clear(path: str | None = None) -> int:
     """Delete the world and the file kept aside, and say how many apps, skills and requests it held."""
     access.require_trusted()
-    target = _target(path)
+    target = location(path)
     with exclusive(target):
         world = load(target)
         for name in (target, target + ASIDE_SUFFIX):
             with suppress(FileNotFoundError):
                 os.unlink(name)
-        _parsed.cache_clear()
+        parsed.cache_clear()
 
     return len(world.apps) + len(world.skills) + len(world.requests)
 
 
-def _target(path: str | None) -> str:
+def location(path: str | None = None) -> str:
+    """Where the world is stored: the file that is given, else the one of the environment or the user's own."""
     return resolve_target(path or environment.variable("WORLD_FILE") or support.user_file(FILE_NAME))
 
 
@@ -109,13 +110,14 @@ def _read(target: str) -> tuple[World, bool]:
     check_folder(os.path.dirname(os.path.abspath(target)))
     refuse_unsafe_file(target)
     try:
-        return _parsed(read_private(target, MAX_FILE_BYTES))
+        return parsed(read_private(target, MAX_FILE_BYTES))
     except FileNotFoundError:
         return World(), True
 
 
 @lru_cache(maxsize=1)
-def _parsed(payload: bytes) -> tuple[World, bool]:
+def parsed(payload: bytes) -> tuple[World, bool]:
+    """The world of a file, empty when it holds none, and whether every entry in it was valid."""
     try:
         document = yaml.load(payload, Loader=getattr(yaml, "CSafeLoader", yaml.SafeLoader))
         return codec.decode({} if document is None else document)
@@ -123,8 +125,13 @@ def _parsed(payload: bytes) -> tuple[World, bool]:
         return World(), False
 
 
-def _serialized(world: World) -> bytes:
-    text = HEADER + yaml.dump(codec.encode(world), Dumper=getattr(yaml, "CSafeDumper", yaml.SafeDumper),
+def serialized(world: World, header: str = HEADER) -> bytes:
+    """A world as a file a person can read and edit.
+
+    Raises:
+        ValueError: It is too large to store.
+    """
+    text = header + yaml.dump(codec.encode(world), Dumper=getattr(yaml, "CSafeDumper", yaml.SafeDumper),
                               allow_unicode=True, sort_keys=False, width=ONE_LINE)
     content = text.encode("utf-8")
     if len(content) > MAX_FILE_BYTES:
