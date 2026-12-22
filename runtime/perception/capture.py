@@ -39,7 +39,7 @@ def view_of(captured: Captured) -> View | None:
         return None
 
     try:
-        picture = _picture(captured, frame)
+        picture = picture_of(captured, frame)
         if picture is None:
             return None
 
@@ -161,7 +161,8 @@ def _points(frame: object) -> Region | None:
     return (float(frame[0]), float(frame[1]), float(frame[2]), float(frame[3]))
 
 
-def _picture(captured: Captured, frame: Region) -> object | None:
+def picture_of(captured: Captured, frame: Region) -> object | None:
+    """The small picture of a capture, at most one pixel a point, or None when it cannot be drawn."""
     points = pointerimage.target_size(frame)
     picture = _fitted_picture(captured, frame, points)
     if picture is not None:

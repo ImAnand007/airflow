@@ -194,14 +194,14 @@ class _MacPixels:
         from .recognition import grab
         return grab(pid)
 
-    def grab_window(self, window_number: int) -> object | None:
-        """Capture the verified window without resolving focus again."""
+    def grab_window(self, window_number: int, part: list[float] | None = None) -> object | None:
+        """Capture the verified window, or only one part of it, without resolving focus again."""
         try:
             import Quartz
             from ..pixels import grab_window
         except ImportError:
             return None
-        return grab_window(window_number, Quartz)
+        return grab_window(window_number, Quartz, part)
 
     def read_text(self, image: Any, languages: Sequence[str] | None = None, min_confidence: float = 0.4,
                   max_words_per_line: int = 8, level: str = UI_LEVEL) -> list[tuple[str, list[float]]]:

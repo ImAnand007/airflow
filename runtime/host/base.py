@@ -204,8 +204,8 @@ class Pixels(Protocol):
     def grab(self, pid: int) -> tuple[Any, list[float] | None]:
         """(image, frame) of that window, or (None, None)."""
 
-    def grab_window(self, window_number: int) -> object | None:
-        """Capture only this native window number, or return None if unsupported."""
+    def grab_window(self, window_number: int, part: list[float] | None = None) -> object | None:
+        """Capture only this native window number, or a part of it in screen points; None if unsupported."""
 
     def read_text(self, image: Any, languages: Sequence[str] | None = None, min_confidence: float = 0.4,
                   max_words_per_line: int = 8, level: str = UI_LEVEL) -> list[tuple[str, list[float]]]:

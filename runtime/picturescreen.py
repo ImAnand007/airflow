@@ -7,6 +7,7 @@ from typing import Protocol, runtime_checkable
 from . import axtree, host, ocrprivacy, target, targetwindow
 from .axtree import Snapshot
 from .binding import Accessibility
+from .perception.schema import Region
 from .picturebudget import PictureContext, strict
 from .scope import SHEET
 
@@ -143,6 +144,22 @@ class PictureScreen:
             return None
 
         return Captured(image, frame, pixels, number)
+
+    def capture_part(self, number: int, part: Region) -> Captured | None:
+        """Capture one part of a window that was verified before, for a look that never leaves this Mac.
+
+        Whether the window is still the one in front is for the caller to know: asking that takes longer than the look.
+        """
+        pixels = self.pixels()
+        if not self.is_enabled() or not pixels.available():
+            return None
+
+        try:
+            image = pixels.grab_window(number, list(part))
+        except (AttributeError, NotImplementedError):
+            return None
+
+        return Captured(image, list(part), pixels, number) if image is not None else None
 
     def is_current(self, source: Snapshot | PictureContext, selected: tuple[int, list[float]]) -> bool:
         """Whether the same app, binding, pin, window number and frame are still selected."""

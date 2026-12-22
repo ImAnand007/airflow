@@ -71,6 +71,29 @@ def test_a_frame_changed_in_place_during_capture_is_rejected() -> None:
     assert pixels.grabs == 1
 
 
+def test_a_part_of_a_window_is_taken_only_while_looking_is_allowed() -> None:
+    class PartPixels(Pixels):
+        def grab_window(self, window_number: int, part: list[float] | None = None) -> object:
+            super().grab_window(window_number)
+            return part
+
+    pixels, consent = PartPixels(), [True]
+    screen = PictureScreen(Reader(), lambda: consent[0], lambda: pixels)
+
+    captured = screen.capture_part(7, (10.0, 20.0, 12.0, 12.0))
+    consent[0] = False
+
+    assert captured is not None and captured.image == [10.0, 20.0, 12.0, 12.0]
+    assert screen.capture_part(7, (10.0, 20.0, 12.0, 12.0)) is None and pixels.grabs == 1
+
+
+def test_a_host_without_exact_capture_gives_no_part_of_a_window() -> None:
+    pixels = LegacyPixels()
+
+    assert PictureScreen(Reader(), lambda: True, lambda: pixels).capture_part(7, (0.0, 0.0, 12.0, 12.0)) is None
+    assert pixels.grabs == 0
+
+
 @pytest.mark.parametrize("before,after,grabs", [(8, 7, 0), (7, 8, 1)])
 def test_equal_frames_cannot_substitute_for_a_window_number(before: int, after: int, grabs: int) -> None:
     pixels = Pixels()

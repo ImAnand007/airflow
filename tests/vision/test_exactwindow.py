@@ -11,15 +11,20 @@ class Graphics:
 
     def __init__(self) -> None:
         self.windows: list[int] = []
+        self.bounds: list[object] = []
         self.image = object()
 
     def CGWindowListCreateImage(self, bounds: object, selection: int, number: int, options: int) -> object:
         """Record which window the native capture would read."""
-        assert bounds is self.CGRectNull
+        self.bounds.append(bounds)
         assert selection == self.kCGWindowListOptionIncludingWindow
         self.windows.append(number)
 
         return self.image
+
+    def CGRectMake(self, x: float, y: float, width: float, height: float) -> tuple[float, float, float, float]:
+        """The rectangle as its four numbers."""
+        return x, y, width, height
 
 
 def test_native_capture_includes_only_the_requested_number() -> None:
@@ -28,7 +33,15 @@ def test_native_capture_includes_only_the_requested_number() -> None:
     image = grab_window(7, graphics)
 
     assert image is graphics.image
-    assert graphics.windows == [7]
+    assert graphics.windows == [7] and graphics.bounds == [graphics.CGRectNull]
+
+
+def test_a_part_of_a_window_is_captured_alone() -> None:
+    graphics = Graphics()
+
+    grab_window(7, graphics, [344.0, 723.0, 12.0, 12.0])
+
+    assert graphics.windows == [7] and graphics.bounds == [(344.0, 723.0, 12.0, 12.0)]
 
 
 @pytest.mark.parametrize("number", [0, -1, True, 2**32])

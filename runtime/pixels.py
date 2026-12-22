@@ -19,17 +19,25 @@ class WindowGraphics(Protocol):
     kCGWindowImageBoundsIgnoreFraming: int
     kCGWindowImageBestResolution: int
 
+    def CGRectMake(self, x: float, y: float, width: float, height: float) -> object: ...
+
     def CGWindowListCreateImage(self, bounds: object, selection: int, number: int, options: int) -> object | None: ...
 
 
-def grab_window(window_number: int, graphics: WindowGraphics) -> object | None:
-    """Capture one non-null Core Graphics window ID without a process lookup."""
+def grab_window(window_number: int, graphics: WindowGraphics, part: list[float] | None = None) -> object | None:
+    """Capture one non-null Core Graphics window ID without a process lookup.
+
+    Args:
+        window_number: The window, and no other over or under it.
+        graphics: Core Graphics.
+        part: The only part of the screen to take of it, [x, y, width, height] in points; the whole window with None.
+    """
     if type(window_number) is not int or not 0 < window_number <= MAX_WINDOW_NUMBER:
         return None
 
     try:
         return graphics.CGWindowListCreateImage(
-            graphics.CGRectNull,
+            graphics.CGRectNull if part is None else graphics.CGRectMake(*part),
             graphics.kCGWindowListOptionIncludingWindow,
             window_number,
             graphics.kCGWindowImageBoundsIgnoreFraming | graphics.kCGWindowImageBestResolution,
