@@ -916,6 +916,9 @@ awaited:
   courtesy: ["if you can", "if you could", "if possible", "if you want", "if you don't mind", "if you please", "when you can",
              "when you get a chance", "when you have a minute", "when you have time", "whenever you can"]
   deadlines: [by, "no later than", within, "in time"]
+  # The simple endings that two forms of one word may differ in, when the words of a wait are looked for on the screen
+  # ("opens", "opened"; runtime/wordwait/words.py).
+  endings: [s, es, d, ed, ing]
 
 # A request that asks for nothing but to wait ("wait until the download finishes"), which is done with no action once
 # the wait is over (runtime/progress/waiting.py). It has to be made of these words alone, in this order: what opens

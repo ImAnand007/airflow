@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Iterable
 
 WRITING_VERBS = frozenset({"type", "copy", "select_text"})     # their text has lines and cells; an address, a path or a name has none
 
@@ -47,6 +48,11 @@ def unescape(text: str, verb: str = "") -> str:
     escaped = _ESCAPED_WRITING if verb in WRITING_VERBS else _ESCAPED_CHARACTER
 
     return escaped.sub(lambda found: _MOVING_CHARACTERS.get(found[1], found[1]), text)
+
+
+def quoted_line(head: str, parts: Iterable[str | None]) -> str:
+    """A line of these first words and then each part between quotes."""
+    return " ".join([head, *(f'"{escape(part or "")}"' for part in parts)])
 
 
 def compact_combo(combo: str) -> str:

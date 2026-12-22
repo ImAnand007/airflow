@@ -1036,6 +1036,10 @@ awaited:
   courtesy: ["si podés", "si puedes", "si puede", "si querés", "si quieres", "si no es molestia", "si es posible", "cuando puedas",
              "cuando puedes", "cuando puedas hacerlo", "cuando tengas un rato", "cuando tengas tiempo"]
   deadlines: ["antes de las", "antes de la", "antes del", "a más tardar", "para las", "hasta las", "a tiempo"]
+  # Las terminaciones simples en que pueden diferir dos formas de una palabra, cuando se buscan en la pantalla las
+  # palabras de una espera ("abre", "abrió", "abrir"; runtime/wordwait/words.py).
+  endings: [s, es, n, a, e, o, as, os, an, en, ar, er, ir, ió, ado, ada, ados, adas, ido, ida, idos, idas, ando, iendo,
+            aron, ieron]
 
 # Un pedido que solo pide esperar ("esperá hasta que termine la descarga"), que queda hecho sin ninguna acción cuando
 # termina la espera (runtime/progress/waiting.py). Tiene que estar hecho solo de estas palabras y en este orden: lo

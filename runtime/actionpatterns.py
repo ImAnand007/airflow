@@ -45,6 +45,7 @@ STEER = re.compile(r"^steer\s+#(?P<target>\d+)(?P<points>(?:[\s,;]+\d+[\s,]+\d+)
 NAMED = re.compile(r"""^(?:(?P<verb>press|open|menu|focus|type|paste)|key\s+(?P<combo>\S+)\s+on)
         \s+(?P<kind>[a-z]+)\s+"(?P<label>(?:[^"\\]|\\.)*)"
         (?:\s+"(?P<text>(?:[^"\\]|\\.)*)")?\s*$""", re.X)
-# The lines that stand for several steps: a skill with its values, or the last item of the task with other values.
-PROGRAM = re.compile(r'^(run|again)((?:\s+"(?:[^"\\]|\\.)*")+)\s*$')
+# The lines that stand for several steps: a skill with its values, or the last item of the task with other values. And a
+# wait for words of the screen, which holds the lines under it: `wait words "parcel" "delivered"`.
+PROGRAM = re.compile(r'^(run|again|wait\s+(?:words|gone|enabled))((?:\s+"(?:[^"\\]|\\.)*")+)\s*$')
 QUOTED = re.compile(r'"((?:[^"\\]|\\.)*)"')

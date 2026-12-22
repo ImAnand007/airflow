@@ -7,7 +7,7 @@ from dataclasses import dataclass, field, replace
 
 from .actionnumber import ParseError, line_excerpt, parse_number, parse_points, parse_seconds
 from .actionpatterns import DRAG, LINE, MAX_NUMBER_DIGITS as MAX_NUMBER_DIGITS, NAMED, POINT, PROGRAM, QUOTED, SECONDS, STEER
-from .actiontext import compact_combo, escape, escape_line_breaks, unescape
+from .actiontext import compact_combo, escape, escape_line_breaks, quoted_line, unescape
 from .actionwords import (DIRECTIONS as DIRECTIONS, NEW_TAB_WORD as NEW_TAB_WORD, SELECT_WORDS as SELECT_WORDS,
                           TAB_WORDS as TAB_WORDS, TREE_CHANGING as TREE_CHANGING, VERBS as VERBS,
                           WINDOW_WORDS as WINDOW_WORDS)
@@ -32,7 +32,7 @@ class Action:
     opens_in_new_tab: bool = False         # open_url only: a new tab instead of the tab in front
     kind: str = ""                         # with `label`: a control named by kind and label, found when the line runs
     label: str = ""
-    arguments: tuple[str, ...] = ()        # the values of the skill `run` names in `text`, or the old and new ones of `again`
+    arguments: tuple[str, ...] = ()        # the values of the skill in `text`, the old and new ones of `again`, awaited words
     # Where the line stands in the reply that streamed it; a reply sent again restarts at 0.
     position: int | None = field(default=None, compare=False, repr=False)
 
@@ -52,27 +52,32 @@ class Action:
 
     @property
     def is_trap(self) -> bool:
-        """Whether it holds the next line of its reply until what is drawn at one point changes: `wait #3 350 729`."""
-        return self.verb == "wait" and self.start is not None
+        """Whether it holds the next lines until a point (`wait #3 350 729`) or the words of the screen change."""
+        return self.verb == "wait" and (self.start is not None or self.awaits_words)
+
+    @property
+    def awaits_words(self) -> bool:
+        """Whether it holds the next lines of its reply until words show: `wait words "parcel" "delivered"`."""
+        return self.verb == "wait" and bool(self.arguments)
 
     @property
     def awaited(self) -> str:
         """What a wait says it stays for ("the download ends"); an empty text for every other line."""
-        return self.text or "" if self.verb == "wait" and self.seconds is None else ""
+        return self.text or "" if self.verb == "wait" and self.seconds is None and not self.arguments else ""
 
     def _named_line(self) -> str:
         head = f"key {self.text} on" if self.verb == "key" else self.verb
-        said = [self.text] if self.verb == "type" else []
 
-        return " ".join([head, self.kind, *(f'"{escape(part or "")}"' for part in (self.label, *said))])
+        return quoted_line(f"{head} {self.kind}", (self.label, self.text) if self.verb == "type" else (self.label,))
 
     def line(self) -> str:
         """The action as the line that parses back into it."""
         if self.kind:
             return self._named_line()
         if self.verb in ("run", "again"):
-            quoted = self.arguments if self.text is None else (self.text, *self.arguments)
-            return " ".join([self.verb, *(f'"{escape(part)}"' for part in quoted)])
+            return quoted_line(self.verb, self.arguments if self.text is None else (self.text, *self.arguments))
+        if self.awaits_words:
+            return quoted_line(f"{self.verb} {self.text}", self.arguments)
         parts = [self.verb]
         if self.shape:
             parts.append(self.shape)
@@ -97,10 +102,12 @@ class Action:
 
 
 def _parse_named(line: str, raw: str, shown: str) -> Action | None:
-    """A line that names its control by kind and label, or that stands for several steps; None for any other line."""
+    """A line that names its control by kind and label, stands for several steps or awaits words; None for any other."""
     program = PROGRAM.match(line)
     if program is not None:
         quoted = tuple(unescape(part) for part in QUOTED.findall(program[2]))
+        if program[1].startswith("wait"):
+            return Action("wait", text=program[1].split()[1], arguments=quoted, raw=raw)
         if program[1] == "run":
             return Action("run", text=quoted[0], arguments=quoted[1:], raw=raw)
         if len(quoted) % 2 or not all(map(str.strip, quoted)):
