@@ -286,9 +286,9 @@ world:
 # How many screens the cloud planner may go through for one request (a task across apps).
 task_rounds: 16
 # How many lines of one reply may run in a row before the planner is asked again with the lines
-# that ran (runtime/session.py): a reply that names more lines stops there and the planner
-# continues; no line of such a reply is ever dropped silently.
-chain_lines: 12
+# that ran (runtime/session.py): a reply that names more lines stops there, and the planner is told
+# the first line that did not run (runtime/taskends.py) and goes on from it.
+chain_lines: 24
 # Rounds in a row that ran no action (the planner only looked or read, or gave no line at all) end
 # the task with a message that says the count: they are not progress.
 idle_rounds: 3

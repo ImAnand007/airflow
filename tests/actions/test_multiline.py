@@ -152,7 +152,8 @@ def test_a_reply_runs_the_named_number_of_lines_and_tells_the_planner_the_rest_w
 
     assert len(session.ex.lines) == limit
     assert any(entry.startswith(f'type "{limit}"') for entry in session.brain.turns[0])
-    assert not any(entry.startswith(f'type "{limit + 1}"') for entry in session.brain.turns[0])
+    left_over = [entry for entry in session.brain.turns[0] if entry.startswith(f'type "{limit + 1}"')]
+    assert len(left_over) == 1 and "not run" in left_over[0]
 
 
 def test_a_line_without_an_element_runs_when_the_same_app_is_in_front() -> None:

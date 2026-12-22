@@ -71,7 +71,7 @@ guard or the local model is missing, the error says which one.
 ## Action batches
 
 `airflow_act` takes a non-empty `lines` array of strings. A batch runs at most `chain_lines`
-entries (`12` in the shipped `data/fast.yaml`); a longer batch is rejected with `-32602` before
+entries (`24` in the shipped `data/fast.yaml`); a longer batch is rejected with `-32602` before
 any action runs. Empty arrays, non-string entries and unknown arguments are also rejected before
 acting. Every entry goes through the same executor and local risk checks as a spoken command.
 

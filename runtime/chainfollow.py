@@ -23,7 +23,7 @@ from .revision import STALE_READ, Reply, is_same_element, is_same_one
 from .safety import StopFlag
 from .screencache import QUIET
 from .session_types import Report
-from .taskends import drop_chain
+from .taskends import drop_chain, tell_left_over
 from .world.controls import is_shown
 
 STALE_LINE = (STALE, STALE_READ)
@@ -93,7 +93,8 @@ def follow_chain(host: ChainHost, state: ChainState) -> ChainStep:
     if next_action is not None and next_action.verb == "done":
         return _done_step(host, state)
 
-    if next_action is None or state.ran >= state.chain_limit or host.ex.dry_run:
+    is_over = state.ran >= state.chain_limit
+    if next_action is None or host.ex.dry_run or (is_over and tell_left_over(state.history, next_action)):
         return ChainStep(replan=True)
 
     opens_menu = state.action.verb == "menu"

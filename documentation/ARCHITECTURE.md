@@ -389,7 +389,7 @@ while the conversation runs; the pictures it sends go there too. `agent.py` hand
 valid only while the screen is unchanged), `check` (a yes or no about the screen), `say` (text to
 the client), `mark` (only `draw`, `note` and `erase` annotation lines) and `task` (delegate,
 status, stop). An `act` or `mark` call carries at most the stricter of
-`limits.maximum_lines_per_call` (12) and `chain_lines` (12) lines; an oversized call runs no line.
+`limits.maximum_lines_per_call` (12) and `chain_lines` (24) lines; an oversized call runs no line.
 Both batches stop at the first fault: a malformed or unresolved line, a failed action, a line
 outside the `mark` whitelist, a stop or a guide-mode change ends the call and later lines do not
 run. Every tool call and delegated task runs as an untrusted caller (`runtime/recall/access.py`),

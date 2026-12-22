@@ -18,6 +18,7 @@ DEFAULT_IDLE_ROUNDS = 3
 STALE_REPLAN = ("The last target changed before dispatch. Nothing ran. Inspect this fresh view and "
                 "choose a verified target or a different route. Stop if the destination is uncertain.")
 IDLE = "no action in {n} rounds"
+LEFT_OVER = "not run: the reply was longer than what runs at once. Go on from this line"
 KEEP_ACTING = "No action ran in the last {n} turns. Send the next action line now, or answer what blocks it."
 NO_ACTION = "the planner gave no action"
 NO_ACTION_REPLY = "reply   -> no action line: reply only with action lines, one per line, no prose"
@@ -46,6 +47,13 @@ def drop_chain(history: list[str], queued: Action, can_ask_again: bool) -> tuple
     history.append(f"{queued.line()}   -> {STALE}: {STALE_CHAIN}")
 
     return False, True
+
+
+def tell_left_over(history: list[str], queued: Action) -> bool:
+    """Tell the planner the first line of its reply that the limit of lines left out, so it goes on from there."""
+    history.append(f"{queued.line()}   -> {LEFT_OVER}")
+
+    return True
 
 
 @dataclass(frozen=True)

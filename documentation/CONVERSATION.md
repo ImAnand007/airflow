@@ -107,7 +107,7 @@ microphone is capturing), gated by `speech.enabled` and the `speak_replies` choi
 ## Limits
 
 - One `act` or `mark` call carries at most the stricter of `limits.maximum_lines_per_call`
-  (12, `data/prompts/realtime.yaml`) and `chain_lines` (12, `data/fast.yaml`), shipped as 12
+  (12, `data/prompts/realtime.yaml`) and `chain_lines` (24, `data/fast.yaml`), shipped as 12
   lines. A call over the limit is rejected without running any line.
 - A batch stops at its first fault: a malformed or unresolved line, a failed action, a stop, or a
   change into guide mode ends the call and later lines do not run. `mark` accepts only `draw`,
