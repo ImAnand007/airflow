@@ -5,7 +5,7 @@ from dataclasses import dataclass, replace
 from functools import lru_cache
 from glob import glob
 
-from .. import environment
+from .. import environment, preferences
 from ..actions import parse_line
 from ..host.locale import system_language_tags
 from ..lang import ROOT
@@ -27,12 +27,18 @@ class Shipped:
 
 def shipped() -> World:
     """The skills that came with the app and can run on this Mac, none when they are switched off."""
-    from ..fast import config
-
-    if not (config().get("world") or {}).get("bundled", False):
+    if not is_offered():
         return World()
 
     return in_folder(environment.variable("WORLD_BASE") or FOLDER, interface())
+
+
+def is_offered() -> bool:
+    """Whether the skills that came with the app are known: the person's saved choice, else the shipped setting
+    (data/fast.yaml: world.bundled)."""
+    from ..fast import config
+
+    return preferences.shipped_skills(bool((config().get("world") or {}).get("bundled", False)))
 
 
 def interface() -> str:

@@ -43,6 +43,8 @@ pub struct Settings {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub most_usd: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    pub shipped_skills: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub private_apps: Option<Vec<String>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub private_sites: Option<Vec<String>>,
@@ -86,6 +88,11 @@ impl Settings {
             idle_release: reader::optional_bool(map, "idle_release", "settings.idle_release")?,
             metrics: reader::optional_bool(map, "metrics", "settings.metrics")?,
             most_usd: reader::optional_dollars(map, "most_usd", "settings.most_usd")?,
+            shipped_skills: reader::optional_bool(
+                map,
+                "shipped_skills",
+                "settings.shipped_skills",
+            )?,
             private_apps: reader::optional_strings(map, "private_apps", "settings.private_apps")?,
             private_sites: reader::optional_strings(
                 map,

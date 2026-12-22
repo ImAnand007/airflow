@@ -41,11 +41,11 @@ class SettingsStore:
         and the account from runtime.cloud, the rest from runtime.preferences."""
         from . import activation, cloud, longtask, preferences
         from .fast import config
+        from .world import shipped
         saved = activation.load_settings()
         background_default = bool((config().get("background") or {}).get("enabled", True))
         look_default = bool((config().get("look") or {}).get("enabled", False))
-        current = preferences.current()
-        return wire.Settings(language=current.language, activation=saved.mode, hold_key=saved.hold_key,
+        return wire.Settings(language=preferences.current().language, activation=saved.mode, hold_key=saved.hold_key,
                              cloud="auto" if cloud.allowed() and cloud.planner_name() != "none" else "off",
                              account=cloud.planner_name(), background=preferences.background_enabled(background_default),
                              show_targets=preferences.show_targets(True), look=preferences.look(look_default),
@@ -55,7 +55,7 @@ class SettingsStore:
                              judge_model=preferences.judge_model(str((config().get("judge") or {}).get("model") or "")),
                              look_strict=preferences.look_strict(bool((config().get("look") or {}).get("strict", True))),
                              idle_release=preferences.idle_release(), metrics=preferences.metrics(),
-                             most_usd=longtask.settings()["most_usd"])
+                             most_usd=longtask.settings()["most_usd"], shipped_skills=shipped.is_offered())
 
     def apply(self, changes: wire.Changes) -> wire.Settings:
         """Store what a well-formed value names; an unknown language or key is left as it was."""

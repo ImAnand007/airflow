@@ -159,6 +159,8 @@ public struct Settings: Codable, Equatable, Sendable {
     public let metrics: Bool
     /// Most dollars one request may spend; zero is no limit.
     public let mostUsd: Double
+    /// Whether the skills that came with Freefall are known.
+    public let shippedSkills: Bool
     private let presentFields: Set<CodingKeys>
 
     enum CodingKeys: String, CodingKey {
@@ -168,6 +170,7 @@ public struct Settings: Codable, Equatable, Sendable {
         case conversationFailed = "conversation_failed", lookAlways = "look_always"
         case judge, judgeModel = "judge_model", lookStrict = "look_strict"
         case idleRelease = "idle_release", metrics, mostUsd = "most_usd"
+        case shippedSkills = "shipped_skills"
     }
 
     /// Whether a live conversation is selected and has not failed.
@@ -199,6 +202,7 @@ public struct Settings: Codable, Equatable, Sendable {
         metrics = try fields.decodeIfPresent(Bool.self, forKey: .metrics) ?? true
         mostUsd = try fields.decodeIfPresent(Double.self, forKey: .mostUsd) ?? SpendingLimit.shipped
         guard SpendingLimit.isValid(mostUsd) else { throw ProtocolError.invalid }
+        shippedSkills = try fields.decodeIfPresent(Bool.self, forKey: .shippedSkills) ?? true
         presentFields = Set(fields.allKeys)
     }
 
@@ -226,6 +230,7 @@ public struct Settings: Codable, Equatable, Sendable {
         if presentFields.contains(.idleRelease) { try fields.encode(idleRelease, forKey: .idleRelease) }
         if presentFields.contains(.metrics) { try fields.encode(metrics, forKey: .metrics) }
         if presentFields.contains(.mostUsd) { try fields.encode(mostUsd, forKey: .mostUsd) }
+        if presentFields.contains(.shippedSkills) { try fields.encode(shippedSkills, forKey: .shippedSkills) }
     }
 }
 
@@ -267,6 +272,8 @@ public struct Changes: Codable, Equatable, Sendable {
     public var metrics: Bool?
     /// Most dollars one request may spend; zero is no limit.
     public var mostUsd: Double?
+    /// Know the skills that came with Freefall.
+    public var shippedSkills: Bool?
 
     /// Wire keys of the fields a change may carry.
     enum CodingKeys: String, CodingKey {
@@ -275,6 +282,7 @@ public struct Changes: Codable, Equatable, Sendable {
         case mode, speakReplies = "speak_replies", conversation, lookAlways = "look_always"
         case judge, judgeModel = "judge_model", lookStrict = "look_strict"
         case idleRelease = "idle_release", metrics, mostUsd = "most_usd"
+        case shippedSkills = "shipped_skills"
     }
 
     /// Builds a patch from one preference.

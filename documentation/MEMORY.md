@@ -320,7 +320,9 @@ Your own file comes first, and nothing is written in it because of what ships.
 - It runs like any other: each step finds its control on a fresh read, a risk on the screen stops it, and
   two failures retire it.
 
-`data/fast.yaml: world.bundled` switches them off, and `FREEFALL_WORLD_BASE` names another folder for one run.
+Settings > Learned says how many of them can run here, apart from yours, and switches them off or on without
+a relaunch (`shipped_skills`). `data/fast.yaml: world.bundled` decides it until you choose, and
+`FREEFALL_WORLD_BASE` names another folder for one run.
 
 A file has the format of `world.yaml` plus where it was verified, with no record of wins or losses:
 

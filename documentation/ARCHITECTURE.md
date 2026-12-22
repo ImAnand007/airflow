@@ -576,8 +576,8 @@ README carries the measured table and its conditions.
   restarts the listener (`runtime/service.py: restart`); a cloud or account change invalidates the
   connection, so the judge that decides whether always-listening speech was addressed is re-resolved
   (`runtime/addressing.py: ConnectedJudge`). `runtime/wiresettings.py` carries the settings the
-  client saves, including `judge`, `judge_model`, `look_strict`, `idle_release`, `metrics` and
-  `most_usd`, so they are no longer data-file-only.
+  client saves, including `judge`, `judge_model`, `look_strict`, `idle_release`, `metrics`,
+  `most_usd` and `shipped_skills`, so they are no longer data-file-only.
 - `runtime/statusflags.py` rides `checking` (a judge request for the current task is in flight) and
   `guiding` (the command runs under guide behaviour) on the `state` message (`runtime/server.py`).
 - `runtime/usage_log.py` writes `logs/usage.jsonl` only while recording is on (the saved `metrics`

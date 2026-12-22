@@ -17,11 +17,13 @@ pub struct LearnedApp {
     pub skills: i64,
 }
 
-/// What was learned, and how much of it an export or an import moved.
+/// What was learned, how many skills came with the app apart from it, and how much an export or an import moved.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct Learned {
     pub file: String,
     pub apps: Vec<LearnedApp>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub shipped: Option<i64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub shared: Option<i64>,
 }
@@ -51,15 +53,21 @@ impl Learned {
             .iter()
             .map(LearnedApp::parse)
             .collect::<Result<_, _>>()?;
-        let shared = match map.get("shared") {
-            None => None,
-            Some(value) => Some(reader::nonnegative(value, "learned.shared")?),
-        };
-
         Ok(Learned {
             file: reader::required_string(map, "file", "learned.file")?,
             apps,
-            shared,
+            shipped: count(map, "shipped", "learned.shipped")?,
+            shared: count(map, "shared", "learned.shared")?,
         })
     }
+}
+
+fn count(
+    map: &Map<String, Value>,
+    name: &str,
+    path: &'static str,
+) -> Result<Option<i64>, WireError> {
+    map.get(name)
+        .map(|value| reader::nonnegative(value, path))
+        .transpose()
 }
