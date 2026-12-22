@@ -1059,7 +1059,7 @@ class LiveCommand(LiveMemory, ResultNavigation, ScreenNavigation, statusflags.St
                 "followup": use.active}
         if self._beyond_local(step, r):
             # The cloud planner first, when it may be asked: it is the quickest way to an answer.
-            r = self._escalate(step, r, lang, t0, done, forbid, named, use=use)
+            r = self._escalate(step, r, lang, t0, done, *self._clause_forbid(step, is_planner=True), use=use)
             route = "cloud"
         settled = route == "cloud" and (r.finished or bool(getattr(r, "answer", "")) or step.intent == "task")
         if settled:
@@ -1762,21 +1762,20 @@ class LiveCommand(LiveMemory, ResultNavigation, ScreenNavigation, statusflags.St
         sure = config().get("min_selector_confidence_cloud", 0.0) if self.cloud is not None else 0.0
         return config().get("min_selector_confidence_unknown", 0.9) if step.intent == "none" else sure
 
-    def _clause_forbid(self, step) -> tuple:
+    def _clause_forbid(self, step, is_planner: bool = False) -> tuple:
         """(the verbs this clause may not use, how an open it names is allowed through).
 
-        A sentence whose verb the rules do not know may press things in the app in front but never
-        open an app or a page: it defaults to no action, and only an open whose app or page was
-        named in the sentence acts. When the user addressed Freefall on purpose (held key, wake
-        phrase) it may act, and still opens only what the sentence names."""
+        The local model is taught to answer another app when the screen does not fit, so it opens only
+        what a sentence names, unless it asks to open something. With a verb the rules do not know the
+        planner is held to that too, and nothing else is done unless Freefall was addressed on purpose."""
+        opens = ("open_app", "open_url", "open_path")
         if step.control:
-            return ("open_app", "open_url", "open_path"), None
-        if step.intent != "none":
+            return opens, None
+        if step.intent == "open" or (is_planner and step.intent != "none"):
             return (), None
-        if self.deliberate:
-            return ("open_app", "open_url", "open_path"), lambda action: self._named(step.text, action)
-        names_an_open = lambda action: (action.verb in ("open_app", "open_url", "open_path")
-                                        and self._named(step.text, action))
+        names_an_open = lambda action: action.verb in opens and self._named(step.text, action)
+        if self.deliberate or step.intent != "none":
+            return opens, names_an_open
         return tuple(v for v in VERBS if v not in ("done", "wait", "read", "answer")), names_an_open
 
     def _spare_connection(self) -> None:

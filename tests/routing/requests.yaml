@@ -1,0 +1,7 @@
+# Who has to answer each request with a cloud planner set and a web page in front.
+# planner: a goal, a whole set, a limit or more words than one step has: only the planner reads it whole.
+# held: nothing but a prohibition, or a request taken back: nobody acts.
+# selector: one step on what is on the screen. rules: resolved with no model at all.
+selector:
+  es: [buscá recetas de pizza, cambiá a vista de lista, poné la calculadora científica, agregá a favoritos]
+  en: [search for pizza recipes, switch to list view, add to favorites]
