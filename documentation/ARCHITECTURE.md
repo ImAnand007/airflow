@@ -697,8 +697,8 @@ selector nor a learned step can check the condition. While the task is on watch:
   planner's own reply.
 - A `done` or an answer right after the planner's own wait gets one reminder that it is on watch. What
   the planner says next stands, so it ends the task as always.
-- Waits and lines dropped because the screen moved do not add up to the limits that end a task. The
-  time and cost limits, a stop and a closed window do end it.
+- Waits do not add up to the limits that end a task, and a line that the moving screen dropped counts only once
+  30 of them passed with none that ran. The time and cost limits, a stop and a closed window do end it.
 - Nothing is learned from the task: its steps alone would run before the thing happens.
 
 A live conversation hands what has to be done then to the same loop with its `task` tool. That tool returns

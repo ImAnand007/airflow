@@ -6,6 +6,9 @@ import pytest
 
 from runtime.longtask import COST_LIMIT
 from runtime.otherside import SLICE_SECONDS
+from runtime.progress.misses import MOST_DROPPED
+from runtime.progress.tracker import STUCK
+from runtime.result import STALE, Result
 from tests.planning.test_onwatch import DECLINES_AT, REQUEST, WAITED_FOR, _is_reminded, _page, _responders
 from tests.support.watch_fakes import CALL_COST, LIMITS, TURN_SECONDS, Shown, TimedPlanner, WatchedPage
 
@@ -82,3 +85,12 @@ def test_a_wait_that_names_what_loads_keeps_its_limits_when_the_request_waits_fo
 
     assert reports[0].error == reports[1].error != ""
     assert named.reader.now == plain.reader.now < DECLINES_AT
+
+
+def test_a_watch_whose_lines_the_screen_never_lets_run_ends_before_its_cost_limit() -> None:
+    page = _page(WAITED_FOR)
+    page.ex.run = lambda action, snapshot, language, wait=True: Result(STALE, action.line())
+
+    report = page.ask(REQUEST)
+
+    assert report.error == STUCK and len(report.actions) == MOST_DROPPED

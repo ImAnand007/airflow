@@ -252,9 +252,9 @@ class Progress:
         self.on_watch, self.goal, self._possible_goal = True, None, None
 
     def missed(self, action: Action) -> bool:
-        """Count a line that failed or went stale, False the third time in a row. On watch a moving screen drops many."""
-        was_dropped = self.on_watch and bool(self.report.actions) and self.report.actions[-1].get("status") == STALE
-        return was_dropped or self._misses.add(action.line()) < MAX_REPEATS or self._halt(action)
+        """Count a line that failed or went stale, False the third time in a row. On watch more may go stale."""
+        is_dropped = self.on_watch and bool(self.report.actions) and self.report.actions[-1].get("status") == STALE
+        return self._misses.may_go_on(action.line(), is_dropped=is_dropped) or self._halt(action)
 
     def _check_cycle(self, action: Action) -> bool:
         attempts = list(self._attempts)
