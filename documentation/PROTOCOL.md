@@ -79,8 +79,9 @@ flag is transient and output only.
 `look` is saved and on by default: when it is on and `cloud_sees` is `content`, a turn of a cloud
 planner that accepts a picture carries one picture of the window in front
 (`data/fast.yaml: look.always`), from any vendor of `data/providers.yaml` whose model reads images
-or the native Anthropic Messages brain. Subscription programs (`claude` and `chatgpt`), a local
-planner and a dry run never receive one. A read with sensitive content and pixels that read as
+or the native Anthropic Messages brain. A connected planner on a server of this Mac can be given it
+too, and that picture does not leave the Mac. Subscription programs (`claude` and `chatgpt`) and a
+dry run never receive one. A read with sensitive content and pixels that read as
 sensitive block that picture only while `look_strict` is true; it is saved and off by default, so
 the shipped `data/fast.yaml: look.strict` stands until the person changes it. `look_always` is
 saved and on by default and governs the live conversation: it sends the picture of the window as it

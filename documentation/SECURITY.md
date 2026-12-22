@@ -134,8 +134,9 @@ tab than requested, and using credentials or tokens the app should not touch.
   exact app, window and document are verified and the picture is rechecked before sending. With
   `look.strict: true` the capture is also refused for protected fields, sensitive text or card
   numbers, and the pixels are read for sensitive words; as shipped
-  `look.strict` is false, so those capture-level checks are suspended. A local
-  planner and `cloud_sees: controls` do not receive a picture. A click or drag on a point is judged
+  `look.strict` is false, so those capture-level checks are suspended. A planner on a
+  server of this Mac can be given the picture too when its model reads one, and that picture does
+  not leave the Mac. `cloud_sees: controls` sends no picture. A click or drag on a point is judged
   by the rules on what is at that point, read locally just before acting: every word around the
   point, or the accessibility name for an icon with no text. Ambiguous or out-of-window points are
   refused. Direct mode rejects unreadable points. A readable area can have no text, so a visual

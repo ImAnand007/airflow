@@ -93,9 +93,10 @@ Each section states its options, what its output means and what it does not cove
 Pixel-read words are untrusted. Local planning can receive `seen` text; with cloud planning enabled
 by consent, `cloud_sees: content` can send it to a planner; `cloud_sees: controls` omits `seen`
 elements (`runtime/snapshot.py: serialize(private=True)`). Looking is on by default
-(`data/fast.yaml: look.enabled`, `look.always`): a picture of the window in front goes only to a
-consenting content-mode cloud planner that accepts pictures, never a local planner, a subscription
-CLI planner, a controls-only request or a dry run. With `look.strict: false` as shipped the
+(`data/fast.yaml: look.enabled`, `look.always`): a picture of the window in front goes only to the
+content-mode planner the person connected, when it accepts pictures, never to a subscription CLI
+planner, a controls-only request or a dry run. A planner on a server of this Mac can be given it
+too, and that picture does not leave the Mac. With `look.strict: false` as shipped the
 capture gate skips the sensitive-content and sensitive-pixel checks. Setting `look.strict: true`
 restores both checks. The app name or site alone does not block capture.
 The exact process, window and document are verified and rechecked before sending in both modes.

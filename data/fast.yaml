@@ -350,7 +350,8 @@ cloud_sees: content
 # modes, and a secure field's value is never read. The allowance is one picture per turn, shared
 # with sight drafts (data/fast.yaml: long_task.pictures is the least a task may take). A picture
 # turn uses the planner's own model unless look.model or FREEFALL_LOOK_MODEL overrides it on
-# OpenRouter. A local planner and a dry run never receive a picture.
+# OpenRouter. A connected planner on a server of this Mac can be given the picture too, and it stays
+# on the Mac. A dry run never sends one.
 # The user turns looking on or off in the app's settings (saved with the other preferences);
 # FREEFALL_LOOK=1 or 0 decides it for one run, over both preferences and the shipped default.
 look:

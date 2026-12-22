@@ -731,7 +731,8 @@ also requires that consent (`runtime/picturebudget.py: is_enabled`, `always`), a
 decides it for one run (`runtime/look.py`, `runtime/preferences.py`). With `cloud_sees: content`,
 every turn of a cloud planner whose `plan` accepts a picture carries one picture of the window in
 front: any vendor of `data/providers.yaml` whose model reads images, and the native Anthropic
-brain. Subscription programs (`claude`, `chatgpt`), a local planner, a dry run and
+brain. A connected planner on a server of this Mac can be given it too when its model reads one, and
+that picture does not leave the Mac. Subscription programs (`claude`, `chatgpt`), a dry run and
 `cloud_sees: controls` never receive one. The allowance is one picture per turn, shared with sight
 drafts; it is at least `long_task.pictures` (16) and grows with a long task's turns
 (`runtime/longtask.py`). A picture is prepared while the person is still speaking, on its own
