@@ -15,7 +15,8 @@ _SEPARATOR = "   -> "
 MAX_NAME_CHARACTERS = 60
 READ_HINT = "read   -> the text is in the notes"
 LOOK_HINTS = tuple(
-    f"look   -> {text}" for text in (look.ATTACHED, look.NOT_TAKEN, look.MENU_IS_LISTED, look.TURNED_OFF)
+    f"look   -> {text}" for text in (look.ATTACHED, look.NOT_TAKEN, look.MENU_IS_LISTED, look.TURNED_OFF,
+                                      look.ALL_TAKEN)
 )
 _UNVERIFIED_EFFECT = "The requested effect is unverified. Inspect the result before declaring success."
 _GOAL_PENDING_START = GOAL_PENDING.partition("{")[0]
