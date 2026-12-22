@@ -58,6 +58,7 @@ INSERTED = f'press menuitem "Insert 1 row above"   -> {CHOSEN}'
 
 @pytest.mark.parametrize(("history", "goes_on"), [
     ([INSERTED], True), ([INSERTED, "look   -> a picture is attached to this turn"], True),
+    ([f'{INSERTED}   -> brought up: button "Saving"', "The window or dialog changed."], True),
     ([INSERTED, 'type "sugar"'], False), ([], False)])
 def test_a_planner_that_just_chose_from_a_menu_of_a_sheet_is_not_told_how_to_do_it_again(
         history: list[str], goes_on: bool) -> None:

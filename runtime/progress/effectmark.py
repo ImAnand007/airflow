@@ -4,6 +4,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 
 from ..actions import Action
+from ..actiontiming import EFFECT_VERBS, extract_verb
 from ..snapshot import Snapshot
 from ..world import controls
 from ..world.schema import Performed
@@ -15,7 +16,6 @@ TOLD_VERBS = frozenset(("press", "open", "menu", "drag", "key"))
 SWITCHED = f"{ENTRY_SEPARATOR}switched: "
 MAX_NEWS_CHARACTERS = 200
 CLOSED = "the menu closed"
-LOOKING_LINES = ("look", "read", "wait")
 CHOSEN = "chosen, and the menu closed: choosing it again does it twice"
 
 
@@ -54,9 +54,9 @@ def tell_effect(history: list[str], entry: int | None, ran: Ran, after: Snapshot
 
 def has_just_chosen(history: Sequence[str]) -> bool:
     """Whether the last thing done, looks aside, was to choose an item of a menu."""
-    done = next((line for line in reversed(history) if not line.startswith(LOOKING_LINES)), "")
+    done = next((line for line in reversed(history) if extract_verb(line) in EFFECT_VERBS), "")
 
-    return done.endswith(CHOSEN)
+    return CHOSEN in done
 
 
 def tell_switched(history: list[str], ran: Ran, after: Snapshot) -> None:
