@@ -177,6 +177,7 @@ class _Pack:
         self.verbs.sort(key=lambda x: len(x[0]), reverse=True)
         self.verb_index = VerbIndex(self.verbs)
         self.folder_words = {L.fold(str(w)) for w in f.get("folder_words") or []}
+        self.show_words = {L.fold(str(w)) for w in f.get("show_words") or []}
         self.app_words = {L.fold(str(w)) for w in f.get("app_words") or []}
         self.page_words = _phrases(f.get("page_words"))
         self.target_noise = _phrases(f.get("target_noise"))

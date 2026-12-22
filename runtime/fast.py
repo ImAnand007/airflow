@@ -622,7 +622,7 @@ class Router:
             pending = not closed and self._has_longer_name(name, idx)
             return (WAIT, None) if pending else (READY, _app_line(idx[name]))
         core = " ".join(t for t in tok if t not in p.articles and t not in p.folder_words)
-        if core in p.folders and self._is_folder(p.folders[core]):
+        if core in p.folders and tok[-1] not in p.articles and self._is_folder(p.folders[core]):
             return READY, f'open_path "{p.folders[core]}"'
         if name in p.aliases:
             target = p.aliases[name]
@@ -1000,8 +1000,8 @@ class Router:
             elif intent in ("open", "want"):
                 status, line = self._target(p, tok[vlen:], closed or soft)
                 remembered = self._memory_hit or ""           # parsing counts nothing: the caller does, once it ran
-                if status == BRAIN and not closed:
-                    status = WAIT                             # a soft close never gives up on a clause
+                if not closed and (status == BRAIN or not (soft or p.show_words.isdisjoint(tok[:vlen]))):
+                    status, line = WAIT, None                 # a soft close never gives up on a clause
             elif intent == "search":
                 keep_articles = (playback.is_play_site(leading_site, _SITES)
                                  or playback.is_play_site(site, _SITES))

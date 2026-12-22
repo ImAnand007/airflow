@@ -848,6 +848,9 @@ fast:
   account_words: [iniciá sesión, inicia sesión, iniciar sesión, logueate, loguearme, entrá a mi cuenta,
                   creá una cuenta, crear una cuenta, registrate, registrame]
   folder_words: [carpeta, directorio]
+  # An open request with one of these words can still say what to show ("mostrame fotos de
+  # gatos"), so it opens nothing until the user pauses.
+  show_words: [mostrame, mostrá, mostrar, mostrás, muéstrame, muestra, ver]
   # Generic head nouns that sit between the verb and the name ("la app de notas",
   # "el sitio de YouTube").
   app_words: [app, aplicación, página, sitio]

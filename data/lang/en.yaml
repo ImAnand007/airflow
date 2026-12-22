@@ -763,6 +763,9 @@ fast:
   # Plain "log in" / "sign in" is a task; as a control's label it is not confirmed.
   account_words: [log in, log me in, sign in, sign me in, create an account, sign up, sign me up, register]
   folder_words: [folder, directory]
+  # An open request with one of these words can still say what to show ("show me pictures of
+  # cats"), so it opens nothing until the user pauses.
+  show_words: [show, see]
   # Generic head nouns that sit between the verb and the name ("the Notes app", "the YouTube page").
   app_words: [app, application, page, site, website]
   # Generic home-page descriptors. They are only removed from an open target and never select
