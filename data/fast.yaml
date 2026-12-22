@@ -281,7 +281,8 @@ chain_lines: 12
 # the task with a message that says the count: they are not progress.
 idle_rounds: 3
 # A control that was just pressed and is shown disabled is being worked on: the next read waits
-# for it to come back, at most this long, before the planner is asked again.
+# for it to come back, at most this long, before the planner is asked again. Once one like it had all this
+# time and stays disabled (the used letters of a word game), the next is only checked to hold still.
 busy_wait_s: 3.0
 # The stuck-task rescue (runtime/escalation.py): after two ineffective steps, or a detected loop,
 # the task is moved to the account's balanced model for at most this many rounds. A rescue round

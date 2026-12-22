@@ -8,7 +8,7 @@ from dataclasses import replace
 
 from . import axtree, chainfollow, clickmark, dictated, historyprivacy, longtask, look as looking, me
 from . import briefing, planhints, plandispatch, replanwait, roundpicture, settling, surface, vision
-from . import callrecord, diagnostics, environment, fast, hitcheck, otherside
+from . import busycontrol, callrecord, diagnostics, environment, fast, hitcheck, otherside
 from .appnotes import select
 from .perception.meaning import located
 from .perception.repaint import Repaint
@@ -89,6 +89,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
     max_pictures = longtask.MOST_PICTURES
     max_steps = longtask.MOST_STEPS
     picture_request: looking.PictureRequest | None = None
+    _stayed_disabled: busycontrol.Handles = ()
     _take_picture: Callable[[axtree.Snapshot], looking.Picture | None] | None = None
     revision: Revision | None = None     # the request's words (runtime/live.py): a line for older words never runs
     on_picture: Callable[[str, bool], None] | None = None   # (app, is a surface): a picture is about to go to the planner
@@ -636,17 +637,16 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
         """The read the next turn is planned on, waiting while a just-pressed control is shown as busy."""
         if pressed is None or getattr(self.ex, "dry_run", False):
             return snap
-        deadline = self.monotonic() + float(fast.config().get("busy_wait_s", 3.0))
-        while self.monotonic() < deadline and not self.ex.stop.is_set():
-            there = next((e for e in snap.elements if e.handle is not None and e.handle == pressed), None)
-            if there is None or there.enabled:
-                break
-            self.reader.pump(0.25)
-            if self.ex.stop.is_set():
-                break
-            snap = self._read_front(None)
-            self.generation += 1
+        wait = busycontrol.BusyWait(self._read_again, self.reader.pump, self.ex.stop.is_set, self.monotonic,
+                                    float(fast.config().get("busy_wait_s", 3.0)))
+        snap, self._stayed_disabled = wait.until_enabled(snap, pressed, self._stayed_disabled)
+
         return snap
+
+    def _read_again(self) -> axtree.Snapshot:
+        self.generation += 1
+
+        return self._read_front(None)
 
     def _settled(self, snap, heard, read_back: bool = False):
         """Wait for the current window to settle before sending an element-free action."""
