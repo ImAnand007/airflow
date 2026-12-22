@@ -92,7 +92,8 @@ def test_a_short_drag_checks_the_release_name_too() -> None:
     assert judged.risk.kind == "delete"
 
 
-def test_benign_text_cannot_resolve_overlapping_controls() -> None:
+def test_benign_text_cannot_resolve_overlapping_controls_in_strict_mode(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("AIRFLOW_STRICT", "1")
     snapshot = _snapshot()
     snapshot.add([Element(index, "AXButton", "button", name, frame=[90, 90, 20, 20])
                   for index, name in enumerate(("Delete", "Draft"), start=2)])

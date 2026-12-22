@@ -4,7 +4,7 @@ from dataclasses import replace
 from functools import cache
 from typing import Literal
 
-from . import lang, pastecontrols, savefiles
+from . import lang, pastecontrols, savefiles, strictness
 from .actions import Action
 from .axtree import safety_rules
 from .consent import (Approval as Approval, Consent as Consent, Risk, selected_rows,
@@ -18,6 +18,7 @@ from .stopflag import StopFlag as StopFlag
 
 _EDIT_ROLES = {"AXTextField", "AXTextArea", "AXSearchField"}
 _EDIT_KINDS = {"textfield", "textarea", "searchfield"}
+_CELL_KINDS = frozenset({"cell", "table", "grid"})     # Enter there goes to the next cell
 _ENTER_CONTROLS = {"button", "link", "menu", "menubutton", "popup"}
 _ERASE_KEYS = {"delete", "forwarddelete"}
 _MAX_SELECTED_NAMES = 3
@@ -159,7 +160,7 @@ def _enter(snapshot: Snapshot | None) -> Risk | None:
         return None
     if focused is None:
         return Risk("send", application)
-    if focused.kind in _ENTER_CONTROLS:
+    if focused.kind in _ENTER_CONTROLS or (focused.kind in _CELL_KINDS and not strictness.is_strict()):
         return None
     if (focused.role, focused.kind) in {("AXMenuItem", "menuitem"), ("AXTab", "tab")}:
         if focused.enabled and not focused.seen and not _in_form(focused):

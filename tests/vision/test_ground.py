@@ -115,7 +115,8 @@ def test_a_risky_name_anchor_at_a_point_still_needs_a_confirmation():
     assert judged.risk is not None and judged.risk.kind == "send"
 
 
-def test_overlapping_anchors_are_refused():
+def test_overlapping_anchors_are_refused_in_strict_mode(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("AIRFLOW_STRICT", "1")
     snap = Snapshot(app={"pid": 7}, elements=[
         surface_element(),
         Element(2, "AXButton", "button", "Cancelar", frame=[100.0, 100.0, 80.0, 30.0]),

@@ -5,8 +5,10 @@ from pathlib import Path
 
 import pytest
 
+from runtime import pointrules, pointwords
 from runtime.actions import parse_line
 from runtime.executor import DONE, FAILED
+from runtime.safety import classify
 from runtime.snapshot import Element
 from tests.support.keyfakes import Keyboard, LiveReader, button, clipboard, field, snapshot
 
@@ -156,3 +158,25 @@ def test_a_document_is_opened_and_a_file_that_runs_is_not(tmp_path: Path, monkey
     result = Keyboard(LiveReader()).run(parse_line(f'open_path "{path}"'), None, "es")
 
     assert (result.status == DONE) is opened and bool(calls) is opened
+
+
+@pytest.mark.parametrize(("kind", "is_send"), [("cell", False), ("table", False), ("textarea", True)])
+def test_enter_in_a_cell_of_a_page_sends_nothing(kind: str, is_send: bool) -> None:
+    grid = Element(1, "AXGroup", kind, "Sheet", handle="grid", focused=True, in_web=True)
+
+    risk = classify(parse_line("key enter"), snapshot(grid))
+
+    assert (risk is not None) is is_send
+
+
+def test_a_point_two_controls_share_is_judged_by_both_names(monkeypatch: pytest.MonkeyPatch) -> None:
+    surface = Element(1, "AXImage", "canvas", "the window", frame=[0.0, 0.0, 400.0, 400.0], seen=True)
+    twins = [replace(cell(2), label="Sum", in_web=True), replace(cell(3), label="Delete", in_web=True)]
+    line, shown = parse_line("press #1 120 110"), snapshot(surface, *twins)
+
+    def judge() -> pointrules.Judged:
+        return pointrules.judge(line, shown, surface, None, read=lambda *_: pointwords.Under(readable=True, inside=True))
+
+    assert not judge().failure and judge().risk.kind == "delete"
+    monkeypatch.setenv("AIRFLOW_STRICT", "1")
+    assert judge().failure

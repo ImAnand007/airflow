@@ -4,7 +4,7 @@ import math
 from collections.abc import Callable
 from dataclasses import dataclass, replace
 
-from . import ground, pointclipboard, pointwords, surface
+from . import ground, pointclipboard, pointwords, strictness, surface
 from .actions import Action
 from .snapshot import Element, Snapshot
 from .safety import Risk, classify
@@ -76,6 +76,8 @@ def judge(action: Action, snapshot: Snapshot, element: Element, reader: object,
 
         anchor = ground.anchor_label(snapshot, point, ambiguous=None)
         live_name = getattr(under, "name", "")
+        if anchor is None and not strictness.is_strict():
+            anchor = " | ".join(dict.fromkeys(ground.anchors(snapshot, point)))
         if anchor is None:
             return Judged(failure=ground.explain("ambiguous", lang))
 
