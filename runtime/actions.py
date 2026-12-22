@@ -225,7 +225,7 @@ def parse_line(line: str) -> Action | None:
     elif verb == "drag":
         raise ParseError(f"drag needs #A #B, #A dx dy or #A x1 y1 x2 y2: {shown}")
     elif verb in ("done", "wait", "back", "forward", "read", "erase", "look", "long"):
-        if target is not None or text is not None:
+        if target is not None or (text is not None and verb != "wait"):      # `wait "what"`: stay until it happens
             raise ParseError(f"{verb} takes no arguments: {shown}")
     if shape and verb != "draw":
         raise ParseError(f"unexpected shape in {shown}")
