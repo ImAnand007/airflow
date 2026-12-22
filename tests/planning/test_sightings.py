@@ -2,8 +2,10 @@ from __future__ import annotations
 
 from dataclasses import replace
 
+from runtime.placed import WINDOW_ROLE
 from runtime.sightings import MOST_CHARACTERS, MOST_SIGHTINGS, Sightings
 from runtime.snapshot import Element, Snapshot
+from runtime.surface import SURFACE_KIND, window_label
 from tests.support.longtask_fakes import board
 
 
@@ -76,3 +78,12 @@ def test_the_list_is_short_and_keeps_the_latest() -> None:
     lines = note.splitlines()[1:]
     assert len(lines) == MOST_SIGHTINGS
     assert all(len(line) <= MOST_CHARACTERS + 30 for line in lines)
+
+
+def test_the_picture_of_the_window_is_no_news() -> None:
+    pictured = Element(90, WINDOW_ROLE, SURFACE_KIND, window_label([0, 0, 1324, 868]), seen=True)
+    with_picture = _shows("Chat", elements=[*board().elements, pictured])
+
+    note = _watching((0, _shows("Chat")), (1, with_picture), (2, _shows("Chat")))
+
+    assert note == "On watch for 2 s. No text appeared or went on the screen since then."

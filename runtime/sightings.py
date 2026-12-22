@@ -6,6 +6,7 @@ from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 
 from .snapshot import Snapshot
+from .surface import SURFACE_KIND
 
 MOST_SIGHTINGS = 12
 MOST_CHARACTERS = 160
@@ -14,7 +15,7 @@ WENT = "went"
 LEAD = "On watch for {seconds} s."
 CHANGES_LEAD = "Texts that appeared or went on the screen since then, with the second they did:"
 NO_CHANGES = "No text appeared or went on the screen since then."
-CONTAINERS = frozenset(("menu", "row"))
+NOT_NEWS = frozenset(("menu", "row", SURFACE_KIND))
 
 _NOT_LETTERS = re.compile(r"[\W\d_]+")
 
@@ -78,7 +79,7 @@ class Sightings:
 
 def _labels(snapshot: Snapshot) -> frozenset[str]:
     return frozenset(element.label for element in snapshot.elements
-                     if not element.offscreen and not element.secure and element.kind not in CONTAINERS)
+                     if not element.offscreen and not element.secure and element.kind not in NOT_NEWS)
 
 
 def _changes(before: frozenset[str], after: frozenset[str]) -> list[tuple[str, str]]:
