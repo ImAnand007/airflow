@@ -1,7 +1,8 @@
 from __future__ import annotations
 
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 
+from .leftset import LeftSet
 from .longtask import WAITED
 from .progress.messages import CHANGES, NO_EFFECT, UNKNOWN
 from .snapshot import Snapshot
@@ -17,6 +18,19 @@ TURNS_WITH_MENUS = 2          # in a row in one app; the menu bar is often the l
 class Briefing:
     app: str = ""
     turns: int = 0
+    left: LeftSet = field(default_factory=LeftSet)
+
+    def seen(self, snapshot: Snapshot) -> Snapshot:
+        """Take in a read between two planner turns and give it back."""
+        self.left.see(snapshot)
+
+        return snapshot
+
+    def notes(self, snapshot: Snapshot) -> list[str]:
+        """What earlier places were left holding, on the turn that is planned on this read."""
+        self.left.see(snapshot)
+
+        return self.left.notes()
 
     def screen(self, snapshot: Snapshot, history: list[str]) -> Snapshot:
         """The screen a planner is told, without the menu bar once it was listed and the steps in that app work.

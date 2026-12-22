@@ -248,7 +248,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
                 front = self._front_context() if takes_notes else None
                 where = self._where(snap, cloud, front) if takes_notes else ""
                 page_notes = reads.turn_notes(controls=controls)
-                app_given = select.for_app(app_notes, snap)
+                app_given = select.for_app(app_notes, snap) + (brief.notes(snap) if sees else [])
                 given = ([where] if where else []) + page_notes + app_given + self._learned_notes(snap)
                 if cloud and takes_notes:
                     given += planhints.planner_notes(budget, rep, rounds)
@@ -549,7 +549,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
                         diagnostics.record_chain_rejection(debug, rep)
                         if step.snapshot is not None:
                             visual.after_step(action, snap, step.snapshot)
-                            snap = step.snapshot
+                            snap = brief.seen(step.snapshot)
                         self._settle_seconds.extend((step.spent,) if step.spent else ())
                         replan = replan if step.replan is None else step.replan
                         if step.action is None:
