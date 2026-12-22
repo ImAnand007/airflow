@@ -50,6 +50,10 @@ def test_a_search_that_names_no_place_is_told_apart(command: str, language: str)
     ("search for pizza near me on google", "en"),
     ("google pizza near me", "en"),
     ("search youtube for pizza recipes", "en"),
+    ("buscá farmacias en google maps", "es"),
+    ("buscá en google maps la calle Florida", "es"),
+    ("search google maps for pizza", "en"),
+    ("search google images for cats", "en"),
     ("open amazon and search for a lamp", "en"),
     ("open google chrome and search for pizza", "en"),
 ])

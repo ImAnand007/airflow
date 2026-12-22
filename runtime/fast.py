@@ -1025,7 +1025,7 @@ class Router:
                     status, line = BRAIN, None                # something is open but we do not know how it searches
                 else:                                         # a web search when no site is open, or only a browser
                     status, line = READY, f'open_url "{known or web}"'
-                    is_unplaced = is_unasked and not (opened or site)
+                    is_unplaced = is_unasked and not (asked or opened or site)
             elif intent == "play":
                 after_tokens, after_quoted = playback.site_tokens(after)
                 named_url, words = playback.split_named_site(context, after_tokens, after_quoted)
