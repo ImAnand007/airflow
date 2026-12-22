@@ -6,6 +6,7 @@ import os
 import stat
 import sys
 import tempfile
+from collections.abc import Callable
 from typing import Protocol
 
 from .. import environment, support
@@ -21,6 +22,7 @@ DIRECTORY_MODE = 0o700
 UNSAFE_FILE_ERROR = "unsafe recall file"
 UNSAFE_PATH_ERROR = "unsafe recall path"
 TOO_LARGE_ERROR = "recall file is too large"
+REPLACED_ATTEMPTS = 20                       # a file with no links was replaced while it was looked at: look again
 _SYSTEM_SYMLINK_PREFIXES = ("/tmp", "/var", "/etc")
 _GROUP_OR_WORLD_WRITE_BITS = stat.S_IWGRP | stat.S_IWOTH
 _READ_FLAGS = (
@@ -186,24 +188,22 @@ def _is_owned_directory(entry: os.stat_result) -> bool:
     return entry.st_mode & _GROUP_OR_WORLD_WRITE_BITS == 0
 
 
-def refuse_unsafe_file(path: str) -> None:
+def refuse_unsafe_file(path: str, look: Callable[[str], os.stat_result] = os.lstat) -> None:
     """Refuse an existing target that is not an owned regular file with one link."""
-    try:
-        entry = os.lstat(path)
-    except FileNotFoundError:
-        return
+    for _ in range(REPLACED_ATTEMPTS):
+        try:
+            entry = look(path)
+        except FileNotFoundError:
+            return
+        if entry.st_nlink:
+            break
     if not is_owned_regular(entry):
         raise OSError(UNSAFE_FILE_ERROR)
 
 
-def read_private(path: str, maximum_bytes: int) -> bytes:
+def read_private(path: str, maximum_bytes: int, open_file: Callable[[str, int], int] = os.open) -> bytes:
     """The bytes of an owned regular file, refusing links and anything longer than the limit."""
-    try:
-        descriptor = os.open(path, _READ_FLAGS)
-    except OSError as error:
-        if error.errno == errno.ELOOP:
-            raise OSError(UNSAFE_FILE_ERROR) from error
-        raise
+    descriptor = _open_current(path, open_file)
     try:
         metadata = os.fstat(descriptor)
         if not is_owned_regular(metadata):
@@ -219,6 +219,22 @@ def read_private(path: str, maximum_bytes: int) -> bytes:
     if len(payload) > maximum_bytes:
         raise OSError(TOO_LARGE_ERROR)
     return payload
+
+
+def _open_current(path: str, open_file: Callable[[str, int], int]) -> int:
+    """Open the file a path names now, and not one that was replaced right after it was opened."""
+    for _ in range(REPLACED_ATTEMPTS):
+        try:
+            descriptor = open_file(path, _READ_FLAGS)
+        except OSError as error:
+            if error.errno == errno.ELOOP:
+                raise OSError(UNSAFE_FILE_ERROR) from error
+            raise
+        if os.fstat(descriptor).st_nlink:
+            return descriptor
+        os.close(descriptor)
+
+    raise OSError(UNSAFE_FILE_ERROR)
 
 
 def _read_text(path: str) -> str:

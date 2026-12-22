@@ -106,6 +106,34 @@ def test_simultaneous_command_line_and_service_writers_keep_every_fact(tmp_path,
     }
 
 
+def test_a_file_that_is_replaced_while_it_is_looked_at_is_looked_at_again(tmp_path):
+    path = tmp_path / "recall.json"
+    path.write_text("{}", encoding="utf-8")
+    replaced = os.stat_result((*path.lstat()[:3], 0, *path.lstat()[4:]))
+    seen = [replaced, replaced, path.lstat()]
+
+    store.refuse_unsafe_file(str(path), lambda _: seen.pop(0))
+
+    assert seen == []
+    with pytest.raises(OSError):
+        store.refuse_unsafe_file(str(path), lambda _: replaced)
+
+
+@pytest.mark.skipif(os.name != "posix", reason="an open file is only replaced on POSIX")
+def test_a_file_that_is_replaced_right_after_it_was_opened_is_read_as_it_is_now(tmp_path):
+    path, newer = tmp_path / "recall.json", tmp_path / "newer.json"
+    path.write_text("old", encoding="utf-8")
+    newer.write_text("new", encoding="utf-8")
+
+    def open_and_lose(name: str, flags: int) -> int:
+        descriptor = os.open(name, flags)
+        if newer.exists():
+            newer.replace(path)
+        return descriptor
+
+    assert store.read_private(str(path), 100, open_and_lose) == b"new"
+
+
 @pytest.mark.skipif(os.name != "posix", reason="file modes are a POSIX idea")
 def test_a_group_or_world_writable_folder_is_refused_for_every_mutation(tmp_path):
     folder = tmp_path / "writable"
