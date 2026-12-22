@@ -174,7 +174,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
         escalation = Escalation(self.brain) if progress is not None and can_escalate(self.brain) else None
         ends, rounds, reply = TaskEnds(), 0, None
         replan_wait = replanwait.ReplanWait(self.settle_s, _waits() if cloud else {}, clock=self.monotonic)
-        conversation, brief = self._conversation(cloud), briefing.Briefing()
+        conversation, brief = self._conversation(cloud), briefing.Briefing(transcript)
         turns, wants_early = TurnWaits.for_request(transcript, lang), False
         is_over = lambda: self.ex.stop.is_set() or self._was_superseded(ticket)
         may_run = lambda action: action.verb not in forbid or (permit is not None and permit(action))

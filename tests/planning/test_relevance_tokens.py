@@ -4,7 +4,7 @@ import pytest
 
 from runtime.axtree import Element, Snapshot
 from runtime.planner import user_message
-from runtime.relevance.tokens import command_words, label_score, word_overlap
+from runtime.relevance.tokens import command_words, is_named, label_score, word_overlap
 
 TARGET_ID = 501
 BOILERPLATE_COUNT = 250
@@ -68,3 +68,25 @@ def test_a_later_turn_on_the_same_screen_scores_no_label_again() -> None:
 
     assert later == first
     assert label_score.cache_info().misses == scored
+
+
+@pytest.mark.parametrize(("command", "name"), [
+    ("export the document to pdf", "Export as PDF…"),
+    ("exportá esto a pdf", "Exportar como PDF…"),
+    ("mostrame la barra de favoritos", "Mostrar barra de favoritos"),
+    ("duplicá esta pestaña", "Duplicar"),
+])
+def test_a_command_names_an_item_by_its_words(command: str, name: str) -> None:
+    assert is_named(name, command_words(command))
+
+
+@pytest.mark.parametrize(("command", "name"), [
+    ("open the bank", "Bank account overdue"),
+    ("open my bank account", "Bank account overdue"),
+    ("open the bank", "Open Loan"),
+    ("comment this", "Command"),
+    ("", "Duplicate"),
+    ("duplicate", ""),
+])
+def test_a_command_that_says_part_of_a_name_does_not_name_it(command: str, name: str) -> None:
+    assert not is_named(name, command_words(command))

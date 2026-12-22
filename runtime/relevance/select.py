@@ -6,9 +6,10 @@ from ..controls import TEXT_ROLES
 from ..snapshot import Element, Projection, Snapshot
 from .choice import ElementChoice, choose_elements, choose_texts
 from .grid import cells
-from .tokens import command_words
+from .tokens import command_words, is_named
 
 _EDITABLE_KINDS = frozenset({"textfield", "textarea", "searchfield", "combobox", "datefield", "securefield"})
+MENU_SEPARATOR = " > "
 _MOST_GRID_SHARE = 0.75         # of the lines of a read, so the other controls of the page keep a place
 
 
@@ -20,9 +21,14 @@ def eligible_window_elements(snapshot: Snapshot, projection: Projection) -> list
 
 def eligible_menu_elements(snapshot: Snapshot, projection: Projection) -> list[Element]:
     """Every menu-bar command the projection would allow, before its limit."""
-    if projection.private or projection.menu_shortcuts_only:
-        return [element for element in snapshot.elements if element.kind == "menu" and element.shortcut]
-    return [element for element in snapshot.elements if element.kind == "menu"]
+    return [element for element in snapshot.elements if projection.lists_menu(element)]
+
+
+def named_menu(snapshot: Snapshot, transcript: str) -> frozenset[int]:
+    """The ids of the menu-bar items whose own name the command says."""
+    commands = command_words(transcript)
+    return frozenset(element.id for element in snapshot.elements
+                     if element.kind == "menu" and is_named(element.label.rpartition(MENU_SEPARATOR)[2], commands))
 
 
 def deduplicate_texts(snapshot: Snapshot, projection: Projection) -> list[str]:

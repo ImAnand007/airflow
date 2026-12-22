@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import pytest
+
 from runtime import treediff
 from runtime.axtree import Element, Snapshot
 from runtime.conversation import Conversation
@@ -178,3 +180,27 @@ def test_a_browser_with_no_page_open_sends_no_titles_of_its_history() -> None:
 
     assert "Visited" not in message
     assert '#90 menu "File &gt; New Tab" cmd+t' in message
+
+
+@pytest.mark.parametrize(("language", "command", "label"), [
+    ("en", "clear the history", "History > Clear History…"),
+    ("es", "borrá el historial", "Historial > Borrar historial…"),
+])
+@pytest.mark.parametrize("controls_count", [12, 90])
+def test_a_page_sends_the_menu_item_the_request_names_and_no_title_of_its_history(
+        language: str, command: str, label: str, controls_count: int) -> None:
+    visited = Element(200, "AXMenuItem", "menu", label.partition(" > ")[0] + " > Visited yesterday")
+    screen = page([*controls(controls_count, in_web=True), visited, Element(201, "AXMenuItem", "menu", label)])
+
+    message = user_message(language, command, screen, [], values=True)
+
+    assert f'#201 menu "{label.replace(">", "&gt;")}"' in message
+    assert "Visited" not in message
+
+
+def test_a_screen_with_its_content_withheld_sends_no_menu_item_without_a_shortcut() -> None:
+    screen = page([*controls(12, in_web=True), Element(201, "AXMenuItem", "menu", "History > Clear History…")])
+
+    message = user_message("en", "clear the history", screen, [], private=True, values=True)
+
+    assert "Clear History" not in message

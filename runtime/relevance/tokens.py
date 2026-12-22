@@ -10,6 +10,8 @@ from .. import lang
 _WORD = re.compile(r"\w+", re.UNICODE)
 _MINIMUM_PREFIX = 4
 _MINIMUM_ASCII_TOKEN = 2
+_SAME_WORD = 0.6                # "exportalo" says "exportar"; "comment" does not say "command"
+_SHORT_WORD = 4                 # "exportá a pdf" names "Exportar como PDF"
 _WORD_CACHE_SIZE = 4096
 _COMMAND_CACHE_SIZE = 256
 _SCORE_CACHE_SIZE = 8192        # several commands' worth of the labels of a large screen
@@ -78,6 +80,19 @@ def label_score(label: str, commands: tuple[str, ...]) -> float:
     """Total command overlap of one screen label, kept because each turn scores the same screen again."""
     label_words = words(label)
     return sum(max((word_overlap(command, word) for word in label_words), default=0.0) for command in commands)
+
+
+@lru_cache(maxsize=_WORD_CACHE_SIZE)
+def is_named(name: str, commands: tuple[str, ...]) -> bool:
+    """Whether the command says a name: every word but the articles, and but one short word of a longer name."""
+    fillers = _stop_words().single
+    telling = [word for word in words(name) if word not in fillers]
+    unsaid = [word for word in telling
+              if not any(word_overlap(command, word) >= _SAME_WORD for command in commands)]
+    if not unsaid:
+        return bool(telling)
+
+    return len(unsaid) == 1 and len(unsaid[0]) <= _SHORT_WORD and len(telling) > 2
 
 
 def _is_matchable(token: str) -> bool:

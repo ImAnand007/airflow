@@ -5,6 +5,7 @@ from dataclasses import dataclass, field, replace
 from .leftset import LeftSet
 from .longtask import WAITED
 from .progress.messages import CHANGES, NO_EFFECT, UNKNOWN
+from .relevance import named_menu
 from .snapshot import Snapshot
 
 LONG_TASK = "long   ->"
@@ -16,6 +17,7 @@ TURNS_WITH_MENUS = 2          # in a row in one app; the menu bar is often the l
 
 @dataclass
 class Briefing:
+    request: str = ""
     app: str = ""
     turns: int = 0
     left: LeftSet = field(default_factory=LeftSet)
@@ -35,7 +37,7 @@ class Briefing:
     def screen(self, snapshot: Snapshot, history: list[str]) -> Snapshot:
         """The screen a planner is told, without the menu bar once it was listed and the steps in that app work.
 
-        A new app or a last step with no effect lists it again.
+        A new app or a last step with no effect lists it again; an item the request names stays listed.
         """
         app = str((snapshot.app or {}).get("bundle_id") or "")
         is_going_well = app == self.app and _last_word(history) in CHANGES
@@ -43,7 +45,9 @@ class Briefing:
         if self.turns <= TURNS_WITH_MENUS:
             return snapshot
 
-        return replace(snapshot, elements=[element for element in snapshot.elements if element.kind != "menu"])
+        named = named_menu(snapshot, self.request)
+        return replace(snapshot, elements=[element for element in snapshot.elements
+                                           if element.kind != "menu" or element.id in named])
 
 
 def _last_word(history: list[str]) -> str:

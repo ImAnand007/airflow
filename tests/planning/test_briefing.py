@@ -37,6 +37,16 @@ def test_another_app_or_a_step_without_effect_lists_the_menu_bar_again() -> None
     assert _kinds(briefing, WORKED, "com.example.notes") == ["button", "menu"]
 
 
+def test_a_menu_item_the_request_names_stays_listed_after_the_menu_bar_is_left_out() -> None:
+    briefing = Briefing("write the title and then export it as a pdf")
+    screen = _screen()
+    screen.elements.append(Element(3, "AXMenuItem", "menu", "File > Export as PDF…"))
+
+    listed = [briefing.screen(screen, WORKED) for _ in range(TURNS_WITH_MENUS + 1)][-1]
+
+    assert [element.label for element in listed.elements] == ["Move", "File > Export as PDF…"]
+
+
 def test_only_the_last_step_keeps_the_word_that_the_screen_changed() -> None:
     history = ["key left", TEXT_CHANGED, "key up", NO_EFFECT, "press #1", WINDOW_CHANGED]
 

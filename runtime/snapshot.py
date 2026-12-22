@@ -123,6 +123,7 @@ class Projection:
     max_texts: int = 25
     menu_shortcuts_only: bool = False
     pictured: tuple[float, ...] | None = None   # the frame of the surface an attached picture shows
+    named_menu: frozenset[int] = frozenset()    # the ids of the menu items the request names
 
     @property
     def shows_values(self) -> bool:
@@ -174,12 +175,19 @@ class Projection:
                    if not self.is_skipped(element) and self.shows_the_picture(element))
 
     def menu(self, elements: list[Element]) -> list[Element]:
-        """The menu-bar items a planner reads; only ones with a shortcut for a screen whose content is withheld or a page."""
-        if self.private or self.menu_shortcuts_only:
-            items = [element for element in elements if element.kind == "menu" and element.shortcut]
-        else:
-            items = [element for element in elements if element.kind == "menu"]
+        """The menu-bar items a planner reads, within the menu limit."""
+        items = [element for element in elements if self.lists_menu(element)]
         return items if self.max_menu < 0 else items[:self.max_menu]
+
+    def lists_menu(self, element: Element) -> bool:
+        """Whether this is a menu-bar item a planner may read: with the content withheld only one with a
+        shortcut, and on a page also one the request names."""
+        if element.kind != "menu":
+            return False
+        if self.private:
+            return bool(element.shortcut)
+
+        return not self.menu_shortcuts_only or bool(element.shortcut) or element.id in self.named_menu
 
     def texts(self, texts: list[str]) -> list[str]:
         """The visible texts a planner reads, within the text limit; none when content is withheld."""

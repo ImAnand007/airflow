@@ -697,7 +697,10 @@ element labels are capped at two, repeated static text lines are removed, and un
 the earliest lines in original screen order. Negative projection limits remain unlimited. The same
 selection feeds full prompts, tree diffs and rolling conversation deltas; a diff is sent only when
 shorter than half the selected full screen, and controls projections still withhold
-content. Sent and dropped element counts use the selected view.
+content. With a page open, or in a browser with none, only menu items with a shortcut are sent
+(`runtime/snapshot.py: Projection`), plus those the command names
+(`runtime/relevance/tokens.py: is_named`), which also stay listed once `runtime/briefing.py` leaves
+the menu bar out. Sent and dropped element counts use the selected view.
 
 In `cloud_sees: content` (the default), a request carries the transcript, app and
 address, window title, elements, visible text, non-secret field values and prior action lines with

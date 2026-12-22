@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from dataclasses import replace
+
 from . import me, relevance, surface
 from .axtree import Element, Snapshot, untrusted_text
 from .pagetext import MAX_CHARS as NOTE_CHARS   # a note is at most a whole page's text; it was cut at 4000, a third of one
@@ -37,6 +39,14 @@ def _projection(snap: Snapshot, private: bool, values: bool,
     return Projection(private=private, values=values, pictured=pictured).for_snapshot(snap)
 
 
+def _naming(projection: Projection, snap: Snapshot, transcript: str) -> Projection:
+    """The projection of a page with the menu items the command names, which it would leave out."""
+    if not projection.menu_shortcuts_only:
+        return projection
+
+    return replace(projection, named_menu=relevance.named_menu(snap, transcript))
+
+
 def screen_text(snap: Snapshot | None, private: bool, values: bool,
                 pictured: tuple[float, ...] | None = None) -> str:
     """The element list a planner reads, compact when a page is in front (see `user_message`).
@@ -56,7 +66,7 @@ def task_screen_text(snap: Snapshot | None, private: bool, values: bool,
     if snap is None:
         return "(none)"
 
-    projection = _projection(snap, private, values, pictured)
+    projection = _naming(_projection(snap, private, values, pictured), snap, transcript)
     if relevance.is_large(snap, projection):
         return relevance.render(snap, projection, transcript)
     return snap.render(projection)
@@ -66,6 +76,7 @@ def task_selection(snap: Snapshot, projection: Projection,
                    transcript: str) -> tuple[list[Element], list[str]]:
     """The readable elements and texts one planner round selects under `projection`: the
     relevance-selected view on a large screen, the whole projection on a small one."""
+    projection = _naming(projection, snap, transcript)
     if not relevance.is_large(snap, projection):
         return projection.window(snap.elements) + projection.menu(snap.elements), projection.texts(snap.texts)
 
@@ -80,7 +91,7 @@ def element_counts(snap: Snapshot | None, private: bool, pictured: tuple[float, 
     if snap is None:
         return 0, 0
 
-    projection = _projection(snap, private, values, pictured)
+    projection = _naming(_projection(snap, private, values, pictured), snap, transcript)
     if relevance.is_large(snap, projection):
         sent = relevance.element_count(snap, projection, transcript)
     else:
