@@ -109,6 +109,19 @@ class ProgramBrain:
         self.last = Call()
         self.origin: Snapshot | None = None
 
+    def warm(self) -> None:
+        """Start the program that waits for the next request, when it has a waiting mode.
+
+        It is started with the instructions alone. Never raises: a failure here only means the
+        request starts the program itself.
+        """
+        if self._pool is None:
+            return
+        try:
+            self._pool.warm()
+        except (BrainError, OSError):
+            return
+
     def plan(self, lang: str, transcript: str, snap: Snapshot | None, history: list[str],
              notes: list[str] | None = None) -> Iterator[Action]:
         """Run the program on the request and yield the actions of its reply as they arrive."""

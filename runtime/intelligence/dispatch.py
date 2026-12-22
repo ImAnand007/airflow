@@ -55,7 +55,7 @@ class Dispatch:
 
     def warm(self) -> None:
         """Never contact a retired account or start the fallback speculatively."""
-        if self.controls.current() and isinstance(self.primary, ChatBrain):
+        if self.controls.current() and hasattr(self.primary, "warm"):
             self.primary.warm()
 
     def plan(self, lang: str, transcript: str, snap: Snapshot | None, history: list[str],

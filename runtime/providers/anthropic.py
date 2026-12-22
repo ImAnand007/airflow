@@ -136,6 +136,13 @@ class AnthropicBrain:
         self.vault = None
         self.origin: Snapshot | None = None
 
+    def warm(self) -> None:
+        """Open the connection before the first request needs it, with no key and no body. Never raises."""
+        try:
+            self.http.get(self.base_url)
+        except httpx.HTTPError:
+            return
+
     def plan(self, lang: str, transcript: str, snap: Snapshot | None, history: list[str],
              notes: list[str] | None = None, conversation: Conversation | None = None,
              picture: str | None = None, system: str | None = None) -> Iterator[Action]:
