@@ -161,7 +161,9 @@ would need in order to act in it:
   join this list like other element labels;
 - up to 25 pieces of the visible text;
 - the app's menu items (up to 120; when a page with 10 or more web elements is in front, only the
-  first 40 with a shortcut);
+  first 40 with a shortcut), and always the items the request names. In a browser that can be the title of a
+  visited page in its history menu, when the request says the words of that title; the other visited titles
+  stay out;
 - when the planner asks for it with `read`, up to 12,000 characters of the page's text, as a note
   for that request.
 
