@@ -4,7 +4,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from .. import strictness
+from .. import linebreaks, strictness
 from ..actions import Action
 from ..binding import is_same_title
 from ..picturebudget import PictureContext, take_context
@@ -16,6 +16,7 @@ if TYPE_CHECKING:
     from .watch import Watch
 
 CLICKS = frozenset({"press", "open"})
+KEYBOARD_VERBS = frozenset({"type", "paste", "key"})
 
 
 @dataclass(frozen=True)
@@ -48,6 +49,14 @@ def are_clicks_on_points(*steps: Action | None) -> bool:
 def is_insisted_on(refused: Action | None, action: Action) -> bool:
     """Whether the planner asks again for the click on a point it was just refused, now that it saw the screen again."""
     return not strictness.is_strict() and are_clicks_on_points(refused, action) and refused.start == action.start
+
+
+def are_own_keys(last: Action | None, action: Action, snapshot: Snapshot) -> bool:
+    """Whether a line sends keys to the table the line before it typed in, so what is drawn there is its own text."""
+    if last is None or not linebreaks.is_in_a_table(None, snapshot):
+        return False
+
+    return last.verb in KEYBOARD_VERBS and action.verb in KEYBOARD_VERBS and action.target is None
 
 
 def looks_the_same(watch: Watch, regions: tuple[Region, ...] | None) -> bool:

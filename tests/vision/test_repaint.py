@@ -196,3 +196,17 @@ def test_two_presses_of_one_reply_take_one_turn(cover: str | None, turns: int, r
 
     assert hands.ran == ran
     assert len(planner.turns) == turns
+
+
+@pytest.mark.parametrize(("kind", "runs"), [("table", True), ("cell", True), ("textarea", False)])
+def test_enter_follows_what_was_typed_in_a_cell_although_the_table_was_drawn_again(kind: str, runs: bool) -> None:
+    board = Board()
+    grid = Element(3, "AXTable", kind, "Sheet", frame=[20.0, 5.0, 8.0, 8.0], handle="grid", focused=True, in_web=True)
+    now = replace(board.read(), elements=[grid])
+    record_revision(now, board.cache.watch(APP["pid"]))
+    board.turn.after_step(Action("type", text="1250"), now, now)
+    board.factory.watches[-1].changed_regions.add((20.0, 5.0, 8.0, 8.0))
+
+    ran = board.turn.confirmed(Action("key", text="enter"), now, None, lambda: replace(now, texts=["1250"]))
+
+    assert (ran is not None) is runs

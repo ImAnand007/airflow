@@ -15,13 +15,20 @@ NOT_TYPED = ('Enter would do more than break a line there, so nothing was typed:
 
 def refusal(text: str, element: Element | None, snapshot: Snapshot | None) -> str:
     """Why a text with line breaks or tabs is not typed: they are pressed, and Enter there is a risk of its own."""
-    if not MOVING_CHARACTERS & set(text) or _is_in_a_table(element, snapshot):
+    if not MOVING_CHARACTERS & set(text) or is_in_a_table(element, snapshot):
         return ""
 
     return NOT_TYPED if classify(Action("key", text="enter"), _with_the_keyboard_in(element, snapshot)) else ""
 
 
-def _is_in_a_table(element: Element | None, snapshot: Snapshot | None) -> bool:
+def with_its_last_cell_closed(text: str, element: Element | None, snapshot: Snapshot | None) -> str:
+    """The text of several cells ending in Enter, without which the last one stays open and keeps nothing."""
+    is_open = bool(MOVING_CHARACTERS & set(text)) and not text.endswith("\n")
+
+    return text + "\n" if is_open and is_in_a_table(element, snapshot) else text
+
+
+def is_in_a_table(element: Element | None, snapshot: Snapshot | None) -> bool:
     """Whether the keys reach a cell or its table, where Enter and Tab go to another cell."""
     focused = next((other for other in snapshot.elements if other.focused), None) if snapshot is not None else None
     reached = element or focused

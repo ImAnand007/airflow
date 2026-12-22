@@ -78,7 +78,7 @@ def test_a_table_is_typed_where_the_keyboard_is_in_a_page() -> None:
     result = keys.run(parse_line('type "a\\tb\\nc\\td"'), snapshot(cell(focused=True, in_web=True)), "es")
 
     assert result.status == DONE, result.detail
-    assert keys.typed == ["a\tb\nc\td"]
+    assert keys.typed == ["a\tb\nc\td\n"]
 
 
 def test_a_drawn_grid_with_no_name_takes_the_text_beside_two_fields() -> None:

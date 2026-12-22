@@ -15,7 +15,8 @@ from ..snapshot import Element, Snapshot
 from . import editor, submit, targets
 from .meaning import SELECTING_VERBS, Recheck, located
 from .regions import INDEPENDENT_VERBS, regions_for
-from .repaint import Repaint, came_to_nothing, is_as_planned, is_insisted_on, is_same_place, looks_the_same
+from .repaint import (Repaint, are_own_keys, came_to_nothing, is_as_planned, is_insisted_on, is_same_place,
+                      looks_the_same)
 from .schema import Region, View
 from .views import is_valid_view
 
@@ -141,6 +142,8 @@ class VisualTurn:
             return snapshot if self._keeps_point(action, snapshot, origin) else None
 
         is_drawn_over = self.reason == "region" and action.target is not None
+        if are_own_keys(self._last, action, snapshot) and self._bound and is_same_place(self._bound.context, snapshot):
+            return snapshot
         settled = Recheck(self._structural, self._reads, read, self._is_stopped, self._last).settled(action, snapshot)
         return self._repaint.reached(action, snapshot, settled) if is_drawn_over else settled
 

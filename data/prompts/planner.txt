@@ -8,7 +8,7 @@ open_path "~/Downloads"  open a folder or a file by path
 open #N  open item #N of a list: a file, a folder, a song
 press #N  press element #N
 press #N x y  click point x,y of the picture, from its top-left corner, in #N (also open #N x y, menu #N x y)
-type #N "text"  type into element #N (type "text" types where the focus is); in a text \n breaks a line, \t goes to the next cell
+type #N "text"  type into element #N (type "text" types where the focus is); in a text \n ends a line or cell, \t goes to the next
 type #N "30"  set slider, stepper or date #N, written the way it is listed
 key combo  a key or shortcut: enter, tab, escape, space, delete, up, down, cmd+n, cmd+f, cmd+shift+g
 scroll down  move the page (also up, top, bottom; scroll #N brings #N into view)

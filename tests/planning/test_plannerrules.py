@@ -80,7 +80,7 @@ def test_the_planner_prompt_fits_its_size_budget() -> None:
 
 
 def test_the_planner_is_told_how_a_text_breaks_a_line_and_moves_through_a_table() -> None:
-    assert r"in a text \n breaks a line, \t goes to the next cell" in _text()
+    assert r"in a text \n ends a line or cell, \t goes to the next" in _text()
 
 
 def test_a_slider_a_stepper_and_a_date_take_their_value_in_one_line() -> None:

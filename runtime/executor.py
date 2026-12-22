@@ -1345,7 +1345,7 @@ class Executor(CursorActions):
         if (written := valuecontrol.write(self, a, el, snap)) is not None:
             return written
         typed = getattr(self._ctx, "text", None)
-        text = self._localised((a.text or "") if typed is None else typed)
+        text = linebreaks.with_its_last_cell_closed(self._localised((a.text or "") if typed is None else typed), el, snap)
         if reason := linebreaks.refusal(text, el, snap):
             return Result(FAILED, a.line(), reason)
         fallback = None
