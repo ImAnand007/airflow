@@ -42,7 +42,9 @@ picture also needs Screen Recording.
 - `freefall_run_task` (`text`, optional `language`): starts a task the way a spoken one starts
   and returns its id at once.
 - `freefall_task_status` (`id`): one task, whether it is running and its short result once it has
-  ended.
+  ended: `done`, `stopped`, or `failed` when it ended with an error, a refusal or a last action
+  that did not happen, with the reason. A planner that finished the task after an action failed
+  or went stale leaves it `done`.
 - `freefall_tasks`: every task the server knows, oldest first.
 - `freefall_act` (`lines`, optional `language`, optional `observe_after`, optional
   `include_picture`): action lines, exactly as a planner writes them, one per entry. See

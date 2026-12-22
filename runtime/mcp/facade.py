@@ -16,6 +16,7 @@ from ..result import STALE
 from . import wire
 from .arguments import AUTOMATIC_LANGUAGE
 from .cancellation import Cancellation, CancellationMark
+from .ending import Ending, ending_of
 from .enums import Mode, TaskStatus
 from .identity import Identity
 from .tasks import TaskRecord, TaskTable
@@ -136,7 +137,7 @@ class ServiceFacade:
 
     def _run_task(self, identifier: str, command: _Command) -> None:
         try:
-            answer = self._run_command(command)
+            ending = self._run_command(command)
         except wire.RpcError as error:
             self._tasks.finish(identifier, TaskStatus.FAILED, error.message)
             return
@@ -146,8 +147,7 @@ class ServiceFacade:
         finally:
             target.clear()
 
-        status = TaskStatus.STOPPED if self._is_stopped() else TaskStatus.DONE
-        self._tasks.finish(identifier, status, answer)
+        self._tasks.finish(identifier, ending.status, ending.text)
 
     def task_status(self, identifier: str) -> TaskRecord | None:
         """One task by identifier, or None when the server does not know it."""
@@ -174,7 +174,7 @@ class ServiceFacade:
 
     def judge(self, question: str, language: str) -> str:
         """Answer a question about the screen through the same session a spoken one uses."""
-        return self._run_command(self._command(question, language))
+        return self._run_command(self._command(question, language)).text
 
     def stop(self) -> None:
         """Stop the running task at once, without waiting for the lock the task holds."""
@@ -199,20 +199,20 @@ class ServiceFacade:
     def _command(self, text: str, language: str) -> _Command:
         return _Command(text, language, self._cancellation.capture(self._live_stop()))
 
-    def _run_command(self, command: _Command) -> str:
+    def _run_command(self, command: _Command) -> Ending:
         with self._lock:
             self._identity.clear()
             live = self._ensure_live()
             if not self._cancellation.begin(command.mark, live.ex.stop):
-                return ""
+                return Ending(TaskStatus.STOPPED)
             live.start()
             if not self._cancellation.is_current(command.mark) or self._is_stopped():
-                return ""
+                return Ending(TaskStatus.STOPPED)
             live.last_site = None
             live.speech_started()
             with untrusted():
                 report = live.finish(command.text, command.language or self._language_of(command.text))
-            return report.answer or report.error or ""
+            return ending_of(report, self._is_stopped())
 
     def _live_stop(self) -> object | None:
         executor = getattr(getattr(self._service, "live", None), "ex", None)

@@ -3,6 +3,7 @@ from types import SimpleNamespace
 
 from runtime import target as command_target
 from runtime.actions import parse_line
+from runtime.live_types import LiveReport
 from runtime.mcp.enums import TaskStatus
 from runtime.mcp.facade import Facade, ServiceFacade
 from runtime.result import Result
@@ -51,7 +52,7 @@ class FakeLive:
 
     def finish(self, text: str, language: str) -> object:
         self.finished.append((text, language))
-        return SimpleNamespace(answer=self.answer, error="")
+        return LiveReport(answer=self.answer)
 
 
 class FakeService:
@@ -150,7 +151,7 @@ def test_stop_sets_the_executor_stop_flag_without_the_lock() -> None:
 
 def _stopping_report(live: FakeLive) -> object:
     live.ex.stop.set()
-    return SimpleNamespace(answer="", error="")
+    return LiveReport(answer="")
 
 
 def test_a_task_releases_the_target_when_it_ends() -> None:
@@ -169,4 +170,4 @@ def test_a_task_releases_the_target_when_it_ends() -> None:
 def _installing_report(reader: object) -> object:
     command_target.pin_window(reader)
     assert command_target.current() is not None
-    return SimpleNamespace(answer="", error="")
+    return LiveReport(answer="")

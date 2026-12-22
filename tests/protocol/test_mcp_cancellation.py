@@ -5,6 +5,7 @@ from types import SimpleNamespace
 
 import pytest
 
+from runtime.live_types import LiveReport
 from runtime.mcp.enums import TaskStatus
 from runtime.mcp.facade import ServiceFacade
 from runtime.mcp.tools import build_tools
@@ -99,7 +100,7 @@ class FakeLive:
 
     def finish(self, text: str, language: str) -> object:
         self.finished.append((text, language))
-        return SimpleNamespace(answer=self.answer, error="")
+        return LiveReport(answer=self.answer)
 
 
 class FakeService:

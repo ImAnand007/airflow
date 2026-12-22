@@ -114,7 +114,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
         cloud = bool(getattr(self.brain, "cloud", False))
         if traversal and (cloud or self.ex.dry_run or first_snap is not None or first_plan is not None):
             raise ValueError("local traversal requires a fresh local session")
-        rep = Report(lang=lang, transcript=transcript)
+        rep = Report(lang=lang, transcript=transcript, is_cloud_plan=cloud)
         self._settle_seconds = []
         debug = self.debug_trace(LOG)
         is_dry_run = bool(getattr(self.ex, "dry_run", False))

@@ -5,7 +5,9 @@ import re
 from .actions import ParseError, parse_line
 from .executor import DONE
 from .live_types import _ActionResult
+from .result import STALE
 from .revision import STALE_READ, SUPERSEDED
+from .session_types import Report
 
 
 _URL_IN_TEXT = re.compile(r"https?://[^\s)\]}>\"']+")
@@ -41,6 +43,35 @@ def _last_carried_out(actions: list) -> dict | None:
     """The last entry of a report that was run: a line kept only to say it was not run (planned on
     an earlier read, or for words that are no longer the request) says nothing of how it ended."""
     return next((entry for entry in reversed(actions) if entry.get("detail") not in (STALE_READ, SUPERSEDED)), None)
+
+
+def is_finished_by_planner(report: Report) -> bool:
+    """Whether what planned this report declared it finished, with its failed actions behind it.
+
+    A control pressed with no planner ends its report as finished whether or not it was pressed, and
+    the local selector may call a request finished with nothing left to try, so without the cloud
+    planner only stale lines after an action that ran are taken as recovered.
+    """
+    if not report.finished or report.error or report.refused:
+        return False
+
+    return report.is_cloud_plan or _has_only_stale_after_done(report.actions)
+
+
+def is_finish_kept(first: Report, then: Report) -> bool:
+    """Whether another local try that did nothing leaves the finish of the one before it standing."""
+    if then.is_cloud_plan or then.actions or then.error or then.stopped or then.refused:
+        return False
+
+    return is_finished_by_planner(first)
+
+
+def _has_only_stale_after_done(actions: list[dict]) -> bool:
+    statuses = [action["status"] for action in actions]
+    while statuses and statuses[-1] == STALE:
+        statuses.pop()
+
+    return bool(statuses) and statuses[-1] == DONE
 
 
 def _action_verb(line: str) -> str:

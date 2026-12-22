@@ -34,6 +34,7 @@ class LiveReport:
     error: str = ""
     answer: str = ""                                  # what the agent tells the user (the result of a question or a task)
     finished: bool = False
+    is_finished_by_planner: bool = False              # the last clause's own verdict: it finished, whatever failed on the way
     refused: bool = False                             # the user answered no: the request ended there
 
 

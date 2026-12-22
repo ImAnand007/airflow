@@ -6,6 +6,7 @@ from types import SimpleNamespace
 
 from runtime.actions import Action
 from runtime.axtree import Snapshot
+from runtime.live_types import LiveReport
 from runtime.mcp.enums import TaskStatus
 from runtime.mcp.facade import ActionResult, Facade, Observation, ServiceFacade
 from runtime.mcp.tools import build_tools
@@ -102,9 +103,9 @@ class FakeLive:
     def speech_started(self) -> None:
         pass
 
-    def finish(self, text: str, language: str) -> SimpleNamespace:
+    def finish(self, text: str, language: str) -> LiveReport:
         self.finished.append((text, language))
-        return SimpleNamespace(answer="ok", error="")
+        return LiveReport(answer="ok")
 
 
 class FakeService:

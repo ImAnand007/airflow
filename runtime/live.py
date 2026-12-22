@@ -25,7 +25,7 @@ from .lang import fold
 from .listening import _level_meter as _level_meter, listen as listen
 from .live_results import (REPEAT_MAX_AGE_S as REPEAT_MAX_AGE_S, _action_verb, _failure_summary,
                            _first_failed_result, _is_repeatable as _is_repeatable, _last_carried_out,
-                           _safe_error_message)
+                           _safe_error_message, is_finish_kept, is_finished_by_planner)
 from .intent_review import IntentReview, supports_review
 from .live_types import LiveReport, _ActionResult, _Job, _Run
 from .livememory import LiveMemory
@@ -1514,8 +1514,8 @@ class LiveCommand(LiveMemory, ResultNavigation, ScreenNavigation, statusflags.St
     @staticmethod
     def _merged(first, then, t0: float):
         """Two reports of the same clause as one: what the second brain did after the first."""
-        then.t0 = t0
-        then.actions = first.actions + then.actions
+        then.finished = then.finished or is_finish_kept(first, then)
+        then.t0, then.actions = t0, first.actions + then.actions
         then.brain_calls = first.brain_calls + then.brain_calls
         then.cloud_calls += first.cloud_calls
         then.cost_usd = round(then.cost_usd + first.cost_usd, 6)
@@ -1608,12 +1608,12 @@ class LiveCommand(LiveMemory, ResultNavigation, ScreenNavigation, statusflags.St
         if self.ex.stop.is_set():
             return
         res = self.ex.run(parse_line("key enter"), snap, lang)
-        r.actions.append({"line": res.action, "status": res.status, "detail": "sent the search", "fallback": None,
-                          "risk": res.risk, "ms": res.ms, "label": res.label, "app": res.app,
-                          "t": last["t"] + last["ms"]})
+        r.actions.append({"line": res.action, "status": res.status, "fallback": None,
+                          "detail": "sent the search" if res.ok else res.detail, "risk": res.risk,
+                          "ms": res.ms, "label": res.label, "app": res.app, "t": last["t"] + last["ms"]})
+        r.finished = r.finished and res.ok
         if res.status == REFUSED:
-            r.refused = True
-            self.refused, self.halted = True, "the user said no"
+            r.refused, self.refused, self.halted = True, True, "the user said no"
 
     def update(self, text: str, lang: str, quiet_ms: float = 0.0, last_conf: float = 1.0, fresh: bool = True) -> None:
         """A partial transcript. fresh: it is a new decode, not the last one seen again while
@@ -2017,7 +2017,7 @@ class LiveCommand(LiveMemory, ResultNavigation, ScreenNavigation, statusflags.St
             self._hold()
             self._brain_clause(Step(0, "none", BRAIN, None, text), lang)
         for r in self.brain_reports:
-            rep.used_brain = True
+            rep.used_brain, rep.is_finished_by_planner = True, is_finished_by_planner(r)
             shift = (getattr(r, "t0", t_end) - t_end) * 1e3      # the session timed it from its own start
             total = len(r.actions) if getattr(r, "finished", False) else None
             for number, a in enumerate(r.actions, start=1):

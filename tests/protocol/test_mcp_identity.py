@@ -3,6 +3,7 @@ from types import SimpleNamespace
 
 from runtime.actions import Action, parse_line
 from runtime.chain import STALE_CHAIN
+from runtime.live_types import LiveReport
 from runtime.mcp.enums import TaskStatus
 from runtime.mcp.facade import ServiceFacade
 from runtime.mcp.tools import build_tools
@@ -67,7 +68,7 @@ class FakeLive:
         pass
 
     def finish(self, text: str, language: str) -> object:
-        return SimpleNamespace(answer="ok", error="")
+        return LiveReport(answer="ok")
 
 
 class FakeService:

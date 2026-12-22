@@ -28,6 +28,7 @@ class Report:
     note: str = ""
     no_effect_steps: int = 0
     cloud_calls: int = 0
+    is_cloud_plan: bool = False                       # the cloud planner planned it, not the local selector
     cost_usd: float = 0.0
     sent_again: int = 0                               # lines a planner's stream sent a second time, run once
     pictures: int = 0                                 # turns of the planner that were given a picture of the screen
