@@ -1024,6 +1024,10 @@ awaited:
                "apenas baje", "apenas suba"]
   times: [apenas, "hasta que", "a que", "después de que", "despues de que", "después que", "antes de que", "antes que",
           mientras]
+  # Lo que se dice por cortesía y no pone ninguna condición, y lo que con una hora pone un límite.
+  courtesy: ["si podés", "si puedes", "si puede", "si querés", "si quieres", "si no es molestia", "si es posible", "cuando puedas",
+             "cuando puedes", "cuando puedas hacerlo", "cuando tengas un rato", "cuando tengas tiempo"]
+  deadlines: ["antes de las", "antes de la", "antes del", "a más tardar", "para las", "hasta las", "a tiempo"]
 
 # Un pedido que solo pide esperar ("esperá hasta que termine la descarga"), que queda hecho sin ninguna acción cuando
 # termina la espera (runtime/progress/waiting.py). Tiene que estar hecho solo de estas palabras y en este orden: lo

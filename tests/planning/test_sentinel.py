@@ -1,0 +1,83 @@
+from __future__ import annotations
+
+from collections.abc import Iterator
+from pathlib import Path
+
+import pytest
+
+from runtime.actions import Action, parse_line
+from runtime.clicktrail import PICTURE_NOTE
+from runtime.intelligence import sentinel
+from runtime.intelligence.catalog import FAST, THINKING
+from runtime.intelligence.policy import Policy, recommended, tier_model
+from runtime.intelligence.request import Request
+from runtime.intelligence.routing import Routing
+from runtime.moving import telling
+from runtime.watchadvice import WatchNote
+
+LIVE, PLAIN = "if Ana declines, call Luis", "open the settings"
+QUIET, NEWS = WatchNote("On watch for 9 s.", "", is_quiet=True), WatchNote("On watch for 9 s.", "")
+MOVES = f"{PICTURE_NOTE} #1. {telling.MOVES}"
+
+
+def request(text: str = LIVE, notes: list[str] | None = None) -> Request:
+    return Request("en", text, None, [], notes)
+
+
+def model_of(tmp_path: Path, asked: Request, policy: Policy = Policy(primary="key")) -> str:
+    return Routing(policy, tmp_path / "usage", recommended("key", "fast") or "").choose(asked, None, THINKING).model
+
+
+class Models:
+    """Two planners behind one wire: the quick one of a quiet turn and the one of the task."""
+
+    def __init__(self, quick: str, strong: str = "press #1") -> None:
+        self.replies, self.asked = {True: quick, False: strong}, []
+
+    def attempt(self, asked: Request) -> Iterator[Action]:
+        is_quiet = any(isinstance(note, WatchNote) and note.is_quiet for note in asked.notes or ())
+        self.asked.append(is_quiet)
+        yield from (parse_line(line) for line in self.replies[is_quiet].split("\n"))
+
+
+def lines(models: Models, asked: Request, has_a_choice: bool = True) -> list[str]:
+    return [action.line() for action in sentinel.plan(asked, models.attempt, has_a_choice=has_a_choice)]
+
+
+def test_a_quiet_turn_of_a_watch_stays_with_the_quick_model_while_it_waits() -> None:
+    models = Models('wait "Ana answers"')
+
+    assert lines(models, request(notes=[QUIET])) == ['wait "Ana answers"']
+    assert models.asked == [True]
+
+
+@pytest.mark.parametrize("quick", ["press #7", "done", 'answer "She said no"\ndone'])
+def test_what_the_quick_model_would_do_is_worked_out_by_the_one_of_the_task(quick: str) -> None:
+    models = Models(quick)
+
+    assert lines(models, request(notes=[QUIET])) == ["press #1"]
+    assert models.asked == [True, False]
+
+
+@pytest.mark.parametrize(("notes", "has_a_choice"), [([NEWS], True), (None, True), ([QUIET], False)])
+def test_a_turn_with_news_or_with_a_chosen_model_is_asked_once(notes: list[str] | None, has_a_choice: bool) -> None:
+    models = Models("press #1")
+    lines(models, request(notes=notes), has_a_choice)
+
+    assert len(models.asked) == 1
+
+
+def test_a_request_that_has_to_act_in_time_takes_the_precise_model_but_on_quiet_turns(tmp_path: Path) -> None:
+    precise, fast = recommended("key", "precise"), tier_model("key", FAST)
+
+    assert model_of(tmp_path, request()) == model_of(tmp_path, request(notes=[NEWS])) == precise != fast
+    assert model_of(tmp_path, request(notes=[QUIET])) == model_of(tmp_path, request(PLAIN)) == fast
+
+
+def test_what_moves_by_itself_keeps_the_model_that_answers_first_unless_the_task_is_on_watch(tmp_path: Path) -> None:
+    assert model_of(tmp_path, request(notes=[MOVES])) == tier_model("key", FAST)
+    assert model_of(tmp_path, request(notes=[NEWS, MOVES])) == recommended("key", "precise")
+
+
+def test_the_choice_of_the_person_wins_for_a_live_request(tmp_path: Path) -> None:
+    assert model_of(tmp_path, request(), Policy(primary="key", profile="fast")) != recommended("key", "precise")

@@ -4,6 +4,7 @@ import time
 from collections.abc import Callable, Iterator
 from copy import copy
 from dataclasses import dataclass, replace
+from functools import partial
 from typing import TYPE_CHECKING
 
 from .. import afterthought, local_endpoint, model_options
@@ -13,6 +14,7 @@ from ..snapshot import Snapshot
 from ..planner import BrainError, Call, ChatBrain
 from ..providers.base import Brain, RoutedBrain
 from ..revision import Revision, Ticket
+from . import sentinel
 from .budget import Allowance
 from .catalog import FAST, THINKING
 from .feedback import verified_outcome
@@ -74,7 +76,8 @@ class Dispatch:
         unreadable = 0
         while not needs_backup:
             try:
-                for action in self._attempt(self.primary, request, ticket):
+                for action in sentinel.plan(request, partial(self._attempt, self.primary, ticket=ticket),
+                                            has_a_choice=not self.controls.policy.model):
                     yielded = True
                     yield action
                 return

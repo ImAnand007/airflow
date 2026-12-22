@@ -14,9 +14,12 @@ STAY_ON_WATCH = (
     "shows in the elements, the text or the notes, act on it at once, before any other wait."
 )
 CONDITIONS = "conditions"
+COURTESY = "courtesy"
+DEADLINES = "deadlines"
 TIMES = "times"
 
 _WORD = re.compile(r"[\w']+")
+_HOUR = re.compile(r"\b\d{1,2}:\d{2}\b")
 
 
 def hint(request: str, language: str) -> str:
@@ -25,6 +28,17 @@ def hint(request: str, language: str) -> str:
     The planner decides whether there is something to wait for: a question that holds these words is answered.
     """
     return STAY_ON_WATCH if _holds(request, language, (CONDITIONS, TIMES)) else ""
+
+
+def is_live(request: str, language: str) -> bool:
+    """Whether a request has to act in time: on what has not happened yet, or before an hour it names.
+
+    What is said out of politeness ("if you can") sets no condition.
+    """
+    if _HOUR.search(request) and _holds(request, language, (DEADLINES,)):
+        return True
+
+    return _holds(_without_courtesy(request, language), language, (CONDITIONS, TIMES))
 
 
 def depends_on_a_condition(request: str, language: str) -> bool:
@@ -38,6 +52,17 @@ def _holds(request: str, language: str, roles: tuple[str, ...]) -> bool:
     codes = dict.fromkeys((language, *fallbacks()))
 
     return any(_phrases(code, role).occurs_in(words) for code in codes for role in roles)
+
+
+def _without_courtesy(request: str, language: str) -> str:
+    words, position, kept = _words(request), 0, []
+    polite = [_phrases(code, COURTESY) for code in dict.fromkeys((language, *fallbacks()))]
+    while position < len(words):
+        width = max(phrases.width_at(words, position) for phrases in polite)
+        kept += [] if width else [words[position]]
+        position += width or 1
+
+    return " ".join(kept)
 
 
 @cache

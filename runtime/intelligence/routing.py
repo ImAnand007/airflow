@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
 
-from .. import longtask, look
+from .. import awaited, longtask, look, watchadvice
 from ..fast import Router
 from ..lang import all_packs, fold
 from ..moving import telling
@@ -90,6 +90,9 @@ class Routing:
             if recovery_route is not None:
                 return self._clear_complex_route(request, recovery_route)
 
+        if live := self._live_model(request):
+            return self._clear_complex_route(request, Route("live", live, reasoning=self.policy.reasoning, tier=tier))
+
         if request.picture:
             return self._clear_complex_route(request, self._picture_route(tier, is_activity))
 
@@ -149,6 +152,20 @@ class Routing:
         """Whether the request names an open-ended activity the rules route as a long task
         (runtime/routing.py: activity_like). What moves by itself does not wait for a slower and better answer."""
         return not telling.is_told(request.notes) and activity_like(request.transcript, request.language)
+
+    def _live_model(self, request: Request) -> str:
+        """The account's precise recommendation for a request that has to act in time on what has not happened yet: there
+        is no second try. Empty for every other request, for a turn that brings no news and for a choice of the user."""
+        policy = self.policy
+        if policy.profile == "fast" or policy.visual_model or policy.complex_model:
+            return ""
+        if watchadvice.is_quiet(request.notes) or telling.is_told(request.notes) and not watchadvice.is_on(request.notes):
+            return ""
+        if not awaited.is_live(request.transcript, request.language):
+            return ""
+        account = self._account()
+
+        return native_model(account, recommended(account, "precise") or "")
 
     def own_model(self, tier: str, is_activity: bool = False) -> str:
         """The model of this tier when the user left the choice automatic: a task keeps its own

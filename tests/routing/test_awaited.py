@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 
-from runtime.awaited import STAY_ON_WATCH, depends_on_a_condition, hint
+from runtime.awaited import STAY_ON_WATCH, depends_on_a_condition, hint, is_live
 from runtime.live import LiveCommand
 from runtime.request import user_message
 from tests.routing.test_activity_routing import _router
@@ -75,3 +75,14 @@ def test_a_control_named_by_the_last_word_is_still_one_step_for_the_selector(req
     router = _router()
 
     assert not router.is_task(router.parse(request_text, language, final=True), request_text, language)
+
+
+@pytest.mark.parametrize(("language", "request_text", "expected"), [
+    ("es", "abrí el correo si podés", False), ("es", "cuando puedas abrí Spotify", False),
+    ("en", "open the mail if you can", False), ("es", "agendá una reunión a las 15:30", False),
+    ("en", "open notes and write hello", False), ("es", "si llega un mail de Ana abrilo", True),
+    ("es", "si podés, avisame cuando termine la descarga", True), ("en", "book it by 5:30 pm", True),
+    ("es", "comprá las entradas antes de las 20:00", True), ("en", "stand by me", False)])
+def test_a_request_is_live_when_it_waits_for_something_or_has_an_hour_as_its_limit(
+        language: str, request_text: str, expected: bool) -> None:
+    assert is_live(request_text, language) is expected

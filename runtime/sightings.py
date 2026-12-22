@@ -33,7 +33,7 @@ class Sighting:
 class Sightings:
     def __init__(self, clock: Callable[[], float]) -> None:
         """Remember which texts came and went, so that one that is gone by the planner's next turn is still told."""
-        self._clock = clock
+        self._clock, self._has_news = clock, False
         self._began_at_s = self._news_at_s = 0.0
         self._reads: dict[str, tuple[frozenset[str], frozenset[str]]] = {}
         self._kept: list[Sighting] = []
@@ -68,6 +68,12 @@ class Sightings:
         """How long ago a text last appeared, or the task last acted."""
         return self._clock() - self._news_at_s
 
+    def take_news(self) -> bool:
+        """Whether words came or went since this was last asked, and not only figures or the picture."""
+        has_news, self._has_news = self._has_news, False
+
+        return has_news
+
     def note(self) -> str:
         """What came and went, for the planner."""
         lead = LEAD.format(seconds=self._seconds())
@@ -77,6 +83,7 @@ class Sightings:
         return "\n".join(filter(None, (came_and_went, self._figures.note())))
 
     def _keep(self, changes: Iterable[tuple[str, str]]) -> None:
+        self._has_news = True
         for change, text in changes:
             self._keep_one(change, text[:MOST_CHARACTERS])
 

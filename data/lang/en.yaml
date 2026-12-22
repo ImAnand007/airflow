@@ -903,6 +903,10 @@ described_goals:
 awaited:
   conditions: [if, when, whenever, "as soon as", "the moment", "once it", "once it's", "once the", "once there"]
   times: [once, until, till, after, before, while]
+  # What is said out of politeness and sets no condition, and what sets a limit together with an hour.
+  courtesy: ["if you can", "if you could", "if possible", "if you want", "if you don't mind", "if you please", "when you can",
+             "when you get a chance", "when you have a minute", "when you have time", "whenever you can"]
+  deadlines: [by, "no later than", within, "in time"]
 
 # A request that asks for nothing but to wait ("wait until the download finishes"), which is done with no action once
 # the wait is over (runtime/progress/waiting.py). It has to be made of these words alone, in this order: what opens
