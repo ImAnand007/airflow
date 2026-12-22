@@ -15,6 +15,11 @@ Spreadsheets and documents:
   one action.
 - Text goes wherever the keyboard is: a list, a drawn surface or a page that reads single keys, not only a text field.
 - A document is opened by its path.
+- A drawn document, sheet or slide of a page takes clicks and text, and a cell is reached by its address.
+- A click that was refused because the page moved is run when it looks the same or is asked for again.
+- A reply runs up to 24 lines, and the planner is told which line was left out.
+- A window that floats over the others, such as an offer, is seen while it has the focus.
+- A request with an amount, such as "cut the video at 5 seconds", is planned instead of pressing the nearest name.
 
 Listening and speaking:
 
