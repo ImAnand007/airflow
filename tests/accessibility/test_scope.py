@@ -102,6 +102,14 @@ def test_an_open_context_menu_is_all_that_is_read():
     assert ax.calls_for("web") == 0
 
 
+def test_an_app_with_an_open_menu_is_not_asked_what_has_the_keyboard():
+    axtree.note_context_menu(F.MENU_OWNER)
+
+    snap, ax = read(F.with_context_menu(F.heavy_page()))
+
+    assert snap.context_menu and not any("AXFocusedUIElement" in names for _, names in ax.asked)
+
+
 def test_the_menu_bar_is_not_read_under_an_open_context_menu():
     axtree.forget_menus()
     axtree.note_context_menu(F.MENU_OWNER)

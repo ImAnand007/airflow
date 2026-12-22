@@ -8,7 +8,7 @@ from vendor.opendive.mac import tree as T
 from vendor.opendive.mac.walk import Limits
 
 from . import ax_labels, controlaction, keyboardfield, liveapps, placed, scope, surface
-from . import target as command_target, targetwindow, widgetstate
+from . import target as command_target, targetwindow, undermenu, widgetstate
 from .ax_labels import label as _label, plain as plain, shortcut as _shortcut, with_regions as _with_regions
 from .binding import Binding
 from .controls import (ACTIONABLE as ACTIONABLE, SELECTABLE_ROLES, TEXT_ROLES, has_value, is_on,
@@ -70,7 +70,6 @@ _MENU: dict = {}
 _CONTEXT: dict = {}
 CONTEXT_ITEMS = 60          # of the menu, and of all its submenus together
 CONTEXT_SUB_ITEMS = 12      # of one submenu ("Open With" can list every app)
-WINDOW_UNDER_A_MENU_NODES = 1   # the window node itself: its title and whether it is a dialog
 
 
 def note_context_menu(owner, asked=None, window_pid: int | None = None) -> None:
@@ -213,10 +212,10 @@ def capture(reader, app: dict | None = None, menus: bool = True, max_nodes: int 
     set_ax_flags(reader, app)
     context = _context_items(reader) if _CONTEXT else []
     # While a context menu is open it is all there is to act on: of its window only the title is read.
-    nodes = WINDOW_UNDER_A_MENU_NODES if context else max_nodes
-    info, wstats = reader.window(app["pid"], Limits(max_nodes=nodes, budget_s=budget_s))
+    info, wstats = (undermenu.read_window(reader, int(app["pid"])) if context else
+                    reader.window(app["pid"], Limits(max_nodes=max_nodes, budget_s=budget_s)))
     window = _window_read(info.get("tree") or {}, max_offscreen, document)
-    missed = controlaction.mark_focused(window.elements, reader.ax, int(app["pid"]))
+    missed = None if context else controlaction.mark_focused(window.elements, reader.ax, int(app["pid"]))
     window.elements += keyboardfield.unlisted(reader.ax, missed, window.elements, secure_roles())
     elements = window.elements + _context_elements(context, len(window.elements) + 1)
 
