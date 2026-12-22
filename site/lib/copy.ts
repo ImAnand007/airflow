@@ -32,7 +32,7 @@ const en = {
     },
     privacy: "your browser may send demo audio to a speech service. The Mac app transcribes audio locally. Cloud planning is optional; with it enabled, an API or gateway planner that accepts images gets a picture of the window in front on every turn by default, and may receive a partial transcript while you speak. A live conversation, off by default, streams audio to its provider.",
   },
-  clipsLink: "4 clips",
+  clipsLink: "3 clips",
   bench: {
     title: "benchmarks",
     about: "historical baseline from 18 dec 2026: task counts and median agent duration on real apps.",
@@ -102,7 +102,7 @@ const es: typeof en = {
     },
     privacy: "tu navegador puede enviar el audio de la demo a un servicio de reconocimiento de voz. La app transcribe el audio en tu Mac. El planificador en la nube es opcional; si lo activás, un planificador de API o gateway que acepta imágenes recibe por defecto una imagen de la ventana de adelante en cada turno, y puede recibir una transcripción parcial mientras hablás. Una conversación en vivo, que viene apagada, transmite el audio a su proveedor.",
   },
-  clipsLink: "4 clips",
+  clipsLink: "3 clips",
   bench: {
     title: "benchmarks",
     about: "línea base histórica del 18 dic 2026: tareas completadas y duración mediana del agente en apps reales.",
