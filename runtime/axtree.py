@@ -336,10 +336,10 @@ def _element(node: dict, region: str, read: _WindowRead, is_secure: bool) -> Ele
     if not is_secure and not label and role in _NAMED_BY_CONTENT:
         label = ax_labels.descendant_text(node, secure_roles())
         child_derived = bool(label)
-    if not label and role not in TEXT_ROLES:
+    value, lossy = _shown_value(node, role, is_secure)
+    if not label and not value and role not in TEXT_ROLES:
         return None                                     # nothing a brain could refer to
     web_link = role == "AXLink" and bool(node.get("in_web"))
-    value, lossy = _shown_value(node, role, is_secure)
     return Element(id=len(read.elements) + 1, role=role, kind="securefield" if is_secure else kind, label=label,
         subrole=sub, focused=bool(node.get("focused")), enabled=reports_enabled(node.get("enabled")), secure=is_secure,
         frame=node.get("frame"), handle=node.get(T.HANDLE), in_web=bool(node.get("in_web")), region=region,
