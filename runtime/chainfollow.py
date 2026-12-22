@@ -19,6 +19,7 @@ from .progress.stagnation import calm
 from .progress.tracker import Progress
 from .result import Result
 from .replanwait import is_same_app_change
+from .revealed import find_revealed
 from .revision import STALE_READ, Reply, followed, is_same_one
 from .safety import StopFlag
 from .screencache import QUIET
@@ -116,8 +117,7 @@ def follow_chain(host: ChainHost, state: ChainState) -> ChainStep:
 
 
 def _is_cloud_directional_scroll_chain(state: ChainState, next_action: Action) -> bool:
-    return (state.cloud and _is_directional_scroll(state.action)
-            and _is_directional_scroll(next_action))
+    return state.cloud and _is_directional_scroll(state.action) and _is_directional_scroll(next_action)
 
 
 def _is_directional_scroll(action: Action) -> bool:
@@ -230,8 +230,8 @@ def _kept_action(state: ChainState, fresh: Snapshot, next_action: Action) -> tup
         return next_action, keeps
 
     if next_action.start is not None and state.picture is not None:
-        line = PointLine(next_action, state.reply.snapshot, fresh, state.picture, state.pictures)
-        revived = revive_point_line(line) or follow_own_step(line, state.action)
+        line = PointLine(next_action, state.reply.snapshot, fresh, state.picture, state.pictures, state.reply.earlier)
+        revived = revive_point_line(line) or follow_own_step(line, state.action) or find_revealed(line)
         if revived is None:
             return next_action, False
 

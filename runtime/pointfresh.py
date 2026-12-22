@@ -35,6 +35,7 @@ class PointLine:
     fresh: Snapshot
     picture: Picture | None
     pictures: PictureRequest | None
+    earlier: tuple[Snapshot, ...] = ()      # what the turns before this one were planned on, the latest first
 
 
 def revive_point_line(line: PointLine) -> Action | None:

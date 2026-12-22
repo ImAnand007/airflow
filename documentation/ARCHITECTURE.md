@@ -949,7 +949,9 @@ key and needs what it needs (`moving/rules.py`): no text field with the keyboard
 
 A point line planned on a picture survives a re-read when the surface is the same element in the same
 frame and the pictured region around its points did not change, so a page that renumbers its elements
-does not force the point to be planned again (`runtime/pointfresh.py`).
+does not force the point to be planned again (`runtime/pointfresh.py`). A click on the page behind a dialog, in the
+reply that closes it, goes on as a press of the control that is there then, when one of the last four reads had it at the
+same place with the same name and it has no risk (`runtime/revealed.py`).
 
 A turn that can only be seen (one clause about a surface with no names, not a task) receives the
 short instructions in `data/prompts/sight.txt` and, from the tree, only what the picture shows.

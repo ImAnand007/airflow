@@ -17,6 +17,7 @@ SUPERSEDED = "the request changed after this line was planned: it answers words 
 STALE_READ = "planned on an earlier read of the screen: its element ids were read again since"
 NOTHING_CAME = "not done, because the click before it changed nothing on the screen: work out the steps again from here"
 NOTHING_DRAWN = "nothing_drawn"      # the reason that has its own account
+MOST_EARLIER_READS = 4
 DRAFT_CLAUSE = -1      # the key of a plan made while the user speaks: never the index of a clause
 
 
@@ -185,6 +186,7 @@ class Reply:
     generation: int
     snapshot: Snapshot | None
     behind: Snapshot | None = None           # the read before a menu opened over it: the planner still names its controls
+    earlier: tuple[Snapshot, ...] = ()       # what the turns before this one were planned on, the latest first
     positions_taken: set[int] = field(default_factory=set)
     sent_again: list[Action] = field(default_factory=list)
 
@@ -210,6 +212,16 @@ class Reply:
 
             self.positions_taken.add(action.position)
             yield action
+
+
+def next_reply(earlier: Reply | None, generation: int, snapshot: Snapshot) -> Reply:
+    """The reply of a turn planned on this read, which knows what the turns before it were planned on."""
+    if earlier is None or earlier.snapshot is None:
+        return Reply(generation, snapshot)
+
+    reads = (earlier.snapshot, *earlier.earlier)[:MOST_EARLIER_READS]
+
+    return Reply(generation, snapshot, behind_menu(earlier, snapshot), reads)
 
 
 def behind_menu(earlier: Reply | None, snapshot: Snapshot) -> Snapshot | None:

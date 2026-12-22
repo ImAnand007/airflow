@@ -40,7 +40,7 @@ from .progress.tracker import Progress, STUCK, UNVERIFIED
 from .progress.traversal import Traversal
 from .recall.delivery import RecallDelivery, RecallTurn
 from .routing import activity_like
-from .revision import STALE_READ, SUPERSEDED, Reply, Revision, behind_menu, followed, is_stale, located, why_stale
+from .revision import STALE_READ, SUPERSEDED, Revision, followed, is_stale, located, next_reply, why_stale
 from .rows import is_forward_scroll
 from .session_policy import load_app_notes, load_waits as _waits, log_fields, recognize_lines as recognize_lines
 from .session_policy import keep_words as keep_words, public_action_line as public_action_line
@@ -340,7 +340,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
                     snapshot=brief.screen(snap, history) if takes_notes else snap, picture=planner_picture,
                     told=told if conversation else briefing.told(told), given=given, short_prompt=short_prompt,
                     conversation=conversation, traversal=traversal, pending_plan=pending_plan, takes_notes=takes_notes))
-                reply = Reply(self.generation, snap, behind_menu(reply, snap))
+                reply = next_reply(reply, self.generation, snap)
                 picture_available = picture is not None
                 plan = request.suggestions(reply.once(turns.lines(plan, budget.automatic)), picture.element_id if picture else None)
                 plan = words.lines(motion.lines(plan, history))
