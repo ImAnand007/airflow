@@ -328,13 +328,23 @@ fast:
     - say: ["pausá", "pausa", "pausar", "pausalo", "pausala", "poné pausa", "ponele pausa", "pausá el video", "pausá la música", "pausá la canción", "pará la música", "pará el video",
             "reanudá", "reanudar", "despausá", "seguí reproduciendo", "dale play", "play", "continuá la música", "continuá el video"]
       do: ["key playpause"]
-    - say: ["siguiente canción", "siguiente tema", "próxima canción", "próximo tema", "pasá de canción", "pasá de tema", "poné la siguiente", "pasá a la siguiente", "saltá esta canción"]
+    - say: ["siguiente canción", "siguiente tema", "próxima canción", "próximo tema", "pasá de canción", "pasá de tema", "poné la siguiente", "pasá a la siguiente", "saltá esta canción",
+            "pasá a la siguiente canción", "pasar a la siguiente canción", "pasá a la próxima canción", "pasá a la canción siguiente",
+            "pasá al siguiente tema", "pasá al próximo tema", "poné la siguiente canción", "poné la próxima canción",
+            "poné el siguiente tema", "andá a la siguiente canción"]
       do: ["key next"]
-    - say: ["canción anterior", "tema anterior", "poné la anterior", "volvé a la canción anterior"]
+    - say: ["canción anterior", "tema anterior", "poné la anterior", "volvé a la canción anterior",
+            "pasá a la canción anterior", "poné la canción anterior", "volvé al tema anterior", "poné el tema anterior"]
       do: ["key previous"]
-    - say: ["subí el volumen", "subir el volumen", "subile el volumen", "subile el volumen al video", "subí el volumen del video", "subile", "más volumen", "más fuerte", "subí un poco el volumen"]
+    - say: ["subí el volumen", "subir el volumen", "subile el volumen", "subile el volumen al video", "subí el volumen del video", "subile", "más volumen", "más fuerte", "subí un poco el volumen",
+            "subí el volumen un poco", "subí el volumen un toque", "subir un poco el volumen", "subir el volumen un poco",
+            "subile un poco", "subile un toque", "subile un poco más", "subile un poco el volumen", "subile un poco al volumen",
+            "subile al volumen", "subile el volumen un poco"]
       do: ["key volumeup", "key volumeup"]
-    - say: ["bajá el volumen", "bajar el volumen", "bajale el volumen", "bajale el volumen al video", "bajá el volumen del video", "bajale", "menos volumen", "más bajo", "bajá un poco el volumen"]
+    - say: ["bajá el volumen", "bajar el volumen", "bajale el volumen", "bajale el volumen al video", "bajá el volumen del video", "bajale", "menos volumen", "más bajo", "bajá un poco el volumen",
+            "bajá el volumen un poco", "bajá el volumen un toque", "bajar un poco el volumen", "bajar el volumen un poco",
+            "bajale un poco", "bajale un toque", "bajale un poco más", "bajale un poco el volumen", "bajale un poco al volumen",
+            "bajale al volumen", "bajale el volumen un poco"]
       do: ["key volumedown", "key volumedown"]
     - say: ["silenciá", "silenciar", "silencio", "muteá", "mute", "poné en silencio", "sacale el sonido", "silenciá la compu", "activá el sonido", "desmuteá", "sacá el silencio"]
       do: ["key mute"]

@@ -12,6 +12,13 @@ from runtime.fast import READY, Router
     ("es", "subí el volumen", ("key volumeup", "key volumeup")),
     ("es", "bajale", ("key volumedown", "key volumedown")),
     ("es", "silenciá", ("key mute",)),
+    ("es", "subí el volumen un poco", ("key volumeup", "key volumeup")),
+    ("es", "subile un poco", ("key volumeup", "key volumeup")),
+    ("es", "bajale un poco", ("key volumedown", "key volumedown")),
+    ("es", "bajá el volumen un poco, por favor", ("key volumedown", "key volumedown")),
+    ("es", "pasá a la siguiente canción", ("key next",)),
+    ("es", "poné la próxima canción", ("key next",)),
+    ("es", "pasá a la canción anterior", ("key previous",)),
     ("en", "pause the music", ("key playpause",)),
     ("en", "skip this song", ("key next",)),
     ("en", "turn up the volume", ("key volumeup", "key volumeup")),
@@ -20,6 +27,14 @@ from runtime.fast import READY, Router
 def test_media_requests_are_rules(code, text, lines):
     steps = Router().parse(text, code, final=True)
     assert [(s.status, s.recipe) for s in steps] == [(READY, lines)]
+
+
+@pytest.mark.parametrize("text", ["bajale un poco el brillo", "subí el volumen al máximo", "bajá un poco",
+                                  "pasá a la siguiente pestaña", "pasá a la siguiente canción de la lista"])
+def test_a_request_about_something_else_presses_no_media_key(text):
+    steps = Router().parse(text, "es", final=True)
+
+    assert all(not step.recipe for step in steps)
 
 
 def test_a_media_key_is_posted_as_a_system_key_and_not_looked_up_as_a_letter(monkeypatch):
