@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from dataclasses import replace
 
-from . import cellbox, clicktrail, dragresult, drawnwords, erasure, keys, me, relevance, surface
+from . import cellbox, clicktrail, dragresult, drawnmove, drawnwords, erasure, keys, me, relevance, surface
 from .axtree import Element, Snapshot, untrusted_text
 from .pagetext import MAX_CHARS as NOTE_CHARS   # a note is at most a whole page's text; it was cut at 4000, a third of one
 from .progress import effectmark
@@ -143,5 +143,7 @@ def user_message(lang: str, transcript: str, snap: Snapshot | None, history: lis
         parts.append(held_back)
     if compare_first := dragresult.hint(history, notes):
         parts.append(compare_first)
+    elif by_outline := drawnmove.hint(snap, notes, transcript, lang):
+        parts.append(by_outline)
     message = "\n\n".join(parts)
     return vault.hide(message) if vault is not None else message

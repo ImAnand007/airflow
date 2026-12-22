@@ -33,6 +33,7 @@ Spreadsheets and documents:
 - Words of a text document that is only drawn are selected with the find of the document before they are erased,
   replaced or formatted, instead of by a point that may take the line beside. A change that ran is compared with the
   picture before anything else is done to the document.
+- To move a selected text box of a drawn document, the planner is told to take its outline and not its inside or a handle.
 
 Listening and speaking:
 

@@ -1017,6 +1017,15 @@ only_waits:
             "se instale", "se actualice", "se suba", responda, respondan, conteste, contesten, "me responda",
             "me respondan", "me conteste", "me contesten", "esté listo", "esté lista", "haya terminado"]
 
+# A request to move the text box of a drawn document ("mové el cuadro del título más abajo"): it says that it moves,
+# what and where to (runtime/drawnmove.py). A shape or an image is not listed: it is moved by its inside.
+text_box_moves:
+  verbs: [mové, mueve, mueva, mover, moveme, corré, corre, correr, desplazá, desplaza, desplazar, arrastrá, arrastra,
+          arrastrar]
+  boxes: ["cuadro de texto", "cuadros de texto", "cuadro del título", "caja de texto", título, títulos, subtítulo,
+          subtítulos, encabezado, texto]
+  places: [abajo, arriba, derecha, izquierda, centro, medio, debajo, encima, esquina, costado, lado, borde]
+
 # The first word of the tools of a page that take back a step and repeat it (runtime/drawndocument.py).
 history_tools:
   undo: [deshacer]

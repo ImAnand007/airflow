@@ -904,6 +904,14 @@ only_waits:
             "is over", "is ready", "has finished", "has ended", "has loaded", "it's done", "it's finished",
             "it's complete", "it's over", "it's ready", "to finish", "to end", "to load"]
 
+# A request to move the text box of a drawn document ("move the title box down"): it says that it moves, what and where
+# to (runtime/drawnmove.py). A shape or an image is not listed: it is moved by its inside.
+text_box_moves:
+  verbs: [move, moving, drag, shift, nudge, reposition]
+  boxes: ["text box", "text boxes", textbox, "title box", title, titles, subtitle, subtitles, heading, text]
+  places: [down, up, left, right, above, below, under, lower, higher, center, centre, middle, corner, top, bottom, side,
+           edge]
+
 # The first word of the tools of a page that take back a step and repeat it (runtime/drawndocument.py).
 history_tools:
   undo: [undo]

@@ -5,7 +5,7 @@ from collections.abc import Sequence
 from . import cellbox
 from .clipboard_shortcuts import normalized_keys
 from .controlaction import is_editable_text
-from .drawndocument import is_drawn_document, shows_a_word
+from .drawndocument import is_all_text, is_drawn_document, shows_a_word
 from .erasure import erases, steps_that_ran
 from .snapshot import Element, Snapshot
 from .surface import SURFACE_KIND
@@ -48,11 +48,8 @@ def hint(snapshot: Snapshot | None, request: str, code: str, history: Sequence[s
 
 
 def _is_flowing_text(snapshot: Snapshot) -> bool:
-    """Whether a drawn document is all text. One with a second text area, such as the notes of a slide, holds its words
-    in boxes, which a click reaches."""
-    areas = [element for element in snapshot.elements if element.kind == "textarea" and element.in_web]
-
-    return _drawing(snapshot) is not None and len(areas) == 1 and is_drawn_document(snapshot)
+    """Whether a picture shows a drawn document that is all text. A click reaches the words that are in a box."""
+    return _drawing(snapshot) is not None and is_all_text(snapshot) and is_drawn_document(snapshot)
 
 
 def _select_by_place(snapshot: Snapshot) -> str:

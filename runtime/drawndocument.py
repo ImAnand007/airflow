@@ -25,6 +25,11 @@ def is_drawn_document(snapshot: Snapshot) -> bool:
     return is_an_editor(snapshot) and not cellbox.is_in_a_sheet(snapshot)
 
 
+def is_all_text(snapshot: Snapshot) -> bool:
+    """Whether the page has no other text area. One that has, such as the notes of a slide, holds its words in boxes."""
+    return sum(element.kind == "textarea" and element.in_web for element in snapshot.elements) == 1
+
+
 def is_an_editor(snapshot: Snapshot) -> bool:
     """Whether a page offers its own undo and redo, which only a page where something is made has."""
     first_words = {word for element in snapshot.elements if element.in_web for word in words(element.label)[:1]}

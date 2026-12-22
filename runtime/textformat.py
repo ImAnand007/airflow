@@ -11,6 +11,7 @@ from .clipboard_shortcuts import normalized_keys
 from .lang import available, document, fold
 from .relevance.tokens import words
 from .result import DONE
+from .snapshot import Element
 from .world.phrasing import listed_in, naming_words, spoken
 
 if TYPE_CHECKING:
@@ -73,6 +74,11 @@ def missed_its_text(report: Report) -> bool:
 
     return formats_nothing(replace(line, kind=entry.get("kind") or line.kind, label=entry.get("label") or line.label)
                            for entry, line in lines if line is not None)
+
+
+def is_format_control(element: Element) -> bool:
+    """Whether a control of the window, and not an item of the menu bar, turns a format of the text on or off."""
+    return element.enabled and element.kind != "menu" and not _names().isdisjoint(words(element.label))
 
 
 def sets_a_format(line: str) -> bool:
