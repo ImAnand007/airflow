@@ -175,6 +175,20 @@ class Screen:
 
         return ""
 
+    def compared_with(self, before: Screen, change: str) -> Screen:
+        """This screen with the picture the next one is compared with: the older one while nothing changed in it, and
+        while a read in the middle of a reply, which carries none, is of the same window."""
+        is_unpictured_step = not self.pixels and change and self.is_same_window(before)
+        if before.pixels and (is_unpictured_step or (self.pixels and not change)):
+            return replace(self, pixels=before.pixels, appearance=before.appearance)
+
+        return self
+
+    def is_same_window(self, other: Screen) -> bool:
+        """Whether two reads are of one window of one app, under the same dialog."""
+        return (self.window, self.document_title) == (other.window, other.document_title) and (
+            self.window_handle == other.window_handle)
+
     def differs(self, after: Screen) -> bool:
         """Whether the pictures of two reads differ anywhere, whatever a step was expected to change."""
         return bool(self.detail and after.detail and self.detail.differs(after.detail))

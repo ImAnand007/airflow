@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 from collections import deque
-from dataclasses import replace
 from typing import TYPE_CHECKING
 
 from ..actions import Action
@@ -112,8 +111,7 @@ class Progress:
             change = (self._origin or before).change(after, self.gesture)
             if change:
                 self._origin = self.gesture = None
-            if not change and before.pixels and after.pixels:
-                self.current = replace(after, pixels=before.pixels, appearance=before.appearance)
+            self.current = after.compared_with(before, change)
             if (not change and action and action.verb == "key" and action.text in ("cmd+n", "command+n")
                     and before.window_handle is not None and not before.named_native_window and after.named_native_window):
                 change = DOCUMENT_APPEARED

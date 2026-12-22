@@ -100,3 +100,21 @@ def test_a_click_that_also_renames_a_control_of_the_page_does_not_end_the_task()
 
     assert not report.error
     assert session.ex.lines == ["press #1 80 80", "press #1 500 300", "press #1 300 300"]
+
+
+def test_keys_that_redraw_a_canvas_are_still_effective_after_one_that_also_renamed_a_control() -> None:
+    session = drawing_session("\n".join(["key down"] * 4))
+    run = session.ex.run
+
+    def saves(action: Action, snapshot: Snapshot, language: str) -> Result:
+        """Say that the document is being saved on the first key only, as an editor of a page does."""
+        session.reader.snapshot.elements[1].label = "Saving"
+        return run(action, snapshot, language)
+
+    session.ex.run = saves
+
+    report = session.handle("move it down", "en")
+
+    assert session.ex.lines == ["key down"] * 4
+    assert NO_EFFECT not in str(session.brain.histories)
+    assert report.finished and report.no_effect_steps == 0
