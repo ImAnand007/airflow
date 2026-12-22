@@ -4,6 +4,7 @@
     set("hola")       -> True when the text was written
     summarize(text)   -> how many characters it holds and its first words
     change_count()    -> a token that changes when the clipboard changes, or None
+    holds_more_than_text() -> True for a file or a picture
 
 Without an explicit pasteboard the platform host owns the clipboard. Nothing here raises: an
 unreadable clipboard is an empty one, and one that cannot be written says so.
@@ -15,6 +16,7 @@ from typing import Any
 # The plain-text pasteboard type. It is written as its literal value, not read from AppKit, so
 # asking for the text does not need the framework when a pasteboard was injected.
 TEXT_TYPE = "public.utf8-plain-text"
+FILE_TYPE = "public.file-url"
 
 NOTHING_SELECTED = ('nothing was selected; to take a part use copy "the text" or '
                     'select_text "the words" then copy, and copy_page takes the whole page')
@@ -50,6 +52,15 @@ def _read_change_count(pasteboard: Any) -> int | None:
         return None
 
     return _coerce_change_count(value)
+
+
+def _read_holds_more_than_text(pasteboard: Any) -> bool:
+    try:
+        types = list(pasteboard.types() or ())
+    except Exception:  # noqa: BLE001  a pasteboard that cannot say what it holds holds nothing
+        return False
+
+    return bool(types) and (FILE_TYPE in types or TEXT_TYPE not in types)
 
 
 def get(pasteboard: Any = None) -> str:
@@ -99,3 +110,15 @@ def change_count(pasteboard: Any = None) -> int | None:
         return None
 
     return _coerce_change_count(value)
+
+
+def holds_more_than_text(pasteboard: Any = None) -> bool:
+    """Whether the clipboard holds a file, a picture or anything else that is not a plain text."""
+    if pasteboard is not None:
+        return _read_holds_more_than_text(pasteboard)
+
+    try:
+        from . import host
+        return bool(host.current().clipboard.holds_more_than_text())
+    except Exception:  # noqa: BLE001  a clipboard that cannot say what it holds holds nothing
+        return False

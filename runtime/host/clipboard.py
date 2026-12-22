@@ -57,3 +57,11 @@ class MacClipboard:
             return None
 
         return clipboard.change_count(board)
+
+    def holds_more_than_text(self) -> bool:
+        """Whether the clipboard holds a file, a picture or anything else that is not a plain text."""
+        board = self._board()
+        if board is None:
+            return False
+
+        return clipboard.holds_more_than_text(board)

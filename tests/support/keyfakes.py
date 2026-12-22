@@ -81,8 +81,9 @@ class LiveReader:
 class Board:
     """A clipboard the executor reads and writes."""
 
-    def __init__(self, text: str = "") -> None:
+    def __init__(self, text: str = "", holds_file: bool = False) -> None:
         self.text = text
+        self.holds_file = holds_file
         self.revision = 0
 
     def get(self) -> str:
@@ -96,11 +97,14 @@ class Board:
     def change_count(self) -> int:
         return self.revision
 
+    def holds_more_than_text(self) -> bool:
+        return self.holds_file
+
 
 @contextmanager
-def clipboard(text: str = "") -> Iterator[Board]:
-    """Hold `text` on a clipboard installed on the host for one test."""
-    board = Board(text)
+def clipboard(text: str = "", holds_file: bool = False) -> Iterator[Board]:
+    """Hold `text`, and maybe a file or a picture, on a clipboard installed on the host for one test."""
+    board = Board(text, holds_file)
     host.set_host(SimpleNamespace(clipboard=board))
     try:
         yield board

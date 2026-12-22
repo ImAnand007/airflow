@@ -240,6 +240,9 @@ class Clipboard(Protocol):
     def change_count(self) -> int | None:
         """A token that changes when the clipboard contents change, or None."""
 
+    def holds_more_than_text(self) -> bool:
+        """Whether it holds a file, a picture or anything else that is not a plain text."""
+
 
 class Permissions(Protocol):
     """The permissions the agent needs, and how to ask for them.

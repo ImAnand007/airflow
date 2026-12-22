@@ -152,6 +152,9 @@ def _pasted_detail(request: PasteRequest, text: str) -> str:
     if _hides_paste_text(request, field):
         return f"pasted into {where}"
     if not text:
+        if clipboard.holds_more_than_text():
+            return f"pasted into {where}: a file or a picture, not a text"
+
         return f"pasted into {where}, but the clipboard holds no text"
 
     excerpt = " ".join(text.split())[:DETAIL_CHARS]
@@ -176,7 +179,7 @@ def perform_paste(host: PasteHost, request: PasteRequest) -> Result:
     """Paste the clipboard where focused or into a target, guarding risky revisions."""
     action = request.action
     text = clipboard.get()
-    if action.verb == "paste" and not text:
+    if action.verb == "paste" and not text and not clipboard.holds_more_than_text():
         return Result(FAILED, action.line(), "the clipboard is empty")
     if _nowhere_to_paste(request):
         return Result(FAILED, action.line(), NO_FOCUS)
