@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from dataclasses import replace
 
 import pytest
 
@@ -49,6 +50,14 @@ def test_it_continues_as_soon_as_the_screen_changed_and_then_held_still() -> Non
 
     assert last is not None and signature(last) != signature(before)
     assert spent < WAITS.maximum_s          # it stopped as soon as the change had held
+
+
+def test_a_title_that_ticks_does_not_keep_the_screen_from_being_still() -> None:
+    ticking = [replace(screen("b"), window=f"w | seconds={second}") for second in range(40)]
+    spent, last = settle(reader(screen("a"), *ticking), screen("a"))
+
+    assert last is not None and last.texts == ["b"]
+    assert spent < WAITS.maximum_s
 
 
 def test_it_gives_up_at_the_maximum_when_nothing_changes() -> None:

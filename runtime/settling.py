@@ -85,6 +85,8 @@ def settle_until_stable(read: Callable[[], Snapshot], before: int, waits: Waits,
                         stopped: Callable[[], bool]) -> tuple[float, Snapshot | None]:
     """Read until the screen moved away from `before` and then held still, or time ran out.
 
+    A title or a clock that ticks does not keep it from being still.
+
     Args:
         read: The cheap read of the window, taken again and again.
         before: The signature of the screen taken before the action.
@@ -100,11 +102,11 @@ def settle_until_stable(read: Callable[[], Snapshot], before: int, waits: Waits,
     deadline = start + waits.maximum_s
     last: Snapshot | None = None
     changed_at: float | None = None
-    seen = before
+    seen: int | None = None
     while not stopped():
         read_at = clock()
         last = read()
-        current = signature(last)
+        current = None if changed_at is None and signature(last) == before else _content(last)
         now = clock()
         if stopped():
             return max(0.0, now - start), last
