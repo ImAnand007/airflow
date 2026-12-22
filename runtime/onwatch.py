@@ -40,6 +40,7 @@ class Watch:
         self._is_declared = False            # nothing was done on the Mac since the planner said what it waits for
         self._owes_a_reminder = self._has_waited = self._was_sent_back = False
         self._early_answer = ""
+        self._news_shown = self._news_told = 0         # a round that only looks again shows the news to nobody
         self._sightings = Sightings(budget.clock)
         self._advice = Advice(budget.clock)
         self._deadline = Deadline(budget.clock)
@@ -72,8 +73,7 @@ class Watch:
 
         if has_acted:
             self._acted(before_the_watch=starts)
-        else:
-            self.saw(snapshot)
+        self.saw(snapshot)
         if says_what and not self._is_declared:
             progress.history.extend((action.line(),) if action.awaited else ())       # a wait for a place is told as it ends
             self._is_declared = True
@@ -97,7 +97,9 @@ class Watch:
 
         note = "\n".join(filter(None, (self._sightings.note(), self._deadline.note())))
 
-        advice, has_news = self._advice.current(self._sightings.quiet_seconds()), self._sightings.take_news()
+        advice = self._advice.current(self._sightings.quiet_seconds())
+        self._news_shown = self._sightings.news_count
+        has_news = self._news_shown > self._news_told
 
         return [WatchNote(note, advice, is_quiet=self._is_declared and not has_news and not advice)]
 
@@ -121,6 +123,7 @@ class Watch:
         has_waited, self._has_waited = self._has_waited, False
         was_sent_back, self._was_sent_back = self._was_sent_back, False
         self._advice.told()
+        self._news_told = self._news_shown
         if ran_an_action and not has_waited:
             self._acted()
 

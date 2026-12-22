@@ -33,7 +33,7 @@ class Sighting:
 class Sightings:
     def __init__(self, clock: Callable[[], float]) -> None:
         """Remember which texts came and went, so that one that is gone by the planner's next turn is still told."""
-        self._clock, self._has_news = clock, False
+        self._clock, self._news_count = clock, 0
         self._began_at_s = self._news_at_s = 0.0
         self._reads: dict[str, tuple[frozenset[str], frozenset[str]]] = {}
         self._kept: list[Sighting] = []
@@ -63,7 +63,8 @@ class Sightings:
 
         What came while the action ran cannot be told from it, so the next turn is one with news.
         """
-        self._news_at_s, self._has_news = self._clock(), True
+        self._news_at_s = self._clock()
+        self._news_count += 1
         self._reads.clear()
         self._figures.forget()
 
@@ -71,11 +72,10 @@ class Sightings:
         """How long ago a text last appeared, or the task last acted."""
         return self._clock() - self._news_at_s
 
-    def take_news(self) -> bool:
-        """Whether words came or went since this was last asked, and not only figures or the picture."""
-        has_news, self._has_news = self._has_news, False
-
-        return has_news
+    @property
+    def news_count(self) -> int:
+        """How many times words came or went, and not only figures or the picture."""
+        return self._news_count
 
     def note(self) -> str:
         """What came and went, for the planner."""
@@ -103,7 +103,7 @@ class Sightings:
             self._news_at_s = self._clock()
         else:
             self._went_at_s[name] = self._clock()
-        self._has_news = True
+        self._news_count += 1
         self._kept.append(Sighting(self._seconds(), change, text))
         if len(self._kept) > MOST_SIGHTINGS:
             del self._kept[_least_telling(self._kept)]

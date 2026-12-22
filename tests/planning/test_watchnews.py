@@ -1,26 +1,73 @@
 from __future__ import annotations
 
+from runtime import watchadvice
+from runtime.actions import Action
+from runtime.longtask import Budget
+from runtime.onwatch import Watch
+from runtime.progress.tracker import Progress
+from runtime.session_types import Report
 from runtime.sightings import Sightings
 from runtime.snapshot import Snapshot
+from tests.support.watch_fakes import LIMITS
 
 APP = {"name": "Board", "pid": 3}
+AWAITED = Action("wait", text="Ana declines")
 
 
-def test_only_words_that_come_or_go_are_news_and_only_once() -> None:
+def _shows(*texts: str) -> Snapshot:
+    return Snapshot(app=APP, window="Board", texts=list(texts))
+
+
+def _watch_that_told_its_first_turn() -> Watch:
+    progress = Progress(Report(lang="en", transcript="if Ana declines, call Luis"), [], None)
+    watch = Watch(Budget(3, 3, limits=dict(LIMITS), clock=lambda: 0.0), progress)
+    watch.waits(AWAITED, _shows("Pending"), has_acted=False)
+    watch.notes()
+    watch.round_goes_on(ran_an_action=False, has_only_told=False)
+
+    return watch
+
+
+def test_only_words_that_come_or_go_are_news() -> None:
     sightings = Sightings(lambda: 0.0)
     sightings.begin()
-    for texts, is_news in ((["12:00:01", "Pending"], False), (["12:00:02", "Pending"], False),
-                           (["12:00:03", "Pending", "Ana declined"], True), (["12:00:04", "Pending", "Ana declined"], False)):
-        sightings.see("turn", Snapshot(app=APP, window="Board", texts=texts))
+    for texts, news_count in ((["12:00:01", "Pending"], 0), (["12:00:02", "Pending"], 0),
+                           (["12:00:03", "Pending", "Ana declined"], 1), (["12:00:04", "Pending", "Ana declined"], 1)):
+        sightings.see("turn", _shows(*texts))
 
-        assert sightings.take_news() is is_news
+        assert sightings.news_count == news_count
 
 
-def test_the_turn_after_an_action_may_bring_what_came_while_it_ran() -> None:
-    sightings = Sightings(lambda: 0.0)
-    sightings.begin()
-    sightings.see("turn", Snapshot(app=APP, window="Board", texts=["Pending"]))
-    sightings.forget_screen()
-    sightings.see("turn", Snapshot(app=APP, window="Board", texts=["Pending", "Ana declined"]))
+def test_news_that_a_round_only_looked_at_is_still_news_on_the_next_turn_of_the_planner() -> None:
+    watch = _watch_that_told_its_first_turn()
+    assert watchadvice.is_quiet(watch.notes())
 
-    assert sightings.take_news() and not sightings.take_news()
+    watch.saw(_shows("Pending", "Ana declined"))
+    looks = [watchadvice.is_quiet(watch.notes()) for _ in range(2)]
+    watch.round_goes_on(ran_an_action=False, has_only_told=False)
+
+    assert looks == [False, False]
+    assert watchadvice.is_quiet(watch.notes())
+
+
+def test_what_shows_after_the_step_that_a_reply_ran_before_its_wait_is_news() -> None:
+    watch = _watch_that_told_its_first_turn()
+
+    watch.waits(AWAITED, _shows("Cue ready"), has_acted=True)
+    watch.saw(_shows("Cue ready", "Ana declined"))
+    notes = watch.notes()
+
+    assert 'appeared: "Ana declined"' in notes[0] and "Cue ready" not in notes[0]
+    assert not watchadvice.is_quiet(notes)
+
+
+def test_the_turn_after_a_step_may_bring_what_came_while_it_ran() -> None:
+    watch = _watch_that_told_its_first_turn()
+
+    watch.waits(AWAITED, _shows("Cue ready", "Ana declined"), has_acted=True)
+    quiet_turns = []
+    for _ in range(2):
+        quiet_turns.append(watchadvice.is_quiet(watch.notes()))
+        watch.round_goes_on(ran_an_action=False, has_only_told=False)
+
+    assert quiet_turns == [False, True]
