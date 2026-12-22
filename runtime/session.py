@@ -49,6 +49,7 @@ from .session_types import FrontContext as FrontContext, Report
 from .sessionfront import SessionFront, not_answering
 from .taskends import Ending, TaskEnds
 from .turnwaits import TurnWaits
+from .wordwait.hold import WordWaits
 from .world.hooks import LearnedSession, Opening
 
 LOG = os.path.join(environment.variable("LOGS") or os.path.join(axtree.ROOT, "logs"), "session.jsonl")
@@ -174,6 +175,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
         is_over = lambda: self.ex.stop.is_set() or self._was_superseded(ticket)
         may_run = lambda action: action.verb not in forbid or (permit is not None and permit(action))
         motion = MovingSurface(Pace(self.monotonic, self.reader, is_over), self.watches, self.place_limits)
+        words = WordWaits(motion.pace, self._window_only, watch, budget, history, lang)
         visual = first_observation or VisualTurn(is_over, motion.watch, repaint=Repaint(
             hitcheck.center_check(self.reader), hitcheck.point_check(self.reader, getattr(self.ex, "read_point", None))))
         ocr_cache = self._ocr_cache()
@@ -198,7 +200,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
                 if first_snap is not None:
                     snap, rep.seen = first_snap, None     # read by someone else, some time ago: not vouched for
                 else:
-                    fresh_read = traversal or budget.waits or (progress and progress.needs_fresh_read)
+                    fresh_read = traversal or budget.waits or words.has_waited or (progress and progress.needs_fresh_read)
                     kept_read = None if fresh_read else motion.kept_read()
                     heard = None if fresh_read or kept_read else self._listen(None, front=True)
                     snap = kept_read or self._once_it_answers(self._read_front(traversal or heard), pressed)
@@ -253,7 +255,8 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
                     conversation=conversation))
                 wants_picture = (may_show and pending_plan is None and bool(snap.elements)
                                  and (looking.always() or asked_to_look or by_sight or looking.is_needed(snap)))
-                heard_front = None if budget.waits or asked_to_look or motion.is_moving else self._listen(None, front=True)
+                is_quiet = not (budget.waits or words.has_waited or asked_to_look or motion.is_moving)
+                heard_front = self._listen(None, front=True) if is_quiet else None
                 ahead = roundpicture.start(pictures, snap, wants_picture and heard_front is None
                                            and replay_picture is None and first_picture is None)
                 picture = None
@@ -338,7 +341,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
                 reply = Reply(self.generation, snap, behind_menu(reply, snap))
                 picture_available = picture is not None
                 plan = request.suggestions(reply.once(turns.lines(plan, budget.automatic)), picture.element_id if picture else None)
-                plan = motion.lines(plan, history)
+                plan = words.lines(motion.lines(plan, history))
                 held = []                           # (a line read ahead, the screen read it was checked on)
                 while True:
                     action, bound = held.pop() if held else (next(plan, None), reply.generation)
@@ -388,11 +391,15 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
                         continue
                     if action.seconds is not None or action.is_trap:      # the planner timed the next line itself
                         round_wait.read_only_replan = replan = True
-                        if motion.can_watch(action):
+                        if action.awaits_words or motion.can_watch(action):
                             round_wait.idle_wait = True
                             if watch.waits(action, snap, has_acted=ran > 0):
                                 self._teach_nothing()
-                        if motion.holds(action, history):
+                        if action.awaits_words and (came := words.hold(action, plan, reply, snap, has_acted=ran > 0)):
+                            self.generation, snap = self.generation + 1, came
+                            visual.arm(snap, self.watches)
+                            continue
+                        if not action.awaits_words and motion.holds(action, history):
                             continue
                         break
                     if action.verb == "wait" and not cloud:   # the selector thinks the command is unfinished

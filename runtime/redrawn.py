@@ -27,6 +27,31 @@ def carried[Read: Snapshot | None](planned: Read, fresh: Snapshot) -> Read:
         for element in planned.elements])
 
 
+def tied_by_name(planned: Snapshot | None, fresh: Snapshot) -> Snapshot | None:
+    """An earlier read with the controls that are no longer there tied to the ones of their kind and name, in any place.
+
+    It is for the lines that a reply prepared long before: the page may have been drawn again around them. A control whose
+    name, or the item it is in, does not tell it from the others stays as it was, and its line is then refused.
+    """
+    if planned is None or strictness.is_strict():
+        return planned
+    live = {element.handle for element in fresh.elements if element.handle is not None}
+    counts = Counter(map(_name_in_its_item, planned.elements)), Counter(map(_name_in_its_item, fresh.elements))
+    again = {_name_in_its_item(element): element for element in fresh.elements}
+
+    def is_told_apart(element: Element) -> bool:
+        return bool(element.label) and all(counted[_name_in_its_item(element)] == 1 for counted in counts)
+
+    return replace(planned, elements=[
+        replace(element, handle=again[_name_in_its_item(element)].handle)
+        if element.handle is not None and element.handle not in live and is_told_apart(element) else element
+        for element in planned.elements])
+
+
+def _name_in_its_item(element: Element) -> tuple[object, ...]:
+    return *_name(element), element.item
+
+
 def _tied(element: Element, fresh: Snapshot, names: tuple[Counter, Counter]) -> Element:
     again = fresh.get(element.id)
     is_the_only_one = bool(element.label) and all(counted[_name(element)] == 1 for counted in names)
