@@ -24,7 +24,8 @@ from .judging.completion import Completion, report_allows_success
 from .judging.evidence import EvidenceRequest
 from .judging.hooks import JudgedSession, early_for
 from .judging.progress import JudgingProgress
-from .moving.pace import Pace, not_held
+from .moving.pace import Pace
+from .moving.surface import MovingSurface
 from .notebook import PageReads
 from .picturebudget import PictureBudget
 from .picturescreen import PictureScreen
@@ -170,9 +171,10 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
         turns, wants_early = TurnWaits.for_request(transcript, lang), False
         is_over = lambda: self.ex.stop.is_set() or self._was_superseded(ticket)
         may_run = lambda action: action.verb not in forbid or (permit is not None and permit(action))
-        visual = first_observation or VisualTurn(is_over, repaint=Repaint(
+        motion = MovingSurface(Pace(self.monotonic, self.reader, is_over), self.watches)
+        visual = first_observation or VisualTurn(is_over, motion.watch, repaint=Repaint(
             hitcheck.center_check(self.reader), hitcheck.point_check(self.reader, getattr(self.ex, "read_point", None))))
-        ocr_cache, pace = self._ocr_cache(), Pace(self.monotonic, self.reader, is_over)
+        ocr_cache = self._ocr_cache()
         try:
             if not (is_dry_run or single_action or traversal or look or sight or request.field_labels or "press" in forbid):
                 self._open_course(Opening(rep, history, t0, is_over, may_run))
@@ -318,6 +320,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
                     asked_to_look = False
                 told = projection.view(windowed=budget.long or automatic)
                 drafted = pending_plan is not None
+                motion.begin(picture)
                 planner_picture = picture or roundpicture.behind_menu(pictures, snap)
                 if picture is not None and replay_picture is None and pictures is not None:
                     planner_picture = pictures.for_planner(snap, picture)
@@ -332,7 +335,6 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
                 reply = Reply(self.generation, snap, behind_menu(reply, snap))
                 picture_available = picture is not None
                 plan = request.suggestions(reply.once(turns.lines(plan, budget.automatic)), picture.element_id if picture else None)
-                pace.begin(self.monotonic())
                 held = []                           # (a line read ahead, the screen read it was checked on)
                 while True:
                     action, bound = held.pop() if held else (next(plan, None), reply.generation)
@@ -355,6 +357,8 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
                     if not got_any and early_done is not None and early_done.is_finished():
                         rep.finished, rep.early_done = True, True
                         break
+                    if not got_any:
+                        motion.reply_begins()
                     got_any = True
                     if verify_list_end and not is_forward_scroll(action):
                         rep.error = UNVERIFIED
@@ -380,9 +384,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
                         continue
                     if action.seconds is not None:            # the planner timed the next line itself
                         round_wait.read_only_replan = replan = True
-                        is_held = pace.hold(action.seconds)
-                        history.append(action.line() if is_held else not_held(action.line()))
-                        if is_held:
+                        if motion.pace.holds(action.seconds, history, action.line()):
                             continue
                         break
                     if action.verb == "wait" and not cloud:   # the selector thinks the command is unfinished
@@ -460,7 +462,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
                     if not cloud and again and action.verb not in ("key", "scroll"):
                         rep.finished, rep.repeated = True, action.line()
                         break
-                    pace.arrive()
+                    motion.pace.arrive()
                     heard = self._listen(snap)                # what the app says from here on is about this action
                     self.ex.point_origin = surface.sent_frame(reply.snapshot, picture, getattr(self.brain, "last", None))
                     chained_key = action.verb == "key" and snap is not reply.snapshot

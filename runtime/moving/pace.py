@@ -18,21 +18,32 @@ class Pace:
     clock: Callable[[], float]
     reader: Pumper
     stopped: Callable[[], bool]
-    _since: float = field(default=0.0, init=False)
+    since: float = field(default=0.0, init=False)     # when the line before ran, or the picture was taken
     _due: float | None = field(default=None, init=False)
     _held_in_seconds: float = field(default=0.0, init=False)
 
     def begin(self, seen_at: float) -> None:
         """Start a reply: a wait before its first line counts from the moment its picture was taken."""
-        self._since, self._due, self._held_in_seconds = seen_at, None, 0.0
+        self.since, self._due, self._held_in_seconds = seen_at, None, 0.0
 
-    def hold(self, seconds: float) -> bool:
-        """Wait for most of what a timed line asks, counted from the line before it, or say it is too long."""
-        if seconds > LONGEST_WAIT_IN_SECONDS or self._held_in_seconds + seconds > LONGEST_SERIES_IN_SECONDS:
+    def holds(self, seconds: float, history: list[str], line: str) -> bool:
+        """Wait for most of what a timed line asks, counted from the line before it.
+
+        Args:
+            seconds: What the line asks.
+            history: What the planner is told: the line, or why it was not waited for.
+            line: The line as the planner wrote it.
+
+        Returns:
+            Whether the reply goes on; a wait that is too long ends it, as its next lines were timed on it.
+        """
+        self._held_in_seconds += seconds
+        if seconds > LONGEST_WAIT_IN_SECONDS or self._held_in_seconds > LONGEST_SERIES_IN_SECONDS:
+            history.append(NOT_HELD.format(line=line, longest=LONGEST_WAIT_IN_SECONDS, series=LONGEST_SERIES_IN_SECONDS))
             return False
 
-        self._held_in_seconds += seconds
-        self._due = (self._since if self._due is None else self._due) + seconds
+        history.append(line)
+        self._due = (self.since if self._due is None else self._due) + seconds
         self._wait_until(self._due - LEAD_IN_SECONDS)
 
         return True
@@ -42,7 +53,7 @@ class Pace:
         due, self._due = self._due, None
         if due is not None:
             self._wait_until(due)
-        self._since = self.clock()
+        self.since = self.clock()
 
         return not self.stopped()
 
@@ -53,7 +64,3 @@ class Pace:
             self.reader.pump(step)
             remaining = min(remaining - step, moment - self.clock())
 
-
-def not_held(line: str) -> str:
-    """What the planner is told of a wait that was too long, which ended its reply."""
-    return NOT_HELD.format(line=line, longest=LONGEST_WAIT_IN_SECONDS, series=LONGEST_SERIES_IN_SECONDS)

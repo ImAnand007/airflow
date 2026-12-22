@@ -21,6 +21,7 @@ THUMBNAIL_LONGEST_EDGE_IN_PIXELS = 320
 class Source:
     context: PictureContext
     initial: View
+    seen: Callable[[Captured, View], None] | None = None     # told of every view the watch takes
 
 
 def view_of(captured: Captured) -> View | None:
@@ -51,12 +52,14 @@ def view_of(captured: Captured) -> View | None:
     return View(number, frame, thumbnail)
 
 
-def read_view(screen: PictureScreen, context: PictureContext) -> View | None:
+def read_view(screen: PictureScreen, context: PictureContext,
+              seen: Callable[[Captured, View], None] | None = None) -> View | None:
     """Capture one view bound to the context while consent and strict identity still hold.
 
     Args:
         screen: The injected screen that checks consent and captures the window.
         context: The original process, window and document identity to capture.
+        seen: Told of a view that passed every check, with the capture it was made from.
 
     Returns:
         The observed view, or None when consent stops, strict identity changed or capture failed.
@@ -77,6 +80,8 @@ def read_view(screen: PictureScreen, context: PictureContext) -> View | None:
 
     if picturebudget.strict() and not _strictly_acceptable(screen, context, captured):
         return None
+    if seen is not None:
+        seen(captured, view)
 
     return view
 
@@ -131,7 +136,7 @@ def start_watch(
         if stopped():
             return None
 
-        view = read_view(screen, context)
+        view = read_view(screen, context, source.seen)
         if view is None or stopped():
             return None
 

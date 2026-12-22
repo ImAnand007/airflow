@@ -4,3 +4,10 @@ LONGEST_WAIT_IN_SECONDS = 10.0       # one `wait 0.8` of a reply
 LONGEST_SERIES_IN_SECONDS = 20.0     # every wait of a reply together: past it, the screen is seen again first
 WAIT_STEP_IN_SECONDS = 0.05          # how often a wait looks at the stop
 LEAD_IN_SECONDS = 0.15               # a wait ends this early, for the look at the window before the next line
+
+# What tells a surface that moves by itself from a caret, a clock, a spinner or an effect that ends.
+RECENT_IN_SECONDS = 1.5              # it still moves in the last views before the reply
+LEAST_STEPS = 3
+SHARE_OF_STEPS = 0.3                 # a clock moves in one of five views, a falling piece in two
+LEAST_TRAVEL_IN_POINTS = 100         # a spinner and a caret stay in their place
+LEAST_AREA_IN_POINTS = 1200
