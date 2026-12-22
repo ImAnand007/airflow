@@ -12,6 +12,13 @@ Message = dict[str, str]
 Render = Callable[[list[Message]], str]
 
 
+def streamed(*pieces: str) -> httpx.Response:
+    """A whole reply that arrives in these pieces."""
+    events = [{"choices": [{"delta": {"content": piece}}]} for piece in pieces]
+
+    return httpx.Response(200, text="".join(f"data: {json.dumps(event)}\n\n" for event in events) + "data: [DONE]\n\n")
+
+
 def with_channels(messages: list[Message]) -> str:
     """A template that names a channel in every message and leaves the reply for the model to open."""
     written = [f"<|{message['role']}|><|text|>{message['content']}<|end|>" for message in messages

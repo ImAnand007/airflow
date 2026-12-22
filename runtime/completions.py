@@ -10,6 +10,7 @@ import httpx
 from .accountrefusal import INVALID_REQUEST_STATUS, account_status
 from .actions import Action, LineStream
 from .errors import NO_CREDIT_STATUS, RATE_LIMIT_STATUS
+from .replythought import AnswerText
 from .usage import failure_status, fields, read_chat_usage
 
 if TYPE_CHECKING:
@@ -250,7 +251,8 @@ class ReplyCut(Exception):
 
 def actions_from_stream(lines: Iterable[str], call: Call, started: float) -> Iterator[Action]:
     """Emit complete action lines without ever executing a truncated final line."""
-    stream = LineStream()
+    stream, answer = LineStream(), AnswerText()
+    received = 0
     call.errors = stream.errors
     ended = ""
     closed = False
@@ -267,14 +269,15 @@ def actions_from_stream(lines: Iterable[str], call: Call, started: float) -> Ite
         ended = _next_finish_reason(ended, reason)
         if not text:
             continue
-        if len(call.text) + len(text) > MAXIMUM_REPLY_CHARACTERS:
+        received += len(text)
+        if received > MAXIMUM_REPLY_CHARACTERS:
             raise StreamFailure()
         if call.ms_first_token is None:
             call.ms_first_token = round((time.perf_counter() - started) * 1e3, 1)
 
-        call.text += text
-        yield from _timed(stream.feed(text), call, started)
+        yield from _said(answer.feed(text), stream, call, started)
 
+    yield from _said(answer.finish(), stream, call, started)
     call.is_whole = closed or bool(ended)
     call.cut = ended in CUT_FINISH_REASONS if ended else not closed
     if call.cut and call.ms_first_line is None:
@@ -284,6 +287,11 @@ def actions_from_stream(lines: Iterable[str], call: Call, started: float) -> Ite
         return
 
     yield from _timed(stream.finish(), call, started)
+
+
+def _said(text: str, stream: LineStream, call: Call, started: float) -> Iterator[Action]:
+    call.text += text
+    yield from _timed(stream.feed(text), call, started)
 
 
 def _timed(actions: list[Action], call: Call, started: float) -> Iterator[Action]:
