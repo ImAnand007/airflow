@@ -1,5 +1,6 @@
 import pytest
 
+from runtime.activation import Activation, Settings
 from runtime.wake import Wake
 
 
@@ -78,3 +79,27 @@ def test_a_branded_wake_phrase_alone_gives_an_empty_command(text, lang):
     wake = Wake()
 
     assert wake.strip(text, lang) == ""
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("Hey Freefall, open Notes", "open Notes"),
+        ("Hola Freefall, abrí Safari", "abrí Safari"),
+        ("Che, Freefall, abrí Safari", "abrí Safari"),
+        ("Hey Freefall", "Hey Freefall"),
+        ("che abrí Safari", "che abrí Safari"),
+        ("computer science videos", "computer science videos"),
+        ("search free fall on YouTube", "search free fall on YouTube"),
+    ],
+)
+def test_the_key_to_talk_does_not_need_the_greeting_said_before_the_request(text, expected):
+    assert Activation(Settings(mode="hold")).text(text, "en") == expected
+
+
+def test_always_listening_keeps_the_greeting_that_says_who_is_addressed():
+    assert Activation(Settings(mode="always")).text("Hey Freefall, open Notes", "en") == "Hey Freefall, open Notes"
+
+
+def test_calling_by_name_in_the_local_idiom_wakes_and_is_not_part_of_the_request():
+    assert Wake().strip("Che Freefall, abrí Safari", "es") == "abrí Safari"

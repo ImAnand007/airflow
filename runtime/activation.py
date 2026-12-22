@@ -246,4 +246,4 @@ class Activation:
         """The command to act on: the text after the wake phrase, or None when it is not one."""
         if self.mode == "wake":
             return self._wake.strip(text, lang)
-        return text
+        return self._wake.without_address(text) if self.mode == "hold" else text

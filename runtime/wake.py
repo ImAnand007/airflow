@@ -20,32 +20,36 @@ class Wake:
 
     def strip(self, text: str, lang: str) -> str | None:
         """The command after the wake phrase, "" when only the phrase was heard, else None."""
-        phrases = self._every_phrase()
-        if not phrases:
-            return None
+        return _after_phrase(text, self._every_phrase())
 
-        folded, where = _fold_with_map(text)
-        start = next((i for i, c in enumerate(folded) if c.isalnum()), None)
-        if start is None:
-            return None
-
-        ordered = sorted(phrases, key=lambda p: len(L.fold(str(p)).strip()), reverse=True)
-        for phrase in ordered:
-            end = _match_phrase(folded, start, _phrase_words(phrase))
-            if end is None:
-                continue
-
-            rest = text[where[end - 1] + 1:]
-            cut = next((i for i, c in enumerate(rest) if c.isalnum()), len(rest))
-            return rest[cut:]
-
-        return None
+    def without_address(self, text: str) -> str:
+        """The request after a wake phrase of several words, else the text: one word alone may be its subject."""
+        return _after_phrase(text, [phrase for phrase in self._every_phrase() if len(_phrase_words(phrase)) > 1]) or text
 
     def _every_phrase(self) -> list[str]:
         out: list[str] = []
         for phrases in self._phrases.values():
             out.extend(p for p in phrases if p not in out)
         return out
+
+
+def _after_phrase(text: str, phrases: list[str]) -> str | None:
+    folded, where = _fold_with_map(text)
+    start = next((i for i, c in enumerate(folded) if c.isalnum()), None)
+    if start is None:
+        return None
+
+    ordered = sorted(phrases, key=lambda p: len(L.fold(str(p)).strip()), reverse=True)
+    for phrase in ordered:
+        end = _match_phrase(folded, start, _phrase_words(phrase))
+        if end is None:
+            continue
+
+        rest = text[where[end - 1] + 1:]
+        cut = next((i for i, c in enumerate(rest) if c.isalnum()), len(rest))
+        return rest[cut:]
+
+    return None
 
 
 def _match_phrase(folded: str, start: int, words: list[str]) -> int | None:
