@@ -129,9 +129,7 @@ def test_a_control_is_followed_to_its_new_number() -> None:
     assert located(PRESS, screen(), fresh) == replace(PRESS, target=4)
 
 
-@pytest.mark.parametrize("action", [
-    Action("key", text="delete"), Action("press", target=3, start=(1, 2)), Action("drag", target=2, target2=3),
-])
+@pytest.mark.parametrize("action", [Action("key", text="delete"), Action("press", target=3, start=(1, 2))])
 def test_erasing_and_drawn_actions_keep_the_strict_rule(action: Action) -> None:
     assert settled(action, [screen()]) is None
 

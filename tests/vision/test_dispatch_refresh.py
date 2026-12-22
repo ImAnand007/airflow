@@ -101,8 +101,11 @@ def test_highlighting_the_row_just_pressed_does_not_block_the_following_key() ->
     assert scenario.ran == ["press #1", "key delete"]
 
 
-@pytest.mark.parametrize("change", ["value", "identity", "focus", "pixels"])
-def test_caret_recheck_rejects_an_unverified_destination(change: str) -> None:
+@pytest.mark.parametrize(("change", "is_strict"), [
+    ("value", False), ("identity", False), ("pixels", False), ("focus", True)])
+def test_caret_recheck_rejects_an_unverified_destination(
+        change: str, is_strict: bool, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("AIRFLOW_STRICT", str(int(is_strict)))
     scenario = Scenario()
 
     def alter() -> None:

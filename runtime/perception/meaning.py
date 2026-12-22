@@ -13,6 +13,7 @@ from ..revision import is_same_one, is_same_window, located
 from ..risklabels import writes_a_document
 from ..safety import classify, is_erase
 from ..snapshot import Element, Snapshot
+from ..widget import is_numeric
 from . import editor, submit
 
 if TYPE_CHECKING:
@@ -22,6 +23,9 @@ MAX_READS = 4
 SELECTING_VERBS = frozenset({"select", "select_text"})
 KEYBOARD_VERBS = SELECTING_VERBS | {"key", "type", "save", "copy", "scroll"}
 CONTROL_VERBS = frozenset({"press", "open", "menu", "focus", "type", "select_text"})
+WINDOW_VERBS = frozenset({"scroll", "back", "forward", "tab", "window", "copy_page", "erase"})     # wherever the keyboard is
+LIVE_KEYBOARD_VERBS = KEYBOARD_VERBS | WINDOW_VERBS | {"paste"}
+LIVE_CONTROL_VERBS = CONTROL_VERBS | {"scroll", "drag", "paste", "copy", "draw", "note"}
 READ_ERRORS = (AttributeError, OSError, RuntimeError, TypeError, ValueError)
 
 
@@ -62,9 +66,11 @@ def _still_applies(action: Action, before: Snapshot, after: Snapshot, last: Acti
         before = _with_words_selected(last, before, after)
     elif action.target is None and last is not None:
         return _is_same_field(before, after) if last.verb == "type" or _presses_enter(action) else True
+    if action.target is None and action.verb in WINDOW_VERBS and not strictness.is_strict():
+        return _is_same_view(before, after)
 
     return _is_same_place(before, after) and (
-        _is_same_keyboard(before, after) if action.target is None else _is_same_control(action, before, after))
+        _is_same_keyboard(before, after) if action.target is None else _are_same_controls(action, before, after))
 
 
 def _with_words_selected(last: Action, before: Snapshot, after: Snapshot) -> Snapshot:
@@ -78,8 +84,7 @@ def _with_words_selected(last: Action, before: Snapshot, after: Snapshot) -> Sna
 
 def _is_plain(action: Action, snapshot: Snapshot) -> bool:
     """Whether the effect depends only on where it lands: no risk, no point of a picture, no strict editor rule."""
-    verbs = KEYBOARD_VERBS if action.target is None else CONTROL_VERBS
-    if action.verb not in verbs or action.start is not None or action.target2 is not None:
+    if action.verb not in _verbs(action) or action.start is not None:
         return False
     if is_erase(action) and strictness.is_strict():
         return False
@@ -88,6 +93,15 @@ def _is_plain(action: Action, snapshot: Snapshot) -> bool:
         return False
 
     return not _failed(snapshot) and (_names_its_control(action) or classify(action, snapshot) is None)
+
+
+def _verbs(action: Action) -> frozenset[str]:
+    """The verbs that may run on a newer read. With the strict gates on, none that moves or shows anything else."""
+    if strictness.is_strict():
+        verbs = KEYBOARD_VERBS if action.target is None else CONTROL_VERBS
+        return verbs if action.target2 is None else frozenset()
+
+    return LIVE_KEYBOARD_VERBS if action.target is None else LIVE_CONTROL_VERBS
 
 
 def _names_its_control(action: Action) -> bool:
@@ -120,10 +134,13 @@ def _has_app(before: Snapshot, after: Snapshot) -> bool:
     return bool(after.app.get("pid")) and all(before.app.get(key) == after.app.get(key) for key in ("pid", "bundle_id"))
 
 
-def _is_same_place(before: Snapshot, after: Snapshot) -> bool:
+def _is_same_view(before: Snapshot, after: Snapshot) -> bool:
     return (is_same_window(before, after) and before.binding is not None and before.binding.window is not None
-            and (before.dialog, before.scope, before.context_menu) == (after.dialog, after.scope, after.context_menu)
-            and _are_same(selected_rows(before), selected_rows(after)))
+            and (before.dialog, before.scope, before.context_menu) == (after.dialog, after.scope, after.context_menu))
+
+
+def _is_same_place(before: Snapshot, after: Snapshot) -> bool:
+    return _is_same_view(before, after) and _are_same(selected_rows(before), selected_rows(after))
 
 
 def _is_same_field(before: Snapshot, after: Snapshot) -> bool:
@@ -142,15 +159,29 @@ def _focused(snapshot: Snapshot) -> list[Element]:
     return [element for element in snapshot.elements if element.focused]
 
 
-def _is_same_control(action: Action, before: Snapshot, after: Snapshot) -> bool:
-    planned, current = before.get(action.target), after.get(located(action, before, after).target)
-    if planned is None or current is None or planned.handle is None or planned.secure or not current.enabled:
+def _are_same_controls(action: Action, before: Snapshot, after: Snapshot) -> bool:
+    """Whether every control a line names is as it was planned. A text goes to its own field wherever the keyboard is."""
+    now = located(action, before, after)
+    numbers = [(action.target, now.target), (action.target2, now.target2)][:1 + (action.target2 is not None)]
+    is_kept = all(_is_same_control(before.get(number), after.get(number_now)) for number, number_now in numbers)
+
+    return is_kept and (action.verb != "type" or not strictness.is_strict() or _is_same_keyboard(before, after))
+
+
+def _is_same_control(planned: Element | None, current: Element | None) -> bool:
+    if planned is None or current is None or planned.handle is None or not current.enabled:
+        return False
+    if planned.secure and strictness.is_strict():
         return False
 
-    states = [(element.selected, element.marked, element.value) for element in (planned, current)]
+    return is_same_one(planned, current) and _state(planned) == _state(current)
 
-    return is_same_one(planned, current) and states[0] == states[1] and (
-        action.verb != "type" or _is_same_keyboard(before, after))
+
+def _state(element: Element) -> tuple[object, ...]:
+    """What a control holds. The number of a slider may move by itself, as the one of a song that plays."""
+    is_moving = is_numeric(element.kind) and not strictness.is_strict()
+
+    return element.selected, element.marked, "" if is_moving else element.value
 
 
 def _are_same(before: list[Element], after: list[Element]) -> bool:
