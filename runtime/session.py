@@ -38,7 +38,7 @@ from .progress.reading import Recognizer, read_goal_text
 from .progress.tracker import Progress, STUCK, UNVERIFIED
 from .progress.traversal import Traversal
 from .recall.delivery import RecallDelivery, RecallTurn
-from .revision import STALE_READ, SUPERSEDED, Reply, Revision, is_same_element, is_stale
+from .revision import STALE_READ, SUPERSEDED, Reply, Revision, is_same_element, is_stale, why_stale
 from .rows import is_forward_scroll
 from .session_policy import load_app_notes, load_waits as _waits, log_fields
 from .session_policy import keep_words as keep_words, public_action_line as public_action_line
@@ -477,7 +477,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
                         rep.stale_dropped += 1
                         rep.not_run(action.line(), STALE_LINE, _elapsed_ms(t0), visual.reason)
                         debug.result(action.verb, STALE, visual.reason)
-                        history.append(f"{action.line()}   -> {STALE}: {STALE_READ}")
+                        history.append(f"{action.line()}   -> {STALE}: {why_stale(visual.reason)}")
                         replan = not progress or progress.missed(action)
                         break
                     rep.stale_kept += int(checked is not snap)

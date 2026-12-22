@@ -45,6 +45,9 @@ class Watch:
     def is_lost(self) -> bool:
         return self.lost
 
+    def take_moved(self) -> bool:
+        return True
+
     def close(self) -> None:
         return None
 

@@ -34,6 +34,8 @@ class Motion:
         self._tracked: _Tracked | None = None
         self._difference: Image.Image | None = None
         self._has_changed = False
+        self._latest: Image.Image | None = None
+        self._has_moved = False
         if isinstance(initial, View):
             self._tracked = _tracked_view(initial)
 
@@ -54,6 +56,9 @@ class Motion:
 
         from PIL import ImageChops
 
+        step = ImageChops.difference(observed.initial, self._latest or tracked.initial)
+        self._has_moved = self._has_moved or _largest_change(step) >= MEANINGFUL_CHANGE_LEVELS
+        self._latest = observed.initial
         difference = ImageChops.difference(observed.initial, tracked.initial)
         if self._difference is None:
             self._difference = difference
@@ -62,6 +67,12 @@ class Motion:
 
         if not self._has_changed and _largest_change(self._difference) >= MEANINGFUL_CHANGE_LEVELS:
             self._has_changed = True
+
+    def take_moved(self) -> bool:
+        """Whether anything was drawn between two views since the last time this was taken."""
+        moved, self._has_moved = self._has_moved or self.is_lost(), False
+
+        return moved
 
     def is_current(self, regions: tuple[Region, ...]) -> bool:
         """Check identity and meaningful cumulative change inside each mapped region."""

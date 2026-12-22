@@ -13,6 +13,8 @@ from .startover import told_once
 
 SUPERSEDED = "the request changed after this line was planned: it answers words that are no longer the request"
 STALE_READ = "planned on an earlier read of the screen: its element ids were read again since"
+NOTHING_CAME = "not done, because the click before it changed nothing on the screen: work out the steps again from here"
+NOTHING_DRAWN = "nothing_drawn"      # the reason that has its own account
 DRAFT_CLAUSE = -1      # the key of a plan made while the user speaks: never the index of a clause
 
 
@@ -81,6 +83,11 @@ def is_same_window(planned: Snapshot | None, fresh: Snapshot) -> bool:
         return False
 
     return planned.app.get("bundle_id") == fresh.app.get("bundle_id")
+
+
+def why_stale(reason: str) -> str:
+    """What a planner is told of a line that was not done."""
+    return NOTHING_CAME if reason == NOTHING_DRAWN else STALE_READ
 
 
 def is_same_element(planned: Snapshot | None, fresh: Snapshot, action: Action) -> bool:

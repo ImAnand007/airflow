@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from runtime.frames.schema import Thumbnail
 from runtime.perception import View
-from runtime.perception.watch import Watch
+from runtime.perception.watch import Pacing, Watch
 
 WIDTH = HEIGHT = 8
 FRAME = (0.0, 0.0, 8.0, 8.0)
@@ -72,3 +72,21 @@ def test_visual_callback_takes_no_frame_argument() -> None:
     watch._record(make_view(CHANGED))
 
     assert seen == ["changed"]
+
+
+def test_a_watch_tells_whether_the_window_drew_something_since_it_was_last_asked() -> None:
+    views = [make_view(CHANGED), make_view(CHANGED), *[make_view(BASELINE)] * 9]
+    watch = Watch(make_view(), lambda: views.pop(0), lambda: False, Pacing(clock=Ticks(), wait=lambda wake, seconds: False))
+
+    assert watch.is_current(()) and watch.take_moved()
+    assert watch.is_current(()) and not watch.take_moved()
+    assert watch.moves_soon()
+    assert not watch.moves_soon()
+
+
+class Ticks:
+    now = 0.0
+
+    def __call__(self) -> float:
+        self.now += 0.1
+        return self.now

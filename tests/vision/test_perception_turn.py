@@ -35,8 +35,7 @@ def thumbnail() -> Thumbnail:
     return Thumbnail(bytes([10]) * (WIDTH * HEIGHT), (WIDTH, HEIGHT), 1.0, "signature", 0.0)
 
 
-def view(number: int = 7, frame: tuple[float, float, float, float] = FRAME,
-         thumb: Thumbnail | None = None) -> View:
+def view(number: int = 7, frame: Region = FRAME, thumb: Thumbnail | None = None) -> View:
     return View(number, frame, thumb if thumb is not None else thumbnail())
 
 
@@ -57,14 +56,16 @@ class FakeWatch:
 
     def is_current(self, regions: tuple[Region, ...]) -> bool:
         self.region_checks.append(regions)
-        if self.lose_on_check:
-            self.lost = True
+        self.lost = self.lost or self.lose_on_check
         if self.lost:
             return False
         return all(region not in self.changed_regions for region in regions)
 
     def has_changed(self) -> bool:
         return bool(self.changed_regions) or self.lost
+
+    def take_moved(self) -> bool:
+        return True
 
     def is_lost(self) -> bool:
         return self.lost

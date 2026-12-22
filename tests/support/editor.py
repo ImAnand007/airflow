@@ -49,7 +49,7 @@ class TurnScreen:
 class TurnWatch:
     def __init__(self) -> None:
         self.closed = 0
-        self.lost = False
+        self.lost, self.moves = False, True
         self.only_caret_result = False
         self.stable_result = True
         self.changed_regions: set[Region] = set()
@@ -66,6 +66,12 @@ class TurnWatch:
 
     def has_changed(self) -> bool:
         return bool(self.changed_regions) or self.lost
+
+    def moves_soon(self) -> bool:
+        return self.moves
+
+    def take_moved(self) -> bool:
+        return self.moves
 
     def is_lost(self) -> bool:
         return self.lost

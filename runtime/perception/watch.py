@@ -11,6 +11,7 @@ from .schema import Region, View
 
 INTERVAL_IN_SECONDS = 0.2
 CONTENTION_TIMEOUT_IN_SECONDS = 0.5
+LATE_DRAWING_IN_SECONDS = 0.4
 
 
 def _wait_on_event(wake: threading.Event, timeout_in_seconds: float) -> bool:
@@ -104,6 +105,20 @@ class Watch:
         """Whether a meaningful change or loss was recorded."""
         with self._state_lock:
             return self._motion.has_changed()
+
+    def take_moved(self) -> bool:
+        """Whether anything was drawn in the window since the last time this was taken."""
+        with self._state_lock:
+            return self._motion.take_moved()
+
+    def moves_soon(self) -> bool:
+        """Whether anything was drawn since then, giving a slow window a moment to draw it."""
+        deadline = self._pacing.clock() + LATE_DRAWING_IN_SECONDS
+        while not (moved := self.take_moved()) and self._pacing.clock() < deadline:
+            if self._pacing.wait(self._wake, self._pacing.interval_in_seconds / 2) or not self._capture_once():
+                return True
+
+        return moved
 
     def only_caret(self, region: Region) -> bool:
         """Require that all motion inside the editor fits a single caret."""

@@ -8,13 +8,15 @@ from ..actions import Action
 from ..binding import is_same_title
 from ..desktopstate.guard import StructuralGuard, StructuralReads, visual_sink
 from ..ground import is_frame
+from ..longtask import signature
 from ..picturebudget import PictureContext, take_context
+from ..revision import NOTHING_DRAWN
 from ..safety import classify, is_erase
 from ..snapshot import Element, Snapshot
 from . import editor, submit, targets
 from .meaning import SELECTING_VERBS, Recheck, located
 from .regions import INDEPENDENT_VERBS, regions_for
-from .repaint import Repaint
+from .repaint import Repaint, came_to_nothing
 from .schema import Region, View
 from .views import is_valid_view
 
@@ -40,10 +42,8 @@ class _Bound:
 
 
 class VisualTurn:
-    def __init__(self, stopped: Callable[[], bool],
-                 watch_factory: WatchCreator | None = None,
-                 reads: StructuralReads | None = None,
-                 repaint: Repaint = Repaint()) -> None:
+    def __init__(self, stopped: Callable[[], bool], watch_factory: WatchCreator | None = None,
+                 reads: StructuralReads | None = None, repaint: Repaint = Repaint()) -> None:
         self._stopped = stopped
         self._repaint = repaint
         self._watch_factory = watch_factory
@@ -54,11 +54,12 @@ class VisualTurn:
         self._row: Element | None = None
         self._edit_matches: bool | None = None
         self._last: Action | None = None
+        self._unseen: Action | None = None      # the last step while no list shows what it did
         self.reason = ""
 
     def arm(self, snapshot: Snapshot, reads: StructuralReads | None = None) -> None:
         """Capture the structural revisions of a fresh read for this turn."""
-        self._row = self._edit_matches = self._last = None
+        self._row = self._edit_matches = self._last = self._unseen = None
         if reads is not None:
             self._reads = reads
         self._structural.arm(snapshot, self._reads)
@@ -67,6 +68,7 @@ class VisualTurn:
         """Bind one following key to the row or query that the last step touched."""
         self.arm(fresh)
         self._last = action
+        self._unseen = action if signature(previous) == signature(fresh) else None
         self._row = targets.pressed_row(action, previous)
         self._edit_matches = submit.edit_matches(action, previous, fresh)
         if self._edit_matches is None:
@@ -127,6 +129,8 @@ class VisualTurn:
         checked = self._confirmed(action, snapshot, origin, read)
         if checked is None and self.reason not in FINAL_REASONS:
             checked = self._reconfirmed(action, snapshot, origin, read)
+        if checked is not None and self._bound and came_to_nothing(self._unseen, action, self._bound.watch):
+            self.reason, checked = NOTHING_DRAWN, None
         if checked is not None and action.verb in SELECTING_VERBS:
             self._last = located(action, snapshot, checked)     # nothing is read after it, so it is known from here
 
@@ -210,8 +214,7 @@ class VisualTurn:
         return fresh
 
     def _confirm_editor(self, action: Action, snapshot: Snapshot, read: Callable[[], Snapshot]) -> Snapshot | None:
-        bound = self._bound
-        regions = regions_for(action, snapshot)
+        bound, regions = self._bound, regions_for(action, snapshot)
         if not bound or not regions or not bound.watch.only_caret(regions[0]):
             return None
         fresh = self._refresh(action, snapshot, read)
@@ -223,8 +226,7 @@ class VisualTurn:
 
     def _confirm_native_editor(self, action: Action, snapshot: Snapshot,
                                read: Callable[[], Snapshot]) -> Snapshot | None:
-        target = editor.follow_up(action, snapshot)
-        bound = self._bound
+        target, bound = editor.follow_up(action, snapshot), self._bound
         region = editor.region_of(target) if target is not None else None
         if not target or not bound or region is None or self.reason not in ("content", "region"):
             return None
@@ -240,8 +242,7 @@ class VisualTurn:
         return self._confirm_change(action, snapshot, read)
 
     def _confirm_change(self, action: Action, snapshot: Snapshot, read: Callable[[], Snapshot]) -> Snapshot | None:
-        row = self._row if is_erase(action) else None
-        bound = self._bound
+        row, bound = self._row if is_erase(action) else None, self._bound
         target = row or submit.focused_field(snapshot) or editor.follow_up(action, snapshot)
         if not target or not bound or not is_frame(target.frame):
             return None
@@ -264,8 +265,7 @@ class VisualTurn:
     def close(self) -> None:
         """Disarm the turn and stop its watch; repeated calls do nothing."""
         self._armed = False
-        self._row = None
-        self._edit_matches = None
+        self._row = self._edit_matches = None
         self._close_watch()
         self._structural.clear()
 
@@ -287,8 +287,8 @@ class VisualTurn:
 
         from .capture import Source, start_watch
 
-        return start_watch(screen, Source(context, initial), self._stopped,
-                                  on_visual_change=visual_sink(self._reads, context))
+        on_visual_change = visual_sink(self._reads, context)
+        return start_watch(screen, Source(context, initial), self._stopped, on_visual_change=on_visual_change)
 
     def _identity_holds(self, snapshot: Snapshot, bound: _Bound) -> bool:
         current = take_context(snapshot)

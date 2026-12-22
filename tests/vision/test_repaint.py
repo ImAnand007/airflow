@@ -11,6 +11,7 @@ from runtime.desktopstate.guard import record_revision
 from runtime.perception.repaint import Repaint
 from runtime.perception.turn import VisualTurn
 from runtime.result import Result
+from runtime.revision import NOTHING_CAME, why_stale
 from runtime.screencache import ScreenCache
 from runtime.snapshot import Element, Snapshot
 from tests.actions.test_glides import FakeReader
@@ -103,6 +104,19 @@ def test_a_click_on_a_point_is_refused_when_its_place_changed_too() -> None:
     board.factory.watches[-1].changed_regions.add((26.0, 26.0, 48.0, 48.0))
 
     assert board.on_point() is None
+
+
+@pytest.mark.parametrize(("is_drawn", "is_listed", "runs"), [
+    (True, False, True), (False, True, True), (False, False, False)])
+def test_a_click_on_a_point_waits_for_a_new_plan_when_the_click_before_it_did_nothing(
+        is_drawn: bool, is_listed: bool, runs: bool) -> None:
+    board = Noisy()
+    board.factory.watches[-1].moves = is_drawn
+    after = replace(board.page, texts=["Moves: 1"] if is_listed else [])
+    board.turn.after_step(Action("press", target=9, start=(20, 20)), board.page, after)
+
+    assert (board.on_point() is not None) is runs
+    assert runs or why_stale(board.turn.reason) == NOTHING_CAME
 
 
 def test_a_place_with_something_over_it_is_refused() -> None:
