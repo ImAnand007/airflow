@@ -7,6 +7,7 @@ from vendor.opendive.mac import tree as T
 AX_INVALID_ELEMENT = -25202
 WINDOW_POLL_SECONDS = 0.05
 WINDOW_POLLS = 5
+MENU_LAYER = 101     # the level the window manager keeps for menus that are open
 
 
 def same_app_path(left: str, right: str) -> bool:
@@ -120,6 +121,20 @@ def _on_screen_windows(reader) -> list:
     if callable(ask):
         return list(ask())
     return window_infos(on_screen=True)
+
+
+def open_menu_center(reader, pid: int) -> tuple[float, float] | None:
+    """The middle of the menu this app shows on the screen, None when it shows none or cannot be asked."""
+    try:
+        ax = backend_of(reader)
+        if ax.pid_of(ax.app_element(pid)) != pid:
+            return None
+        bounds = [info["kCGWindowBounds"] for info in _on_screen_windows(reader)
+                  if info.get("kCGWindowOwnerPID") == pid and info.get("kCGWindowLayer") == MENU_LAYER]
+        first = bounds[0] if bounds else None
+        return first and (first["X"] + first["Width"] / 2, first["Y"] + first["Height"] / 2)
+    except Exception:  # noqa: BLE001  a window list that cannot be read shows no menu
+        return None
 
 
 def _is_focused_or_main(ax, pid: int, window) -> bool:

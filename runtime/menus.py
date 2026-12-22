@@ -5,9 +5,12 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Protocol
 
+from . import liveapps
 from .axtree import note_context_menu, open_menu
 
 MENU_ANCESTORS = 40     # how far up from an element the menu's holder is looked for: a page nests deep
+
+UNANSWERED_WAIT_S = 0.3
 
 
 class MenuAX(Protocol):
@@ -57,18 +60,22 @@ def note_open_menu(lookup: MenuLookup) -> object | None:
     Returns:
         The element the open menu hangs from, or None when none can be read.
     """
-    deadline = time.monotonic() + lookup.wait_s
+    began = time.monotonic()
+    # An element that names no holder is in a page that answers nothing while its menu is open.
+    walks_at = began + (UNANSWERED_WAIT_S if len(lookup.handles) == 1 else 0.0)
     while True:
-        if (handle := _note_the_open_menu(lookup)) is not None:
+        if (handle := _note_first(lookup, _hit_candidates(lookup))) is not None:
             return handle
-        if time.monotonic() >= deadline or lookup.should_stop():
-            return None
+        if time.monotonic() >= walks_at and (handle := _note_first(lookup, _menu_candidates(lookup))) is not None:
+            return handle
+        if time.monotonic() >= began + lookup.wait_s or lookup.should_stop():
+            return _note_first(lookup, _hit_candidates(lookup))
         time.sleep(lookup.poll_s)
 
 
-def _note_the_open_menu(lookup: MenuLookup) -> object | None:
+def _note_first(lookup: MenuLookup, candidates: list[object]) -> object | None:
     """Note the menu a candidate shows; the app may move it while it opens, so look again each time."""
-    for handle in _hit_candidates(lookup) + _menu_candidates(lookup):
+    for handle in candidates:
         if _holds_open_menu(lookup.reader, handle):
             note_context_menu(handle, _asked(lookup.handles))
             return handle
@@ -105,12 +112,15 @@ def _window(reader: MenuReader, app: object) -> object | None:
 
 
 def _hit_candidates(lookup: MenuLookup) -> list[object]:
-    """What accessibility finds at the click point and what holds it, nearest first."""
-    if lookup.point is None or not lookup.pid:
+    """What accessibility finds at the click point, or inside the menu on the screen, and what holds it."""
+    if not lookup.pid:
+        return []
+    point = lookup.point or liveapps.open_menu_center(lookup.reader, int(lookup.pid))
+    if point is None:
         return []
     from . import pointwords
     try:
-        hit = pointwords.element_at(lookup.reader, int(lookup.pid), lookup.point[0], lookup.point[1])
+        hit = pointwords.element_at(lookup.reader, int(lookup.pid), point[0], point[1])
     except Exception:  # noqa: BLE001  a hit test that fails finds nothing
         return []
     return _present(_holders(lookup.reader, hit))

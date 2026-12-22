@@ -9,7 +9,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from runtime import axtree, copyguard, host
+from runtime import axtree, copyguard, host, liveapps, menus
 from runtime.actions import parse_line
 from runtime.axtree import Element
 from runtime.executor import DONE, FAILED, STOPPED, Executor
@@ -223,3 +223,44 @@ def test_a_copy_on_a_window_menu_still_checks_the_field_it_was_asked_of(quiet_ho
 
     assert opened.status == DONE and axtree.context_menu_owners() == ["f", "win"]
     assert (copied.status, copied.detail) == (FAILED, copyguard.COPY_REFUSAL)
+
+
+class SilentPageApp(FakeAX):
+    """An app whose page answers nothing while its menu is open: only what is at a point does."""
+
+    def __init__(self) -> None:
+        super().__init__({"p": {"AXRole": "AXPopUpButton"}, "app7": {"AXRole": "AXApplication"}})
+        menu_under(self.nodes, "m", ["9:00", "15:00"])
+        self.nodes["i0"]["AXParent"] = "m"
+        self.places: list[tuple[float, float]] = []
+
+    def pid_of(self, handle: str) -> int:
+        return 7
+
+    def element_at(self, pid: int, x: float, y: float) -> str:
+        self.places.append((x, y))
+        return "i0"
+
+
+def _windows(layer: int, pid: int) -> list[dict]:
+    bounds = {"X": 700.0, "Y": 100.0, "Width": 200.0, "Height": 600.0}
+
+    return [{"kCGWindowLayer": layer, "kCGWindowOwnerPID": pid, "kCGWindowBounds": bounds}]
+
+
+def test_a_menu_is_found_by_its_place_when_the_page_it_hangs_from_does_not_answer() -> None:
+    app = SilentPageApp()
+    reader = SimpleNamespace(ax=app, window_infos=lambda: _windows(liveapps.MENU_LAYER, 7))
+    lookup = menus.MenuLookup(reader, ["p"], 7, 0.0, 0.0, lambda: False)
+
+    assert menus.note_open_menu(lookup) == "m"
+    assert app.places == [(800.0, 400.0)]
+
+
+@pytest.mark.parametrize(("layer", "pid"), [(0, 7), (liveapps.MENU_LAYER, 8)])
+def test_a_window_that_is_not_a_menu_of_the_app_is_not_taken_for_one(layer: int, pid: int) -> None:
+    app = SilentPageApp()
+    reader = SimpleNamespace(ax=app, window_infos=lambda: _windows(layer, pid))
+
+    assert menus.note_open_menu(menus.MenuLookup(reader, ["p"], 7, 0.0, 0.0, lambda: False)) is None
+    assert app.places == []
