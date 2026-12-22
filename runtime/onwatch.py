@@ -5,6 +5,7 @@ from math import inf
 from typing import TYPE_CHECKING
 
 from .awaited import hint
+from .deadline import Deadline
 from .longtask import WAIT_CEILING_SECONDS, Budget
 from .sightings import Sightings
 from .watchadvice import Advice, WatchNote
@@ -41,6 +42,7 @@ class Watch:
         self._early_answer = ""
         self._sightings = Sightings(budget.clock)
         self._advice = Advice(budget.clock)
+        self._deadline = Deadline(budget.clock)
 
     def waits(self, action: Action, snapshot: Snapshot, *, has_acted: bool) -> bool:
         """Take in a wait of the planner, which goes on watch when it says what it waits for.
@@ -83,13 +85,16 @@ class Watch:
         """Remember what one more read of the screen shows."""
         if self.is_on:
             self._sightings.see(reader, snapshot)
+            self._deadline.see(snapshot.texts)
 
     def notes(self) -> list[str]:
         """How long the watch has lasted, what came and went and what to do in it, for the planner's next turn."""
         if not self.is_on:
             return []
 
-        return [WatchNote(self._sightings.note(), self._advice.current(self._sightings.quiet_seconds()))]
+        note = "\n".join(filter(None, (self._sightings.note(), self._deadline.note())))
+
+        return [WatchNote(note, self._advice.current(self._sightings.quiet_seconds()))]
 
     def sends_back_done(self, *, has_acted: bool) -> bool:
         """Whether a done right after the planner's own wait gets a reminder, once for each wait, before it counts.
@@ -119,6 +124,7 @@ class Watch:
     def _begin(self, said: str) -> None:
         self.is_on = True
         self._sightings.begin()
+        self._deadline.begin(said)
         limits = self.budget.limits
         ceiling = float(limits.get("wait_ceiling_s", WAIT_CEILING_SECONDS))
         if _HOUR.search(said):

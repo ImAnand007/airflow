@@ -695,8 +695,9 @@ selector nor a learned step can check the condition. While the task is on watch:
 - What came and went is kept with its second, twelve texts at most (`runtime/sightings.py`), and told
   to the planner as a note, unless it sees only the names of controls. A text that only went for a moment
   is no news, and what went is dropped before what appeared. Under it go the last values of the named
-  figures that changed (`runtime/figures.py`), so a price that rose between two turns is told. Nothing is
-  read during the planner's own reply.
+  figures that changed (`runtime/figures.py`), so a price that rose between two turns is told, and the
+  seconds to the hour that the request names, by a clock that the screen itself shows
+  (`runtime/deadline.py`). Nothing is read during the planner's own reply.
 - After the command it is told now and then, every 30 seconds at most, what to do in the wait
   (`runtime/watchadvice.py`): to open and fill in what it will need, until it did something on watch, and
   to look in another place or load the page again once no new text has shown for 30 seconds.
