@@ -62,8 +62,11 @@ def verified_success(result: Result) -> bool:
 def shows_effect(before: Snapshot, now: Snapshot) -> bool:
     """Whether a later read differs by more than its title, a clock or where the focus is.
 
-    A read that was cut short proves nothing: what it lacks is not what an action did.
+    A read that was cut short proves nothing: what it lacks is not what an action did. A menu that opened
+    is told first, because under it the window is not read.
     """
+    if now.context_menu and not before.context_menu:
+        return True
     if any((read.stats.get("window") or {}).get("truncated") for read in (before, now)):
         return False
 

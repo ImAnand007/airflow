@@ -40,6 +40,7 @@ class Page(ReplanSession):
         reader = Reader()
         super().__init__(TimedBrain(list(replies), reader), TimedHands(reader), reader, app=BROWSER_APP)
         self.later, self.focused, self.truncated, self.fails_after_a_slice = later, False, None, False
+        self.opens_menu = self.closes_menu = False
 
     def _read_front(self, heard: object) -> Snapshot:
         count, elapsed = len(self.hands.ran), self.reader.seconds - self.hands.acted_at
@@ -48,7 +49,8 @@ class Page(ReplanSession):
             words = [f"{word} {count - 1}" for _, word in self.later]
         read = snapshot(self.app, ("Send", *words))
         read.elements[0].focused = self.focused and count > 0
-        read.stats["window"] = {"truncated": self.truncated}
+        read.context_menu = self.opens_menu and len(words) > 0 or self.closes_menu and not words
+        read.stats["window"] = {"truncated": "nodes" if read.context_menu else self.truncated}
 
         return read
 
@@ -114,6 +116,20 @@ def test_a_read_that_failed_during_the_wait_does_not_count_as_a_still_screen() -
     page.waited()
 
     assert page.pumps_before_second_turn[-1] < SLICE
+
+
+def test_a_menu_that_opened_is_an_effect_that_was_seen_though_its_window_is_hardly_read() -> None:
+    page = Page("press #1\nwait", "done", later=((0.05, "France"),))
+    page.truncated, page.opens_menu = "nodes", True
+
+    assert page.waited() < 2 * SLICE
+
+
+def test_a_menu_that_closed_does_not_say_what_its_item_did() -> None:
+    page = Page("press #1\nwait", "done", later=((0.05, "France"),))
+    page.closes_menu = True
+
+    assert page.waited() >= FULL_WAIT
 
 
 def test_a_wait_in_a_game_still_waits_for_the_other_side() -> None:
