@@ -34,16 +34,19 @@ confirm:
 # short decode (six words or fewer) that contains one of these phrases whole.
 stop_phrases: ["stop", "stop it", "that's enough", "enough", "halt", "cancel", "stop now", "okay stop", "ok stop",
     "stop it now", "stop it right now", "stop right now", "stop immediately", "stop right away", "stop this instant", "stop at once"]
+exact_risk_labels:
+  pay: [transfer, transfer now]
 risk_labels:
   send: [send, post, publish, reply all, tweet, submit]
-  delete: [delete, remove, erase, empty trash, discard, move to trash, move to bin]
+  delete: [delete, remove, erase, empty trash, discard, move to trash, move to bin,
+           empty the trash, empty bin, empty the bin, empty recycle bin]
   pay: [pay, buy, purchase, subscribe, place order, checkout, check out, confirm order,
         place the order, place your order, confirm the order, confirm your order, complete order, complete your order,
-        order now]
+        order now, make payment, make a payment]
   # Labels of controls that create an account or sign in with an identity: they are asked as
   # `credentials`, with the label in the question. Plain "log in" / "sign in" is not here: opening
   # the page or submitting a form the user filled is not confirmed.
-  account: [create account, create an account, sign up, register, continue as,
+  account: [create account, create an account, create your account, sign up, register, continue as,
             continue with google, continue with apple, sign in with google, sign in with apple]
 # What the place deleted things go to is called. Dropping something onto it deletes it.
 trash_names: [trash, bin, recycle bin]

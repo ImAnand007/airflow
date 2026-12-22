@@ -40,19 +40,27 @@ stop_phrases: [pará, para, parate, detenete, detente, basta, frená, frena, alt
     detente ahora, detenete ahora, pará ahora, "pará ahora mismo", "pará todo", "detené todo", "frená todo",
     "basta ya"]
 # Words that, in interface labels in this language, mark final actions
+exact_risk_labels:
+  pay: [transferir, transferí, transfiere, transferir ahora]
 risk_labels:
-  send: [enviar, mandar, publicar, responder a todos, postear, twittear]
+  send: [enviar, mandar, publicar, responder a todos, postear, posteá, twittear, twitteá, tuitear, tuiteá]
   delete: [eliminar, borrar, suprimir, vaciar, descartar, trasladar a la papelera, mover a la papelera,
            enviar a la papelera, tirar a la papelera,
-           transferir al basurero, mover al basurero, trasladar al basurero, enviar al basurero]
+           transferir al basurero, mover al basurero, trasladar al basurero, enviar al basurero,
+           borrá, suprimí, suprime, vaciá la papelera, vaciá papelera, vaciá el basurero, mové a la papelera,
+           mueve a la papelera, tirá a la papelera, tira a la papelera]
   pay: [pagar, comprar, suscribirse, suscribirme, finalizar compra, realizar pedido, confirmar pedido,
         finalizar la compra, confirmar la compra, realizar el pedido, confirmar el pedido, finalizar pedido,
-        finalizar el pedido, hacer pedido, hacer el pedido, tramitar pedido, tramitar el pedido]
+        finalizar el pedido, hacer pedido, hacer el pedido, tramitar pedido, tramitar el pedido,
+        suscribite, suscríbete, hacé tu pedido, haz tu pedido, realizar pago, realizar el pago, efectuar pago,
+        efectuar el pago, hacer un pago, hacer el pago]
   # Labels of controls that create an account or sign in with an identity: they are asked as
   # `credentials`, with the label in the question. Plain "Iniciar sesión" is not here: opening
   # the page or sending a form the user filled is not confirmed.
   account: [crear cuenta, crear una cuenta, registrarse, registrarme, registrate, continuar como,
-            continuar con google, continuar con apple, iniciar sesión con google, acceder con google]
+            continuar con google, continuar con apple, iniciar sesión con google, acceder con google,
+            iniciar sesión con apple, iniciá sesión con google, inicia sesión con google, iniciá sesión con apple,
+            inicia sesión con apple, registrarte, crear tu cuenta, creá tu cuenta, creá una cuenta]
 # What the place where deleted things go is called (macOS calls it Papelera in Spain and Basurero
 # in Latin America). Dropping something onto it deletes it.
 trash_names: [papelera, basurero]
