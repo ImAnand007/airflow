@@ -54,7 +54,7 @@ class Course:
         request, lang = self.report.transcript, self.report.lang
         lines = match.known(self.world, request, lang, bundle)
         if lines:
-            self.follow(chain(lines, (Action("done"),)))
+            self.follow(chain(lines, (Action("done"),)), is_known=True)
             return
 
         self.skills = match.relevant(self.world, request, bundle)
@@ -75,10 +75,10 @@ class Course:
 
         return [f"{lead}\n{note}" for lead, note in notes if note]
 
-    def follow(self, lines: Iterator[Action]) -> Action | None:
+    def follow(self, lines: Iterator[Action], *, is_known: bool = False) -> Action | None:
         """Perform lines that find their own controls until one fails, and give back the first that is the session's to run."""
         for line in lines:
-            if line.verb == "done" and self.trace.is_verified:
+            if line.verb == "done" and (self.trace.is_verified or is_known and self._is_carried_out()):
                 self.report.finished = True
                 return None
             if line.verb in FOR_THE_SESSION or line.target is not None:
@@ -143,6 +143,11 @@ class Course:
         self._report(line, outcome)
 
         return outcome.result.ok
+
+    def _is_carried_out(self) -> bool:
+        """Whether a known request needs nobody else once all of its lines ran: they changed what is on screen, or
+        the only one to ask is a selector, which would press again what is done and undo it."""
+        return bool(self.trace.steps) and (self.trace.is_shown or not self.brain.cloud)
 
     def _repeat(self, line: Action) -> Outcome:
         """Do the last item of this task once more with other values."""
