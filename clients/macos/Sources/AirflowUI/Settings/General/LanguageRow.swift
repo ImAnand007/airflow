@@ -10,6 +10,7 @@ struct LanguageRow: View {
     var body: some View {
         GeneralRow(guide.strings.text(.language), hint: guide.strings(Words.languageHint), last: last) {
             SettingsMenu(label: preference.title, options: options, selection: selectedIndex, select: choose)
+                .disabled(guide.isCoreLost)
         }
     }
 

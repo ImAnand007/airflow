@@ -19,7 +19,7 @@ struct ShippedSection: View {
                     }
                     Flip(on: isOn, label: strings(LearnedWording.useShipped)) {
                         Task { await guide.select(Changes(\.shippedSkills, !isOn)) }
-                    }
+                    }.disabled(guide.isCoreLost)
                 }
             }
         }

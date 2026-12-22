@@ -15,7 +15,7 @@ struct PrivacyHistory: View {
                         Task { await guide.clearHistory() }
                     }
                     .buttonStyle(SoftButton(height: Metrics.clearHeight))
-                    .disabled(guide.status.historyClear == .clearing)
+                    .disabled(guide.isCoreLost || guide.status.historyClear == .clearing)
                 }
             }
         }

@@ -54,6 +54,7 @@ struct RoutinesSection: View {
                 if let day = routine.lastUsedOn { date(day) }
                 Button(strings(Wording.run)) { guide.say(command(routine)) }
                     .buttonStyle(SoftButton(height: SettingsDesign.smallButtonHeight))
+                    .disabled(guide.isCoreLost)
                     .accessibilityLabel(strings(Wording.run) + " " + strings(Wording.quoted(routine.name)))
             }
         }

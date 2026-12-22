@@ -42,7 +42,7 @@ struct LiveChoices: View {
         if let reason = model.failureReason {
             LiveFailureNotice(reason: reason, retryTitle: strings.text(.retry),
                               providersTitle: strings.liveOpenProvidersTitle,
-                              offersProviders: model.failureOffersProviders,
+                              offersProviders: model.failureOffersProviders, canRetry: !guide.isCoreLost,
                               retry: { Task { await retryLiveConversation(guide) } },
                               openProviders: { guide.page = .providers })
         }
@@ -74,7 +74,7 @@ struct LiveChoices: View {
                 case .select: missingKey = nil
                 }
             }
-        }
+        }.disabled(guide.isCoreLost)
     }
 
     private func hint(_ vendor: LiveVendor) -> String {

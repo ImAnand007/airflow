@@ -20,6 +20,7 @@ struct LiveFailureNotice: View {
     let retryTitle: String
     let providersTitle: String
     let offersProviders: Bool
+    let canRetry: Bool
     let retry: () -> Void
     let openProviders: () -> Void
 
@@ -28,6 +29,7 @@ struct LiveFailureNotice: View {
             HStack(spacing: Metrics.buttonGap) {
                 Button(retryTitle, action: retry)
                     .buttonStyle(SoftButton(height: SettingsDesign.smallButtonHeight))
+                    .disabled(!canRetry)
                 if offersProviders {
                     Button(providersTitle, action: openProviders)
                         .buttonStyle(SoftButton(height: SettingsDesign.smallButtonHeight))

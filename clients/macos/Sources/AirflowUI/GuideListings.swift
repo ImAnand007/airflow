@@ -1,7 +1,7 @@
 import AirflowCore
 
 extension Guide {
-    private var isCoreDisconnected: Bool {
+    var isCoreDisconnected: Bool {
         status.issue != nil || (status.state == .stopped && !status.isReady)
     }
 

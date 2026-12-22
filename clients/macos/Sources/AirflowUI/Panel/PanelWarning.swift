@@ -19,7 +19,7 @@ struct PanelWarning: View {
                 }
                 PanelSwitchRow(title: strings.copy(.background), on: settings.background) {
                     Task { await guide.select(Changes(\.background, !settings.background)) }
-                }
+                }.disabled(guide.isCoreLost)
             }
         }.frame(maxWidth: .infinity, alignment: .leading)
     }

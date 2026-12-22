@@ -8,8 +8,10 @@ struct ScreenPage: View {
         SettingsScaffold(.screen, strings: guide.strings) {
             if let settings = guide.status.settings {
                 ScreenSeeSection(settings: settings, strings: guide.strings, select: select)
+                    .disabled(guide.isCoreLost)
                 ScreenCost(strings: guide.strings)
                 ScreenVerifySection(guide: guide, settings: settings, strings: guide.strings, select: select)
+                    .disabled(guide.isCoreLost)
             }
         }
     }

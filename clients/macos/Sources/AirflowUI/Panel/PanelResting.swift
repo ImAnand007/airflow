@@ -31,10 +31,10 @@ struct PanelResting: View {
         }
         PanelSwitchRow(title: strings.copy(.background), on: settings.background) {
             select(\.background, !settings.background)
-        }
+        }.disabled(guide.isCoreLost)
         PanelSwitchRow(title: strings.copy(.speakReplies), on: settings.speakReplies) {
             select(\.speakReplies, !settings.speakReplies)
-        }
+        }.disabled(guide.isCoreLost)
     }
 
     private func open(_ page: SettingsPage) {

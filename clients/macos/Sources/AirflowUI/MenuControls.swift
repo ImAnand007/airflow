@@ -15,6 +15,7 @@ struct PanelModeControl: View {
         .padding(PanelDesign.segmentPad)
         .background(Palette(scheme).shade.opacity(PanelDesign.segmentFill),
                     in: RoundedRectangle(cornerRadius: PanelDesign.segmentRadius))
+        .disabled(guide.isCoreLost)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(strings.copy(.mode))
     }

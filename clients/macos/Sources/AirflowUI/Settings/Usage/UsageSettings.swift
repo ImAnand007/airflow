@@ -53,7 +53,7 @@ struct UsageSettings: View {
             Text(strings.usage(.enabled)).figtree(UsageMetrics.metricsSize).foregroundStyle(palette.muted)
             Flip(on: metrics, label: strings.usage(.enabled)) {
                 Task { await guide.select(Changes(\.metrics, !metrics)) }
-            }
+            }.disabled(guide.isCoreLost)
         }
         .fileExporter(isPresented: $exporting, document: UsageExport(summary: summary ?? UsageSummary(), period: period),
                       contentType: .commaSeparatedText, defaultFilename: "Airflow-\(period.rawValue).csv") { _ in }

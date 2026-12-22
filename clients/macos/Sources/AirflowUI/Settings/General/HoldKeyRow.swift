@@ -13,6 +13,7 @@ struct HoldKeyRow: View {
             Group {
                 if snapshot { face } else { menu }
             }
+            .disabled(guide.isCoreLost)
             .accessibilityLabel(guide.strings.text(.key))
             .accessibilityValue(guide.strings.name(settings.holdKey))
         }

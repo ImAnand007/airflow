@@ -36,7 +36,7 @@ struct ModelLibrary: View {
                 SettingsRow(guide.strings(MemoryCopy.title), hint: guide.strings(MemoryCopy.hint), last: true) {
                     Flip(on: idleRelease, label: guide.strings(MemoryCopy.title)) {
                         Task { await guide.select(Changes(\.idleRelease, !idleRelease)) }
-                    }
+                    }.disabled(guide.isCoreLost)
                 }
             }
         }

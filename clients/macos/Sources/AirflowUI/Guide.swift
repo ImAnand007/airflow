@@ -38,6 +38,8 @@ import Observation
     package var nativeGranted: Bool { microphone && accessibility && inputMonitoring }
     /// Whether requests run at once or wait for approval.
     package var mode: Mode { status.settings?.mode ?? .act }
+    /// Whether the core is gone or never started, so nothing it keeps can change until Airflow opens again.
+    package var isCoreLost: Bool { failure != nil || isCoreDisconnected }
     /// Whether a live spoken conversation is on and the core is running it.
     package var isConversing: Bool {
         status.state != .stopped && status.settings?.isConversationActive == true

@@ -42,6 +42,8 @@ struct BehaviorContent: View {
 
     private var values: BehaviorValues { BehaviorValues(guide.status.settings) }
 
+    private var canChange: Bool { values.isConnected && !guide.isCoreLost }
+
     private var modeSection: some View {
         SettingsSection(strings.copy(.mode)) {
             HStack(alignment: .top, spacing: Metrics.gridGap) {
@@ -54,7 +56,7 @@ struct BehaviorContent: View {
     private func modeCard(_ option: Mode, _ title: String, _ hint: String) -> some View {
         ChoiceCard(title: title, hint: hint, selected: guide.mode == option) {
             guide.setMode(option)
-        }.disabled(!values.isConnected)
+        }.disabled(!canChange)
     }
 
     private var actingSection: some View {
@@ -68,7 +70,7 @@ struct BehaviorContent: View {
                 }
                 SpendingLimitRow(strings: strings, dollars: values.mostUsd) { dollars in
                     Task { await guide.select(Changes(\.mostUsd, dollars)) }
-                }.disabled(!values.isConnected)
+                }.disabled(!canChange)
             }
         }
     }
@@ -86,6 +88,6 @@ struct BehaviorContent: View {
     private func flip(_ isOn: Bool, label: String, field: WritableKeyPath<Changes, Bool?>) -> some View {
         Flip(on: isOn, label: label) {
             Task { await guide.select(Changes(field, !isOn)) }
-        }.disabled(!values.isConnected)
+        }.disabled(!canChange)
     }
 }
