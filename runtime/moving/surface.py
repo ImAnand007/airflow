@@ -19,7 +19,7 @@ from .between import BetweenTurns
 from .drift import Drift
 from .earlier import EarlierPictures
 from .identity import SameWindow
-from .limits import MOST_TURNS_ON_ONE_READ, REPLIES_MEASURED, SENDING_IN_SECONDS, PlaceLimits
+from .limits import FIRST_LOOK_IN_SECONDS, MOST_TURNS_ON_ONE_READ, REPLIES_MEASURED, SENDING_IN_SECONDS, PlaceLimits
 from .pace import Pace
 from .placewait import PlaceWaits, Scene
 from .reel import Reel
@@ -49,7 +49,7 @@ class MovingSurface:
     def __init__(self, pace: Pace, reads: StructuralReads | None, limits: PlaceLimits = PlaceLimits()) -> None:
         """Keep, for one request, whether the window in front moves by itself and what that allows."""
         self.pace = pace
-        self.is_moving = False
+        self.is_moving = self._is_known = False           # nothing is known before the first look or the first reply
         self._reads = reads
         self._drift, self._earlier, self._reel = Drift(), EarlierPictures(), Reel()
         self._between = BetweenTurns(pace.clock, pace.stopped)
@@ -98,6 +98,20 @@ class MovingSurface:
 
         return telling.told(picture, earlier, seconds, measured)
 
+    def first_look(self, picture: Picture | None, is_open_ended: bool) -> Picture | None:
+        """Look at the window for a moment before the first reply of an open-ended task.
+
+        What moves by itself asks for another plan and for the model that answers first, and a slow first reply there may
+        already come too late.
+        """
+        if picture is None or not is_open_ended or self._is_known or self._in_front is None:
+            return picture
+
+        self._is_known = True
+        self.is_moving = self.pace.watch_for(self._drift.moves, FIRST_LOOK_IN_SECONDS)
+
+        return self.told(picture)
+
     def watch(self, screen: PictureScreen, context: PictureContext, initial: View) -> Watch:
         """The watch of a turn, which also tells whether the window moves while the planner thinks."""
         self._drift.begin(initial)
@@ -112,7 +126,7 @@ class MovingSurface:
     def reply_begins(self) -> None:
         """Decide on what was seen before the first line of a reply: from here on, its own lines draw too."""
         moves = self._drift.moves()
-        self.is_moving = self.is_moving if moves is None else moves
+        self.is_moving, self._is_known = self.is_moving if moves is None else moves, True
         self._replies_in_seconds.append(self.pace.clock() - self.pace.since + SENDING_IN_SECONDS)
 
     def kept_read(self) -> Snapshot | None:

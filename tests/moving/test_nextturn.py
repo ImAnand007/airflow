@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+import pytest
+
+from runtime.moving import telling
 from runtime.moving.limits import MOST_TURNS_ON_ONE_READ
 from tests.moving.worlds import LiveSession, quiet
 
@@ -46,3 +49,18 @@ def test_a_line_with_every_check_is_followed_by_a_new_read() -> None:
     session.handle("load it again", "en")
 
     assert session.sent_at_once() == [False] and session.front_reads == 2
+
+
+def test_the_first_reply_of_a_game_is_planned_knowing_that_the_window_moves() -> None:
+    session = LiveSession(STEER, "done")
+    session.handle("play the game until you win", "en")
+
+    assert telling.is_told(session.brain.turns[0]["notes"])
+
+
+@pytest.mark.parametrize(("request_text", "draw"), [("play the game until you win", quiet), ("open the settings", None)])
+def test_a_quiet_window_or_a_plain_request_starts_as_always(request_text: str, draw: object) -> None:
+    session = LiveSession(STEER, "done", **({"draw": draw} if draw else {}))
+    session.handle(request_text, "en")
+
+    assert not telling.is_told(session.brain.turns[0]["notes"])

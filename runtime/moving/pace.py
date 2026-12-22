@@ -57,6 +57,14 @@ class Pace:
 
         return not self.stopped()
 
+    def watch_for(self, sees: Callable[[], bool | None], seconds: float) -> bool:
+        """Whether something is seen within these seconds, asked again and again until it is."""
+        until = self.clock() + seconds
+        while not (has_seen := bool(sees())) and self.clock() < until and not self.stopped():
+            self.reader.pump(WAIT_STEP_IN_SECONDS)
+
+        return has_seen
+
     def _wait_until(self, moment: float) -> None:
         remaining = moment - self.clock()
         while remaining > 0 and not self.stopped():
