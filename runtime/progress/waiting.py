@@ -11,8 +11,16 @@ from .messages import CHANGES
 
 if TYPE_CHECKING:
     from ..session_types import Report
+    from .tracker import Progress
 
 _WORD = re.compile(r"[\w']+")
+
+
+def gave_up(progress: Progress) -> bool:
+    """Whether done came before any action ran or answer was given, unless a wait was all that was asked."""
+    report = progress.report
+
+    return not (report.executed or report.answer or is_over(report, progress.history, progress.observed))
 
 
 def is_over(report: Report, history: Sequence[str], screens: Collection[int]) -> bool:

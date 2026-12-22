@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import re
+from contextlib import suppress
 from dataclasses import dataclass, field, replace
 
 from .actionnumber import ParseError, line_excerpt, parse_number, parse_seconds
@@ -57,8 +58,7 @@ class Action:
     @property
     def seconds(self) -> float | None:
         """How long a timed wait holds the next line of its reply; None for every other line."""
-        is_timed = self.verb == "wait" and bool(self.text) and SECONDS.fullmatch(self.text) is not None
-        return float(self.text) if is_timed else None
+        return float(self.text) if self.verb == "wait" and self.text and SECONDS.fullmatch(self.text) else None
 
     @property
     def awaited(self) -> str:
@@ -84,7 +84,6 @@ class Action:
         if self.target is not None:
             parts.append(f"#{self.target}")
         if self.verb == "drag":
-            # The offset form carries both numbers; the element form the second target.
             if self.target2 is not None:
                 parts.append(f"#{self.target2}")
             elif self.start is not None and self.end is not None:
@@ -95,10 +94,8 @@ class Action:
         if self.start is not None:
             parts.append(f"{self.start[0]} {self.start[1]}")
         if self.text is not None:
-            if self.verb in ("key", "scroll", "select", "tab", "window") or self.seconds is not None:
-                parts.append(escape_line_breaks(self.text))
-            else:
-                parts.append(f'"{escape(self.text)}"')
+            is_bare = self.verb in ("key", "scroll", "select", "tab", "window") or self.seconds is not None
+            parts.append(escape_line_breaks(self.text) if is_bare else f'"{escape(self.text)}"')
         if self.opens_in_new_tab:
             parts.append(NEW_TAB_WORD)
         return " ".join(parts)
@@ -224,7 +221,6 @@ def parse_line(line: str) -> Action | None:
         if shape is None or target is None:
             raise ParseError(f"draw needs a shape and #N: {shown}")
     elif verb == "note":
-        # A bubble on its own, or beside an element: `note "text"` / `note #N "text"`.
         if not text:
             raise ParseError(f"note needs a quoted text: {shown}")
     elif verb in ("run", "again"):
@@ -243,14 +239,11 @@ def parse(text: str) -> list[Action]:
     """Every valid action of a block of text; invalid lines and markup replies are skipped."""
     if any(has_tool_markup(line) for line in text.splitlines()):
         return []
-    out = []
+    actions = []
     for line in text.splitlines():
-        try:
-            a = parse_line(line)
-        except ParseError:
-            continue
-        out += [a] if a is not None else []
-    return out
+        with suppress(ParseError):
+            actions.append(parse_line(line))
+    return [action for action in actions if action is not None]
 
 
 class LineStream:

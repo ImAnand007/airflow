@@ -10,7 +10,7 @@ from ..longtask import MAX_REPEATS, MOST_STEPS, RECENT_ACTIONS
 from ..loops import is_looping, requested_key_repetitions, skips_loop_check
 from ..look import Picture, always
 from ..rows import is_forward_scroll
-from . import edits, readouts, waiting
+from . import edits, readouts
 from .cycles import CYCLE, PlaceClicks, repeated_cycle
 from .effectmark import Ran, mark_no_effect, tell_effect, tell_switched, unmark_no_effect
 from .fingerprint import screen_fingerprint
@@ -44,7 +44,7 @@ class Progress:
         self._confirmation: tuple[int, Binding] | None = None
         self._counter_origin: tuple[int, Binding] | None = None
         self._pending_edits: list[edits.ControlEdit] = []
-        self._observed: set[int] = set()
+        self.observed: set[int] = set()
         self._identities, self._clicks, self.trips = Identities(), PlaceClicks(), RoundTrips()
         self._readouts: readouts.Readouts | None = None
         self.has_new_effect = self.needs_final_scroll = self.asked_to_act = self.saw_effect = False
@@ -101,10 +101,9 @@ class Progress:
 
         calmed = calm(snapshot)
         after = Screen.read(calmed, picture)
-        action, before = self._last, self.current
+        action, before, self._last = self._last, self.current, None
         self.cycle_steps = self.trips.observe(calmed, after, is_after_step=action is not None)
         self.current = after
-        self._last = None
         counter_result, previous_counter = None, self._counter
         if self.goal and self.goal.counter:
             counter_result, self._counter = self.goal.counter_result(snapshot)
@@ -134,10 +133,10 @@ class Progress:
         pending, self._delayed = action is not None or self._delayed or is_timed, False
         self._can_confirm = bool(action and self._feedback == NO_EFFECT and self._no_effect_run == 1
                                  and (self._counter is not None or self._pending_edits))
-        is_new = is_timed or fingerprint not in self._observed and not self.trips.is_going_round
+        is_new = is_timed or fingerprint not in self.observed and not self.trips.is_going_round
         self.has_new_effect = pending and not self._feedback and is_new
         self.saw_effect = self.saw_effect or self.has_new_effect
-        self._observed.add(fingerprint)
+        self.observed.add(fingerprint)
 
         if self.goal is not None and not self._pending_edits and not self._still_pending(snapshot, action, counter_result):
             return False
@@ -279,11 +278,6 @@ class Progress:
         if not goes_on:
             self.report.repeated, self.report.error = action.line(), STUCK
         return goes_on
-
-    def gave_up(self) -> bool:
-        """Whether done came before any action ran or answer was given, unless a wait was all that was asked."""
-        return not (self.report.executed or self.report.answer
-                    or waiting.is_over(self.report, self.history, self._observed))
 
     def request_finish(self) -> bool:
         """Allow one corrective turn when a planner declares an unverified success."""

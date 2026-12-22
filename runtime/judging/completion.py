@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from ..judge.questions import task_done
+from ..progress import waiting
 from ..progress.tracker import UNVERIFIED, Progress
 from ..result import DONE, DRY, NOOP, STALE
 from ..textformat import missed_its_text
@@ -77,7 +78,7 @@ def should_replan(completion: Completion, judging: Judging | None) -> bool:
     if not report_allows_success(report):
         report.error = UNVERIFIED
         return False
-    if completion.is_automatic and progress is not None and progress.gave_up():
+    if completion.is_automatic and progress is not None and waiting.gave_up(progress):
         if progress.asked_to_act:
             progress.report.error = NOTHING_DONE
             return False

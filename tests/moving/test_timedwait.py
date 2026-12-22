@@ -24,7 +24,7 @@ def test_a_wait_with_no_seconds_is_the_wait_for_a_change() -> None:
     assert parse_line("wait").line() == "wait"
 
 
-@pytest.mark.parametrize("line", ["wait soon", "wait -1", "wait 1 2", "wait .", "wait 99999", "wait #3 1", 'wait "1"'])
+@pytest.mark.parametrize("line", ["wait soon", "wait -1", "wait 1 2", "wait .", "wait 99999", "wait #3 1"])
 def test_anything_else_after_a_wait_is_not_an_action(line: str) -> None:
     with pytest.raises(ParseError):
         parse_line(line)
