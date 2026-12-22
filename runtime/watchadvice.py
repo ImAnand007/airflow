@@ -4,7 +4,8 @@ from collections.abc import Callable, Sequence
 from math import inf
 
 SET_UP_NOW = ("Use the wait: if what you will do then needs something that is not open or not filled in yet, open it and "
-              "fill it in now, all but its last button, and then wait again. Do now also any part that already happened.")
+              "fill it in now, all but its last button, and then wait again where the news will show. Do now also any part "
+              "that already happened.")
 LOOK_ELSEWHERE = ("No new text has shown here for {seconds} s. If the news would show in another place, or only once this "
                   "page loads again, go there or load it again now, in a new tab if a form is filled in here, and then wait "
                   "again.")
