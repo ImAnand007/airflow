@@ -107,7 +107,7 @@ Median of 11 runs on this machine:
 
 | scenario | own ms | tree walks |
 |---|---|---|
-| `press-then-wait` | 2920 | 19 |
+| `press-then-wait` | 2260 | 13 |
 | `keys-that-stay-used` | 13805 | 45 |
 
 `tests/benchmarks/test_speed_rounds.py` keeps each one under its bound:

@@ -395,12 +395,12 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
                         if seconds is None:
                             rep.note = rep.error = nothing_came(lang)
                             break
-                        settled = None if turns.awaits_others(budget.long) else round_wait.read_of_effect(snap)
+                        settled = round_wait.begin_wait(snap, turns.awaits_others(budget.long))
                         if progress and (automatic or budget.long):
                             other_side.began(progress, picture, settled)
                             budget.advance(rounds + 1, progress.has_new_effect, elapsed=elapsed, actions=len(rep.actions))
                         longtask.waited(history, budget.waits)
-                        other_side.hold(seconds, time.perf_counter() - t_start, history, settled)
+                        round_wait.is_still = other_side.hold(seconds, time.perf_counter() - t_start, history, settled)
                         replan = round_wait.idle_wait = True
                         break
                     if action.finds_itself:

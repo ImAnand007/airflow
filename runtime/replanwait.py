@@ -71,6 +71,8 @@ class RoundState:
     read_back: bool = False
     signature_before: int | None = None
     before: Snapshot | None = None
+    saw_effect: bool = False
+    is_still: bool = False
 
     def record_action(self, action: Action, watch: tuple[Watch, int] | None,
                       *, is_browser: bool, snapshot: Snapshot | None = None,
@@ -91,9 +93,11 @@ class RoundState:
         eligible = watch is not None and safe
         self.can_wait_for_quiet = self.can_wait_for_quiet and eligible
 
-    def read_of_effect(self, now: Snapshot) -> Snapshot | None:
-        """The read when it shows what the last action did, or None when nobody saw that yet."""
-        return now if self.before is not None and settling.shows_effect(self.before, now) else None
+    def begin_wait(self, now: Snapshot, awaits_others: bool) -> Snapshot | None:
+        """Note whether this read shows what the last action did, and return it when that is all the wait is for."""
+        self.saw_effect = self.before is not None and settling.shows_effect(self.before, now)
+
+        return now if self.saw_effect and not awaits_others else None
 
 
 class ReplanWait:
@@ -145,6 +149,10 @@ class ReplanWait:
             _, spent = self._settle_action(reader, state, read_window, stopped or _never_stopped)
             self.unsettled_effect = False
             return spent
+
+        if state.saw_effect and state.is_still:
+            self.unsettled_effect = True
+            return 0.0
 
         if state.selection and stopped is not None and not state.read_back:
             started = self.clock()

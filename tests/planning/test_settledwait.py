@@ -25,11 +25,11 @@ class TimedHands(Hands):
 class TimedBrain(Brain):
     def __init__(self, replies: list[str], reader: Reader) -> None:
         super().__init__(replies)
-        self.reader, self.asked_at, self.answers_in_s = reader, [], 0.0
+        self.reader, self.asked_at, self.pumps_at = reader, [], []
 
     def plan(self, lang, transcript, snap, history, notes=None):
         self.asked_at.append(self.reader.seconds)
-        self.reader.advance(self.answers_in_s)
+        self.pumps_at.append(len(self.reader.pumps))
         yield from super().plan(lang, transcript, snap, history, notes)
 
 
@@ -39,7 +39,7 @@ class Page(ReplanSession):
     def __init__(self, *replies: str, later: tuple[tuple[float, str], ...] = ()) -> None:
         reader = Reader()
         super().__init__(TimedBrain(list(replies), reader), TimedHands(reader), reader, app=BROWSER_APP)
-        self.later, self.focused, self.truncated = later, False, None
+        self.later, self.focused, self.truncated, self.fails_after_a_slice = later, False, None, False
 
     def _read_front(self, heard: object) -> Snapshot:
         count, elapsed = len(self.hands.ran), self.reader.seconds - self.hands.acted_at
@@ -53,6 +53,10 @@ class Page(ReplanSession):
         return read
 
     def _window_only(self) -> Snapshot:
+        if self.fails_after_a_slice and self.reader.pumps[-1:] == [SLICE]:
+            self.fails_after_a_slice = False
+            raise OSError("the window went away")
+
         return self._read_front(None)
 
     def waited(self, request: str = SEND) -> float:
@@ -60,6 +64,11 @@ class Page(ReplanSession):
         self.handle(request, "en", max_rounds=AutomaticTurns(6))
 
         return self.brain.asked_at[1] - self.hands.acted_at
+
+    @property
+    def pumps_before_second_turn(self) -> list[float]:
+        """The waits of the loop until the second planner turn."""
+        return self.reader.pumps[:self.brain.pumps_at[1]]
 
     def seen_next(self) -> list[str]:
         """What the second planner turn was shown."""
@@ -79,6 +88,32 @@ def test_a_wait_after_an_effect_nobody_saw_is_given_in_full(unseen: str) -> None
     page.focused, page.truncated = unseen == "focus", "nodes" if unseen == "truncated" else None
 
     assert page.waited() >= FULL_WAIT
+
+
+@pytest.mark.parametrize("request_text", [SEND, PLAY])
+def test_a_wait_that_saw_the_effect_hold_still_is_not_settled_again(request_text: str) -> None:
+    page = Page("press #1\nwait", "done", later=((0.05, "Sent"),))
+
+    page.waited(request_text)
+
+    assert page.pumps_before_second_turn[-1] == SLICE
+
+
+def test_a_wait_that_never_saw_the_effect_is_still_settled() -> None:
+    page = Page("press #1\nwait", "done")
+
+    page.waited()
+
+    assert page.pumps_before_second_turn[-1] < SLICE
+
+
+def test_a_read_that_failed_during_the_wait_does_not_count_as_a_still_screen() -> None:
+    page = Page("press #1\nwait", "done", later=((0.05, "Sent"),))
+    page.fails_after_a_slice = True
+
+    page.waited()
+
+    assert page.pumps_before_second_turn[-1] < SLICE
 
 
 def test_a_wait_in_a_game_still_waits_for_the_other_side() -> None:
