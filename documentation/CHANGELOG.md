@@ -22,6 +22,8 @@ Spreadsheets and documents:
 - A reply runs up to 24 lines, and the planner is told which line was left out.
 - A window that floats over the others, such as an offer, is seen while it has the focus.
 - A request with an amount, such as "cut the video at 5 seconds", is planned instead of pressing the nearest name.
+- A format said with the text it is for, such as "make the title bold", is planned: the text is selected first, also one
+  word of a drawn document. A press of the format alone is not taken for done, learned or run again.
 
 Listening and speaking:
 
