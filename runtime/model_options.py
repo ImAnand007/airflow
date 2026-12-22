@@ -5,6 +5,7 @@ from enum import Enum
 
 from .intelligence import policy
 from .providers import registry
+from .providers.schema import DEFAULT_LIMIT_FIELD, LIMIT_FIELDS
 
 NITRO_SUFFIX = ":nitro"
 NITRO_ROUTING = "nitro"
@@ -92,7 +93,7 @@ def chat_body(request: ChatRequest, memory: ReasoningMemory | None = None) -> di
     body: dict[str, object] = {
         "model": request.model,
         "stream": True,
-        "max_tokens": max_tokens(request, memory),
+        limit_field(request.provider): max_tokens(request, memory),
         "messages": request.messages,
     }
     if is_temperature_supported(request.model):
@@ -206,6 +207,18 @@ def max_tokens(request: ChatRequest, memory: ReasoningMemory | None = None) -> i
         minimum = max(minimum, MAX_TOKENS_WITH_REASONING)
 
     return max(request.max_tokens, minimum)
+
+
+def limit_field(provider: str) -> str:
+    """The field this vendor reads the most tokens of a reply from."""
+    vendor = registry.vendor_for(provider)
+
+    return vendor.limit_field if vendor is not None else DEFAULT_LIMIT_FIELD
+
+
+def reply_limit(body: dict[str, object]) -> int:
+    """The most tokens this request lets the reply take, whichever field its vendor reads it from."""
+    return next(int(body[field]) for field in LIMIT_FIELDS if field in body)
 
 
 def is_reasoning(request: ChatRequest, memory: ReasoningMemory | None = None) -> bool:

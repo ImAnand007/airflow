@@ -22,6 +22,9 @@
 # grammar         optional, for a llama.cpp server alone: it tells how its model writes an answer (/apply-template)
 #                 and takes a grammar with each request, so the reply can only be action lines. Without it, a model
 #                 trained to call tools calls the verbs instead of writing the lines, and nothing runs.
+# limit_field     optional: the field that carries the most tokens a reply may take, "max_tokens" when it is not given.
+#                 openai: its chat completions reference says that max_tokens is deprecated, that its reasoning models
+#                 reject it, and that max_completion_tokens replaces it with the same meaning.
 #
 # The empty base_url of "compatible" means the user's own settings supply it (custom_base_url
 # and custom_model in the settings file, or FREEFALL_BASE_URL and FREEFALL_MODEL).
@@ -60,6 +63,7 @@ providers:
     wire: chat
     models_path: /models
     vision: unknown
+    limit_field: max_completion_tokens
   anthropic:
     base_url: https://api.anthropic.com/v1
     key_env: ANTHROPIC_API_KEY

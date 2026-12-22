@@ -7,7 +7,7 @@ import yaml
 
 from ..intelligence.catalog import is_valid_model_id
 from . import spec
-from .schema import WIRES, VISION_VALUES, Quirk, Thinking, Vendor
+from .schema import DEFAULT_LIMIT_FIELD, LIMIT_FIELDS, WIRES, VISION_VALUES, Quirk, Thinking, Vendor
 
 DATA_PATH = Path(__file__).resolve().parents[2] / "data" / "providers.yaml"
 CLOUD_KEY_ENV_ERROR = "a cloud vendor needs a key name"
@@ -15,7 +15,7 @@ LOCAL_BASE_URL_ERROR = "a local vendor needs a base_url"
 LONGEST_SILENCE_IN_SECONDS = 120
 _KEY_NAME_PATTERN = re.compile(r"[A-Z][A-Z0-9_]*\Z")
 _ENTRY_FIELDS = frozenset({"account", "base_url", "key_env", "cloud", "default_model", "wire",
-                           "models_path", "vision", "silence_s", "grammar"})
+                           "models_path", "vision", "silence_s", "grammar", "limit_field"})
 _QUIRK_FIELDS = frozenset({"prefixes", "rejects_temperature", "rejects_disabled_reasoning",
                            "minimum_max_tokens", "cache_system", "thinking"})
 _QUIRK_REQUIRED = frozenset({"prefixes", "rejects_temperature", "rejects_disabled_reasoning",
@@ -84,6 +84,7 @@ def _parse_vendor(name: object, entry: object) -> Vendor:
         vision=_parse_vision(entry.get("vision"), name),
         silence_in_seconds=_parse_silence(entry.get("silence_s"), name),
         takes_grammar=_parse_boolean(entry.get("grammar", False), name),
+        limit_field=_parse_limit_field(entry.get("limit_field", DEFAULT_LIMIT_FIELD), name),
     )
 
 
@@ -139,6 +140,13 @@ def _parse_default_model(raw: object, name: str) -> str:
 def _parse_wire(raw: object, name: str) -> str:
     if raw not in WIRES:
         raise ValueError(f"vendor {name!r} has an unknown wire")
+
+    return str(raw)
+
+
+def _parse_limit_field(raw: object, name: str) -> str:
+    if raw not in LIMIT_FIELDS:
+        raise ValueError(f"vendor {name!r} has an unknown limit field")
 
     return str(raw)
 

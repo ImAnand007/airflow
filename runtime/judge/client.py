@@ -70,7 +70,7 @@ def _request_body(endpoint: ChatEndpoint, messages: list[dict[str, object]],
     body: dict[str, object] = {
         "model": endpoint.model,
         "messages": messages,
-        "max_tokens": model_options.max_tokens(request),
+        model_options.limit_field(endpoint.provider): model_options.max_tokens(request),
         "stream": False,
         "response_format": JSON_RESPONSE_FORMAT,
     }

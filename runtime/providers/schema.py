@@ -5,6 +5,8 @@ from enum import Enum
 
 WIRES = ("chat", "anthropic")
 VISION_VALUES = ("true", "false", "unknown")
+DEFAULT_LIMIT_FIELD = "max_tokens"
+LIMIT_FIELDS = (DEFAULT_LIMIT_FIELD, "max_completion_tokens")
 
 
 class Thinking(Enum):
@@ -28,6 +30,7 @@ class Vendor:
     vision: str
     silence_in_seconds: float | None = None
     takes_grammar: bool = False
+    limit_field: str = DEFAULT_LIMIT_FIELD
 
     @property
     def is_local(self) -> bool:

@@ -78,7 +78,7 @@ def after_cut(cut: ReplyCut, body: dict[str, object], attempt: Attempt) -> Attem
         return None
 
     roomy = replace(attempt, maximum_tokens=model_options.MAX_TOKENS_WITH_REASONING)
-    if int(body["max_tokens"]) < model_options.MAX_TOKENS_WITH_REASONING:
+    if model_options.reply_limit(body) < model_options.MAX_TOKENS_WITH_REASONING:
         return roomy
 
     return replace(roomy, leaves_thought_out=True, messages=[*attempt.messages, {"role": "user", "content": LINES_ONLY}])
