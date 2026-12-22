@@ -41,10 +41,10 @@ class OtherSide:
     rechecks: int = 0
     picture_gate: ChangeGate | None = field(default=None, repr=False)
 
-    def began(self, progress: Held, picture: Picture | None) -> None:
+    def began(self, progress: Held, picture: Picture | None, settled: Snapshot | None = None) -> None:
         """Remember the screen a wait started on, and expect the effect to arrive late."""
         self.waiting_screen = progress.current
-        self.quick_screen = self.window_screen()
+        self.quick_screen = self.window_screen() if settled is None else None
         self.picture_gate = ChangeGate(policy_for()) if picture is not None else None
         self.picture_changed(picture)
         progress.expect_delayed_effect()
@@ -106,33 +106,44 @@ class OtherSide:
             self.reader.pump(step)
             remaining -= step
 
-    def hold(self, seconds: float, elapsed: float, history: list[str]) -> None:
+    def hold(self, seconds: float, elapsed: float, history: list[str], settled: Snapshot | None = None) -> bool:
         """Give the other side its wait in slices, ending it as soon as the screen changes.
 
-        A short wait goes back to the planner next, so the change it saw is told here.
+        A short wait goes back to the planner next, so the change it saw is told here. With `settled`,
+        the quick read that already showed the effect, one slice is enough to see whether it holds still.
+
+        Returns:
+            Whether the last look of the wait was compared with its first and showed the same screen.
         """
         remaining = min(seconds, max(0.0, self.budget.longest_s - elapsed))
-        waiting = self.budget.is_waiting_for_other_side()
+        if settled is not None:
+            remaining, self.quick_screen = min(remaining, SLICE_SECONDS), Screen.read(settled, None)
+            self.budget.observed_change()
+        waiting, is_still = self.budget.is_waiting_for_other_side(), False
         while remaining > 0 and not self.stopped():
             step = min(SLICE_SECONDS, remaining)
             if waiting:
                 allowed = self.budget.poll_wait(step)
                 if allowed is None:
-                    return
+                    return is_still
                 step = allowed
             self.reader.pump(step)
             remaining -= step
-            if change := self.screen_change():
+            change = self.screen_change()
+            is_still = change == ""
+            if change:
                 self.budget.observed_change()
                 if not waiting:
                     self.record_change(history, change)
-                return
+                break
 
-    def screen_change(self) -> str:
-        """How the quick read during a wait differs from the quick read the wait started on."""
+        return is_still
+
+    def screen_change(self) -> str | None:
+        """How the quick read during a wait differs from the one it started on, or None with nothing to compare."""
         after = self.window_screen() if self.quick_screen is not None else None
 
-        return self.quick_screen.change(after) if after is not None else ""
+        return self.quick_screen.change(after) if after is not None else None
 
     def window_screen(self) -> Screen | None:
         """The quick read both sides of a wait compare on: no menus and no picture, once each."""

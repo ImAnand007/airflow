@@ -8,7 +8,7 @@ from dataclasses import replace
 
 from . import axtree, chainfollow, clickmark, dictated, historyprivacy, longtask, look as looking, me
 from . import briefing, planhints, plandispatch, replanwait, roundpicture, settling, surface, vision
-from . import callrecord, diagnostics, environment, fast, hitcheck, otherside
+from . import busycontrol, callrecord, diagnostics, environment, fast, hitcheck, otherside
 from .appnotes import select
 from .perception.meaning import located
 from .perception.repaint import Repaint
@@ -89,6 +89,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
     max_pictures = longtask.MOST_PICTURES
     max_steps = longtask.MOST_STEPS
     picture_request: looking.PictureRequest | None = None
+    _stayed_disabled: busycontrol.Handles = ()
     _take_picture: Callable[[axtree.Snapshot], looking.Picture | None] | None = None
     revision: Revision | None = None     # the request's words (runtime/live.py): a line for older words never runs
     on_picture: Callable[[str, bool], None] | None = None   # (app, is a surface): a picture is about to go to the planner
@@ -173,8 +174,8 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
         escalation = Escalation(self.brain) if progress is not None and can_escalate(self.brain) else None
         ends, rounds = TaskEnds(), 0
         replan_wait = replanwait.ReplanWait(self.settle_s, _waits() if cloud else {}, clock=self.monotonic)
-        conversation, brief, turns = self._conversation(cloud), briefing.Briefing(), TurnWaits()
-        wants_early = False
+        conversation, brief = self._conversation(cloud), briefing.Briefing()
+        turns, wants_early = TurnWaits.for_request(transcript, lang), False
         is_over = lambda: self.ex.stop.is_set() or self._was_superseded(ticket)
         may_run = lambda action: action.verb not in forbid or (permit is not None and permit(action))
         visual = first_observation or VisualTurn(is_over, repaint=Repaint(
@@ -188,8 +189,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
                 visual.close()
             while not (rep.finished or rep.stopped) and (rounds < budget.rounds or (progress and progress.awaiting_effect)):
                 rounds += 1
-                acted = False
-                round_wait = replanwait.RoundState()
+                acted, round_wait = False, replanwait.RoundState()
                 if self._stop_if_requested(rep):
                     break
                 elapsed = time.perf_counter() - t_start
@@ -396,11 +396,12 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
                         if seconds is None:
                             rep.note = rep.error = nothing_came(lang)
                             break
+                        settled = round_wait.begin_wait(snap, turns.awaits_others(budget.long))
                         if progress and (automatic or budget.long):
-                            other_side.began(progress, picture)
+                            other_side.began(progress, picture, settled)
                             budget.advance(rounds + 1, progress.has_new_effect, elapsed=elapsed, actions=len(rep.actions))
                         longtask.waited(history, budget.waits)
-                        other_side.hold(seconds, time.perf_counter() - t_start, history)
+                        round_wait.is_still = other_side.hold(seconds, time.perf_counter() - t_start, history, settled)
                         replan = round_wait.idle_wait = True
                         break
                     if action.finds_itself:
@@ -636,17 +637,16 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
         """The read the next turn is planned on, waiting while a just-pressed control is shown as busy."""
         if pressed is None or getattr(self.ex, "dry_run", False):
             return snap
-        deadline = self.monotonic() + float(fast.config().get("busy_wait_s", 3.0))
-        while self.monotonic() < deadline and not self.ex.stop.is_set():
-            there = next((e for e in snap.elements if e.handle is not None and e.handle == pressed), None)
-            if there is None or there.enabled:
-                break
-            self.reader.pump(0.25)
-            if self.ex.stop.is_set():
-                break
-            snap = self._read_front(None)
-            self.generation += 1
+        wait = busycontrol.BusyWait(self._read_again, self.reader.pump, self.ex.stop.is_set, self.monotonic,
+                                    float(fast.config().get("busy_wait_s", 3.0)))
+        snap, self._stayed_disabled = wait.until_enabled(snap, pressed, self._stayed_disabled)
+
         return snap
+
+    def _read_again(self) -> axtree.Snapshot:
+        self.generation += 1
+
+        return self._read_front(None)
 
     def _settled(self, snap, heard, read_back: bool = False):
         """Wait for the current window to settle before sending an element-free action."""

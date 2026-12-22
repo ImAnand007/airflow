@@ -5,6 +5,7 @@ from dataclasses import dataclass
 
 from .actions import Action
 from .progress.messages import CHANGES_SCREEN
+from .routing import activity_like
 
 ENOUGH_TURNS = 2                     # one may be a page that loads; a second one is another side that answers
 
@@ -12,7 +13,17 @@ ENOUGH_TURNS = 2                     # one may be a page that loads; a second on
 @dataclass
 class TurnWaits:
     turns_lost: int = 0                          # replies with nothing but a wait, right after a move
-    has_moved: bool = False                      # whether the reply before ended in a move
+    has_moved: bool = False                      # whether the reply before ended in a move, waited for or not
+    is_activity: bool = False                    # whether the request names a game or another open-ended activity
+
+    @classmethod
+    def for_request(cls, transcript: str, lang: str) -> TurnWaits:
+        """The waits of a request that has not taken a turn yet."""
+        return cls(is_activity=activity_like(transcript, lang))
+
+    def awaits_others(self, is_long: bool) -> bool:
+        """Whether a wait after a move is for somebody else's answer, not for what the move did."""
+        return is_long or self.is_activity or self.turns_lost >= ENOUGH_TURNS
 
     def lines(self, plan: Iterator[Action], takes_turns: bool) -> Iterator[Action]:
         """The lines of a reply, and a wait after a move once the planner keeps spending turns only on waiting.
@@ -26,9 +37,11 @@ class TurnWaits:
         if has_moved and (action is None or action.verb == "wait"):
             self.turns_lost += 1
 
+        ends_in_move = False
         while action is not None:
-            self.has_moved = action.verb in CHANGES_SCREEN
+            ends_in_move = action.verb in CHANGES_SCREEN
+            self.has_moved = ends_in_move or (self.has_moved and action.verb == "wait")
             yield action
             action = next(plan, None)
-        if takes_turns and self.has_moved and self.turns_lost >= ENOUGH_TURNS:
+        if takes_turns and ends_in_move and self.turns_lost >= ENOUGH_TURNS:
             yield Action("wait")

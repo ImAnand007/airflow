@@ -7,6 +7,7 @@ from benchmark.speed.schema import AppBehavior
 from runtime.actions import Action, parse_line
 from runtime.result import DONE, Result
 from runtime.safety import StopFlag, classify
+from runtime.snapshot import Snapshot
 from vendor.opendive.mac.ax import MacReader
 
 REACTED_HANDLE = "result"
@@ -53,6 +54,7 @@ class SimulatedApp:
         self._has_reacted = False
         self._reactions = 0
         self._changed_at = 0.0
+        self._pressed: set[str] = set()
         self._nodes: dict | None = None
         self._nodes_show_change = False
 
@@ -61,9 +63,11 @@ class SimulatedApp:
         return {"name": self.behavior.name, "bundle_id": self.behavior.bundle_id, "pid": self.pid,
                 "path": f"/Applications/{self.behavior.name}.app", "regular": True}
 
-    def react(self) -> None:
+    def react(self, pressed: object = None) -> None:
         """Show what came of the action that was run, once its report delay has passed."""
         self._has_reacted = True
+        if self.behavior.disables_pressed and isinstance(pressed, str):
+            self._pressed.add(pressed)
         self._reactions += 1
         self._nodes = None
         self._changed_at = self._now() + self.behavior.report_delay_ms / 1000.0
@@ -95,7 +99,8 @@ class SimulatedApp:
                             "AXFrame": [40.0, 80.0, 400.0, 22.0]}}
         for index, handle in enumerate(handles):
             nodes[handle] = {"AXRole": "AXButton", "AXTitle": self.behavior.labels[index],
-                             "AXFrame": [40.0 + index * 90.0, 140.0, 70.0, 22.0]}
+                             "AXFrame": [40.0 + index * 90.0, 140.0, 70.0, 22.0],
+                             "AXEnabled": handle not in self._pressed}
         if self._has_reacted and self._shows_its_change():
             nodes[REACTED_HANDLE] = {"AXRole": "AXButton", "AXTitle": self.behavior.reacts_with,
                                      "AXFrame": REACTED_FRAME}
@@ -168,5 +173,6 @@ class SimulatedExecutor:
         risk = classify(action, snap)
         self.clock.sleep(self.app_delay_ms / 1000.0)
         self.usage.app_ms += self.app_delay_ms
-        self.app.react()
+        target = snap.get(action.target) if isinstance(snap, Snapshot) and action.target is not None else None
+        self.app.react(target.handle if target is not None else None)
         return Result(DONE, line, risk=risk.kind if risk is not None else None, ms=self.app_delay_ms)

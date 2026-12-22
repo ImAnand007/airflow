@@ -1,0 +1,113 @@
+from __future__ import annotations
+
+import pytest
+
+from runtime.snapshot import Element, Snapshot
+from tests.support.settling import BROWSER_APP, Brain, Hands, Reader, ReplanSession
+
+WHOLE_WAIT = 3.0
+POLL = 0.25
+KEY, WIDE_BUTTON = [0.0, 0.0, 30.0, 30.0], [0.0, 90.0, 200.0, 44.0]
+CONTROLS = {"A": ("button", KEY), "B": ("button", KEY), "Send": ("button", WIDE_BUTTON), "Terms": ("checkbox", KEY)}
+
+
+class Keypad(ReplanSession):
+    """A page where a pressed control is shown disabled until `returns_at`, when it has one."""
+
+    def __init__(self) -> None:
+        reader = Reader()
+        super().__init__(Brain([]), Hands(), reader, app=BROWSER_APP)
+        self.disabled: set[str] = set()
+        self.returns_at: dict[str, float] = {}
+        self.says_until = 0.0
+
+    def _read_front(self, heard: object) -> Snapshot:
+        now = self.reader.seconds
+        texts = [f"working {now}"] if now < self.says_until else []
+        elements = [Element(index + 1, "AXButton", kind, label, handle=label, frame=frame,
+                            enabled=label not in self.disabled or now >= self.returns_at.get(label, float("inf")))
+                    for index, (label, (kind, frame)) in enumerate(CONTROLS.items())]
+
+        return Snapshot(app=self.app, window="Game", elements=elements, texts=texts)
+
+    def press(self, label: str) -> tuple[float, Snapshot]:
+        """Press a control and return how long the next turn waited for it, and what it then sees."""
+        self.disabled.add(label)
+        started = self.reader.seconds
+        seen = self._once_it_answers(self._read_front(None), label)
+
+        return self.reader.seconds - started, seen
+
+
+def test_the_first_control_that_never_comes_back_is_given_the_whole_wait() -> None:
+    assert Keypad().press("A")[0] == WHOLE_WAIT
+
+
+def test_one_more_control_like_one_that_stayed_disabled_is_looked_at_once() -> None:
+    page = Keypad()
+    page.press("A")
+
+    assert page.press("B")[0] == POLL
+
+
+def test_a_control_of_another_shape_is_still_given_the_whole_wait() -> None:
+    page = Keypad()
+    page.press("A")
+
+    assert page.press("Send")[0] == WHOLE_WAIT
+
+
+def test_a_control_whose_screen_is_still_moving_is_waited_for() -> None:
+    page = Keypad()
+    page.press("A")
+    page.returns_at["B"] = page.says_until = page.reader.seconds + 1.0
+
+    waited, seen = page.press("B")
+
+    assert waited == pytest.approx(1.0)
+    assert seen.elements[1].enabled
+
+
+def test_a_control_that_came_back_is_no_sign_that_others_stay_disabled() -> None:
+    page = Keypad()
+    page.returns_at["A"] = 1.0
+    page.press("A")
+
+    assert page.press("B")[0] == WHOLE_WAIT
+
+
+def test_a_control_that_comes_back_after_its_whole_wait_is_forgotten() -> None:
+    page = Keypad()
+    page.press("A")
+    page.disabled.clear()
+
+    assert page.press("B")[0] == WHOLE_WAIT
+
+
+def test_a_slow_control_that_is_pressed_again_is_given_the_whole_wait_again() -> None:
+    page = Keypad()
+    page.press("A")
+    page.disabled.clear()
+
+    assert page.press("A")[0] == WHOLE_WAIT
+
+
+def test_a_control_of_another_kind_is_still_given_the_whole_wait() -> None:
+    page = Keypad()
+    page.press("A")
+
+    assert page.press("Terms")[0] == WHOLE_WAIT
+
+
+def test_a_stop_ends_the_wait_for_a_control_with_no_more_reads() -> None:
+    page = Keypad()
+    pump = page.reader.pump
+
+    def stop_after_one(seconds: float) -> None:
+        pump(seconds)
+        page.ex.stop.set()
+
+    page.reader.pump = stop_after_one
+
+    assert page.press("A")[0] == POLL
+    assert page.generation == 0

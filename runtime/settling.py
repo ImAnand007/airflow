@@ -3,10 +3,11 @@ from __future__ import annotations
 import inspect
 import time
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Protocol
 
 from .longtask import signature
+from .progress.stagnation import calm
 from .result import DONE, Result
 from .session_policy import window_signature
 from .snapshot import Snapshot
@@ -56,6 +57,27 @@ def waits_for(values: Mapping[str, object], maximum_s: float) -> Waits:
 def verified_success(result: Result) -> bool:
     """Whether an action succeeded and its effect was positively verified."""
     return result.status == DONE and result.verified
+
+
+def shows_effect(before: Snapshot, now: Snapshot) -> bool:
+    """Whether a later read differs by more than its title, a clock or where the focus is.
+
+    A read that was cut short proves nothing: what it lacks is not what an action did. A menu that opened
+    is told first, because under it the window is not read.
+    """
+    if now.context_menu and not before.context_menu:
+        return True
+    if any((read.stats.get("window") or {}).get("truncated") for read in (before, now)):
+        return False
+
+    return _content(before) != _content(now)
+
+
+def _content(snapshot: Snapshot) -> int:
+    calmed = calm(snapshot)
+
+    return signature(replace(calmed, window="", elements=[replace(element, focused=False)
+                                                          for element in calmed.elements]))
 
 
 def settle_until_stable(read: Callable[[], Snapshot], before: int, waits: Waits, *,

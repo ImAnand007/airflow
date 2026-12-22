@@ -93,6 +93,27 @@ that both overhead clocks stay under `OVERHEAD_BOUND_MS` (a generous bound, name
 A change that makes the loop do extra work between the model's first line and the action, or
 between turns, moves those numbers.
 
+## Rounds on a page
+
+`rounds.py` measures what the loop spends between planner turns on a browser page, where every walk
+of the tree has a price (100 ms, what the live logs show for Safari) and the planner is a cloud one.
+`own` is the time outside the simulated model and app.
+
+- `press-then-wait`: three replies of `press` and `wait`, each press with a visible effect at once.
+- `keys-that-stay-used`: four presses of keys that the page disables for good, like the letters of a
+  word game.
+
+Median of 11 runs on this machine:
+
+| scenario | own ms | tree walks |
+|---|---|---|
+| `press-then-wait` | 2260 | 13 |
+| `keys-that-stay-used` | 5410 | 21 |
+
+`tests/benchmarks/test_speed_rounds.py` keeps each one under its bound:
+
+    .venv/bin/python -m pytest -q -s tests/benchmarks/test_speed_rounds.py
+
 ## Incremental recognition benchmark
 
 `recognition.py` measures deterministic OCR work of `runtime.incremental.IncrementalOcr`

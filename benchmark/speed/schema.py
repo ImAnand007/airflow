@@ -10,6 +10,7 @@ class AppBehavior:
     labels: tuple[str, ...]
     reacts_with: str = "Result"
     report_delay_ms: float = 0.0
+    disables_pressed: bool = False
 
 
 @dataclass(frozen=True)

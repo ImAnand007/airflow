@@ -639,7 +639,10 @@ off up to `long_task.wait_ceiling_s` (`runtime/longtask.py: can_recheck`, `reche
 `wait` in the reply that acted is short, because the answer may already be on the screen. Every
 other task, automatic turns included, gives a wait the short fixed `long_task.wait_s` and may
 spend at most `long_task.wait_budget_s` in waits that saw no change before it ends with "nothing
-changed while waiting"; a wait that sees the screen change resets that debt. The stop flag remains active throughout. A repeated action cycle or missing field readback
+changed while waiting"; a wait that sees the screen change resets that debt. A `wait` right after an
+action whose effect was already seen is one slice (0.25 s) that checks the screen holds still, unless
+somebody else may answer: an open-ended task, a request that names a game or activity, or one whose
+planner had to wait again twice (`runtime/turnwaits.py: awaits_others`). The stop flag remains active throughout. A repeated action cycle or missing field readback
 can stop the task even when turns remain. A cloud task never ends without a reason
 (`runtime/taskends.py`, `runtime/session.py`, `runtime/closing.py`): a chained line the
 destination check dropped and a reply that ends without `done` get another round, a reply with no
