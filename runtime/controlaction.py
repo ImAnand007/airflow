@@ -1,13 +1,15 @@
 from __future__ import annotations
 
 from collections.abc import Iterable, Mapping, Sequence
+from dataclasses import replace
 from typing import TYPE_CHECKING, Protocol, TypeVar
 
 from . import controls, scope, widget
 
 if TYPE_CHECKING:
+    from .actions import Action
     from .livecontrol import Accessibility, FocusAccessibility
-    from .snapshot import Element
+    from .snapshot import Element, Snapshot
 
 TEXT_INPUT_KINDS = frozenset({"textfield", "textarea", "searchfield", "combobox", "datefield"})
 MENU_KINDS = frozenset({"menu", "menuitem"})
@@ -19,6 +21,14 @@ FOCUS_ANCESTOR_LIMIT = 16   # how far up from the focused element the read's own
 DIALOG_TAKES_NO_TEXT = "a {what}{name} is open and takes no text here: answer or dismiss it first"
 NO_WINDOW_FOR_TEXT = "the app in front has no window to type in: open one first, then type"
 DIALOG_NAME_WORDS = 6       # how much of a dialog's first words name it when its window has no title
+
+
+def as_meant(action: Action, snapshot: Snapshot | None) -> Action:
+    """The line with a `menu` on an item of a menu taken for a press of it: an item has no menu of its own to open."""
+    element = snapshot.get(action.target) if snapshot is not None and action.target is not None else None
+    kind = element.kind if element is not None else action.kind
+
+    return replace(action, verb="press", raw="") if action.verb == "menu" and kind in MENU_KINDS else action
 
 
 def key_only_dismisses_or_moves(combo: str) -> bool:

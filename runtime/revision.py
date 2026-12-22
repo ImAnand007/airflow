@@ -7,6 +7,7 @@ from dataclasses import dataclass, field
 from .actions import Action
 from .surface import SURFACE_KIND
 from .snapshot import Element, Snapshot
+from .controlaction import as_meant
 from .consent import focus_matches, selection_matches
 from .safety import StopFlag
 from .startover import told_once
@@ -152,7 +153,7 @@ class Reply:
 
     def once(self, plan: Iterator[Action]) -> Iterator[Action]:
         """The reply's lines, each position once: what a provider sends again is kept aside."""
-        for action in told_once(plan):
+        for action in told_once(as_meant(line, self.snapshot) for line in plan):
             if action.position is None:
                 yield action
                 continue
