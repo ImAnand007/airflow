@@ -60,8 +60,10 @@ def test_a_press_runs_on_the_place_the_press_before_it_lit_up() -> None:
 
 
 @pytest.mark.parametrize("last", [None, Action("key", text="tab"), Action("scroll", text="down")])
-def test_a_place_redrawn_by_something_else_is_still_refused(last: Action | None) -> None:
-    assert Board().second(last) is None
+def test_a_place_redrawn_by_anything_takes_the_press_while_its_control_is_the_same(last: Action | None) -> None:
+    assert Board().second(last) is not None
+    assert Board().second(last, handle="another") is None
+    assert Board(uncovered=False).second(last) is None
 
 
 @pytest.mark.parametrize("changes", [

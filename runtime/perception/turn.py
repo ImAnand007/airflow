@@ -130,13 +130,12 @@ class VisualTurn:
         if is_drawn_over and action.start is not None:
             return snapshot if self._repaint.keeps_point(self._last, action, snapshot, origin) else None
 
-        last_verb = self._last.verb if self._last is not None else ""
-        is_own = is_drawn_over and self._repaint.is_own(last_verb, action, snapshot)
-        if checked is not None or self.reason in FINAL_REASONS or is_drawn_over != is_own:
+        if checked is not None or self.reason in FINAL_REASONS:
             return checked
 
+        last_verb = self._last.verb if self._last is not None else ""
         settled = Recheck(self._structural, self._reads, read, self._is_stopped, last_verb).settled(action, snapshot)
-        return self._repaint.reached(action, snapshot, settled) if is_own else settled
+        return self._repaint.reached(action, snapshot, settled) if is_drawn_over else settled
 
     def _confirmed(self, action: Action, snapshot: Snapshot, origin: list[float] | None,
                    read: Callable[[], Snapshot]) -> Snapshot | None:
