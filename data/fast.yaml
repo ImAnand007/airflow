@@ -359,6 +359,12 @@ look:
   enabled: true
   always: true
   strict: false
+# Where an action may land. With `strict` off, text and pastes go to whatever holds the keyboard (a cell
+# of a spreadsheet in an app or in a page, a list, a canvas) and open_path opens any folder or document.
+# With it on, text goes only to controls that say they are text fields, and open_path only shows
+# folders of the home folder. AIRFLOW_STRICT=1 or 0 decides it for one run (runtime/strictness.py).
+guards:
+  strict: false
 # "Abrí esto", "paste it here": the element under the pointer when the word was said is the one
 # acted on (runtime/deixis). The pointer is read only while the user speaks and forgotten when the
 # sentence ends; with this off it is never read.

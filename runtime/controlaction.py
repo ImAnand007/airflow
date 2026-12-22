@@ -4,7 +4,7 @@ from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import replace
 from typing import TYPE_CHECKING, Protocol, TypeVar
 
-from . import ax_labels, controls, scope, widget
+from . import ax_labels, controls, scope, strictness, widget
 
 if TYPE_CHECKING:
     from .actions import Action
@@ -13,6 +13,7 @@ if TYPE_CHECKING:
 
 TEXT_INPUT_KINDS = frozenset({"textfield", "textarea", "searchfield", "combobox", "datefield"})
 MENU_KINDS = frozenset({"menu", "menuitem"})
+PRESSED_KINDS = MENU_KINDS | {"button", "link", "checkbox", "radio", "menubutton", "switch", "disclosure", "tab"}
 NOT_A_FIELD = ("the focused element is not an editable text field: name a field with #N, or, on a page that reads "
                "single keys, send one key line for each character")
 KNOWN_CONTROL_KINDS = frozenset(controls.ACTIONABLE.values())
@@ -44,6 +45,7 @@ class ControlView(Protocol):
     role: str
     kind: str
     enabled: bool
+    in_web: bool
     focused: bool
     marked: bool
     secure: bool
@@ -94,12 +96,17 @@ def typing_refusal(element: ControlView, attributes: Mapping[str, object] | None
         return "the focused element is read-only" if is_focused else "element is read-only"
 
     if not is_text_input(element):
-        if is_focused and element.kind not in KNOWN_CONTROL_KINDS:
+        if may_take_keys(element) or is_focused and element.kind not in KNOWN_CONTROL_KINDS:
             return None
 
         return NOT_A_FIELD if is_focused else "the target element is not an editable text field"
 
     return None
+
+
+def may_take_keys(element: ControlView) -> bool:
+    """Whether what is typed can mean something there: a cell, a list, a canvas, or a page that reads keys."""
+    return not strictness.is_strict() and (element.in_web or element.kind not in PRESSED_KINDS)
 
 
 def is_text_input(element: ControlView) -> bool:

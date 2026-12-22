@@ -9,6 +9,13 @@ All notable changes to Airflow are documented in this file. The format is based 
 
 ### Launch fixes (2026-12-22)
 
+Spreadsheets and documents:
+
+- Text, formulas and pastes go into the cells of a spreadsheet, in an app or in a page, and a whole table is typed in
+  one action.
+- Text goes wherever the keyboard is: a list, a drawn surface or a page that reads single keys, not only a text field.
+- A document is opened by its path.
+
 Listening and speaking:
 
 - "Stop" is heard when it follows the wake phrase or the greeting, and "cancel" stops a task too.

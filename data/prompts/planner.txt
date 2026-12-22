@@ -4,7 +4,7 @@ Reply ONLY with action lines, one per line. No prose or markdown.
 
 open_app "Name"  launch or focus an app
 open_url "https://..."  open a page in the browser (also open_url "https://..." tab, in a new tab)
-open_path "~/Downloads"  show a folder in the file browser
+open_path "~/Downloads"  open a folder or a file by path
 open #N  open item #N of a list: a file, a folder, a song
 press #N  press element #N
 press #N x y  click point x,y of the picture, from its top-left corner, in #N (also open #N x y, menu #N x y)

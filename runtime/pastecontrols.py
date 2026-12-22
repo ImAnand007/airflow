@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from .actions import Action
 from .clipboard_shortcuts import is_command_shortcut, matches_label, normalized_keys as normalized_keys
-from .controlaction import is_text_input
+from .controlaction import is_text_input, may_take_keys
 from .scope import is_context_menu
 from .snapshot import Element, Snapshot
 
@@ -107,4 +107,4 @@ def has_verified_editable_focus(snapshot: Snapshot | None) -> bool:
     if not element.enabled or element.offscreen or element.seen:
         return False
 
-    return is_text_input(element)
+    return is_text_input(element) or may_take_keys(element)

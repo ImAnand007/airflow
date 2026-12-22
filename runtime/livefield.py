@@ -4,7 +4,7 @@ import time
 from collections.abc import Callable
 from typing import Protocol
 
-from . import backgroundedit, controlaction
+from . import backgroundedit, controlaction, strictness
 from . import target as command_target
 from .actions import Action
 from .axtree import Element, Snapshot, quote_field
@@ -15,6 +15,7 @@ from .stopflag import StopFlag
 FIELD_DETAIL_CHARS = 80     # what the caller is told a written field now holds: enough to name it
 LONGEST_FOCUS_IN_SECONDS = 0.08     # what a control is given to say it has the keyboard
 POLL_IN_SECONDS = 0.01
+EVERYWHERE_ROLES = frozenset({"AXApplication", "AXWindow", "AXWebArea"})     # said when no control has the keyboard
 TEXT_FIELD_CHUNK = 16       # characters a text field takes in one key event, which is what makes a long text quick
 
 
@@ -104,6 +105,17 @@ def text_detail(host: LiveFieldHost, action: Action, element: Element | None, sn
     held = backgroundedit.attribute_text(_accessibility(host), handle, "AXValue")
 
     return "" if held is None else f'the focused field now holds "{quote_field(held, FIELD_DETAIL_CHARS)}"'
+
+
+def has_an_unnamed_place(host: LiveFieldHost, snapshot: Snapshot | None) -> bool:
+    """Whether the keyboard is in a drawn surface or a group that has no name, such as the grid of a spreadsheet."""
+    handle = None if strictness.is_strict() else host._live_focused_handle(snapshot)
+    try:
+        role = _accessibility(host).attr_raw(handle, "AXRole") if handle is not None else None
+    except Exception:  # noqa: BLE001  a vanished element holds no keyboard
+        return False
+
+    return isinstance(role, str) and role not in EVERYWHERE_ROLES
 
 
 def typing_chunk(host: LiveFieldHost) -> int:

@@ -1,0 +1,148 @@
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+
+from runtime.actions import parse_line
+from runtime.executor import DONE, FAILED
+from runtime.snapshot import Element
+from tests.support.keyfakes import Keyboard, LiveReader, button, clipboard, field, snapshot
+
+TABLE = "Producto\tCantidad\nPan\t2\nLeche\t3\n"
+FRAME = [100.0, 100.0, 80.0, 20.0]
+
+
+class Sheet(Keyboard):
+    """An executor that records its clicks: the app gives the keyboard to the table, never to the cell."""
+
+    def __init__(self, reader: LiveReader) -> None:
+        super().__init__(reader)
+        self.clicks: list[tuple[float, float]] = []
+
+    def _point_at(self, *_: object) -> bool:
+        return True
+
+    def _pointer_to(self, *_: object) -> bool:
+        return True
+
+    def _click(self, x: float, y: float, **options: object) -> bool:
+        self.clicks.append((x, y))
+        self.reader.ax.focus = "table"
+        return True
+
+
+def cell(identifier: int = 1, **attributes: object) -> Element:
+    return Element(identifier, "AXCell", "cell", "B4", handle="b4", frame=list(FRAME), **attributes)
+
+
+def sheet(focus: object = "table") -> LiveReader:
+    reader = LiveReader()
+    reader.ax.focus = focus
+    reader.ax.says("b4", AXRole="AXCell", AXDescription="B4", AXTitle="B4", AXEnabled=True, AXFocused=False,
+                   AXParent="table")
+    reader.ax.says("table", AXRole="AXTable", AXEnabled=True)
+    return reader
+
+
+@pytest.fixture(autouse=True)
+def hits_what_is_there(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr("runtime.hitcheck.still_hits_point", lambda *_: True)
+
+
+@pytest.mark.parametrize("is_in_page", [False, True])
+@pytest.mark.parametrize("text", ["1250", "=SUMA(B2:B3)", TABLE])
+def test_a_named_cell_is_clicked_and_takes_the_text(is_in_page: bool, text: str) -> None:
+    keys = Sheet(sheet())
+    line = parse_line('type #1 "' + text.replace("\n", "\\n").replace("\t", "\\t") + '"')
+
+    result = keys.run(line, snapshot(cell(in_web=is_in_page)), "es")
+
+    assert result.status == DONE, result.detail
+    assert keys.typed == [text] and keys.clicks == [(140.0, 110.0)]
+
+
+@pytest.mark.parametrize("focus", ["b4", "table"])
+def test_a_bare_type_goes_to_the_cell_or_the_table_that_has_the_keyboard(focus: str) -> None:
+    keys = Sheet(sheet(focus))
+
+    result = keys.run(parse_line('type "1250"'), snapshot(cell(focused=focus == "b4")), "es")
+
+    assert result.status == DONE and keys.typed == ["1250"]
+
+
+def test_a_table_is_typed_where_the_keyboard_is_in_a_page() -> None:
+    keys = Sheet(sheet("b4"))
+
+    result = keys.run(parse_line('type "a\\tb\\nc\\td"'), snapshot(cell(focused=True, in_web=True)), "es")
+
+    assert result.status == DONE, result.detail
+    assert keys.typed == ["a\tb\nc\td"]
+
+
+def test_a_drawn_grid_with_no_name_takes_the_text_beside_two_fields() -> None:
+    reader = sheet("grid")
+    reader.ax.says("grid", AXRole="AXLayoutArea")
+    keys = Sheet(reader)
+
+    result = keys.run(parse_line('type "1250"'), snapshot(field(1, "Nombre"), field(2, "Formula", "bar")), "es")
+
+    assert result.status == DONE, result.detail
+    assert keys.typed == ["1250"]
+
+
+def test_a_table_on_the_clipboard_is_pasted_into_a_cell() -> None:
+    keys = Sheet(sheet())
+
+    with clipboard(TABLE):
+        result = keys.run(parse_line("paste #1"), snapshot(cell()), "es")
+
+    assert result.status == DONE and keys.pressed == ["cmd+v"] and keys.clicks
+
+
+def test_a_named_field_beside_the_cells_is_typed_into_without_a_click() -> None:
+    reader = sheet("field")
+    reader.ax.says("field", AXRole="AXTextField", AXTitle="Buscar", AXEnabled=True)
+    keys = Sheet(reader)
+
+    result = keys.run(parse_line('type #2 "B4"'), snapshot(cell(), field(2)), "es")
+
+    assert result.status == DONE and keys.typed == ["B4"] and keys.clicks == []
+
+
+def test_a_button_of_an_app_takes_no_text_and_one_of_a_page_that_reads_keys_does() -> None:
+    reader = LiveReader()
+    reader.ax.focus = "play"
+    reader.ax.says("play", AXRole="AXButton", AXTitle="Play")
+    keys = Keyboard(reader)
+
+    in_app = keys.run(parse_line('type "a"'), snapshot(button(1, "Play", "play")), "en")
+    in_page = keys.run(parse_line('type "a"'), snapshot(button(1, "Play", "play", in_web=True)), "en")
+
+    assert in_app.status == FAILED and in_page.status == DONE and keys.typed == ["a"]
+
+
+def test_the_strict_setting_keeps_text_out_of_a_cell(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("AIRFLOW_STRICT", "1")
+    keys = Sheet(sheet())
+
+    result = keys.run(parse_line('type #1 "1250"'), snapshot(cell()), "es")
+
+    assert result.status == FAILED and keys.typed == []
+
+
+@pytest.mark.parametrize(("name", "is_runnable", "opened"),
+                         [("ventas.xlsx", False, True), ("script.command", True, False)])
+def test_a_document_is_opened_and_a_file_that_runs_is_not(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, name: str,
+                                                          is_runnable: bool, opened: bool) -> None:
+    path = tmp_path / name
+    path.write_text("x")
+    path.chmod(0o755 if is_runnable else 0o644)
+    calls: list[list[str]] = []
+    monkeypatch.setattr("runtime.executor.subprocess.run",
+                        lambda argv, **_: calls.append(argv) or type("Ran", (), {"returncode": 0, "stderr": ""})())
+    monkeypatch.setattr("runtime.executor.apps.default_for_path", lambda _: None)
+
+    result = Keyboard(LiveReader()).run(parse_line(f'open_path "{path}"'), None, "es")
+
+    assert (result.status == DONE) is opened and bool(calls) is opened

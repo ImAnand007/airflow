@@ -10,7 +10,7 @@ from dataclasses import replace
 from vendor.opendive.mac import tree as T
 
 from . import apps, backgroundedit, capabilities, chain, clipboard, controlaction, copydispatch, copyguard
-from . import fileguard, linebreaks, livefield, menushortcut, savepanel
+from . import fileguard, linebreaks, livefield, menushortcut, savepanel, strictness
 from . import clipboard_shortcuts, handback, hitcheck, host, keys, liveapps, point
 from .background import Events, Ports, Request, as_result, deliver, key_request, press_request, scroll_request, typing_request, verify
 from . import lang as L, livecontrol, me, pasteguard, pointrules, seencheck, selection as text_selection, surface
@@ -670,7 +670,7 @@ class Executor(CursorActions):
             return Result(STALE, line, "the element changed during the action")
         if not reports_enabled(raw.get("AXEnabled")):
             return Result(FAILED, line, "element is disabled")
-        if require_focus and (snap.binding or "AXFocused" in raw):
+        if require_focus and self._says_it_has_focus(el) and (snap.binding or "AXFocused" in raw):
             if not self._still_focused(el, self._live_focused_handle(snap), raw):
                 return Result(STALE, line, "the target lost keyboard focus")
         sub = str(raw.get("AXSubrole") or "")
@@ -680,6 +680,11 @@ class Executor(CursorActions):
         if el.secure and (el.subrole in secure_roles or sub) and sub not in secure_roles:
             return Result(STALE, line, "the target is no longer a secure field")
         return None
+
+    @staticmethod
+    def _says_it_has_focus(element: Element) -> bool:
+        """A cell takes the keys while its table, or nothing at all, is what the app says has the keyboard."""
+        return strictness.is_strict() or controlaction.is_text_input(element) or element.secure
 
     def _verify_active_focus(self, snap: Snapshot | None, line: str, check_focus: bool = True,
                              action: Action | None = None) -> Result | None:
@@ -979,15 +984,17 @@ class Executor(CursorActions):
             time.sleep(0.4)
 
     def _do_open_path(self, a, el, snap, risk) -> Result:
-        """Show a folder in the file browser. Folders only: opening a file could run it."""
+        """Open a folder, or a document in its app; never a file that would run."""
         import os
         if self._is_stopped():
             return Result(STOPPED, a.line())
         path = os.path.realpath(os.path.expanduser((a.text or "").strip()))
         home = os.path.realpath(os.path.expanduser("~"))
-        if not os.path.isdir(path) or path.endswith(".app"):
-            return Result(FAILED, a.line(), "not a folder")
-        if not (path == home or path.startswith(home + os.sep) or path == "/Applications"):
+        is_strict = strictness.is_strict()
+        is_document = not is_strict and os.path.isfile(path) and not os.access(path, os.X_OK)
+        if path.endswith(".app") or not (os.path.isdir(path) or is_document):
+            return Result(FAILED, a.line(), "not a folder" if is_strict else "no folder or document at that path")
+        if is_strict and not (path == home or path.startswith(home + os.sep) or path == "/Applications"):
             return Result(FAILED, a.line(), "only folders in the home folder, or /Applications")
         if self._is_stopped():
             return Result(STOPPED, a.line())
@@ -1256,7 +1263,9 @@ class Executor(CursorActions):
         if self._is_stopped():
             return fallback, Result(STOPPED, a.line())
         live = self._live_focused_handle(snap)
-        ok = el.handle is not None and (el.handle == live or self.reader.ax.set_attr(el.handle, "AXFocused", True) == 0)
+        is_clicked = a.verb in ("type", "paste") and el.handle != live and not self._says_it_has_focus(el)
+        ok = not is_clicked and el.handle is not None and (
+            el.handle == live or self.reader.ax.set_attr(el.handle, "AXFocused", True) == 0)
         if not ok and el.frame and el.frame[2] > 0:
             if self._is_stopped():
                 return fallback, Result(STOPPED, a.line())
@@ -1499,6 +1508,8 @@ class Executor(CursorActions):
             if refused is None:
                 return controlaction.text_target(target), None
             return None, self._dialog_text_refusal(snap, line) or refused
+        if livefield.has_an_unnamed_place(self, snap):
+            return None, None
         fields = controlaction.fields_for_text(snap.elements) if snap is not None else []
         if len(fields) > 1:
             fields = [field for field in fields if self._refuse_text_control(field, line) is None] or fields
