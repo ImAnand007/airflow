@@ -55,8 +55,7 @@ def alone(snap: Snapshot, picture: Picture) -> Snapshot:
 
 def is_of_a_surface(snap: Snapshot, picture: Picture) -> bool:
     """Whether the picture shows a drawing surface of a page, not a whole window."""
-    shown = next((e for e in snap.elements if e.id == picture.element_id), None)
-    return shown is not None and shown.kind == surface.SURFACE_KIND and shown.role != WINDOW_ROLE
+    return any(e.kind == surface.SURFACE_KIND and e.role != WINDOW_ROLE for e in snap.elements if e.id == picture.element_id)
 
 
 def take(snap: Snapshot, grab: Callable[[int], tuple[object, list[float] | None]],
@@ -136,8 +135,7 @@ class PictureRequest:
         with self._lock:
             click, self._click = self._click, None
         context = take_context(snapshot)
-        spot = clickmark.spot_in(click, context, picture)
-        strip = self._trail.under(picture, context)
+        spot, strip = clickmark.spot_in(click, context, picture), self._trail.under(picture, context)
 
         return picture if spot is None and strip is None else _marked_copy(picture, spot, strip)
 
@@ -174,7 +172,9 @@ class PictureRequest:
 
             self._pending[id(entry.picture)] = _Pending(ref(entry.picture), entry.context, changed)
             self._cached = entry
-            return True
+        self._trail.see(entry.picture, entry.context)
+
+        return True
 
     def _is_allowed(self, changed: Callable[[], bool] | None) -> bool:
         return Gate(self.screen, self._closed, changed).allows()

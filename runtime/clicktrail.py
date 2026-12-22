@@ -24,10 +24,11 @@ SAME_LOOK = 20     # a glow or a grid line over a piece changes it less than wha
 BACKGROUND = (255, 255, 255)
 INK = (0, 0, 0)
 HINT = ("Under the window are small pieces of earlier pictures: what points you clicked showed before, each with its "
-        "x y, and do not show now. Use them to remember what is there.")
+        "x y, and do not show now. Use them to remember what is there. Every click of a reply adds its own piece, so "
+        "one reply can uncover many places.")
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, eq=False)
 class Tile:
     mark: clickmark.ClickMark
     spot: tuple[int, int]
@@ -38,26 +39,34 @@ class ClickTrail:
     def __init__(self) -> None:
         self._waiting: list[clickmark.ClickMark] = []
         self._tiles: list[Tile] = []
+        self._unsent: list[Tile] = []     # what a click in the middle of a reply showed, which no picture sent yet has
         self._goes_back = False
 
     def clicked(self, mark: clickmark.ClickMark) -> None:
         """Remember a click whose place the next picture shows."""
         self._waiting.append(mark)
 
-    def under(self, picture: Picture, context: PictureContext | None) -> Image.Image | None:
-        """What clicked places showed and this picture does not, once a click went back to one of them."""
+    def see(self, picture: Picture, context: PictureContext | None) -> None:
+        """Keep what the places clicked since the last picture show in this one."""
         waiting, self._waiting = self._waiting, []
-        self._tiles = [tile for tile in self._tiles if clickmark.spot_in(tile.mark, context, picture) == tile.spot]
-        self._goes_back = self._goes_back and bool(self._tiles)
-        shown = picture.image() if waiting or self._goes_back else None
-        if shown is None:
-            return None
-
-        for mark in waiting:
+        shown = picture.image() if waiting else None
+        for mark in waiting if shown is not None else []:
             spot = clickmark.spot_in(mark, context, picture)
             if spot is not None:
                 self._keep(Tile(mark, spot, _piece(shown, spot)))
+
+    def under(self, picture: Picture, context: PictureContext | None) -> Image.Image | None:
+        """What clicked places showed and this picture does not, once a click went back to one or hid another."""
+        self.see(picture, context)
+        self._tiles = [tile for tile in self._tiles if clickmark.spot_in(tile.mark, context, picture) == tile.spot]
+        self._goes_back = self._goes_back and bool(self._tiles)
+        unsent, self._unsent = self._unsent, []
+        shown = picture.image() if self._goes_back or unsent else None
+        if shown is None:
+            return None
+
         hidden = [tile for tile in self._tiles if not _look_alike(tile.image, _piece(shown, tile.spot))]
+        self._goes_back = self._goes_back or any(tile in unsent for tile in hidden)
 
         return _laid_out(hidden, max(1, picture.width // (TILE_SIZE[0] + GAP))) if self._goes_back and hidden else None
 
@@ -67,6 +76,7 @@ class ClickTrail:
         self._goes_back = self._goes_back or bool(there)
         if not any(_look_alike(earlier.image, tile.image) for earlier in there):
             self._tiles = [*self._tiles, tile][-MOST_TILES:]
+            self._unsent.append(tile)
 
 
 def is_told(notes: Sequence[str] | None) -> bool:

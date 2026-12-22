@@ -85,6 +85,22 @@ def test_two_clicks_before_one_picture_are_both_kept() -> None:
     assert shown.has_trail and all(is_like(decoded(shown).getpixel((x, row)), GRAY) for x in (30, second))
 
 
+def test_what_a_click_in_the_middle_of_a_reply_showed_is_not_lost() -> None:
+    scene = Scene(snapshot())
+    request = request_for(FakeScreen(scene))
+    before = taken(request, scene.snapshot)
+    for point, color in ((FIRST, RED), (SECOND, BLUE)):
+        request.remember_click(
+            scene.snapshot, before, clickmark.for_action(parse_line(f"press #1 {point[0]} {point[1]}")))
+        scene.image = painted(color)
+        shown = taken(request, scene.snapshot)
+
+    told = request.for_planner(scene.snapshot, shown)
+
+    assert told.has_trail
+    assert is_like(decoded(told).getpixel((30, told.height + clicktrail.CAPTION_HEIGHT + 20)), RED)
+
+
 def test_another_document_forgets_the_places_clicked_before() -> None:
     scene = Scene(snapshot())
     request = request_for(FakeScreen(scene))
