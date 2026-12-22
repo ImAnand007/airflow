@@ -66,9 +66,9 @@ def for_picture(snapshot: Snapshot | None, picture: Picture | None,
         return None
     if click.verb not in POINT_VERBS or picture.geometry is None:
         return None
-    if not _is_element_id(click.target) or click.target != picture.element_id:
-        return None
     if not ground.is_point(click.point) or not _has_known_geometry(picture.geometry):
+        return None
+    if not _is_pictured(snapshot, picture, click.target):
         return None
 
     context = take_context(snapshot)
@@ -83,6 +83,17 @@ def for_picture(snapshot: Snapshot | None, picture: Picture | None,
         return None
 
     return ClickMark(context, geometry, click.verb, window_point)
+
+
+def _is_pictured(snapshot: Snapshot, picture: Picture, target: int | None) -> bool:
+    """Whether a click names what the picture shows, which a read made since may number another way."""
+    if not _is_element_id(target):
+        return False
+
+    element = snapshot.get(target)
+    is_same_place = element is not None and tuple(element.frame or ()) == picture.geometry.frame
+
+    return target == picture.element_id or is_same_place
 
 
 def geometry_of(frame: Sequence[float], window_frame: Sequence[float],

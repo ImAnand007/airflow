@@ -11,6 +11,7 @@ import pytest
 
 from runtime import wire
 from runtime.actions import parse
+from runtime.axtree import Snapshot
 from runtime.escalation import can_escalate
 from runtime.intelligence.budget import Allowance
 from runtime.intelligence.dispatch import Controls, Dispatch, VisualDispatch
@@ -126,6 +127,20 @@ def test_final_usage_is_counted_even_if_session_stops_at_done(tmp_path: Path) ->
     assert json.loads(gateway.requests[-1].content)["model"] == "gemini-3.5-flash-lite"
     assert Store(path).month_cost() == pytest.approx(0.00008)
     assert b"private" not in path.read_bytes()
+
+
+def test_the_connected_account_is_told_the_window_the_request_started_in(tmp_path: Path) -> None:
+    path = tmp_path / "usage.sqlite3"
+    measurement = Measurement(Store(path))
+    gateway = Gateway("openrouter")
+    dispatch = VisualDispatch(gateway.brain, Controls(Policy(), Allowance(path), measurement, lambda: True))
+
+    dispatch.origin = Snapshot(app={"name": "Notes"}, window="Shopping list")
+    list(dispatch.plan("en", "paste it here", None, []))
+    measurement.close()
+
+    said = json.loads(gateway.requests[-1].content)["messages"][-1]["content"]
+    assert 'app "Notes" window "Shopping list"' in said
 
 
 @pytest.mark.parametrize("status,expected", [(401, 0), (402, 1), (429, 1), (500, 0)])

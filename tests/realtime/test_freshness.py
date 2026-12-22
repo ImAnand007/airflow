@@ -59,6 +59,24 @@ def test_a_read_error_is_not_current(stats: dict[str, object]) -> None:
     assert not is_current_target(press(), snapshot(stats=stats), snapshot())
 
 
+def windowless(error: str) -> Snapshot:
+    item = Element(1, "AXMenuItem", "menu", "File > New Window", handle="new")
+    return Snapshot(app=dict(APP), elements=[item], stats={"window": {"nodes": 0, "error": error}})
+
+
+@pytest.mark.parametrize("line", ["press #1", "key cmd+n"])
+def test_an_app_with_no_window_still_takes_its_menus_and_its_keys(line: str) -> None:
+    screen = windowless("no window: -25212 no value")
+
+    assert is_current_target(parse(line)[0], screen, screen)
+
+
+def test_an_app_that_did_not_answer_for_its_window_is_not_current() -> None:
+    screen = windowless("no window: -25204 cannot complete")
+
+    assert not is_current_target(press(), screen, screen)
+
+
 @pytest.mark.parametrize("app", [
     {"bundle_id": "com.example.Editor"},
     {"pid": 42},

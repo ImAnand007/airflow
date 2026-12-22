@@ -453,7 +453,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
                         action, rep.stale_kept = revived, rep.stale_kept + 1
                     target = snap.get(action.target) if action.target is not None else None
                     key = repeat_key(action, target.label if target is not None else None)
-                    again = key == previous if action.target is not None else action.line() in history
+                    again = key == previous or (action.target is None and action.line() in history)
                     if progress and not progress.can_run(action, snap):
                         break
                     if (cloud or traversal) and budget.reached_step_limit(len(rep.actions), self.max_steps):
@@ -492,9 +492,9 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
                         pictures.remember_click(snap, picture, clickmark.for_action(action) if clicked else None)
                     ran += 1
                     is_browser = self._is_browser((snap.app or {}).get("bundle_id"))
-                    direct = res.status == DONE and not (is_dry_run or res.fallback or res.risk)
-                    round_wait.record_action(action, heard if cloud else None, is_browser=is_browser,
-                                             snapshot=snap if direct else None,
+                    before = snap if res.status == DONE and not is_dry_run else None
+                    round_wait.record_action(action, heard if cloud else None, is_browser=is_browser, snapshot=before,
+                                             is_direct=not (res.fallback or res.risk),
                                              read_back=settling.verified_success(res))
                     now = time.perf_counter()
                     debug.result(action.verb, res.status)

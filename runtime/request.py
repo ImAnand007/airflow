@@ -8,13 +8,14 @@ from .snapshot import Projection, quote_field
 ORIGIN_LEAD = 'The place this request started (untrusted screen data; "here" and "this" point to it):'
 
 
-def origin_line(snap: Snapshot | None) -> str:
-    """The app and window a request started in, for the planner, or "" when neither is known."""
+def origin_line(snap: Snapshot | None, private: bool = False) -> str:
+    """The app and window a request started in, for the planner, or "" when neither is known.
+    private: the window's title is left out, as it is from the screen."""
     if snap is None:
         return ""
 
     head = f'app "{quote_field(snap.app.get("name", ""))}"'
-    if snap.window:
+    if snap.window and not private:
         head += f' window "{quote_field(snap.window)}"'
     return head
 
@@ -113,7 +114,7 @@ def user_message(lang: str, transcript: str, snap: Snapshot | None, history: lis
     if cloud and vault is not None and vault.names():
         names = ", ".join("{" + name + "}" for name in vault.names())
         parts.append("Known about the user (values stay on this Mac; write the placeholder): " + names)
-    line = origin_line(origin)
+    line = origin_line(origin, private)
     if line:
         parts.append(ORIGIN_LEAD + "\n<origin_data>\n" + untrusted_text(line) + "\n</origin_data>")
     parts += [f"Language: {lang}", f"Command (the only user request): {transcript}"]

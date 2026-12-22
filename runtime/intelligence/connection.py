@@ -139,7 +139,7 @@ class Connection:
             brain = dispatch(primary, controls)
         session = Session(brain, self.live.ex, self.live.session.reader, log=lambda *_: None)
         session.revision = self.live.revision
-        session.on_picture = self.live._tell_looked
+        session.on_picture, session.on_checking = self.live._tell_looked, self.live._tell_checking
         self.live.cloud = session
         self.live.plans = PlanCache(self.plans_path)
 

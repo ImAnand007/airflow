@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from dataclasses import replace
+
 import pytest
 
 from runtime.longtask import AutomaticTurns
@@ -16,10 +18,11 @@ class TimedHands(Hands):
     def __init__(self, reader: Reader) -> None:
         super().__init__()
         self.reader, self.acted_at = reader, 0.0
+        self.fallback = self.risk = None
 
     def run(self, action, snap, lang, wait=True):
         self.acted_at = self.reader.seconds
-        return super().run(action, snap, lang, wait)
+        return replace(super().run(action, snap, lang, wait), fallback=self.fallback, risk=self.risk)
 
 
 class TimedBrain(Brain):
@@ -82,6 +85,15 @@ def test_a_wait_after_an_effect_that_was_seen_ends_once_the_screen_holds_still()
 
     assert SLICE <= page.waited() < 2 * SLICE
     assert page.seen_next() == ["Send", "Sent 1"]
+
+
+@pytest.mark.parametrize(("line", "fallback", "risk"), [("press #1", None, "send"), ("press #1 5 5", "pixel", None)])
+def test_a_wait_after_a_click_the_executor_marks_ends_as_early_once_its_effect_was_seen(
+        line: str, fallback: str | None, risk: str | None) -> None:
+    page = Page(f"{line}\nwait", "done", later=((0.05, "Sent"),))
+    page.hands.fallback, page.hands.risk = fallback, risk
+
+    assert page.waited() < 2 * SLICE
 
 
 @pytest.mark.parametrize("unseen", ["nothing", "focus", "truncated"])
