@@ -79,6 +79,13 @@ def selected_rows(snapshot: Snapshot) -> list[Element]:
     return [element for element in snapshot.elements if element.selected and element.kind in SELECTABLE_KINDS]
 
 
+def rows_an_erase_reaches(snapshot: Snapshot, editor: Element | None) -> list[Element]:
+    """The selected objects an erase may take. While text of a page is being edited, only that text gets the keys."""
+    is_in_text = editor is not None and editor.in_web
+
+    return [row for row in selected_rows(snapshot) if row.focused or not is_in_text]
+
+
 def _same_elements(before: list[Element], after: list[Element]) -> bool:
     if len(before) != len(after):
         return False

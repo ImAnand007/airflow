@@ -186,6 +186,12 @@ def test_a_selected_row_is_never_erased_by_a_plan_of_an_earlier_read(last_verb: 
     assert settled(DELETE, [rows], before=rows, last_verb=last_verb) is None
 
 
+def test_the_words_of_a_page_are_erased_by_an_earlier_plan_although_a_tab_of_it_is_selected() -> None:
+    planned, renumbered = screen(CELL, replace(ROW, in_web=True)), screen(replace(CELL, id=9), replace(ROW, in_web=True))
+
+    assert settled(DELETE, [renumbered], before=planned, last_verb="key") is renumbered
+
+
 def test_a_risky_control_keeps_the_strict_rule() -> None:
     risky = screen(LIST, ROW, replace(SAVE, label="Delete"))
 

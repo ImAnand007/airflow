@@ -7,7 +7,7 @@ from typing import Literal
 from . import lang, pastecontrols, savefiles, strictness
 from .actions import Action
 from .axtree import safety_rules
-from .consent import (Approval as Approval, Consent as Consent, Risk, selected_rows,
+from .consent import (Approval as Approval, Consent as Consent, Risk, rows_an_erase_reaches,
                       action_fingerprint as action_fingerprint,
                       deletion_state_matches as deletion_state_matches)
 from .droprisk import drop_risk
@@ -87,8 +87,9 @@ def _erase(combo: str, snapshot: Snapshot | None) -> Risk | None:
     if field and is_protected(field):
         return Risk("credentials", field.label or field.kind)
 
-    selected = selected_rows(snapshot) if snapshot else []
-    if combo in _ERASE_KEYS and field and _can_edit(field) and not selected:
+    editor = field if field and _can_edit(field) else None
+    selected = rows_an_erase_reaches(snapshot, editor) if snapshot else []
+    if combo in _ERASE_KEYS and editor and not selected:
         return None
 
     names = [row.label for row in selected[:_MAX_SELECTED_NAMES] if row.label]
