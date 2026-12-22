@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING
 
 from .. import afterthought, local_endpoint, model_options
 from ..actions import Action
-from ..errors import Interrupted
+from ..errors import Interrupted, Unreadable
 from ..snapshot import Snapshot
 from ..planner import BrainError, Call, ChatBrain
 from ..providers.base import Brain, RoutedBrain
@@ -28,6 +28,7 @@ if TYPE_CHECKING:
 
 RESEND_PAUSES_IN_SECONDS = (0.0, 1.0, 2.0, 4.0, 8.0)     # a network seen to drop for 28 s must not end a task
 PAUSE_STEP_IN_SECONDS = 0.1
+MOST_UNREADABLE_RESENDS = 1     # each of these replies may have been charged, unlike a network that dropped
 
 
 @dataclass(frozen=True)
@@ -69,6 +70,7 @@ class Dispatch:
         ticket = revision.ticket() if revision else None
         yielded = needs_backup = False
         pauses = iter(self.resend_pauses)
+        unreadable = 0
         while not needs_backup:
             try:
                 for action in self._attempt(self.primary, request, ticket):
@@ -77,7 +79,9 @@ class Dispatch:
                 return
             except BrainError as error:
                 needs_backup = error.status_code in (402, 429) and self.controls.backup is not None
-                pause = next(pauses, None) if error.is_passing and not needs_backup else None
+                unreadable += isinstance(error, Unreadable)
+                can_resend = error.is_passing and unreadable <= MOST_UNREADABLE_RESENDS and not needs_backup
+                pause = next(pauses, None) if can_resend else None
                 if yielded or pause is None and not needs_backup:
                     raise
 

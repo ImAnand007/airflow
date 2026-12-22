@@ -25,6 +25,10 @@ class Unanswered(BrainError):
         return True
 
 
+class Unreadable(Unanswered):
+    pass
+
+
 class Throttled(BrainError):
     @property
     def is_passing(self) -> bool:

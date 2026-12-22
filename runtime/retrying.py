@@ -6,8 +6,9 @@ from typing import TYPE_CHECKING
 import httpx
 
 from . import model_options
-from .completions import ReplyCut, refusal_mentions_reasoning, refusal_reason, refusal_status, refuses_pictures
-from .errors import BrainError, Unanswered, api_error
+from .completions import ReplyCut, StreamFailure
+from .completions import refusal_mentions_reasoning, refusal_reason, refusal_status, refuses_pictures
+from .errors import BrainError, Unanswered, Unreadable, api_error
 from .providers import registry
 
 if TYPE_CHECKING:
@@ -82,3 +83,13 @@ def after_cut(cut: ReplyCut, body: dict[str, object], attempt: Attempt) -> Attem
         return roomy
 
     return replace(roomy, leaves_thought_out=True, messages=[*attempt.messages, {"role": "user", "content": LINES_ONLY}])
+
+
+def cut_error(cut: ReplyCut, message: str) -> BrainError:
+    """The error for a reply with no whole line: one that never said how it ended was lost on its way."""
+    return Unreadable(message) if cut.is_lost else BrainError(message)
+
+
+def stream_error(failure: StreamFailure, message: str) -> BrainError:
+    """The error for a stream that failed: what the service said of it, or a reply nobody could read."""
+    return Unreadable(message) if failure.is_malformed else api_error(message, failure.status_code)

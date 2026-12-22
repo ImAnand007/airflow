@@ -29,6 +29,7 @@ class StreamFailure(ValueError):
     def __init__(self, error: object = None) -> None:
         super().__init__("invalid completion stream")
         self.status_code = failure_status(error)
+        self.is_malformed = error is None
 
 
 def _error_of(response: httpx.Response) -> dict[str, object]:
@@ -241,10 +242,10 @@ CUT_REPLY = "the reply was cut at its limit before any action"
 class ReplyCut(Exception):
     """The reply ended at its limit before it gave one whole line."""
 
-    def __init__(self, truncated: bool = False) -> None:
-        """Keep whether the model ran out of room, the only case more room can answer."""
+    def __init__(self, truncated: bool = False, is_lost: bool = False) -> None:
+        """Keep whether the model ran out of room, which more room can answer, or the reply never said how it ended."""
         super().__init__("the reply ended before any whole line")
-        self.truncated = truncated
+        self.truncated, self.is_lost = truncated, is_lost
 
 
 def actions_from_stream(lines: Iterable[str], call: Call, started: float) -> Iterator[Action]:
@@ -276,7 +277,7 @@ def actions_from_stream(lines: Iterable[str], call: Call, started: float) -> Ite
 
     call.cut = ended in CUT_FINISH_REASONS if ended else not closed
     if call.cut and call.ms_first_line is None:
-        raise ReplyCut(ended == TRUNCATED_FINISH_REASON)
+        raise ReplyCut(ended == TRUNCATED_FINISH_REASON, is_lost=not ended)
     if call.cut and stream.buf.strip():
         stream.errors.append("unfinished line not run")
         return

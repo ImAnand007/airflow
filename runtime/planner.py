@@ -12,7 +12,7 @@ from . import environment, local_endpoint, localrequest, model_options, retrying
 from .actions import Action
 from .axtree import Snapshot
 from .completions import CUT_REPLY, ReplyCut, StreamFailure, actions_from_stream
-from .errors import BrainError, Interrupted, api_error
+from .errors import BrainError, Interrupted
 from .interruption import guarded_lines
 from .prompt import LOOK_LINE as LOOK_LINE, _read_prompt_file as _read_prompt_file
 from .prompt import system_prompt
@@ -232,7 +232,7 @@ class ChatBrain:
             except ReplyCut as cut:
                 another = retrying.after_cut(cut, body, attempt)
                 if another is None:
-                    raise BrainError(f"{self.provider}: {CUT_REPLY}") from None
+                    raise retrying.cut_error(cut, f"{self.provider}: {CUT_REPLY}") from None
                 call.text, attempt = "", another
             except retrying.Refused as refused:
                 attempt = retrying.next_attempt(call, attempt, refused)
@@ -276,7 +276,7 @@ class ChatBrain:
                     lines = guarded_lines(lines, self.guard)
                 yield from actions_from_stream(lines, call, t0)
         except StreamFailure as failure:
-            raise api_error(f"{self.provider} stream failed", failure.status_code) from None
+            raise retrying.stream_error(failure, f"{self.provider} stream failed") from None
         except httpx.HTTPError as error:
             raise retrying.lost_error(error, self.provider) from None
         finally:

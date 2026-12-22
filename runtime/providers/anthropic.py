@@ -16,7 +16,7 @@ from ..completions import CUT_REPLY, MAXIMUM_REPLY_CHARACTERS, ReplyCut, StreamF
 from ..errors import BrainError, Interrupted, api_error
 from ..interruption import guarded_lines
 from ..planner import Call, element_counts, pictured_frame, request_timeout, system_prompt, user_message
-from ..retrying import lost_error
+from ..retrying import cut_error, lost_error, stream_error
 from ..usage import ClaudeUsage
 from ..usage_log import USAGE_LOG, usage_row, write_usage
 from .messages import ANTHROPIC_VERSION, message_events
@@ -218,10 +218,10 @@ class AnthropicBrain:
             if stop_reason == REFUSAL:
                 raise BrainError("anthropic refused the request")
             yield from _recorded(self._ending(call, stream, stop_reason), conversation, delivered)
-        except ReplyCut:
-            raise BrainError(f"{self.provider}: {CUT_REPLY}") from None
+        except ReplyCut as cut:
+            raise cut_error(cut, f"{self.provider}: {CUT_REPLY}") from None
         except StreamFailure as failure:
-            raise api_error("anthropic stream failed", failure.status_code) from None
+            raise stream_error(failure, "anthropic stream failed") from None
         except httpx.HTTPError as error:
             raise lost_error(error, self.provider) from None
         except Interrupted:
@@ -245,7 +245,7 @@ class AnthropicBrain:
         if not call.cut:
             return stream.finish()
         if call.ms_first_line is None:
-            raise ReplyCut()
+            raise ReplyCut(is_lost=not stop_reason)
         if stream.buf.strip():
             stream.errors.append(UNFINISHED_LINE)
 

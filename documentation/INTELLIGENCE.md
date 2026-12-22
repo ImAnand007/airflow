@@ -78,9 +78,12 @@ rejects temperature is sent without it, and a model that rejects a request that 
 is sent with reasoning at low effort and remembered for the session once the retry is accepted
 (`data/providers.yaml` quirks), so a request does not fail on an option the model does not take.
 A reply the model cut at its token limit before any action line is retried once with the larger token
-room the reasoning path uses, and only when that room is really larger; a reply the provider filtered
-or closed, and a turn that already had that room, is an error, not a silent success. Every request
+room the reasoning path uses, and only when that room is really larger; a reply the provider filtered,
+and a turn that already had that room, is an error, not a silent success. Every request
 of a turn is charged to the turn, so a retried turn counts both.
+A reply that cannot be read (a damaged stream, a page of a network's own instead of the answer, or a
+stream that closed before any action line) is asked for once more, only before any action has run.
+If the second one cannot be read either, Freefall says that the model did not answer.
 **Automatic** preserves the provider defaults independently of recommendation labels. **Priority**
 applies while **Model** is **Automatic**. **Balanced** can use recorded successful calls to prefer a
 faster model in the same family when its observed average cost is no higher. It compares time to the first complete action
