@@ -15,6 +15,7 @@ FILE = "file"
 PLAIN = "name"
 # One more instruction at the end of a sentence ("... in Documents") adds at least two words to the value.
 MAX_VALUE_WORDS = 2
+MAX_DICTATED_WORDS = 12              # of a text at the end of a sentence, after "that says"
 EMPTY_WORDS = ("articles", "conjunctions", "determiners", "fillers", "months", "reference_joins", "repeat_words",
                "search_connectors", "search_references", "secret_nonvalues", "secret_value_breaks", "weekdays")
 
@@ -121,6 +122,8 @@ def values_in(request: tuple[tuple[Words, ...], Words], sentence: Sentence) -> d
         return None
 
     values = {name: _value(sentence, hole) for name, hole in zip(names, holes, strict=True)}
+    if names and not runs[-1] and _ends_in(runs[-2], phrases(sentence.lang, "world", "dictation")):
+        values[names[-1]] = values[names[-1]] or _dictated(sentence, holes[-1])
     has_all = all(value and _fits(name, value) for name, value in values.items())
 
     return values if has_all else None
@@ -159,8 +162,8 @@ def _fits(hole: str, value: str) -> bool:
 def _value(sentence: Sentence, hole: slice) -> str:
     words, transcript = sentence.words[hole], sentence.text
     folded = tuple(word.folded for word in words)
-    has_pause = any(transcript[left.end:right.start].strip() for left, right in pairwise(words))
-    if has_pause or not 0 < len(words) <= MAX_VALUE_WORDS or naming_words(folded, sentence.lang) != folded:
+    is_short = 0 < len(words) <= MAX_VALUE_WORDS and not _has_pause(words, transcript)
+    if not is_short or naming_words(folded, sentence.lang) != folded:
         return ""
 
     text = " ".join(word.text for word in words)
@@ -169,6 +172,29 @@ def _value(sentence: Sentence, hole: slice) -> str:
     is_hidden = transcript[:words[0].start].endswith(".")
 
     return text if is_name and not is_hidden else ""
+
+
+def _dictated(sentence: Sentence, hole: slice) -> str:
+    """A whole text, unless a pause, a joining word or a courtesy in it may be where the next instruction starts."""
+    words, lang = sentence.words[hole], sentence.lang
+    if not 0 < len(words) <= MAX_DICTATED_WORDS:
+        return ""
+
+    text = sentence.text[words[0].start:words[-1].end]
+    folded = tuple(fold(text).split())
+    goes_on = any(phrases(lang, *listed).occurs_in(folded) for listed in (("fast", "conjunctions"), ("world", "courtesy")))
+
+    return "" if goes_on or len(folded) != len(spoken(text)) or _has_pause(words, sentence.text) else text
+
+
+def _has_pause(words: tuple[Word, ...], transcript: str) -> bool:
+    return any(transcript[left.end:right.start].strip() for left, right in pairwise(words))
+
+
+def _ends_in(run: Words, listed: PhraseIndex) -> bool:
+    said = tuple(" ".join(run).split())
+
+    return any(said[-len(phrase):] == phrase for phrase in listed)
 
 
 @cache

@@ -42,6 +42,8 @@ All notable changes to Freefall are documented in this file. The format is based
   document saved with a name alone goes to the documents folder.
 - **A request across several apps is learned whole**, also when a value is part of a name, such as the
   place in "plan the trip to Lima". What a cloud planner taught runs with a local model too.
+- **A learned request is known in other words.** "Can you make me a folder called Trips, please?" runs what
+  "create a folder named Taxes" taught, and a dictated text ("a note that says ...") is one more value.
 - **Text with no place named goes to the page**, not to the address field above it.
 - **Clearer refusals.** Text for an app with no window is refused with the way to open one, a key combo
   whose command is disabled says so, and a planner that only goes between open apps is told what is

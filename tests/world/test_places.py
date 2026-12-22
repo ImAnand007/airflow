@@ -130,6 +130,15 @@ def test_an_app_whose_identifier_ends_like_a_folder_does_not_stand_for_the_folde
     assert learn(World(), task)[0].requests == ()
 
 
+def test_a_dictated_text_is_learned_without_its_words() -> None:
+    task = episode("creá una nota que diga comprar pan mañana", step('open_app "Notes"', NOTES),
+                   step("key cmd+n", NOTES, 'textarea "Body"'), step('type "comprar pan mañana"', NOTES), lang="es")
+    learned = learn(World(), task)[0]
+
+    assert [request.ask for request in learned.requests] == ["creá una nota que diga {text}"]
+    assert "pan" not in str(learned)
+
+
 def test_a_longer_value_nobody_said_leaves_no_request() -> None:
     trip = episode("make a folder named Lima and a note", step('type "Lima"'), step("key enter", FINDER, 'row "Lima"'),
                    step('open_app "Notes"', NOTES), step('type "Secret plan for Lima"', NOTES))

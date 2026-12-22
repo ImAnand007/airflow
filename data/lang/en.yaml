@@ -822,6 +822,8 @@ world:
   # What goes around a request without changing it, at the start or at the end.
   courtesy: [please, thanks, "thank you", hey, ok, okay, "can you", "could you", "would you", "will you", "can you please",
              "could you please", "I want you to", "I need you to", "I'd like you to", "I want to", "I need to"]
+  # What comes after this, at the end of a request, is a whole text and not a name.
+  dictation: ["that says", "that say", "saying", "with the text"]
   # Each group says the same in several ways. The first one stands for the others.
   same:
     - [create, make, "create me", "make me"]
@@ -834,6 +836,7 @@ world:
     - [select, choose, pick]
     - ["rename the file", "change the name of the file"]
     - ["rename the folder", "change the name of the folder"]
+    - ["that says", saying, "with the text"]
     - [called, named, titled, "with the name", "with the title"]
     - ["open folder", "folder that is open", "folder I have open", "folder that's open"]
   learned: "Done, I know this app now."

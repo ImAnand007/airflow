@@ -270,6 +270,9 @@ skills:
   step whose value cannot be tied to the request, or that carries a risk, is not learned. A list done by
   repeating one item is learned as that item.
 - `requests` keeps the wording of requests that a skill solves alone, with the values taken out.
+  Saying it in other words counts as the same request when only courtesies or the phrases listed in
+  `data/lang/<code>.yaml: world.same` differ; any other new word goes to the planner. After "that says"
+  ("que diga") a whole text of up to 12 words is one value, and it is never stored.
 - `apps` keeps which controls a step brought up. Rows, cells, links and document text are left out.
 - When an app changed and the planner finished what a skill could not, the skill keeps the new steps in
   place of the ones that failed.
