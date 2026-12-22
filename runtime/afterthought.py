@@ -14,10 +14,11 @@ from .taskends import KEEP_ACTING, STALE_REPLAN
 
 SETBACKS = tuple(hint.partition("{")[0] for hint in (
     NO_EFFECT, REJECTED, UNKNOWN, ANSWER_SIGHT_HINT, ACT_FIRST, NOT_DONE, CYCLE, ALREADY_SEEN, KEEP_ACTING, STALE_REPLAN))
+ACTING_VERBS = frozenset(VERBS) - {"look", "wait", "read", "note"}     # the rest leave the last step as it was
 
 
 def is_called_for(history: Sequence[str], notes: Sequence[str] | None) -> bool:
     """Whether a turn has something to work out: its last step came to nothing, or it is told what clicks uncovered."""
-    said_since = takewhile(lambda line: extract_verb(line) not in VERBS, reversed(history))
+    said_since = takewhile(lambda line: extract_verb(line) not in ACTING_VERBS, reversed(history))
 
     return clicktrail.is_told(notes) or any(line.startswith(SETBACKS) for line in said_since)

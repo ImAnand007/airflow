@@ -143,6 +143,7 @@ def test_recovery_starts_a_new_exchange_and_does_not_leak_to_the_next_task(tmp_p
     (["press #1", NO_EFFECT], None, True),
     (['answer "I cannot see it"', ANSWER_SIGHT_HINT], None, True),
     (["press #1", CYCLE.format(width=1, count=2), NO_EFFECT], None, True),
+    (["press #1", CYCLE.format(width=2, count=2), "look   -> a picture is attached to this turn"], None, True),
     (["press #1", NO_EFFECT, "press #2", TEXT_CHANGED], None, False),
     (["press #1"], ["a note"], False),
 ])
