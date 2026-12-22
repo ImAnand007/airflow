@@ -22,11 +22,13 @@ enum PanelPhase: Equatable {
 
     @MainActor init(_ guide: Guide) {
         let status = guide.status
-        if !guide.setup.allDone || !status.downloads.isEmpty || guide.progress.action != nil {
+        let isWorking = status.working || status.pending != nil
+        let isDownloading = !guide.setup.allDone || !status.downloads.isEmpty || guide.progress.action != nil
+        if isDownloading && !isWorking {
             self = .downloading
         } else if guide.isConversing {
             self = .conversing
-        } else if status.working || status.pending != nil {
+        } else if isWorking {
             let shouldGuide = guide.mode == .guide || (status.isGuiding && !status.steps.isEmpty)
             self = shouldGuide ? .guiding : .working
         } else if guide.warning != nil {
@@ -37,7 +39,7 @@ enum PanelPhase: Equatable {
     }
 
     /// Whether the header holds the switch that starts and stops listening.
-    var offersToggle: Bool { self == .resting || self == .warning }
+    var offersToggle: Bool { [.resting, .warning, .downloading].contains(self) }
 }
 
 /// The menu bar panel: what opens when the person presses the cloud.

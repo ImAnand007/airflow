@@ -91,3 +91,19 @@ private func panelStatus(_ records: [String]) throws -> CoreStatus {
     #expect(PanelPhase(guide) == .resting)
     #expect(PanelLines(guide: guide).subtitle(for: PanelPhase(guide)) == guide.strings.text(.disconnected))
 }
+
+@Test @MainActor func aModelDownloadLeavesListeningAndTheRunningCommandInReach() throws {
+    let guide = makeGuide()
+    guide.status = try panelStatus([actModeSettings, modelDownload, #""type":"state","value":"idle""#])
+
+    #expect(PanelPhase(guide) == .downloading)
+    #expect(PanelPhase(guide).offersToggle)
+
+    guide.status = try panelStatus([actModeSettings, modelDownload, #""type":"state","value":"acting""#])
+
+    #expect(PanelPhase(guide) == .working)
+
+    guide.status = try panelStatus([liveSettings, modelDownload, #""type":"state","value":"listening""#])
+
+    #expect(PanelPhase(guide) == .conversing)
+}
