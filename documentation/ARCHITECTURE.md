@@ -631,6 +631,7 @@ README carries the measured table and its conditions.
 - `runtime/frontsearch.py` leaves to the planner a search that names no web, engine or site (`Step.is_unplaced`,
   set in `runtime/fast.py`) when the app in front is not a browser and its window shows a search field. It holds from
   the first partial transcript. With no planner, in a browser or with no search field, the results page opens at once.
+  A browser that `browser_bundles` does not list is told by the field it has outside its page.
 - `runtime/reconcile.py` is pure: it compares final `Step` entries with `FiredClauses` (fired line,
   words, whether the brain acted) and returns misfires plus `released_clause` or `should_halt`.
 - `runtime/wiretypes.py` holds frozen protocol records, allowed values and `MAX_RECORD_BYTES`;

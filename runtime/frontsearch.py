@@ -13,6 +13,7 @@ SEARCH_KIND = "searchfield"
 SEARCH_ROLE = "AXSearchField"
 SEARCH_REGION = "search"
 TEXT_KIND = "textfield"
+ADDRESS_KINDS = frozenset((TEXT_KIND, "combobox"))
 
 
 class Command(Protocol):
@@ -51,11 +52,18 @@ def _has_a_place(front: Snapshot, step: Step) -> bool:
 
 
 def has_own_search(snapshot: Snapshot) -> bool:
-    """Whether the window in front belongs to an app, not to a browser, and shows a search field."""
+    """Whether the window in front belongs to an app, not to a browser, and shows a search field.
+
+    A browser that is not listed is told by its address field, outside the page: the search of the page is not its own.
+    An app drawn as a page has every field inside it.
+    """
     if is_browser_bundle((snapshot.app or {}).get("bundle_id")):
         return False
 
-    return any(_is_search_field(element) for element in snapshot.elements)
+    has_address_field = any(element.kind in ADDRESS_KINDS and not element.in_web for element in snapshot.elements)
+
+    return any(_is_search_field(element) and not (element.in_web and has_address_field)
+               for element in snapshot.elements)
 
 
 def _is_search_field(element: Element) -> bool:

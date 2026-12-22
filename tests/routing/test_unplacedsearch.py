@@ -97,5 +97,21 @@ def test_a_browser_keeps_its_own_way_to_search() -> None:
     assert not has_own_search(Snapshot(app=browser, elements=[_field()]))
 
 
+def test_the_search_of_a_page_under_an_address_field_is_not_one_of_an_app() -> None:
+    address = _field(id=2, kind="textfield", label="Address")
+
+    assert not has_own_search(Snapshot(app=APP, elements=[address, _field(in_web=True)]))
+
+
+def test_an_app_drawn_as_a_page_can_search() -> None:
+    message = _field(id=2, kind="textfield", label="Message", in_web=True)
+
+    assert has_own_search(Snapshot(app=APP, elements=[_field(in_web=True), message]))
+
+
+def test_an_app_that_searches_and_shows_a_page_can_search() -> None:
+    assert has_own_search(Snapshot(app=APP, elements=[_field(), _field(id=2, in_web=True)]))
+
+
 def test_a_window_with_nothing_in_it_has_no_search() -> None:
     assert not has_own_search(Snapshot(app={}))
