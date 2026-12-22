@@ -4,7 +4,7 @@ from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import replace
 from typing import TYPE_CHECKING, Protocol, TypeVar
 
-from . import ax_labels, controls, scope, strictness, widget
+from . import ax_labels, cellbox, controls, scope, strictness, widget
 
 if TYPE_CHECKING:
     from .actions import Action
@@ -25,9 +25,15 @@ DIALOG_NAME_WORDS = 6       # how much of a dialog's first words name it when it
 
 
 def as_meant(action: Action, snapshot: Snapshot | None) -> Action:
-    """The line with a `menu` on an item of a menu taken for a press of it: an item has no menu of its own to open."""
+    """The line with a `menu` on an item of a menu taken for a press of it: an item has no menu of its own to open.
+
+    A text for a nameless area of a sheet goes to the current cell, which is what such an area writes in: giving it the
+    keyboard would take it from the cell.
+    """
     element = snapshot.get(action.target) if snapshot is not None and action.target is not None else None
     kind = element.kind if element is not None else action.kind
+    if action.verb in ("type", "paste") and element is not None and cellbox.is_cell_editor(element, snapshot):
+        return replace(action, target=None, raw="")
 
     return replace(action, verb="press", raw="") if action.verb == "menu" and kind in MENU_KINDS else action
 

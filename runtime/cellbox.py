@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import re
 
+from . import strictness
 from .snapshot import Element, Snapshot
 
 BOX_KINDS = frozenset({"textfield", "combobox"})
@@ -34,3 +35,11 @@ def holds_an_address(element: Element) -> bool:
     """Whether a field shows the address of a cell. A sheet only follows it after a real click, not a focus set for it."""
     return (element.kind in BOX_KINDS and not element.secure
             and CELL_ADDRESS.fullmatch(element.value.strip()) is not None)
+
+
+def is_cell_editor(element: Element, snapshot: Snapshot | None) -> bool:
+    """Whether a text area with no name belongs to a sheet of a page, where it edits the current cell."""
+    if element.kind != "textarea" or element.label or not element.in_web or snapshot is None or strictness.is_strict():
+        return False
+
+    return any(holds_an_address(other) for other in snapshot.elements)

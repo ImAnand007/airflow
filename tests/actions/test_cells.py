@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from runtime import pointrules, pointwords
+from runtime import controlaction, pointrules, pointwords
 from runtime.actions import parse_line
 from runtime.executor import DONE, FAILED
 from runtime.safety import classify
@@ -218,3 +218,14 @@ def test_lines_are_typed_in_a_document_of_a_page_and_never_where_enter_sends(lab
 
     assert (result.status == DONE) is is_typed, result.detail
     assert keys.typed == (["uno\ndos"] if is_typed else [])
+
+
+@pytest.mark.parametrize(("address", "label", "target"), [("A4", "", None), ("A4", "Comment", 1), ("Budget", "", 1)])
+def test_a_text_for_the_nameless_area_of_a_sheet_goes_to_its_current_cell(address: str, label: str,
+                                                                            target: int | None) -> None:
+    area = Element(1, "AXTextArea", "textarea", label, handle="area", in_web=True)
+    box = field(2, "", "box", value=address, in_web=True)
+
+    meant = controlaction.as_meant(parse_line('type #1 "150"'), snapshot(area, box))
+
+    assert (meant.target, meant.text) == (target, "150")
