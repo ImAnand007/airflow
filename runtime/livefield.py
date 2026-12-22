@@ -7,7 +7,7 @@ from typing import Protocol
 from . import backgroundedit, controlaction, strictness
 from . import target as command_target
 from .actions import Action
-from .axtree import Element, Snapshot, quote_field
+from .axtree import Element, Snapshot, quote_field, safety_rules
 from .result import DONE, FAILED, Result, STOPPED
 from .safety import Risk
 from .stopflag import StopFlag
@@ -15,6 +15,7 @@ from .stopflag import StopFlag
 FIELD_DETAIL_CHARS = 80     # what the caller is told a written field now holds: enough to name it
 LONGEST_FOCUS_IN_SECONDS = 0.08     # what a control is given to say it has the keyboard
 LONGEST_SHOW_IN_SECONDS = 0.2     # what an app is given to show the keys it was sent before its field is read back
+LONGEST_FIELD_AFTER_A_COMBO_IN_SECONDS = 0.6
 POLL_IN_SECONDS = 0.01
 EVERYWHERE_ROLES = frozenset({"AXApplication", "AXWindow", "AXWebArea"})     # said when no control has the keyboard
 MOVING_CHARACTERS = frozenset("\n\t")     # these are keys of their own: they go to the next line or cell
@@ -49,6 +50,39 @@ def wait_for_focus(host: LiveFieldHost, element: Element, snapshot: Snapshot | N
         if time.monotonic() >= deadline or host.stop.is_set():
             return
         time.sleep(POLL_IN_SECONDS)
+
+
+def finds_a_new_field(host: LiveFieldHost, snapshot: Snapshot | None) -> bool:
+    """Give the field a shortcut brings up, such as the path of a file dialog, the time to take the keyboard."""
+    if host.dry_run or not getattr(host._ctx, "is_after_a_combo", False):
+        return False
+
+    deadline = time.monotonic() + LONGEST_FIELD_AFTER_A_COMBO_IN_SECONDS
+    while not _is_in_a_field(host, snapshot) and time.monotonic() < deadline and not host.stop.is_set():
+        time.sleep(POLL_IN_SECONDS)
+
+    return is_in_a_new_field(host, snapshot)
+
+
+def is_in_a_new_field(host: LiveFieldHost, snapshot: Snapshot | None) -> bool:
+    """Whether the last shortcut brought up a field after the read, and the keyboard is in it."""
+    if snapshot is None or host.dry_run or not getattr(host._ctx, "is_after_a_combo", False):
+        return False
+    handle = host._live_focused_handle(snapshot)
+
+    return _is_in_a_field(host, snapshot) and all(element.handle != handle for element in snapshot.elements)
+
+
+def _is_in_a_field(host: LiveFieldHost, snapshot: Snapshot | None) -> bool:
+    """Whether the keyboard is in a field for text that is not a secret."""
+    handle = host._live_focused_handle(snapshot)
+    try:
+        attributes = _accessibility(host).attrs(handle, ["AXRole", "AXSubrole"]) if handle is not None else {}
+    except Exception:  # noqa: BLE001  a vanished element holds no keyboard
+        return False
+    is_secret = attributes.get("AXSubrole") in (safety_rules().get("secure_subroles") or [])
+
+    return attributes.get("AXRole") in backgroundedit.TEXT_EDITOR_ROLES and not is_secret
 
 
 def shows_typed(accessibility: object, action: Action, element: Element | None) -> bool:

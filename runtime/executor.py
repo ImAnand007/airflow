@@ -193,6 +193,7 @@ class Executor(CursorActions):
         if not self.dry_run and action.verb not in ("done", "wait", "read", "look", "answer", "draw", "note", "erase", "confirm"):
             from . import axtree
             axtree.forget_menus(is_in_page=pointfresh.is_in_page(action, snap, self.point_origin))
+            self._ctx.is_after_a_combo = action.verb == "key" and "+" in (action.text or "")
         return r
 
     def _ask(self, risk: Risk, lang_code: str) -> bool:
@@ -696,7 +697,7 @@ class Executor(CursorActions):
         reaches = self._front_same(snap) if action is None else self._front_reaches(action, snap)
         if not reaches or targetwindow.key_window_changed(self.reader, snap):
             return Result(STALE, line, "the front app or window changed since the screen was read")
-        if not check_focus:
+        if not check_focus or livefield.is_in_a_new_field(self, snap):
             return None
         live = self._live_focused_handle(snap)
         el = next((element for element in snap.elements if element.focused), None)
@@ -1500,6 +1501,8 @@ class Executor(CursorActions):
 
     def _bare_text_target(self, a: Action, line: str, snap: Snapshot | None) -> tuple[Element | None, Result | None]:
         """Where a bare type or paste goes: the keyboard's own field, or the window's only one."""
+        if livefield.finds_a_new_field(self, snap):
+            return None, None
         target = self._keyboard_element(snap)
         if target is not None:
             refused = self._refuse_text_control(target, line, is_focused=True)
@@ -1514,8 +1517,7 @@ class Executor(CursorActions):
         if len(fields) == 1:
             return fields[0], None
         if fields:
-            named = Result(FAILED, line, controlaction.name_the_fields(fields))
-            return None, named if strictness.is_strict() else None
+            return None, Result(FAILED, line, controlaction.name_the_fields(fields)) if strictness.is_strict() else None
 
         return None, self._dialog_text_refusal(snap, line)
 
@@ -1544,7 +1546,7 @@ class Executor(CursorActions):
             changed = self._verify_active_focus(snapshot, line)
             if changed is not None:
                 return changed
-            focused = self._keyboard_element(snapshot)
+            focused = None if livefield.is_in_a_new_field(self, snapshot) else self._keyboard_element(snapshot)
             return None if focused is None else self._refuse_text_control(focused, line, is_focused=True)
 
         changed = self._verify_target(element, snapshot, line, require_focus=True)
