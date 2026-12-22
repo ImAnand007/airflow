@@ -53,6 +53,8 @@ What moves by itself (a video, a live map, a game):
   times a second. Between two answers of the planner it is kept off what is in its way.
 - A reply can wait for a place: "when the light turns on, press the space bar" is prepared ahead, and the key goes out as
   soon as that point of the window changes.
+- A reply can wait for words: "as soon as the parcel is delivered, press sign" is prepared ahead, and the button is
+  pressed as soon as a new text that says it shows, with no planner turn in between.
 
 Listening and speaking:
 

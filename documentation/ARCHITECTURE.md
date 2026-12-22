@@ -722,6 +722,26 @@ selector nor a learned step can check the condition. While the task is on watch:
   30 of them passed with none that ran. The time and cost limits, a stop and a closed window do end it.
 - Nothing is learned from the task: its steps alone would run before the thing happens.
 
+When one action answers what is awaited, the planner prepares it (`runtime/wordwait/`): the lines under
+`wait words "parcel" "delivered"` run once one text of the window, or the name of a control, that was not on the screen the
+reply was planned on has all those words (`words.py`: case, accents, simple endings from `data/lang/*.yaml:
+awaited.endings`, and never a text that denies them). `wait gone "loading"` waits until no text has them, twice in a row,
+and `wait enabled "Continue"` until a control with that name can be used. While it holds (`trap.py`):
+
+- The window is read as the watch does, with no menus and no picture, every 0.15 s, or half of the time when a read takes
+  longer. Texts are compared in full, also past the 80 characters and the 60 texts that a planner is shown.
+- The read that shows the words is the one the lines run on, with every check. A control that the page drew again is tied to
+  the one of its kind and name when that name tells it apart (`runtime/redrawn.py: tied_by_name`).
+- Any other new text or control opens a turn, on the read after it, as its words may still be arriving. So do texts that
+  stay away for a second, and another window or page. Figures that tick and pixels alone wait for
+  `long_task.wait_ceiling_s`, which ends the wait. A stop ends it at once.
+- Words that are there already run nothing: a turn opens at once and says so. The same words asked again wait for a new
+  text that has them.
+- The history says what came, or why the wait ended with its lines as not run. A reply with only `wait` then sets the same
+  wait up again with its lines (`hold.py`), which a quiet turn of the fast model does too.
+
+Words drawn in the pixels alone are not seen, nor is a sentence that a page splits over several texts.
+
 A live conversation hands what has to be done then to the same loop with its `task` tool. That tool returns
 no answer text, so a request only to be told of something is not handed over.
 
@@ -889,7 +909,7 @@ For a thing that goes on evenly the planner is asked where to take it, in one li
 steps, a short timed series as before. A line of a reply that begins with `#` runs nothing.
 
 `wait 0.8` holds the next line of a reply for 0.8 s, counted from the line before it, or from the picture when it
-comes first (`runtime/moving/pace.py`). One wait takes up to 10 s and those of a reply up to 20 s together; a longer
+comes first, or from the moment the words of a `wait words` came (`runtime/moving/pace.py`). One wait takes up to 10 s and those of a reply up to 20 s together; a longer
 one ends the reply. A plain `wait` still waits for a change.
 
 `wait #N x y` holds the next line until what is drawn at a point of the picture changes, in a quiet window too
