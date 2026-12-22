@@ -2,6 +2,7 @@ import Foundation
 import AirflowCore
 import AirflowProtocol
 @testable import AirflowUI
+import SwiftUI
 import Testing
 
 @Test func sharedAndArtboardMeasurementsMatchTheFixture() {
@@ -67,4 +68,12 @@ import Testing
         let notice = try String(contentsOf: Design.resources.appending(path: path), encoding: .utf8)
         #expect(notice.contains("Copyright"))
     }
+}
+
+@Test(arguments: [true, false]) @MainActor func aButtonThatIsOffLooksOff(isPrimary: Bool) throws {
+    let button = Button("Save") {}.buttonStyle(Press(primary: isPrimary))
+
+    let changes = try Drawing(AnyView(button)).rowsThatDiffer(from: try Drawing(AnyView(button.disabled(true))))
+
+    #expect(changes == 1)
 }

@@ -261,6 +261,7 @@ struct Press: ButtonStyle {
     var height = Design.control
     var width: CGFloat?
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.isEnabled) private var enabled
 
     func makeBody(configuration: Configuration) -> some View {
         let palette = Palette(scheme)
@@ -270,6 +271,6 @@ struct Press: ButtonStyle {
             .foregroundStyle(primary ? palette.paper : palette.ink)
             .background(primary ? palette.ink : palette.paper.opacity(Design.Alpha.button), in: shape)
             .overlay(shape.strokeBorder(palette.shade.opacity(primary ? 0 : Design.Alpha.border)))
-            .opacity(configuration.isPressed ? 0.7 : 1)
+            .opacity(configuration.isPressed ? 0.7 : enabled ? 1 : 0.5)
     }
 }
