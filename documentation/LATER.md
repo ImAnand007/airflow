@@ -92,8 +92,8 @@ Still to build: additional typed gestures for creative tools, and a hand-off to 
 for code and to an external computer-use harness for open-ended tasks.
 
 Open decisions: whether answering questions about mail or calendar content may send that content to
-the cloud planner (banks, government sites, mail and messages stay local regardless of settings);
-which workflows define done; how much a task may spend.
+the cloud planner (the rule that kept banks, government sites, mail and messages local was removed on
+21 December 2026); which workflows define done; how much a task may spend.
 
 ## Product direction
 

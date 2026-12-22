@@ -44,6 +44,10 @@ All notable changes to Freefall are documented in this file. The format is based
 - **Games and boards.** The squares of a grid with repeated names carry their position, a move and the
   wait for the other side go in one reply, and a page that draws without telling the browser is
   pictured again.
+- **No app or site is private to a command.** A request in a terminal, a password manager, a bank or a
+  government site works as in any other window, so with a cloud planner its text and picture go to that
+  provider. The lists of private apps and sites and their settings are gone. Secure fields are still never
+  read or sent. See [PRIVACY.md](PRIVACY.md#what-can-leave-and-when).
 - **Shorter turns.** The menu bar is listed only while it helps, which halves the prompt of a turn, and
   once another side answers the moves of a task, it is waited for without asking the planner.
 - **A reply that starts its plan over** does each part once, and one cut before its first action is
@@ -102,10 +106,8 @@ All notable changes to Freefall are documented in this file. The format is based
   sensitive-word check before sending; an unredacted picture of such a window can leave. The exact
   app, window and document are still verified and the picture is rechecked before sending, and the
   allowance is one picture per turn shared with sight drafts (`data/fast.yaml: long_task.pictures`).
-  The turn-based planner still withholds a private app or site whole (no text, no picture), and live
-  speech-time capture refuses a private front; setting `look.strict: true` restores the private,
-  sensitive-content and pixel checks. This is an owner decision for this phase, stated plainly in
-  [PRIVACY.md](PRIVACY.md) and [SECURITY.md](SECURITY.md).
+  Setting `look.strict: true` restores the sensitive-content and pixel checks. This is an owner
+  decision for this phase, stated plainly in [PRIVACY.md](PRIVACY.md) and [SECURITY.md](SECURITY.md).
 - **The picture pipeline (frames).** `runtime/frames/` downscales one capture to a longest edge of
   1024 pixels (1568 for a model named in `model_longest_edge`), encodes it as JPEG once at quality
   70 and caches it; a change smaller than a mean absolute difference of 2.0 on a coarse grayscale
