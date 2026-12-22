@@ -60,6 +60,6 @@ import Testing
     let english = Strings(language: "en").copy(.intro0)
     let spanish = Strings(language: "es").copy(.intro0)
 
-    #expect(english.hasSuffix("Your voice stays on this Mac."))
-    #expect(spanish.hasSuffix("Tu voz se queda en esta Mac."))
+    #expect(english.hasSuffix("Your voice stays on this Mac unless you start a live conversation."))
+    #expect(spanish.hasSuffix("Tu voz se queda en esta Mac, salvo que inicies una conversación en vivo."))
 }

@@ -12,8 +12,8 @@ extension Copy {
         case .title2: ("I act while you speak", "Actúo mientras hablás")
         case .title3: ("Actions run immediately", "Las acciones se ejecutan al instante")
         case .title4: ("Escape twice stops everything", "Escape dos veces frena todo")
-        case .intro0: ("I hear you through the microphone, I watch the keyboard shortcuts and I use Accessibility to touch controls. Your voice stays on this Mac.",
-                       "Te escucho por el micrófono, detecto los atajos de teclado y uso Accesibilidad para tocar controles. Tu voz se queda en esta Mac.")
+        case .intro0: ("I hear you through the microphone, I watch the keyboard shortcuts and I use Accessibility to touch controls. Your voice stays on this Mac unless you start a live conversation.",
+                       "Te escucho por el micrófono, detecto los atajos de teclado y uso Accesibilidad para tocar controles. Tu voz se queda en esta Mac, salvo que inicies una conversación en vivo.")
         case .intro1: ("Hold the right Option key, say what you want and let go. Try it here: hold the key on the left.",
                        "Apretá la tecla Option de la derecha, decí lo que querés y soltá. Probalo acá: mantené apretada la tecla de la izquierda.")
         case .intro2: ("I open, search, type and click for you. Hold the key and say “open Wikipedia”: watch the window.",
@@ -96,8 +96,8 @@ extension Copy {
         case .updates: ("Check for updates", "Buscar actualizaciones")
         case .version: ("Version %@ · open source", "Versión %@ · código abierto")
         case .aboutHint:
-            ("Control your Mac with your voice. Local first: audio stays on this Mac.",
-             "Manejá tu Mac con la voz. Local primero: el audio se queda en esta Mac.")
+            ("Control your Mac with your voice. Local first: audio stays on this Mac unless you start a live conversation.",
+             "Manejá tu Mac con la voz. Local primero: el audio se queda en esta Mac, salvo que inicies una conversación en vivo.")
         case .fileError: ("Could not read or save your details.", "No pude leer o guardar tus datos.")
         case .finished: ("Done in", "Hecho en")
         case .download: ("Download", "Bajar")

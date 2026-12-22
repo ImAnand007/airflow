@@ -54,8 +54,8 @@ enum IntelligenceLabel {
         case .session: ("Your subscriptions", "Tus suscripciones")
         case .credits: ("API usage can incur charges. Your key stays in Mac Keychain.",
                         "La API puede generar cargos. Tu clave queda en el llavero de la Mac.")
-        case .consent: ("Freefall may send your request and window text. Controls mode reads no page text and sends no images. With Look on in content mode, only API and gateway planners that accept images can receive an unredacted image; subscriptions stay text-only. Audio stays on this Mac.",
-                        "Freefall puede enviar tu pedido y el texto de la ventana. El modo controles no lee texto de página ni envía imágenes. Con Mirar activado en modo contenido, solo los planificadores de API y gateway que aceptan imágenes pueden recibir una imagen sin ocultar datos; las suscripciones siguen siendo solo texto. El audio queda en esta Mac.")
+        case .consent: ("Freefall may send your request and window text. Controls mode reads no page text and sends no images. With Look on in content mode, API and gateway planners that accept images can receive an unredacted image; subscriptions stay text-only. Audio stays on this Mac unless you start a live conversation, which sends your voice and can send pictures of the window to its provider, also in controls mode.",
+                        "Freefall puede enviar tu pedido y el texto de la ventana. El modo controles no lee texto de página ni envía imágenes. Con Mirar activado en modo contenido, los planificadores de API y gateway que aceptan imágenes pueden recibir una imagen sin ocultar datos; las suscripciones siguen siendo solo texto. El audio queda en esta Mac, salvo que inicies una conversación en vivo, que manda tu voz y puede mandar imágenes de la ventana a su proveedor, también en modo controles.")
         case .advanced: ("Advanced options", "Opciones avanzadas")
         case .profile: ("Priority", "Prioridad")
         case .balanced: ("Balanced", "Equilibrada")

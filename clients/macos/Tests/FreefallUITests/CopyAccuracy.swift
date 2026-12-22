@@ -66,3 +66,21 @@ import Testing
     #expect(spanish.intelligence(.consent).localizedCaseInsensitiveContains("audio"))
     #expect(!strings.intelligence(.consent).localizedCaseInsensitiveContains("private"))
 }
+
+@Test func everyPromiseThatTheVoiceStaysNamesTheLiveConversation() {
+    let promises = [Copy.intro0.translations, Copy.aboutHint.translations, IntelligenceLabel.consent.translations]
+
+    for promise in promises {
+        #expect(promise.en.contains("on this Mac unless you start a live conversation"))
+        #expect(promise.es.contains("en esta Mac, salvo que inicies una conversación en vivo"))
+    }
+}
+
+@Test func plannerConsentSaysALiveConversationCanSendPicturesInControlsModeToo() {
+    let consent = IntelligenceLabel.consent.translations
+
+    #expect(!consent.en.contains("only API and gateway planners"))
+    #expect(!consent.es.contains("solo los planificadores"))
+    #expect(consent.en.contains("pictures of the window to its provider, also in controls mode"))
+    #expect(consent.es.contains("imágenes de la ventana a su proveedor, también en modo controles"))
+}
