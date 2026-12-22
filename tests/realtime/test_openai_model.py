@@ -5,6 +5,7 @@ import pytest
 from runtime.realtime.openai import EMPTY_MODEL_MESSAGE, OpenAIRealtime, _Settings, _settings
 from runtime.realtime.schema import RealtimeError, SessionSetup
 from tests.realtime.test_openai_backend import FakeSocket
+from tests.support.openai_session import MODEL
 
 
 SETUP = SessionSetup(instructions="be brief", tools=())
@@ -22,3 +23,16 @@ def test_open_refuses_with_a_clear_error_when_no_model_is_configured() -> None:
         backend.open(SETUP)
 
     assert str(raised.value) == EMPTY_MODEL_MESSAGE
+
+
+def test_a_configuration_without_a_transcription_model_leaves_transcription_out() -> None:
+    socket = FakeSocket()
+    backend = OpenAIRealtime(lambda url, headers: socket, "test-key", MODEL, settings=NO_MODEL)
+
+    backend.open(SETUP)
+
+    session = socket.sent[0]["session"]
+    assert session["audio"]["input"] == {
+        "format": {"type": "audio/pcm", "rate": 24000},
+        "turn_detection": {"type": "server_vad"},
+    }

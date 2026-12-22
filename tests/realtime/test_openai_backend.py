@@ -45,14 +45,14 @@ def test_open_sends_a_session_update_with_tools_formats_and_transcription() -> N
     assert socket.sent == [{
         "type": "session.update",
         "session": {
-            "instructions": "be brief",
+            "type": "realtime", "instructions": "be brief",
             "tools": [{"type": "function", "name": "do", "description": "do it",
                        "parameters": {"type": "object"}}],
-            "voice": "alloy",
-            "input_audio_format": "pcm16",
-            "output_audio_format": "pcm16",
-            "turn_detection": {"type": "server_vad"},
-            "input_audio_transcription": {"model": "whisper-1"},
+            "audio": {
+                "input": {"format": {"type": "audio/pcm", "rate": 24000},
+                          "turn_detection": {"type": "server_vad"}, "transcription": {"model": "whisper-1"}},
+                "output": {"format": {"type": "audio/pcm", "rate": 24000}, "voice": "alloy"},
+            },
         },
     }]
 
