@@ -18,6 +18,7 @@ from .pack import (
     _player_line,
     _strip_phrases,
     application_after_filler,
+    without_app_words,
 )
 from .pack import scroll_phrases as _cached_scroll_phrases
 from .playback import TOKEN as _TOKEN, ends as _ends, starts as _starts
@@ -395,8 +396,7 @@ class Router:
         control, _ = Router._player(p, clauses[0][2])
         return control
 
-    @staticmethod
-    def _clean(p: _Pack, tok: list[str]) -> list[str]:
+    def _clean(self, p: _Pack, tok: list[str]) -> list[str]:
         """The words that name the target: possessive markers, generic page phrases, request
         qualifiers, leading articles, generic head nouns and trailing fillers gone."""
         tok = [_POSSESSIVE.sub("", token) for token in tok]
@@ -404,7 +404,7 @@ class Router:
         tok = _strip_phrases(tok, p.target_noise)
         while tok and tok[0] in p.articles:
             tok = tok[1:]
-        tok = [t for t in tok if t not in p.app_words]
+        tok = without_app_words(p, tok, self._apps_index())
         while tok and tok[0] in p.articles:
             tok = tok[1:]
         while tok and (n := _ends(tok, p.fillers)):

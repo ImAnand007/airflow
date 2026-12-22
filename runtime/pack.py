@@ -88,6 +88,21 @@ def application_after_filler(pack: _Pack, tokens: list[str], installed: dict[str
     return installed.get(" ".join(tokens[position:]))
 
 
+def without_app_words(pack: _Pack, tokens: list[str], installed: dict[str, str]) -> list[str]:
+    """The words of a target without the generic nouns ("app", "page") that are not part of an installed app's name."""
+    generic = {position for position, token in enumerate(tokens) if token in pack.app_words}
+    if not generic:
+        return tokens
+
+    for width in range(len(tokens), 1, -1):
+        for start in range(len(tokens) - width + 1):
+            named = set(range(start, start + width))
+            if generic & named and " ".join(tokens[start:start + width]) in installed:
+                generic -= named
+
+    return [token for position, token in enumerate(tokens) if position not in generic]
+
+
 def _scroll_index(directions, fillers, articles) -> list[tuple[tuple, str]]:
     """[(words, direction)] for one language, longest first. Both sides of the match drop
     fillers and articles, because an article sits inside many of the phrases."""
