@@ -388,6 +388,7 @@ fast:
   text_formats:
     names: [bold, bolded, boldface, italic, italics, italicize, underline, underlined, strikethrough]
     beside: [button, option, format, text, style, turn, can, you, "on", "off", what, is, selected, selection]
+    one_word: [word]
   identifier_numbers:
     zero: 0
     one: 1

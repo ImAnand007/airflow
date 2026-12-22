@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from dataclasses import replace
 
-from . import cellbox, clicktrail, dragresult, me, relevance, surface
+from . import cellbox, clicktrail, dragresult, drawnwords, me, relevance, surface
 from .axtree import Element, Snapshot, untrusted_text
 from .pagetext import MAX_CHARS as NOTE_CHARS   # a note is at most a whole page's text; it was cut at 4000, a third of one
 from .snapshot import Projection, quote_field
@@ -133,6 +133,8 @@ def user_message(lang: str, transcript: str, snap: Snapshot | None, history: lis
         parts.append(clicktrail.UNCOVER_TOGETHER)
     if cell_box := cellbox.hint(snap):
         parts.append(cell_box)
+    elif drawn := drawnwords.hint(snap, transcript, lang):
+        parts.append(drawn)
     if compare_first := dragresult.hint(history, notes):
         parts.append(compare_first)
     message = "\n\n".join(parts)

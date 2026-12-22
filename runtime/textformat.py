@@ -33,6 +33,13 @@ def names_its_text(request: str, code: str) -> bool:
     return any(word not in formats and word not in _listed(code, "beside") for word in others)
 
 
+def names_one_word(request: str, code: str) -> bool:
+    """Whether the text a format is for is one word of a longer one: "make the word Friday bold"."""
+    said = {word.folded for word in spoken(request)}
+
+    return names_its_text(request, code) and not said.isdisjoint(_listed(code, "one_word"))
+
+
 def formats_nothing(steps: Iterable[Action]) -> bool:
     """Whether these steps turn a format on or off and none of them can have selected or written the text for it."""
     taken = tuple(steps)

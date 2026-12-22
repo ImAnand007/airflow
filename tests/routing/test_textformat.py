@@ -7,7 +7,7 @@ from runtime.fast import BRAIN, Step
 from runtime.live import LiveCommand
 from runtime.quantity import is_beyond_a_press
 from runtime.session_types import Report
-from runtime.textformat import formats_nothing, missed_its_text, names_its_text
+from runtime.textformat import formats_nothing, missed_its_text, names_its_text, names_one_word
 from tests.support.live_fakes import FakeExecutor, FakeRouter, FakeSession
 
 PRESSED = 'press checkbox "Bold (⌘B)"'
@@ -26,6 +26,13 @@ PRESSED = 'press checkbox "Bold (⌘B)"'
 def test_a_format_said_with_the_text_it_is_for_is_more_than_one_press(code: str, text: str, is_named: bool) -> None:
     assert names_its_text(text, code) is is_named
     assert is_beyond_a_press(text, code, None) is is_named
+
+
+@pytest.mark.parametrize(("code", "text", "is_one_word"), [
+    ("es", "poné en negrita la palabra Mendoza", True), ("en", "make the word Friday italic", True),
+    ("es", "poné en negrita el título", False), ("en", "delete the word Friday", False)])
+def test_a_format_may_be_for_one_word(code: str, text: str, is_one_word: bool) -> None:
+    assert names_one_word(text, code) is is_one_word
 
 
 @pytest.mark.parametrize(("lines", "is_empty"), [

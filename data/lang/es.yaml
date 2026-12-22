@@ -439,6 +439,7 @@ fast:
     names: [negrita, negritas, cursiva, cursivas, itálica, itálicas, subrayado, subrayada, subrayá, subrayar, subraye,
             subrayame, tachado]
     beside: [botón, opción, formato, letra, texto, estilo, lo, que, está, seleccionado, seleccionada, selección]
+    one_word: [palabra]
   identifier_numbers:
     cero: 0
     uno: 1
