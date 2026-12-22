@@ -1,0 +1,463 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Chess</title>
+<style>
+/* kit */
+:root {
+  color-scheme: light dark;
+  --page: light-dark(#f4f5f8, #101217); --card: light-dark(#ffffff, #1a1d24);
+  --ink: light-dark(#181b22, #eceef3); --soft: light-dark(#596172, #a4abba);
+  --line: light-dark(#d9dde6, #333947); --tint: light-dark(#e8edfd, #26304d);
+  --accent: light-dark(#2f5bea, #86a3ff); --on-accent: light-dark(#ffffff, #10131a);
+  --good: light-dark(#1a7a45, #62d598); --bad: light-dark(#c02f2f, #ff8f8f);
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--page); color: var(--ink);
+  font: 16px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; }
+main { max-width: 1120px; margin: 0 auto; padding: 16px 24px; }
+header { display: flex; align-items: center; gap: 20px; margin-bottom: 14px; }
+h1 { margin: 0; font-size: 22px; line-height: 1.2; }
+h2 { margin: 0 0 10px; font-size: 16px; }
+.hint { margin: 2px 0 0; color: var(--soft); font-size: 14px; }
+.status { margin: 0 0 0 auto; font-weight: 600; text-align: right; }
+.stage { display: flex; gap: 24px; justify-content: center; align-items: flex-start; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px; }
+button, input, select, textarea { font: inherit; color: inherit; background: var(--card);
+  border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; }
+select { min-height: 38px; }
+button { cursor: pointer; }
+button:hover:not(:disabled) { border-color: var(--accent); }
+button:disabled { opacity: 0.45; cursor: default; }
+button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* end kit */
+.board { display: grid; grid-template-columns: repeat(8, 70px); border-radius: 10px; overflow: hidden;
+  border: 1px solid var(--line); }
+.square { width: 70px; height: 70px; border: 0; border-radius: 0; padding: 0; font-size: 50px; line-height: 62px;
+  color: #22252c; }
+.square.light { background: #ecdcc0; }
+.square.dark { background: #b18a63; }
+.square.last { box-shadow: inset 0 0 0 4px #d6c84a; }
+.square.target { box-shadow: inset 0 0 0 4px #4f9a5b; }
+.square.chosen { background: #f0dd62; }
+.square.white { color: #fff; -webkit-text-stroke: 3px #2b2620; paint-order: stroke fill; }
+.side { width: 260px; }
+.moves { margin: 0; padding-left: 28px; columns: 2; max-height: 460px; overflow: auto; color: var(--soft); }
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script>
+"use strict";
+/* kit */
+const REPLY_DELAY_IN_MILLISECONDS = 600;
+const INPUT_EVENTS = ["pointerdown", "keydown", "click", "input", "change", "dragstart"];
+const MODIFIER_KEYS = ["Meta", "Control", "Alt", "AltGraph", "Shift", "CapsLock", "Fn"];
+
+function readOptions(search) {
+  const given = new URLSearchParams(search);
+  const number = (name, fallback) => {
+    const value = Number.parseInt(given.get(name), 10);
+    return value >= 0 ? value : fallback;
+  };
+  return { number, seed: number("seed", 1), language: given.get("lang") === "es" ? "es" : "en" };
+}
+
+function makeRandom(seed) {
+  let state = seed >>> 0;
+  return () => {
+    state = (state + 0x6D2B79F5) >>> 0;
+    let mixed = Math.imul(state ^ (state >>> 15), 1 | state);
+    mixed = (mixed + Math.imul(mixed ^ (mixed >>> 7), 61 | mixed)) ^ mixed;
+    return ((mixed ^ (mixed >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function pick(random, items) { return items[Math.floor(random() * items.length)]; }
+
+function pickBySeed(seed, items) { return items[(seed + items.length - 1) % items.length]; }
+
+function shuffle(random, items) {
+  const mixed = [...items];
+  for (let last = mixed.length - 1; last > 0; last -= 1) {
+    const other = Math.floor(random() * (last + 1));
+    [mixed[last], mixed[other]] = [mixed[other], mixed[last]];
+  }
+  return mixed;
+}
+
+function make(tag, attributes = {}, ...children) {
+  const element = document.createElement(tag);
+  for (const [name, value] of Object.entries(attributes)) {
+    if (name.startsWith("on")) element.addEventListener(name.slice(2), value);
+    else if (value === true) element.setAttribute(name, "");
+    else if (value !== false && value !== null) element.setAttribute(name, value);
+  }
+  element.append(...children.filter((child) => child !== null));
+  return element;
+}
+
+class Session {
+  constructor(name, now) {
+    Object.assign(this, { name, now, state: "playing", moves: 0, startedAt: null, endedAt: null });
+  }
+
+  begin() { this.startedAt ??= this.now(); }
+
+  judge(state) {
+    if (state === "playing") this.endedAt = null;
+    else if (state !== this.state) this.endedAt = this.now();
+    this.state = state;
+  }
+
+  seconds() {
+    const elapsed = this.startedAt === null ? 0 : (this.endedAt ?? this.now()) - this.startedAt;
+    return (elapsed / 1000).toFixed(1);
+  }
+
+  title() { return `${this.name} | state=${this.state} moves=${this.moves} seconds=${this.seconds()}`; }
+}
+
+function openPage(language, text, actions = []) {
+  const session = new Session(text.name, () => performance.now());
+  const status = make("p", { class: "status", role: "status" });
+  const stage = make("div", { class: "stage" });
+  const heading = make("div", {}, make("h1", {}, text.name), make("p", { class: "hint" }, text.hint));
+  const begin = (event) => { if (!MODIFIER_KEYS.includes(event.key)) session.begin(); };
+  INPUT_EVENTS.forEach((name) => document.addEventListener(name, begin, true));
+  document.documentElement.lang = language;
+  document.getElementById("app").replaceChildren(make("header", {}, heading, status, ...actions), stage);
+  const show = (state, message = "") => {
+    session.judge(state);
+    status.textContent = message;
+    document.title = session.title();
+  };
+  return { stage, show, count: () => { session.moves += 1; } };
+}
+/* end kit */
+
+const TEXT = {
+  en: { name: "Chess", hint: "You play white. Press a piece, then the square it goes to.", restart: "New game",
+    moves: "Moves", empty: "empty", turn: "Your turn", check: "Check. Your turn", wait: "Black is thinking",
+    ends: { won: "Checkmate. You win", lost: "Checkmate. Black wins", draw: "Draw" },
+    white: { p: "white pawn", n: "white knight", b: "white bishop", r: "white rook", q: "white queen", k: "white king" },
+    black: { p: "black pawn", n: "black knight", b: "black bishop", r: "black rook", q: "black queen", k: "black king" } },
+  es: { name: "Ajedrez", hint: "Jugás con las blancas. Tocá una pieza y después la casilla a la que va.",
+    restart: "Partida nueva", moves: "Jugadas", empty: "vacía", turn: "Te toca", check: "Jaque. Te toca",
+    wait: "Las negras están pensando",
+    ends: { won: "Jaque mate. Ganaste", lost: "Jaque mate. Ganan las negras", draw: "Tablas" },
+    white: { p: "peón blanco", n: "caballo blanco", b: "alfil blanco", r: "torre blanca", q: "dama blanca", k: "rey blanco" },
+    black: { p: "peón negro", n: "caballo negro", b: "alfil negro", r: "torre negra", q: "dama negra", k: "rey negro" } },
+};
+const STARTS = {
+  game: ["rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"],
+  rooks: ["8/8/3k4/8/8/8/8/RR4K1 w - - 0 1", "8/8/8/4k3/8/8/6PP/R5KR w - - 0 1"],
+  queen: ["3k4/8/8/8/8/8/1Q3PPP/6K1 w - - 0 1", "8/2k5/8/8/8/8/5PPP/3R2KQ w - - 0 1"],
+};
+const GLYPHS = { p: "\u265F\uFE0E", n: "\u265E\uFE0E", b: "\u265D\uFE0E", r: "\u265C\uFE0E", q: "\u265B\uFE0E", k: "\u265A\uFE0E" };
+const VALUES = { p: 100, n: 320, b: 330, r: 500, q: 900, k: 0 };
+const DIAGONAL = [[-1, -1], [-1, 1], [1, -1], [1, 1]];
+const STRAIGHT = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+const KNIGHT = [[-2, -1], [-2, 1], [-1, -2], [-1, 2], [1, -2], [1, 2], [2, -1], [2, 1]];
+const SLIDES = { b: DIAGONAL, r: STRAIGHT, q: [...DIAGONAL, ...STRAIGHT] };
+const ROOK_HOMES = { 56: "Q", 63: "K", 0: "q", 7: "k" };
+const MATE = 100000;
+const SIMILAR_WORTH = 15;
+
+const colorOf = (piece) => (piece === "" ? "" : piece === piece.toUpperCase() ? "w" : "b");
+const other = (color) => (color === "w" ? "b" : "w");
+const nameOf = (square) => "abcdefgh"[square % 8] + (8 - Math.floor(square / 8));
+const squareOf = (name) => (8 - Number(name[1])) * 8 + "abcdefgh".indexOf(name[0]);
+
+function parseFen(fen) {
+  const [placement, turn, castling, passant, halfmove] = fen.split(" ");
+  const squares = [];
+  for (const symbol of placement.replaceAll("/", "")) {
+    if (/\d/.test(symbol)) squares.push(...Array(Number(symbol)).fill(""));
+    else squares.push(symbol);
+  }
+  return { squares, turn, castling: castling === "-" ? "" : castling,
+    passant: passant === "-" ? -1 : squareOf(passant), halfmove: Number(halfmove) };
+}
+
+function step(square, [down, right], distance = 1) {
+  const rank = Math.floor(square / 8) + down * distance;
+  const file = (square % 8) + right * distance;
+  return rank < 0 || rank > 7 || file < 0 || file > 7 ? -1 : rank * 8 + file;
+}
+
+function slides(squares, square, directions) {
+  const found = [];
+  for (const direction of directions) {
+    for (let distance = 1; distance < 8; distance += 1) {
+      const next = step(square, direction, distance);
+      if (next < 0) break;
+      found.push(next);
+      if (squares[next]) break;
+    }
+  }
+  return found;
+}
+
+function reaches(squares, square) {
+  const piece = squares[square].toLowerCase();
+  if (piece === "p") {
+    const down = colorOf(squares[square]) === "w" ? -1 : 1;
+    return [step(square, [down, -1]), step(square, [down, 1])].filter((next) => next >= 0);
+  }
+  if (piece === "n") return KNIGHT.map((jump) => step(square, jump)).filter((next) => next >= 0);
+  if (piece === "k") return SLIDES.q.map((side) => step(square, side)).filter((next) => next >= 0);
+  return slides(squares, square, SLIDES[piece]);
+}
+
+function isAttacked(squares, target, by) {
+  return squares.some((piece, square) => colorOf(piece) === by && reaches(squares, square).includes(target));
+}
+
+function isInCheck(position, color = position.turn) {
+  return isAttacked(position.squares, position.squares.indexOf(color === "w" ? "K" : "k"), other(color));
+}
+
+function pawnMoves(position, from) {
+  const { squares, turn, passant } = position;
+  const down = turn === "w" ? -1 : 1;
+  const targets = reaches(squares, from).filter((to) =>
+    to === passant || (squares[to] && colorOf(squares[to]) !== turn));
+  const one = step(from, [down, 0]);
+  if (!squares[one]) {
+    targets.push(one);
+    const two = step(from, [down, 0], 2);
+    if (Math.floor(from / 8) === (turn === "w" ? 6 : 1) && !squares[two]) targets.push(two);
+  }
+  return targets.map((to) => ({ from, to, promotion: to < 8 || to > 55 ? "q" : "" }));
+}
+
+function castlingMoves(position) {
+  const { squares, turn, castling } = position;
+  const king = turn === "w" ? 60 : 4;
+  const [short, long] = turn === "w" ? ["K", "Q"] : ["k", "q"];
+  const isFree = (square) => !squares[square];
+  const isSafe = (square) => !isAttacked(squares, square, other(turn));
+  const moves = [];
+  if (castling.includes(short) && [king + 1, king + 2].every(isFree)
+    && [king, king + 1, king + 2].every(isSafe)) moves.push({ from: king, to: king + 2, promotion: "" });
+  if (castling.includes(long) && [king - 1, king - 2, king - 3].every(isFree)
+    && [king, king - 1, king - 2].every(isSafe)) moves.push({ from: king, to: king - 2, promotion: "" });
+  return moves;
+}
+
+function moveRook(squares, move) {
+  const [home, next] = move.to > move.from ? [move.to + 1, move.to - 1] : [move.to - 2, move.to + 1];
+  squares[next] = squares[home];
+  squares[home] = "";
+}
+
+function play(position, move) {
+  const squares = [...position.squares];
+  const piece = squares[move.from];
+  const isPawn = piece.toLowerCase() === "p";
+  const isCapture = squares[move.to] !== "" || (isPawn && move.to === position.passant);
+  if (isPawn && move.to === position.passant) squares[move.to + (position.turn === "w" ? 8 : -8)] = "";
+  if (piece.toLowerCase() === "k" && Math.abs(move.to - move.from) === 2) moveRook(squares, move);
+  squares[move.from] = "";
+  squares[move.to] = !move.promotion ? piece : position.turn === "w" ? "Q" : "q";
+  const lost = [ROOK_HOMES[move.from], ROOK_HOMES[move.to],
+    ...(piece === "K" ? ["K", "Q"] : piece === "k" ? ["k", "q"] : [])];
+  return { squares, turn: other(position.turn),
+    castling: [...position.castling].filter((right) => !lost.includes(right)).join(""),
+    passant: isPawn && Math.abs(move.to - move.from) === 16 ? (move.from + move.to) / 2 : -1,
+    halfmove: isPawn || isCapture ? 0 : position.halfmove + 1 };
+}
+
+function legalMoves(position) {
+  const { squares, turn } = position;
+  const moves = squares.flatMap((piece, from) => {
+    if (colorOf(piece) !== turn) return [];
+    if (piece.toLowerCase() === "p") return pawnMoves(position, from);
+    return reaches(squares, from).filter((to) => colorOf(squares[to]) !== turn)
+      .map((to) => ({ from, to, promotion: "" }));
+  });
+  return [...moves, ...castlingMoves(position)].filter((move) => !isInCheck(play(position, move), turn));
+}
+
+function hasTooLittle(squares) {
+  const left = squares.filter((piece) => piece && piece.toLowerCase() !== "k").map((piece) => piece.toLowerCase());
+  return left.length === 0 || (left.length === 1 && "nb".includes(left[0]));
+}
+
+function outcome(position, repeats) {
+  if (!legalMoves(position).length) {
+    if (!isInCheck(position)) return "draw";
+    return position.turn === "w" ? "lost" : "won";
+  }
+  return position.halfmove >= 100 || repeats >= 3 || hasTooLittle(position.squares) ? "draw" : "playing";
+}
+
+function worthOf(piece, square) {
+  const rank = Math.floor(square / 8);
+  const center = 3.5 - Math.max(Math.abs(rank - 3.5), Math.abs((square % 8) - 3.5));
+  const kind = piece.toLowerCase();
+  const advance = kind === "p" ? (colorOf(piece) === "w" ? 6 - rank : rank - 1) * 4 : 0;
+  return VALUES[kind] + advance + center * (kind === "k" ? -6 : 6);
+}
+
+function worth(position) {
+  return position.squares.reduce((total, piece, square) => {
+    if (!piece) return total;
+    return total + (colorOf(piece) === position.turn ? 1 : -1) * worthOf(piece, square);
+  }, 0);
+}
+
+function gain(position, move) {
+  const taken = position.squares[move.to];
+  return (taken ? VALUES[taken.toLowerCase()] + 1 : 0) + (move.promotion ? VALUES.q : 0);
+}
+
+function search(position, depth, low, high) {
+  if (depth === 0) return worth(position);
+  const moves = legalMoves(position);
+  if (!moves.length) return isInCheck(position) ? -MATE - depth : 0;
+  moves.sort((left, right) => gain(position, right) - gain(position, left));
+  let best = low;
+  for (const move of moves) {
+    best = Math.max(best, -search(play(position, move), depth - 1, -high, -best));
+    if (best >= high) break;
+  }
+  return best;
+}
+
+function chooseMove(position, depth, random) {
+  const scored = legalMoves(position).map((move) =>
+    ({ move, score: -search(play(position, move), depth - 1, -Infinity, Infinity) }));
+  const best = Math.max(...scored.map(({ score }) => score));
+  return pick(random, scored.filter(({ score }) => score >= best - SIMILAR_WORTH)).move;
+}
+
+class Game {
+  constructor(fen) {
+    this.position = parseFen(fen);
+    this.moves = [];
+    this.seen = {};
+    this.chosen = -1;
+    this.remember();
+  }
+
+  key() {
+    const { squares, turn, castling, passant } = this.position;
+    return [squares.map((piece) => piece || ".").join(""), turn, castling, passant].join(" ");
+  }
+
+  remember() { this.seen[this.key()] = (this.seen[this.key()] || 0) + 1; }
+
+  state() { return outcome(this.position, this.seen[this.key()]); }
+
+  targets() {
+    return this.chosen < 0 ? [] : legalMoves(this.position).filter((move) => move.from === this.chosen);
+  }
+
+  apply(move) {
+    this.position = play(this.position, move);
+    this.moves.push(move);
+    this.chosen = -1;
+    this.remember();
+  }
+
+  press(square) {
+    if (this.position.turn !== "w" || this.state() !== "playing") return false;
+    const move = this.targets().find((candidate) => candidate.to === square);
+    if (move) {
+      this.apply(move);
+      return true;
+    }
+    const isOwn = colorOf(this.position.squares[square]) === "w";
+    this.chosen = isOwn && square !== this.chosen ? square : -1;
+    return false;
+  }
+}
+
+function describe(squares, square, text) {
+  const piece = squares[square];
+  if (!piece) return `${nameOf(square)}, ${text.empty}`;
+  return `${nameOf(square)}, ${text[colorOf(piece) === "w" ? "white" : "black"][piece.toLowerCase()]}`;
+}
+
+function classesOf(game, square) {
+  const last = game.moves.at(-1);
+  return ["square", (Math.floor(square / 8) + square) % 2 ? "dark" : "light",
+    colorOf(game.position.squares[square]) === "w" ? "white" : "",
+    last && (last.from === square || last.to === square) ? "last" : "",
+    game.targets().some((move) => move.to === square) ? "target" : "",
+    game.chosen === square ? "chosen" : ""].filter(Boolean).join(" ");
+}
+
+function messageOf(game, text) {
+  const state = game.state();
+  if (state !== "playing") return text.ends[state];
+  if (game.position.turn === "b") return text.wait;
+  return isInCheck(game.position) ? text.check : text.turn;
+}
+
+function start() {
+  const options = readOptions(location.search);
+  const text = TEXT[options.language];
+  const positions = STARTS[new URLSearchParams(location.search).get("start")] || STARTS.game;
+  const fen = pickBySeed(options.seed, positions);
+  const depth = Math.min(3, Math.max(1, options.number("level", 1)));
+  const page = openPage(options.language, text, [make("button", { type: "button", onclick: restart }, text.restart)]);
+  const list = make("ol", { class: "moves" });
+  let game = new Game(fen);
+  let random = makeRandom(options.seed);
+  let pending = 0;
+
+  const squares = Array.from({ length: 64 }, (_, square) =>
+    make("button", { type: "button", onclick: () => press(square) }));
+  page.stage.append(make("div", { class: "board", role: "group", "aria-label": text.name }, ...squares),
+    make("section", { class: "card side" }, make("h2", {}, text.moves), list));
+
+  function press(square) {
+    if (game.press(square)) {
+      page.count();
+      answer();
+    }
+    draw();
+  }
+
+  function answer() {
+    if (game.state() !== "playing") return;
+    pending = setTimeout(() => {
+      game.apply(chooseMove(game.position, depth, random));
+      draw();
+    }, REPLY_DELAY_IN_MILLISECONDS);
+  }
+
+  function restart() {
+    clearTimeout(pending);
+    game = new Game(fen);
+    random = makeRandom(options.seed);
+    draw();
+  }
+
+  function draw() {
+    squares.forEach((element, square) => {
+      element.className = classesOf(game, square);
+      element.textContent = GLYPHS[game.position.squares[square].toLowerCase()] || "";
+      element.setAttribute("aria-label", describe(game.position.squares, square, text));
+    });
+    const played = game.moves.map((move) => `${nameOf(move.from)} ${nameOf(move.to)}`);
+    list.replaceChildren(...played.filter((_, index) => index % 2 === 0)
+      .map((move, index) => make("li", {}, [move, played[index * 2 + 1]].filter(Boolean).join(", "))));
+    page.show(game.state(), messageOf(game, text));
+  }
+
+  draw();
+}
+
+start();
+</script>
+</body>
+</html>

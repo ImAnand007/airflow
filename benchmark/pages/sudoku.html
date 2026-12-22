@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Sudoku</title>
+<style>
+/* kit */
+:root {
+  color-scheme: light dark;
+  --page: light-dark(#f4f5f8, #101217); --card: light-dark(#ffffff, #1a1d24);
+  --ink: light-dark(#181b22, #eceef3); --soft: light-dark(#596172, #a4abba);
+  --line: light-dark(#d9dde6, #333947); --tint: light-dark(#e8edfd, #26304d);
+  --accent: light-dark(#2f5bea, #86a3ff); --on-accent: light-dark(#ffffff, #10131a);
+  --good: light-dark(#1a7a45, #62d598); --bad: light-dark(#c02f2f, #ff8f8f);
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--page); color: var(--ink);
+  font: 16px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; }
+main { max-width: 1120px; margin: 0 auto; padding: 16px 24px; }
+header { display: flex; align-items: center; gap: 20px; margin-bottom: 14px; }
+h1 { margin: 0; font-size: 22px; line-height: 1.2; }
+h2 { margin: 0 0 10px; font-size: 16px; }
+.hint { margin: 2px 0 0; color: var(--soft); font-size: 14px; }
+.status { margin: 0 0 0 auto; font-weight: 600; text-align: right; }
+.stage { display: flex; gap: 24px; justify-content: center; align-items: flex-start; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px; }
+button, input, select, textarea { font: inherit; color: inherit; background: var(--card);
+  border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; }
+select { min-height: 38px; }
+button { cursor: pointer; }
+button:hover:not(:disabled) { border-color: var(--accent); }
+button:disabled { opacity: 0.45; cursor: default; }
+button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* end kit */
+table { border-collapse: collapse; background: var(--card); border: 2px solid var(--ink); }
+td { width: 62px; height: 62px; padding: 0; border: 1px solid var(--line); text-align: center;
+  font-size: 26px; font-weight: 700; }
+table.large td { width: 56px; height: 56px; }
+td.box-left { border-left: 2px solid var(--ink); }
+td.box-top { border-top: 2px solid var(--ink); }
+td.given { background: var(--tint); }
+td input { width: 100%; height: 100%; padding: 0; border: 0; border-radius: 0; text-align: center; font-size: 26px;
+  color: var(--accent); }
+td input[aria-invalid="true"] { color: var(--bad); }
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script>
+"use strict";
+/* kit */
+const REPLY_DELAY_IN_MILLISECONDS = 600;
+const INPUT_EVENTS = ["pointerdown", "keydown", "click", "input", "change", "dragstart"];
+const MODIFIER_KEYS = ["Meta", "Control", "Alt", "AltGraph", "Shift", "CapsLock", "Fn"];
+
+function readOptions(search) {
+  const given = new URLSearchParams(search);
+  const number = (name, fallback) => {
+    const value = Number.parseInt(given.get(name), 10);
+    return value >= 0 ? value : fallback;
+  };
+  return { number, seed: number("seed", 1), language: given.get("lang") === "es" ? "es" : "en" };
+}
+
+function makeRandom(seed) {
+  let state = seed >>> 0;
+  return () => {
+    state = (state + 0x6D2B79F5) >>> 0;
+    let mixed = Math.imul(state ^ (state >>> 15), 1 | state);
+    mixed = (mixed + Math.imul(mixed ^ (mixed >>> 7), 61 | mixed)) ^ mixed;
+    return ((mixed ^ (mixed >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function pick(random, items) { return items[Math.floor(random() * items.length)]; }
+
+function pickBySeed(seed, items) { return items[(seed + items.length - 1) % items.length]; }
+
+function shuffle(random, items) {
+  const mixed = [...items];
+  for (let last = mixed.length - 1; last > 0; last -= 1) {
+    const other = Math.floor(random() * (last + 1));
+    [mixed[last], mixed[other]] = [mixed[other], mixed[last]];
+  }
+  return mixed;
+}
+
+function make(tag, attributes = {}, ...children) {
+  const element = document.createElement(tag);
+  for (const [name, value] of Object.entries(attributes)) {
+    if (name.startsWith("on")) element.addEventListener(name.slice(2), value);
+    else if (value === true) element.setAttribute(name, "");
+    else if (value !== false && value !== null) element.setAttribute(name, value);
+  }
+  element.append(...children.filter((child) => child !== null));
+  return element;
+}
+
+class Session {
+  constructor(name, now) {
+    Object.assign(this, { name, now, state: "playing", moves: 0, startedAt: null, endedAt: null });
+  }
+
+  begin() { this.startedAt ??= this.now(); }
+
+  judge(state) {
+    if (state === "playing") this.endedAt = null;
+    else if (state !== this.state) this.endedAt = this.now();
+    this.state = state;
+  }
+
+  seconds() {
+    const elapsed = this.startedAt === null ? 0 : (this.endedAt ?? this.now()) - this.startedAt;
+    return (elapsed / 1000).toFixed(1);
+  }
+
+  title() { return `${this.name} | state=${this.state} moves=${this.moves} seconds=${this.seconds()}`; }
+}
+
+function openPage(language, text, actions = []) {
+  const session = new Session(text.name, () => performance.now());
+  const status = make("p", { class: "status", role: "status" });
+  const stage = make("div", { class: "stage" });
+  const heading = make("div", {}, make("h1", {}, text.name), make("p", { class: "hint" }, text.hint));
+  const begin = (event) => { if (!MODIFIER_KEYS.includes(event.key)) session.begin(); };
+  INPUT_EVENTS.forEach((name) => document.addEventListener(name, begin, true));
+  document.documentElement.lang = language;
+  document.getElementById("app").replaceChildren(make("header", {}, heading, status, ...actions), stage);
+  const show = (state, message = "") => {
+    session.judge(state);
+    status.textContent = message;
+    document.title = session.title();
+  };
+  return { stage, show, count: () => { session.moves += 1; } };
+}
+/* end kit */
+
+const BOXES = { 4: [2, 2], 6: [2, 3], 9: [3, 3] };
+const CLUES = { 4: 6, 6: 16, 9: 38 };
+const TEXT = {
+  en: { name: "Sudoku", hint: "Fill the grid. No number repeats in a row, a column or a box.", row: "Row",
+    column: "column", won: "Solved", wrong: "Something is repeated", left: "Cells left" },
+  es: { name: "Sudoku", hint: "Completá la grilla. Ningún número se repite en una fila, una columna o un bloque.",
+    row: "Fila", column: "columna", won: "Resuelto", wrong: "Hay algo repetido", left: "Celdas por completar" },
+};
+
+function peersOf(cell, size) {
+  const [height, width] = BOXES[size];
+  const [row, column] = [Math.floor(cell / size), cell % size];
+  return Array.from({ length: size * size }, (_, other) => other).filter((other) => {
+    const [otherRow, otherColumn] = [Math.floor(other / size), other % size];
+    const isSameBox = Math.floor(otherRow / height) === Math.floor(row / height)
+      && Math.floor(otherColumn / width) === Math.floor(column / width);
+    return other !== cell && (otherRow === row || otherColumn === column || isSameBox);
+  });
+}
+
+function choicesFor(cells, cell, size) {
+  const taken = peersOf(cell, size).map((peer) => cells[peer]);
+  return Array.from({ length: size }, (_, index) => index + 1).filter((digit) => !taken.includes(digit));
+}
+
+function tightestCell(cells, size) {
+  const open = cells.flatMap((digit, cell) => (digit ? [] : [{ cell, choices: choicesFor(cells, cell, size) }]));
+  return open.sort((left, right) => left.choices.length - right.choices.length)[0];
+}
+
+function solutions(cells, size, limit, arrange = (choices) => choices) {
+  const next = tightestCell(cells, size);
+  if (!next) return [cells];
+  const found = [];
+  for (const digit of arrange(next.choices)) {
+    found.push(...solutions(cells.with(next.cell, digit), size, limit - found.length, arrange));
+    if (found.length >= limit) break;
+  }
+  return found;
+}
+
+function makePuzzle(seed, size) {
+  const random = makeRandom(seed);
+  const [solution] = solutions(Array(size * size).fill(0), size, 1, (choices) => shuffle(random, choices));
+  let givens = solution;
+  for (const cell of shuffle(random, solution.map((_, index) => index))) {
+    if (givens.filter(Boolean).length <= CLUES[size]) break;
+    const fewer = givens.with(cell, 0);
+    if (solutions(fewer, size, 2).length === 1) givens = fewer;
+  }
+  return { solution, givens };
+}
+
+function repeatedCells(cells, size) {
+  return cells.flatMap((digit, cell) =>
+    (digit && peersOf(cell, size).some((peer) => cells[peer] === digit) ? [cell] : []));
+}
+
+function start() {
+  const options = readOptions(location.search);
+  const text = TEXT[options.language];
+  const size = BOXES[options.number("size", 6)] ? options.number("size", 6) : 6;
+  const page = openPage(options.language, text);
+  const { givens } = makePuzzle(options.seed, size);
+  let cells = givens;
+
+  const inputs = givens.map((digit, cell) => (digit ? null : make("input", { type: "text", inputmode: "numeric",
+    autocomplete: "off", "aria-label": `${text.row} ${Math.floor(cell / size) + 1}, ${text.column} ${(cell % size) + 1}`,
+    oninput: () => write(cell), onfocus: () => inputs[cell].select(), onkeydown: (event) => walk(event, cell) })));
+
+  const classesOf = (cell) => [givens[cell] ? "given" : "", (cell % size) % BOXES[size][1] ? "" : "box-left",
+    Math.floor(cell / size) % BOXES[size][0] ? "" : "box-top"].filter(Boolean).join(" ");
+  const rows = Array.from({ length: size }, (_, row) => make("tr", {}, ...Array.from({ length: size }, (__, column) => {
+    const cell = row * size + column;
+    return make("td", { class: classesOf(cell) }, inputs[cell] || String(givens[cell]));
+  })));
+  page.stage.append(make("table", { "aria-label": text.name, class: size === 9 ? "large" : "" }, make("tbody", {}, ...rows)));
+
+  function write(cell) {
+    const typed = inputs[cell].value.trim().slice(-1);
+    const digit = Number(typed) >= 1 && Number(typed) <= size ? Number(typed) : 0;
+    inputs[cell].value = digit ? String(digit) : "";
+    if (digit !== cells[cell]) page.count();
+    cells = cells.with(cell, digit);
+    draw();
+  }
+
+  function walk(event, cell) {
+    const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -size, ArrowDown: size }[event.key];
+    if (!step) return;
+    event.preventDefault();
+    let next = cell + step;
+    while (next >= 0 && next < cells.length && !inputs[next]) next += step;
+    inputs[next]?.focus();
+  }
+
+  function draw() {
+    const repeated = repeatedCells(cells, size);
+    const left = cells.filter((digit) => !digit).length;
+    inputs.forEach((input, cell) => input?.setAttribute("aria-invalid", String(repeated.includes(cell))));
+    const isSolved = left === 0 && !repeated.length;
+    page.show(isSolved ? "won" : "playing",
+      isSolved ? text.won : repeated.length ? text.wrong : `${text.left}: ${left}`);
+  }
+
+  draw();
+}
+
+start();
+</script>
+</body>
+</html>

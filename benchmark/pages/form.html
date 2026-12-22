@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Order form</title>
+<style>
+/* kit */
+:root {
+  color-scheme: light dark;
+  --page: light-dark(#f4f5f8, #101217); --card: light-dark(#ffffff, #1a1d24);
+  --ink: light-dark(#181b22, #eceef3); --soft: light-dark(#596172, #a4abba);
+  --line: light-dark(#d9dde6, #333947); --tint: light-dark(#e8edfd, #26304d);
+  --accent: light-dark(#2f5bea, #86a3ff); --on-accent: light-dark(#ffffff, #10131a);
+  --good: light-dark(#1a7a45, #62d598); --bad: light-dark(#c02f2f, #ff8f8f);
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--page); color: var(--ink);
+  font: 16px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; }
+main { max-width: 1120px; margin: 0 auto; padding: 16px 24px; }
+header { display: flex; align-items: center; gap: 20px; margin-bottom: 14px; }
+h1 { margin: 0; font-size: 22px; line-height: 1.2; }
+h2 { margin: 0 0 10px; font-size: 16px; }
+.hint { margin: 2px 0 0; color: var(--soft); font-size: 14px; }
+.status { margin: 0 0 0 auto; font-weight: 600; text-align: right; }
+.stage { display: flex; gap: 24px; justify-content: center; align-items: flex-start; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px; }
+button, input, select, textarea { font: inherit; color: inherit; background: var(--card);
+  border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; }
+select { min-height: 38px; }
+button { cursor: pointer; }
+button:hover:not(:disabled) { border-color: var(--accent); }
+button:disabled { opacity: 0.45; cursor: default; }
+button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* end kit */
+.stage { align-items: stretch; }
+form { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 24px; width: 760px; }
+.field { display: grid; gap: 4px; align-content: start; }
+.field label, legend { font-weight: 600; font-size: 14px; padding: 0; }
+.field input, .field select { width: 100%; }
+.error { margin: 0; min-height: 20px; color: var(--bad); font-size: 14px; }
+[aria-invalid="true"] { border-color: var(--bad); }
+fieldset { margin: 0; padding: 0; border: 0; }
+.choice { display: inline-flex; gap: 6px; align-items: center; margin: 6px 18px 0 0; }
+.choice input { width: 18px; height: 18px; accent-color: var(--accent); }
+.wide { grid-column: 1 / -1; }
+dl { display: grid; grid-template-columns: 180px 380px; gap: 8px; margin: 0 0 16px; }
+dt { color: var(--soft); }
+dd { margin: 0; font-weight: 600; }
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script>
+"use strict";
+/* kit */
+const REPLY_DELAY_IN_MILLISECONDS = 600;
+const INPUT_EVENTS = ["pointerdown", "keydown", "click", "input", "change", "dragstart"];
+const MODIFIER_KEYS = ["Meta", "Control", "Alt", "AltGraph", "Shift", "CapsLock", "Fn"];
+
+function readOptions(search) {
+  const given = new URLSearchParams(search);
+  const number = (name, fallback) => {
+    const value = Number.parseInt(given.get(name), 10);
+    return value >= 0 ? value : fallback;
+  };
+  return { number, seed: number("seed", 1), language: given.get("lang") === "es" ? "es" : "en" };
+}
+
+function makeRandom(seed) {
+  let state = seed >>> 0;
+  return () => {
+    state = (state + 0x6D2B79F5) >>> 0;
+    let mixed = Math.imul(state ^ (state >>> 15), 1 | state);
+    mixed = (mixed + Math.imul(mixed ^ (mixed >>> 7), 61 | mixed)) ^ mixed;
+    return ((mixed ^ (mixed >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function pick(random, items) { return items[Math.floor(random() * items.length)]; }
+
+function pickBySeed(seed, items) { return items[(seed + items.length - 1) % items.length]; }
+
+function shuffle(random, items) {
+  const mixed = [...items];
+  for (let last = mixed.length - 1; last > 0; last -= 1) {
+    const other = Math.floor(random() * (last + 1));
+    [mixed[last], mixed[other]] = [mixed[other], mixed[last]];
+  }
+  return mixed;
+}
+
+function make(tag, attributes = {}, ...children) {
+  const element = document.createElement(tag);
+  for (const [name, value] of Object.entries(attributes)) {
+    if (name.startsWith("on")) element.addEventListener(name.slice(2), value);
+    else if (value === true) element.setAttribute(name, "");
+    else if (value !== false && value !== null) element.setAttribute(name, value);
+  }
+  element.append(...children.filter((child) => child !== null));
+  return element;
+}
+
+class Session {
+  constructor(name, now) {
+    Object.assign(this, { name, now, state: "playing", moves: 0, startedAt: null, endedAt: null });
+  }
+
+  begin() { this.startedAt ??= this.now(); }
+
+  judge(state) {
+    if (state === "playing") this.endedAt = null;
+    else if (state !== this.state) this.endedAt = this.now();
+    this.state = state;
+  }
+
+  seconds() {
+    const elapsed = this.startedAt === null ? 0 : (this.endedAt ?? this.now()) - this.startedAt;
+    return (elapsed / 1000).toFixed(1);
+  }
+
+  title() { return `${this.name} | state=${this.state} moves=${this.moves} seconds=${this.seconds()}`; }
+}
+
+function openPage(language, text, actions = []) {
+  const session = new Session(text.name, () => performance.now());
+  const status = make("p", { class: "status", role: "status" });
+  const stage = make("div", { class: "stage" });
+  const heading = make("div", {}, make("h1", {}, text.name), make("p", { class: "hint" }, text.hint));
+  const begin = (event) => { if (!MODIFIER_KEYS.includes(event.key)) session.begin(); };
+  INPUT_EVENTS.forEach((name) => document.addEventListener(name, begin, true));
+  document.documentElement.lang = language;
+  document.getElementById("app").replaceChildren(make("header", {}, heading, status, ...actions), stage);
+  const show = (state, message = "") => {
+    session.judge(state);
+    status.textContent = message;
+    document.title = session.title();
+  };
+  return { stage, show, count: () => { session.moves += 1; } };
+}
+/* end kit */
+
+const REGIONS = {
+  AR: ["Buenos Aires", "Chubut", "Mendoza", "Salta"], CL: ["Atacama", "Coquimbo", "Santiago", "Valparaíso"],
+  ES: ["Asturias", "Madrid", "Murcia", "Valencia"], UY: ["Canelones", "Colonia", "Maldonado", "Montevideo"],
+};
+const TASKS = [
+  { name: "Ana Torres", email: "ana.torres@example.com", phone: "1145553210", country: "AR", region: "Mendoza",
+    quantity: "3", delivery: "express", gift: true },
+  { name: "Pablo Vega", email: "pablo.vega@example.com", phone: "2915550147", country: "UY", region: "Colonia",
+    quantity: "5", delivery: "standard", gift: false },
+  { name: "Laura Molina", email: "laura.molina@example.com", phone: "3415558026", country: "ES", region: "Valencia",
+    quantity: "2", delivery: "express", gift: false },
+];
+const EMPTY = { name: "", email: "", phone: "", country: "", region: "", quantity: "1", delivery: "standard", gift: false };
+const RULES = { name: /\S+\s+\S+/, email: /^[^\s@]+@[^\s@]+\.[^\s@]+$/, phone: /^[\d\s()+-]{8,}$/, country: /./, region: /./,
+  quantity: /^([1-9]|10)$/ };
+const TEXT = {
+  en: { name: "Order form", hint: "Fill in the delivery details and place the order.", submit: "Place order",
+    edit: "Edit order", placed: "Order placed", fix: "Check the marked fields", choose: "Choose one", yes: "Yes", no: "No",
+    labels: { name: "Full name", email: "Email", phone: "Phone", country: "Country", region: "Region",
+      quantity: "Quantity", delivery: "Delivery", gift: "Wrap it as a gift" },
+    deliveries: { standard: "Standard", express: "Express" },
+    countries: { AR: "Argentina", CL: "Chile", ES: "Spain", UY: "Uruguay" },
+    errors: { name: "Write the first and last name", email: "Write a valid email", phone: "Write at least 8 digits",
+      country: "Choose a country", region: "Choose a region", quantity: "From 1 to 10" } },
+  es: { name: "Formulario de pedido", hint: "Completá los datos de entrega y hacé el pedido.", submit: "Hacer el pedido",
+    edit: "Modificar el pedido", placed: "Pedido hecho", fix: "Revisá los campos marcados", choose: "Elegí una opción",
+    yes: "Sí", no: "No",
+    labels: { name: "Nombre y apellido", email: "Correo electrónico", phone: "Teléfono", country: "País",
+      region: "Región", quantity: "Cantidad", delivery: "Envío", gift: "Envolver para regalo" },
+    deliveries: { standard: "Común", express: "Rápido" },
+    countries: { AR: "Argentina", CL: "Chile", ES: "España", UY: "Uruguay" },
+    errors: { name: "Escribí nombre y apellido", email: "Escribí un correo válido", phone: "Escribí al menos 8 números",
+      country: "Elegí un país", region: "Elegí una región", quantity: "De 1 a 10" } },
+};
+
+function cleaned(order) {
+  return { ...order, name: order.name.trim().replace(/\s+/g, " "), email: order.email.trim().toLowerCase(),
+    phone: order.phone.replace(/\D/g, ""), quantity: order.quantity.trim() };
+}
+
+function errorsIn(order) { return Object.keys(RULES).filter((field) => !RULES[field].test(order[field].trim())); }
+
+function isAsked(order, task) {
+  const sent = cleaned(order);
+  return Object.keys(task).every((field) => sent[field] === task[field]);
+}
+
+function start() {
+  const options = readOptions(location.search);
+  const text = TEXT[options.language];
+  const task = pickBySeed(options.seed, TASKS);
+  const page = openPage(options.language, text);
+  const order = { ...EMPTY };
+  const errors = {};
+  const controls = {
+    name: writing("name", { type: "text", autocomplete: "off" }), email: writing("email", { type: "email", autocomplete: "off" }),
+    phone: writing("phone", { type: "tel", autocomplete: "off" }), country: choosing("country"), region: choosing("region"),
+    quantity: writing("quantity", { type: "number", min: "1", max: "10" }),
+  };
+
+  function change(field, value) {
+    order[field] = value;
+    page.count();
+    page.show("playing");
+  }
+
+  function writing(field, attributes) {
+    return make("input", { ...attributes, id: field, value: EMPTY[field],
+      oninput: (event) => { order[field] = event.target.value; },
+      onchange: (event) => change(field, event.target.value) });
+  }
+
+  function choosing(field) {
+    return make("select", { id: field, onchange: (event) => {
+      if (field === "country") fillRegions(event.target.value);
+      change(field, event.target.value);
+    } });
+  }
+
+  function fill(select, entries) {
+    select.replaceChildren(make("option", { value: "" }, text.choose),
+      ...entries.map(([value, label]) => make("option", { value }, label)));
+  }
+
+  function fillRegions(country) {
+    order.region = "";
+    fill(controls.region, (REGIONS[country] || []).map((region) => [region, region]));
+    controls.region.disabled = !country;
+  }
+
+  function makeField(field) {
+    errors[field] = make("p", { class: "error", id: `${field}-error` });
+    controls[field].setAttribute("aria-describedby", `${field}-error`);
+    return make("div", { class: "field" }, make("label", { for: field }, text.labels[field]), controls[field], errors[field]);
+  }
+
+  function makeDelivery() {
+    const choices = Object.entries(text.deliveries).map(([value, label]) => make("label", { class: "choice" },
+      make("input", { type: "radio", name: "delivery", value, checked: value === EMPTY.delivery,
+        onchange: () => change("delivery", value) }), label));
+    return make("fieldset", {}, make("legend", {}, text.labels.delivery), ...choices);
+  }
+
+  function makeGift() {
+    const box = make("input", { type: "checkbox", onchange: (event) => change("gift", event.target.checked) });
+    return make("div", {}, make("label", { class: "choice" }, box, text.labels.gift));
+  }
+
+  function submit(event) {
+    event.preventDefault();
+    const wrong = errorsIn(order);
+    Object.keys(RULES).forEach((field) => {
+      errors[field].textContent = wrong.includes(field) ? text.errors[field] : "";
+      controls[field].setAttribute("aria-invalid", String(wrong.includes(field)));
+    });
+    page.count();
+    if (wrong.length) page.show("playing", text.fix);
+    else receive();
+  }
+
+  function receive() {
+    const shown = { ...cleaned(order), country: text.countries[order.country], delivery: text.deliveries[order.delivery],
+      gift: order.gift ? text.yes : text.no };
+    receipt.replaceChildren(make("h2", {}, text.placed), make("dl", {}, ...Object.keys(EMPTY).flatMap((field) =>
+      [make("dt", {}, text.labels[field]), make("dd", {}, shown[field])])),
+    make("button", { type: "button", onclick: edit }, text.edit));
+    form.hidden = true;
+    receipt.hidden = false;
+    page.show(isAsked(order, task) ? "done" : "playing", text.placed);
+  }
+
+  function edit() {
+    form.hidden = false;
+    receipt.hidden = true;
+    page.count();
+    page.show("playing");
+  }
+
+  const form = make("form", { class: "card", novalidate: true, "aria-label": text.name, onsubmit: submit },
+    ...Object.keys(controls).map(makeField), makeDelivery(), makeGift(),
+    make("div", { class: "wide" }, make("button", { type: "submit", class: "primary" }, text.submit)));
+  const receipt = make("section", { class: "card", hidden: true });
+  fill(controls.country, Object.entries(text.countries));
+  fillRegions("");
+  page.stage.append(form, receipt);
+  page.show("playing");
+}
+
+start();
+</script>
+</body>
+</html>

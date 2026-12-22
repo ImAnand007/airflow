@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Calendar</title>
+<style>
+/* kit */
+:root {
+  color-scheme: light dark;
+  --page: light-dark(#f4f5f8, #101217); --card: light-dark(#ffffff, #1a1d24);
+  --ink: light-dark(#181b22, #eceef3); --soft: light-dark(#596172, #a4abba);
+  --line: light-dark(#d9dde6, #333947); --tint: light-dark(#e8edfd, #26304d);
+  --accent: light-dark(#2f5bea, #86a3ff); --on-accent: light-dark(#ffffff, #10131a);
+  --good: light-dark(#1a7a45, #62d598); --bad: light-dark(#c02f2f, #ff8f8f);
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--page); color: var(--ink);
+  font: 16px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; }
+main { max-width: 1120px; margin: 0 auto; padding: 16px 24px; }
+header { display: flex; align-items: center; gap: 20px; margin-bottom: 14px; }
+h1 { margin: 0; font-size: 22px; line-height: 1.2; }
+h2 { margin: 0 0 10px; font-size: 16px; }
+.hint { margin: 2px 0 0; color: var(--soft); font-size: 14px; }
+.status { margin: 0 0 0 auto; font-weight: 600; text-align: right; }
+.stage { display: flex; gap: 24px; justify-content: center; align-items: flex-start; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px; }
+button, input, select, textarea { font: inherit; color: inherit; background: var(--card);
+  border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; }
+select { min-height: 38px; }
+button { cursor: pointer; }
+button:hover:not(:disabled) { border-color: var(--accent); }
+button:disabled { opacity: 0.45; cursor: default; }
+button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* end kit */
+.stage { display: block; }
+.bar { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+.bar h2 { margin: 0 0 0 6px; font-size: 18px; }
+table { width: 100%; table-layout: fixed; border-collapse: collapse; background: var(--card); }
+th { padding: 4px 8px; text-align: left; color: var(--soft); font-size: 14px; }
+td { height: 86px; padding: 4px; border: 1px solid var(--line); vertical-align: top; cursor: pointer; }
+td.outside { background: var(--page); cursor: default; }
+.day { border: 0; padding: 2px 8px; background: none; font-weight: 600; }
+.event { display: block; width: 100%; margin-top: 2px; padding: 2px 8px; border: 0; background: var(--tint); font-size: 13px;
+  text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+dialog { width: 420px; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 20px; }
+dialog::backdrop { background: rgb(0 0 0 / 40%); }
+dialog form { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+dialog label { display: grid; gap: 4px; font-size: 14px; font-weight: 600; }
+.wide { grid-column: 1 / -1; }
+.buttons { display: flex; gap: 10px; }
+.buttons .primary { margin-left: auto; }
+.error { margin: 0; color: var(--bad); }
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script>
+"use strict";
+/* kit */
+const REPLY_DELAY_IN_MILLISECONDS = 600;
+const INPUT_EVENTS = ["pointerdown", "keydown", "click", "input", "change", "dragstart"];
+const MODIFIER_KEYS = ["Meta", "Control", "Alt", "AltGraph", "Shift", "CapsLock", "Fn"];
+
+function readOptions(search) {
+  const given = new URLSearchParams(search);
+  const number = (name, fallback) => {
+    const value = Number.parseInt(given.get(name), 10);
+    return value >= 0 ? value : fallback;
+  };
+  return { number, seed: number("seed", 1), language: given.get("lang") === "es" ? "es" : "en" };
+}
+
+function makeRandom(seed) {
+  let state = seed >>> 0;
+  return () => {
+    state = (state + 0x6D2B79F5) >>> 0;
+    let mixed = Math.imul(state ^ (state >>> 15), 1 | state);
+    mixed = (mixed + Math.imul(mixed ^ (mixed >>> 7), 61 | mixed)) ^ mixed;
+    return ((mixed ^ (mixed >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function pick(random, items) { return items[Math.floor(random() * items.length)]; }
+
+function pickBySeed(seed, items) { return items[(seed + items.length - 1) % items.length]; }
+
+function shuffle(random, items) {
+  const mixed = [...items];
+  for (let last = mixed.length - 1; last > 0; last -= 1) {
+    const other = Math.floor(random() * (last + 1));
+    [mixed[last], mixed[other]] = [mixed[other], mixed[last]];
+  }
+  return mixed;
+}
+
+function make(tag, attributes = {}, ...children) {
+  const element = document.createElement(tag);
+  for (const [name, value] of Object.entries(attributes)) {
+    if (name.startsWith("on")) element.addEventListener(name.slice(2), value);
+    else if (value === true) element.setAttribute(name, "");
+    else if (value !== false && value !== null) element.setAttribute(name, value);
+  }
+  element.append(...children.filter((child) => child !== null));
+  return element;
+}
+
+class Session {
+  constructor(name, now) {
+    Object.assign(this, { name, now, state: "playing", moves: 0, startedAt: null, endedAt: null });
+  }
+
+  begin() { this.startedAt ??= this.now(); }
+
+  judge(state) {
+    if (state === "playing") this.endedAt = null;
+    else if (state !== this.state) this.endedAt = this.now();
+    this.state = state;
+  }
+
+  seconds() {
+    const elapsed = this.startedAt === null ? 0 : (this.endedAt ?? this.now()) - this.startedAt;
+    return (elapsed / 1000).toFixed(1);
+  }
+
+  title() { return `${this.name} | state=${this.state} moves=${this.moves} seconds=${this.seconds()}`; }
+}
+
+function openPage(language, text, actions = []) {
+  const session = new Session(text.name, () => performance.now());
+  const status = make("p", { class: "status", role: "status" });
+  const stage = make("div", { class: "stage" });
+  const heading = make("div", {}, make("h1", {}, text.name), make("p", { class: "hint" }, text.hint));
+  const begin = (event) => { if (!MODIFIER_KEYS.includes(event.key)) session.begin(); };
+  INPUT_EVENTS.forEach((name) => document.addEventListener(name, begin, true));
+  document.documentElement.lang = language;
+  document.getElementById("app").replaceChildren(make("header", {}, heading, status, ...actions), stage);
+  const show = (state, message = "") => {
+    session.judge(state);
+    status.textContent = message;
+    document.title = session.title();
+  };
+  return { stage, show, count: () => { session.moves += 1; } };
+}
+/* end kit */
+
+const FIRST_HOUR = 8;
+const LAST_HOUR = 20;
+const MINUTES_PER_STEP = 30;
+const MONTHS = [{ year: 2027, month: 2 }, { year: 2027, month: 5 }];
+const TASKS = [
+  { title: { en: "Dentist", es: "Dentista" }, date: "2027-03-18", start: "15:00", end: "16:30" },
+  { title: { en: "Team lunch", es: "Almuerzo de equipo" }, date: "2027-07-07", start: "12:30", end: "14:00" },
+];
+const TEXT = {
+  en: { name: "Calendar", hint: "Press a day to add an event. Press an event to change it.", locale: "en-US", weekStart: 0,
+    add: "Add an event on", create: "New event", change: "Change event", title: "Title", start: "Starts", end: "Ends",
+    save: "Save", cancel: "Cancel", remove: "Delete", previous: "Previous month", next: "Next month",
+    untitled: "Write a title", backwards: "It ends before it starts", saved: "Saved", removed: "Deleted",
+    known: ["Weekly meeting", "Yoga", "Call with Lima", "Review", "Gym", "Payday"] },
+  es: { name: "Calendario", hint: "Tocá un día para agregar un evento. Tocá un evento para cambiarlo.", locale: "es-AR",
+    weekStart: 1, add: "Agregar un evento el", create: "Evento nuevo", change: "Cambiar el evento", title: "Título",
+    start: "Empieza", end: "Termina", save: "Guardar", cancel: "Cancelar", remove: "Eliminar", previous: "Mes anterior",
+    next: "Mes siguiente", untitled: "Escribí un título", backwards: "Termina antes de empezar", saved: "Guardado",
+    removed: "Eliminado", known: ["Reunión semanal", "Yoga", "Llamada con Lima", "Revisión", "Gimnasio", "Día de pago"] },
+};
+const TIMES = Array.from({ length: ((LAST_HOUR - FIRST_HOUR) * 60) / MINUTES_PER_STEP + 1 }, (_, step) => {
+  const minutes = FIRST_HOUR * 60 + step * MINUTES_PER_STEP;
+  return `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
+});
+
+function isoDate(year, month, day) { return new Date(Date.UTC(year, month, day)).toISOString().slice(0, 10); }
+
+function format(locale, date, style) {
+  return new Intl.DateTimeFormat(locale, { ...style, timeZone: "UTC" }).format(new Date(`${date}T00:00:00Z`));
+}
+
+function weeksOf({ year, month }, weekStart) {
+  const before = (new Date(Date.UTC(year, month, 1)).getUTCDay() - weekStart + 7) % 7;
+  const days = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+  return Array.from({ length: Math.ceil((before + days) / 7) }, (_, week) => Array.from({ length: 7 }, (__, column) => {
+    const day = week * 7 + column - before + 1;
+    return day >= 1 && day <= days ? isoDate(year, month, day) : "";
+  }));
+}
+
+function makeEvents(random, titles, { year, month }) {
+  const days = shuffle(random, Array.from({ length: 27 }, (_, index) => index + 1)).slice(0, titles.length);
+  return titles.map((title, index) => {
+    const start = Math.floor(random() * (TIMES.length - 3));
+    return { id: index + 1, title, date: isoDate(year, month, days[index]), start: TIMES[start], end: TIMES[start + 2] };
+  });
+}
+
+function described(events) {
+  return events.map(({ title, date, start, end }) => [title, date, start, end].join("|")).sort().join("\n");
+}
+
+function start() {
+  const options = readOptions(location.search);
+  const text = TEXT[options.language];
+  const asked = pickBySeed(options.seed, TASKS);
+  const page = openPage(options.language, text);
+  const view = { ...pickBySeed(options.seed, MONTHS) };
+  const goal = { ...asked, title: asked.title[options.language] };
+  let events = makeEvents(makeRandom(options.seed), text.known, view);
+  const expected = described([...events, goal]);
+  let edited = null;
+
+  const heading = make("h2");
+  const table = make("table");
+  const titleInput = make("input", { type: "text", autocomplete: "off" });
+  const startSelect = make("select", { onchange: followStart }, ...timeOptions());
+  const endSelect = make("select", {}, ...timeOptions());
+  const dialogHeading = make("h2", { class: "wide", id: "dialog-heading" });
+  const problem = make("p", { class: "error wide", role: "alert" });
+  const remove = make("button", { type: "button", onclick: removeEvent }, text.remove);
+  const dialog = make("dialog", { "aria-labelledby": "dialog-heading" }, make("form", { onsubmit: save }, dialogHeading,
+    make("label", { class: "wide" }, text.title, titleInput), make("label", {}, text.start, startSelect),
+    make("label", {}, text.end, endSelect), problem, make("div", { class: "wide buttons" }, remove,
+      make("button", { type: "button", onclick: () => dialog.close() }, text.cancel),
+      make("button", { type: "submit", class: "primary" }, text.save))));
+  page.stage.append(make("div", { class: "bar" },
+    make("button", { type: "button", "aria-label": text.previous, onclick: () => turn(-1) }, "\u2039"),
+    make("button", { type: "button", "aria-label": text.next, onclick: () => turn(1) }, "\u203A"), heading), table, dialog);
+
+  function timeOptions() {
+    return TIMES.map((time) => make("option", { value: time }, new Date(`2027-01-01T${time}:00Z`)
+      .toLocaleTimeString(text.locale, { hour: "numeric", minute: "2-digit", timeZone: "UTC" })));
+  }
+
+  function followStart() {
+    endSelect.value = TIMES[Math.min(TIMES.length - 1, TIMES.indexOf(startSelect.value) + 2)];
+  }
+
+  function turn(step) {
+    const first = new Date(Date.UTC(view.year, view.month + step, 1));
+    Object.assign(view, { year: first.getUTCFullYear(), month: first.getUTCMonth() });
+    page.count();
+    draw();
+  }
+
+  function open(event, isNew) {
+    edited = event;
+    const day = format(text.locale, event.date, { day: "numeric", month: "long" });
+    dialogHeading.textContent = `${isNew ? text.create : text.change}, ${day}`;
+    Object.assign(titleInput, { value: event.title });
+    startSelect.value = event.start;
+    endSelect.value = event.end;
+    problem.textContent = "";
+    remove.hidden = isNew;
+    page.count();
+    dialog.showModal();
+    titleInput.focus();
+  }
+
+  function save(submission) {
+    submission.preventDefault();
+    const event = { ...edited, title: titleInput.value.trim().replace(/\s+/g, " "), start: startSelect.value, end: endSelect.value };
+    problem.textContent = !event.title ? text.untitled : event.end <= event.start ? text.backwards : "";
+    if (problem.textContent) return;
+    keep([...events.filter(({ id }) => id !== event.id), event], text.saved);
+  }
+
+  function removeEvent() { keep(events.filter(({ id }) => id !== edited.id), text.removed); }
+
+  function keep(changed, message) {
+    events = changed;
+    dialog.close();
+    page.count();
+    draw(message);
+  }
+
+  function makeDay(date) {
+    if (!date) return make("td", { class: "outside" });
+    const day = format(text.locale, date, { day: "numeric", month: "long" });
+    const create = () => open({ id: Math.max(0, ...events.map(({ id }) => id)) + 1, title: "", date, start: "09:00", end: "10:00" }, true);
+    const shown = events.filter((event) => event.date === date).sort((one, other) => one.start.localeCompare(other.start));
+    return make("td", { onclick: create },
+      make("button", { type: "button", class: "day", "aria-label": `${text.add} ${day}` }, String(Number(date.slice(8)))),
+      ...shown.map((event) => make("button", { type: "button", class: "event", onclick: (press) => {
+        press.stopPropagation();
+        open(event, false);
+      } }, `${event.start} ${event.title}`)));
+  }
+
+  function draw(message) {
+    const weeks = weeksOf(view, text.weekStart);
+    const names = weeks[1].map((date) => make("th", { scope: "col" }, format(text.locale, date, { weekday: "long" })));
+    heading.textContent = format(text.locale, isoDate(view.year, view.month, 1), { month: "long", year: "numeric" });
+    table.setAttribute("aria-label", heading.textContent);
+    table.replaceChildren(make("thead", {}, make("tr", {}, ...names)),
+      make("tbody", {}, ...weeks.map((week) => make("tr", {}, ...week.map(makeDay)))));
+    page.show(described(events) === expected ? "done" : "playing", message);
+  }
+
+  draw();
+}
+
+start();
+</script>
+</body>
+</html>

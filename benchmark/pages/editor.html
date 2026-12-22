@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Text editor</title>
+<style>
+/* kit */
+:root {
+  color-scheme: light dark;
+  --page: light-dark(#f4f5f8, #101217); --card: light-dark(#ffffff, #1a1d24);
+  --ink: light-dark(#181b22, #eceef3); --soft: light-dark(#596172, #a4abba);
+  --line: light-dark(#d9dde6, #333947); --tint: light-dark(#e8edfd, #26304d);
+  --accent: light-dark(#2f5bea, #86a3ff); --on-accent: light-dark(#ffffff, #10131a);
+  --good: light-dark(#1a7a45, #62d598); --bad: light-dark(#c02f2f, #ff8f8f);
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--page); color: var(--ink);
+  font: 16px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; }
+main { max-width: 1120px; margin: 0 auto; padding: 16px 24px; }
+header { display: flex; align-items: center; gap: 20px; margin-bottom: 14px; }
+h1 { margin: 0; font-size: 22px; line-height: 1.2; }
+h2 { margin: 0 0 10px; font-size: 16px; }
+.hint { margin: 2px 0 0; color: var(--soft); font-size: 14px; }
+.status { margin: 0 0 0 auto; font-weight: 600; text-align: right; }
+.stage { display: flex; gap: 24px; justify-content: center; align-items: flex-start; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px; }
+button, input, select, textarea { font: inherit; color: inherit; background: var(--card);
+  border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; }
+select { min-height: 38px; }
+button { cursor: pointer; }
+button:hover:not(:disabled) { border-color: var(--accent); }
+button:disabled { opacity: 0.45; cursor: default; }
+button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* end kit */
+.stage { display: block; }
+.tools { display: flex; gap: 8px; margin-bottom: 12px; }
+.tools button { min-width: 44px; }
+.tools button[aria-pressed="true"] { background: var(--tint); border-color: var(--accent); }
+.gap { flex: 0 0 12px; }
+.paper { min-height: 480px; padding: 32px 64px; font-size: 19px; line-height: 1.6; outline: none; }
+.paper p { margin: 0 0 10px; }
+.paper ul, .paper ol { margin: 0 0 10px; }
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script>
+"use strict";
+/* kit */
+const REPLY_DELAY_IN_MILLISECONDS = 600;
+const INPUT_EVENTS = ["pointerdown", "keydown", "click", "input", "change", "dragstart"];
+const MODIFIER_KEYS = ["Meta", "Control", "Alt", "AltGraph", "Shift", "CapsLock", "Fn"];
+
+function readOptions(search) {
+  const given = new URLSearchParams(search);
+  const number = (name, fallback) => {
+    const value = Number.parseInt(given.get(name), 10);
+    return value >= 0 ? value : fallback;
+  };
+  return { number, seed: number("seed", 1), language: given.get("lang") === "es" ? "es" : "en" };
+}
+
+function makeRandom(seed) {
+  let state = seed >>> 0;
+  return () => {
+    state = (state + 0x6D2B79F5) >>> 0;
+    let mixed = Math.imul(state ^ (state >>> 15), 1 | state);
+    mixed = (mixed + Math.imul(mixed ^ (mixed >>> 7), 61 | mixed)) ^ mixed;
+    return ((mixed ^ (mixed >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function pick(random, items) { return items[Math.floor(random() * items.length)]; }
+
+function pickBySeed(seed, items) { return items[(seed + items.length - 1) % items.length]; }
+
+function shuffle(random, items) {
+  const mixed = [...items];
+  for (let last = mixed.length - 1; last > 0; last -= 1) {
+    const other = Math.floor(random() * (last + 1));
+    [mixed[last], mixed[other]] = [mixed[other], mixed[last]];
+  }
+  return mixed;
+}
+
+function make(tag, attributes = {}, ...children) {
+  const element = document.createElement(tag);
+  for (const [name, value] of Object.entries(attributes)) {
+    if (name.startsWith("on")) element.addEventListener(name.slice(2), value);
+    else if (value === true) element.setAttribute(name, "");
+    else if (value !== false && value !== null) element.setAttribute(name, value);
+  }
+  element.append(...children.filter((child) => child !== null));
+  return element;
+}
+
+class Session {
+  constructor(name, now) {
+    Object.assign(this, { name, now, state: "playing", moves: 0, startedAt: null, endedAt: null });
+  }
+
+  begin() { this.startedAt ??= this.now(); }
+
+  judge(state) {
+    if (state === "playing") this.endedAt = null;
+    else if (state !== this.state) this.endedAt = this.now();
+    this.state = state;
+  }
+
+  seconds() {
+    const elapsed = this.startedAt === null ? 0 : (this.endedAt ?? this.now()) - this.startedAt;
+    return (elapsed / 1000).toFixed(1);
+  }
+
+  title() { return `${this.name} | state=${this.state} moves=${this.moves} seconds=${this.seconds()}`; }
+}
+
+function openPage(language, text, actions = []) {
+  const session = new Session(text.name, () => performance.now());
+  const status = make("p", { class: "status", role: "status" });
+  const stage = make("div", { class: "stage" });
+  const heading = make("div", {}, make("h1", {}, text.name), make("p", { class: "hint" }, text.hint));
+  const begin = (event) => { if (!MODIFIER_KEYS.includes(event.key)) session.begin(); };
+  INPUT_EVENTS.forEach((name) => document.addEventListener(name, begin, true));
+  document.documentElement.lang = language;
+  document.getElementById("app").replaceChildren(make("header", {}, heading, status, ...actions), stage);
+  const show = (state, message = "") => {
+    session.judge(state);
+    status.textContent = message;
+    document.title = session.title();
+  };
+  return { stage, show, count: () => { session.moves += 1; } };
+}
+/* end kit */
+
+const BLOCK_NAMES = ["P", "DIV", "LI", "H1", "H2", "H3"];
+const LIST_BY_NAME = { UL: "bulleted", OL: "numbered" };
+const TEXT_NODE = 3;
+const BOLD_WEIGHT = 600;
+const LISTED = [3, 4, 5];
+const TASKS = [
+  { bold: { en: "Friday", es: "viernes" }, list: "bulleted" },
+  { bold: { en: "Carla", es: "Carla" }, list: "numbered" },
+];
+const TOOLS = [
+  { command: "bold", face: "B", style: "font-weight: 800" }, { command: "italic", face: "I", style: "font-style: italic" },
+  { command: "underline", face: "U", style: "text-decoration: underline" }, null,
+  { command: "insertUnorderedList", face: "\u2022 \u2014" }, { command: "insertOrderedList", face: "1. \u2014" }, null,
+  { command: "undo", face: "\u21B6" }, { command: "redo", face: "\u21B7" },
+];
+const TEXT = {
+  en: { name: "Text editor", hint: "Select some text and use the toolbar.", paper: "Document", tools: "Format",
+    commands: { bold: "Bold", italic: "Italic", underline: "Underline", insertUnorderedList: "Bulleted list",
+      insertOrderedList: "Numbered list", undo: "Undo", redo: "Redo" },
+    lines: ["Notes for the meeting", "The delivery is on Friday and nobody can be late.", "Bring to the meeting:",
+      "the signed contract", "the new budget", "two printed copies", "Ask Carla for the projector."] },
+  es: { name: "Editor de texto", hint: "Seleccioná texto y usá la barra de herramientas.", paper: "Documento", tools: "Formato",
+    commands: { bold: "Negrita", italic: "Cursiva", underline: "Subrayado", insertUnorderedList: "Lista con viñetas",
+      insertOrderedList: "Lista numerada", undo: "Deshacer", redo: "Rehacer" },
+    lines: ["Notas para la reunión", "La entrega es el viernes y nadie puede llegar tarde.", "Llevar a la reunión:",
+      "el contrato firmado", "el presupuesto nuevo", "dos copias impresas", "Pedirle el proyector a Carla."] },
+};
+
+function styleOf(node, style) {
+  const weight = node.style?.fontWeight;
+  return { list: LIST_BY_NAME[node.nodeName] || style.list,
+    isBold: style.isBold || ["B", "STRONG"].includes(node.nodeName) || weight === "bold" || Number(weight) >= BOLD_WEIGHT,
+    isDecorated: style.isDecorated || ["I", "EM", "U", "S", "STRIKE"].includes(node.nodeName) };
+}
+
+function readBlocks(root) {
+  const blocks = [];
+  const open = (list) => blocks.push({ list, text: "", bold: "", decorated: "" });
+  const walk = (node, style) => {
+    if (node.nodeType === TEXT_NODE) {
+      if (!blocks.length) open(style.list);
+      const block = blocks.at(-1);
+      block.text += node.textContent;
+      block.bold += style.isBold ? node.textContent : "";
+      block.decorated += style.isDecorated ? node.textContent : "";
+      return;
+    }
+    const next = styleOf(node, style);
+    if (BLOCK_NAMES.includes(node.nodeName) || node.nodeName === "BR") open(next.list);
+    node.childNodes.forEach((child) => walk(child, next));
+  };
+  root.childNodes.forEach((child) => walk(child, { list: "", isBold: false, isDecorated: false }));
+  const tidy = (written) => written.replace(/\u00A0/g, " ").trim();
+  return blocks.map((block) => ({ list: block.list, text: tidy(block.text), bold: tidy(block.bold),
+    decorated: tidy(block.decorated) })).filter(({ text }) => text);
+}
+
+function goalBlocks(lines, task) {
+  return lines.map((text, line) => ({ list: LISTED.includes(line) ? task.list : "", text,
+    bold: text.split(/[\s.]/).includes(task.bold) ? task.bold : "", decorated: "" }));
+}
+
+function start() {
+  const options = readOptions(location.search);
+  const text = TEXT[options.language];
+  const chosen = pickBySeed(options.seed, TASKS);
+  const goal = JSON.stringify(goalBlocks(text.lines, { ...chosen, bold: chosen.bold[options.language] }));
+  const page = openPage(options.language, text);
+  let selected = null;
+
+  const buttons = TOOLS.map((tool) => (tool ? make("button", { type: "button", style: tool.style || null, "aria-pressed": "false",
+    "aria-label": text.commands[tool.command], title: text.commands[tool.command],
+    onmousedown: (event) => event.preventDefault(), onclick: () => run(tool.command) }, tool.face)
+    : make("span", { class: "gap" })));
+  const paper = make("div", { class: "card paper", contenteditable: "true", role: "textbox", "aria-multiline": "true",
+    "aria-label": text.paper, spellcheck: "false", oninput: changed }, ...text.lines.map((line) => make("p", {}, line)));
+  page.stage.append(make("div", { class: "tools", role: "toolbar", "aria-label": text.tools }, ...buttons), paper);
+
+  function run(command) {
+    paper.focus();
+    if (selected) document.getSelection().setBaseAndExtent(...selected);
+    document.execCommand(command);
+    drawButtons();
+  }
+
+  function changed() {
+    page.count();
+    judge();
+  }
+
+  function judge() { page.show(JSON.stringify(readBlocks(paper)) === goal ? "done" : "playing"); }
+
+  function drawButtons() {
+    TOOLS.forEach((tool, index) => {
+      if (tool) buttons[index].setAttribute("aria-pressed", String(document.queryCommandState(tool.command)));
+    });
+  }
+
+  document.addEventListener("selectionchange", () => {
+    const { anchorNode, anchorOffset, focusNode, focusOffset } = document.getSelection();
+    if (!paper.contains(anchorNode) || !paper.contains(focusNode)) return;
+    selected = [anchorNode, anchorOffset, focusNode, focusOffset];
+    drawButtons();
+  });
+  document.execCommand("defaultParagraphSeparator", false, "p");
+  judge();
+}
+
+start();
+</script>
+</body>
+</html>

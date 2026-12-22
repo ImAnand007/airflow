@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Hangman</title>
+<style>
+/* kit */
+:root {
+  color-scheme: light dark;
+  --page: light-dark(#f4f5f8, #101217); --card: light-dark(#ffffff, #1a1d24);
+  --ink: light-dark(#181b22, #eceef3); --soft: light-dark(#596172, #a4abba);
+  --line: light-dark(#d9dde6, #333947); --tint: light-dark(#e8edfd, #26304d);
+  --accent: light-dark(#2f5bea, #86a3ff); --on-accent: light-dark(#ffffff, #10131a);
+  --good: light-dark(#1a7a45, #62d598); --bad: light-dark(#c02f2f, #ff8f8f);
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--page); color: var(--ink);
+  font: 16px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; }
+main { max-width: 1120px; margin: 0 auto; padding: 16px 24px; }
+header { display: flex; align-items: center; gap: 20px; margin-bottom: 14px; }
+h1 { margin: 0; font-size: 22px; line-height: 1.2; }
+h2 { margin: 0 0 10px; font-size: 16px; }
+.hint { margin: 2px 0 0; color: var(--soft); font-size: 14px; }
+.status { margin: 0 0 0 auto; font-weight: 600; text-align: right; }
+.stage { display: flex; gap: 24px; justify-content: center; align-items: flex-start; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px; }
+button, input, select, textarea { font: inherit; color: inherit; background: var(--card);
+  border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; }
+select { min-height: 38px; }
+button { cursor: pointer; }
+button:hover:not(:disabled) { border-color: var(--accent); }
+button:disabled { opacity: 0.45; cursor: default; }
+button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* end kit */
+.stage { align-items: center; gap: 56px; min-height: 480px; }
+svg { width: 280px; height: 340px; stroke: var(--ink); stroke-width: 6; stroke-linecap: round; fill: none; }
+.play { width: 620px; text-align: center; }
+.topic { color: var(--soft); margin: 0 0 18px; }
+.word { display: flex; gap: 10px; justify-content: center; margin-bottom: 34px; }
+.letter { width: 46px; height: 58px; border-bottom: 4px solid var(--ink); font-size: 38px; font-weight: 700; line-height: 54px; }
+.letter.missed { color: var(--bad); }
+.keys { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.keys button { width: 52px; height: 48px; padding: 0; font-weight: 600; }
+.keys button.hit { background: var(--good); color: var(--card); opacity: 1; }
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script>
+"use strict";
+/* kit */
+const REPLY_DELAY_IN_MILLISECONDS = 600;
+const INPUT_EVENTS = ["pointerdown", "keydown", "click", "input", "change", "dragstart"];
+const MODIFIER_KEYS = ["Meta", "Control", "Alt", "AltGraph", "Shift", "CapsLock", "Fn"];
+
+function readOptions(search) {
+  const given = new URLSearchParams(search);
+  const number = (name, fallback) => {
+    const value = Number.parseInt(given.get(name), 10);
+    return value >= 0 ? value : fallback;
+  };
+  return { number, seed: number("seed", 1), language: given.get("lang") === "es" ? "es" : "en" };
+}
+
+function makeRandom(seed) {
+  let state = seed >>> 0;
+  return () => {
+    state = (state + 0x6D2B79F5) >>> 0;
+    let mixed = Math.imul(state ^ (state >>> 15), 1 | state);
+    mixed = (mixed + Math.imul(mixed ^ (mixed >>> 7), 61 | mixed)) ^ mixed;
+    return ((mixed ^ (mixed >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function pick(random, items) { return items[Math.floor(random() * items.length)]; }
+
+function pickBySeed(seed, items) { return items[(seed + items.length - 1) % items.length]; }
+
+function shuffle(random, items) {
+  const mixed = [...items];
+  for (let last = mixed.length - 1; last > 0; last -= 1) {
+    const other = Math.floor(random() * (last + 1));
+    [mixed[last], mixed[other]] = [mixed[other], mixed[last]];
+  }
+  return mixed;
+}
+
+function make(tag, attributes = {}, ...children) {
+  const element = document.createElement(tag);
+  for (const [name, value] of Object.entries(attributes)) {
+    if (name.startsWith("on")) element.addEventListener(name.slice(2), value);
+    else if (value === true) element.setAttribute(name, "");
+    else if (value !== false && value !== null) element.setAttribute(name, value);
+  }
+  element.append(...children.filter((child) => child !== null));
+  return element;
+}
+
+class Session {
+  constructor(name, now) {
+    Object.assign(this, { name, now, state: "playing", moves: 0, startedAt: null, endedAt: null });
+  }
+
+  begin() { this.startedAt ??= this.now(); }
+
+  judge(state) {
+    if (state === "playing") this.endedAt = null;
+    else if (state !== this.state) this.endedAt = this.now();
+    this.state = state;
+  }
+
+  seconds() {
+    const elapsed = this.startedAt === null ? 0 : (this.endedAt ?? this.now()) - this.startedAt;
+    return (elapsed / 1000).toFixed(1);
+  }
+
+  title() { return `${this.name} | state=${this.state} moves=${this.moves} seconds=${this.seconds()}`; }
+}
+
+function openPage(language, text, actions = []) {
+  const session = new Session(text.name, () => performance.now());
+  const status = make("p", { class: "status", role: "status" });
+  const stage = make("div", { class: "stage" });
+  const heading = make("div", {}, make("h1", {}, text.name), make("p", { class: "hint" }, text.hint));
+  const begin = (event) => { if (!MODIFIER_KEYS.includes(event.key)) session.begin(); };
+  INPUT_EVENTS.forEach((name) => document.addEventListener(name, begin, true));
+  document.documentElement.lang = language;
+  document.getElementById("app").replaceChildren(make("header", {}, heading, status, ...actions), stage);
+  const show = (state, message = "") => {
+    session.judge(state);
+    status.textContent = message;
+    document.title = session.title();
+  };
+  return { stage, show, count: () => { session.moves += 1; } };
+}
+/* end kit */
+
+const MISSES = 7;
+const PARTS = ["M20 330H200M60 330V20", "M60 20H190V60", "M190 60a28 28 0 1 0 0 56a28 28 0 1 0 0-56",
+  "M190 116V210", "M190 140L150 175M190 140L230 175", "M190 210L155 270", "M190 210L225 270"];
+const TEXT = {
+  en: { name: "Hangman", hint: "Find the word, one letter at a time.", topic: "Topic",
+    left: "Misses left", won: "You found it", lost: "The word was", hidden: "hidden letter", word: "Word",
+    alphabet: "abcdefghijklmnopqrstuvwxyz", words: { Animals: ["elephant", "dolphin", "penguin", "squirrel"],
+      Kitchen: ["blender", "teaspoon", "saucepan", "cupboard"], Travel: ["suitcase", "passport", "airport", "lighthouse"] } },
+  es: { name: "Ahorcado", hint: "Encontrá la palabra, de a una letra.", topic: "Tema",
+    left: "Errores que quedan", won: "La encontraste", lost: "La palabra era", hidden: "letra oculta", word: "Palabra",
+    alphabet: "abcdefghijklmnñopqrstuvwxyz", words: { Animales: ["elefante", "tortuga", "ballena", "mariposa"],
+      Cocina: ["licuadora", "cuchara", "heladera", "tostadora"], Viajes: ["pasaporte", "aeropuerto", "mochila", "carretera"] } },
+};
+
+function chooseWord(seed, words) {
+  const all = Object.entries(words).flatMap(([topic, group]) => group.map((word) => ({ topic, word })));
+  return all[Math.floor(makeRandom(seed)() * all.length)];
+}
+
+class Game {
+  constructor(word) { Object.assign(this, { word, tried: new Set() }); }
+
+  misses() { return [...this.tried].filter((letter) => !this.word.includes(letter)).length; }
+
+  state() {
+    if (this.misses() >= MISSES) return "lost";
+    return [...this.word].every((letter) => this.tried.has(letter)) ? "won" : "playing";
+  }
+
+  press(letter) {
+    if (this.state() !== "playing" || this.tried.has(letter)) return false;
+    this.tried.add(letter);
+    return true;
+  }
+}
+
+function makeFigure() {
+  const parts = PARTS.map((outline) => {
+    const part = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    part.setAttribute("d", outline);
+    return part;
+  });
+  const figure = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  figure.setAttribute("viewBox", "0 0 260 340");
+  figure.setAttribute("aria-hidden", "true");
+  figure.append(...parts);
+  return { figure, parts };
+}
+
+function start() {
+  const options = readOptions(location.search);
+  const text = TEXT[options.language];
+  const page = openPage(options.language, text);
+  const { topic, word } = chooseWord(options.seed, text.words);
+  const { figure, parts } = makeFigure();
+  const letters = [...word].map(() => make("span", { class: "letter", role: "img" }));
+  const keys = [...text.alphabet].map((letter) =>
+    ({ letter, element: make("button", { type: "button", onclick: () => press(letter) }, letter.toUpperCase()) }));
+  const game = new Game(word);
+  page.stage.append(figure, make("section", { class: "play" }, make("p", { class: "topic" }, `${text.topic}: ${topic}`),
+    make("div", { class: "word", role: "group", "aria-label": text.word }, ...letters),
+    make("div", { class: "keys" }, ...keys.map(({ element }) => element))));
+
+  function press(letter) {
+    if (game.press(letter)) page.count();
+    draw();
+  }
+
+  function drawLetters(state) {
+    letters.forEach((element, place) => {
+      const isKnown = game.tried.has(word[place]);
+      const shown = isKnown || state === "lost" ? word[place].toUpperCase() : "";
+      element.className = isKnown ? "letter" : "letter missed";
+      element.textContent = shown;
+      element.setAttribute("aria-label", shown || text.hidden);
+    });
+  }
+
+  function draw() {
+    const state = game.state();
+    const ends = { won: text.won, lost: `${text.lost} ${word.toUpperCase()}` };
+    drawLetters(state);
+    parts.forEach((part, index) => part.setAttribute("visibility", index < game.misses() ? "visible" : "hidden"));
+    keys.forEach(({ letter, element }) => {
+      element.disabled = game.tried.has(letter);
+      element.className = element.disabled && word.includes(letter) ? "hit" : "";
+    });
+    page.show(state, ends[state] || `${text.left}: ${MISSES - game.misses()}`);
+  }
+
+  document.addEventListener("keydown", (event) => {
+    const letter = event.key.toLowerCase();
+    if (event.metaKey || event.ctrlKey || event.altKey || !text.alphabet.includes(letter)) return;
+    press(letter);
+  });
+  draw();
+}
+
+start();
+</script>
+</body>
+</html>
