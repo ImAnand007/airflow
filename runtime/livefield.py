@@ -16,6 +16,7 @@ FIELD_DETAIL_CHARS = 80     # what the caller is told a written field now holds:
 LONGEST_FOCUS_IN_SECONDS = 0.08     # what a control is given to say it has the keyboard
 POLL_IN_SECONDS = 0.01
 EVERYWHERE_ROLES = frozenset({"AXApplication", "AXWindow", "AXWebArea"})     # said when no control has the keyboard
+MOVING_CHARACTERS = frozenset("\n\t")     # these are keys of their own: they go to the next line or cell
 TEXT_FIELD_CHUNK = 16       # characters a text field takes in one key event, which is what makes a long text quick
 
 
@@ -73,9 +74,11 @@ def write(host: LiveFieldHost, action: Action, element: Element | None, snapshot
     behind = command_target.is_target_behind(host.reader)
     if behind and host._focused_in_target() is None:
         return None
-    if not behind and not backgroundedit.can_selection_take_text(_accessibility(host), handle, text):
+    is_kept_by_the_app = not MOVING_CHARACTERS & set(text)
+    if not behind and not (is_kept_by_the_app and backgroundedit.can_selection_take_text(_accessibility(host), handle, text)):
         return None
 
+    before = backgroundedit.attribute_text(_accessibility(host), handle)
     edit = backgroundedit.TextChange(handle, text, _field_lost(host, handle, snapshot))
     edited = backgroundedit.replace_text(_accessibility(host), edit)
     if host.stop.is_set():
@@ -83,7 +86,8 @@ def write(host: LiveFieldHost, action: Action, element: Element | None, snapshot
     if edited is None:
         return Result(FAILED, action.line(), "the focused field is not an editable text field") if behind else None
     if not edited:
-        return Result(FAILED, action.line(), "the focused field did not take the text")
+        is_typed_instead = not behind and backgroundedit.attribute_text(_accessibility(host), handle) == before
+        return None if is_typed_instead else Result(FAILED, action.line(), "the focused field did not take the text")
     held = backgroundedit.attribute_text(_accessibility(host), handle, "AXValue") or text
 
     return Result(DONE, action.line(), f'the focused field now holds "{quote_field(held, FIELD_DETAIL_CHARS)}"')
