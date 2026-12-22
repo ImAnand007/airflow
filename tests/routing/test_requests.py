@@ -102,6 +102,21 @@ def _rows(who: str) -> list[tuple[str, str]]:
     return [(text, code) for code, texts in REQUESTS[who].items() for text in texts]
 
 
+@pytest.mark.parametrize(("text", "code"), _rows("planner"))
+def test_a_goal_a_whole_set_or_a_limit_is_only_asked_of_the_planner(text: str, code: str) -> None:
+    outcome = _ask(text, code)
+
+    assert outcome.planned == [text]
+    assert outcome.selected == [] and outcome.ran == [] and not outcome.report.answer
+
+
+@pytest.mark.parametrize(("text", "code"), _rows("planner"))
+def test_the_planner_decides_on_the_same_requests_when_nobody_held_the_key(text: str, code: str) -> None:
+    outcome = _ask(text, code, is_deliberate=False)
+
+    assert outcome.planned == [text] and outcome.ran == []
+
+
 @pytest.mark.parametrize(("text", "code"), _rows("selector"))
 def test_one_step_on_the_screen_stays_with_the_local_selector(text: str, code: str) -> None:
     outcome = _ask(text, code)

@@ -68,7 +68,7 @@ def media() -> Request:
 def relative(pack: _Pack, subject: list[str]) -> bool:
     """Keep relative references out of automatic playback searches."""
     rules = _rules().get(pack.code)
-    if not rules or not subject or subject[0] in pack.indefinite_articles:
+    if not rules or not subject or subject[0] in pack.indefinite_articles or pack.game_words.intersection(subject):
         return False
 
     return bool((pack.references | rules.references).intersection(subject))

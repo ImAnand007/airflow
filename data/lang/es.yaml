@@ -358,6 +358,8 @@ fast:
   # "ver" or "poner" into playback, never a risky action.
   media_words: [video, videos, trailer, trailers, tráiler, documental, documentales, tutorial,
                 tutoriales]
+  # What is played by making moves: "poné este juego" is never the play button of a video.
+  game_words: [partida, partidas, juego, juegos, nivel, niveles, rompecabezas, sudoku, crucigrama]
   # Ambiguous verbs that mean playback only when the clause names a video or the play site.
   media_verbs: [pon, poné, pone, poner, me ponés, me pones, "me podés poner", "me podrías poner",
                 "podés poner", "podrías poner", "puedes poner", "puede poner",

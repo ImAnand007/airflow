@@ -2,6 +2,21 @@
 # planner: a goal, a whole set, a limit or more words than one step has: only the planner reads it whole.
 # held: nothing but a prohibition, or a request taken back: nobody acts.
 # selector: one step on what is on the screen. rules: resolved with no model at all.
+planner:
+  es:
+    - Jugar al ajedrez sin perder la reina
+    - Resolvé el buscaminas sin tocar ninguna mina
+    - Ganale a la computadora al cuatro en línea, jugás con las rojas
+    - Seguí jugando hasta ganar
+    - Pasá de página hasta que aparezca la factura de marzo
+  en:
+    - Beat the computer at connect four, you play red
+    - Keep playing until you win
+    - Write the note "Call on Monday" in the invoice with the largest amount
+    - Keep turning pages until you see the March invoice
+    - Turn off every notification except the security ones
+    - Play this chess game with the white pieces and checkmate the computer
+    - Play this level until you win
 selector:
   es: [buscá recetas de pizza, cambiá a vista de lista, poné la calculadora científica, agregá a favoritos]
   en: [search for pizza recipes, switch to list view, add to favorites]

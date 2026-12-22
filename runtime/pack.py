@@ -167,6 +167,7 @@ class _Pack:
         self.open_states = {L.fold(str(w)) for w in f.get("open_state_words") or []}
         self.video_prefixes = _phrases(f.get("video_prefixes"))
         self.media_words = {L.fold(str(w)) for w in f.get("media_words") or []}
+        self.game_words = {L.fold(str(word)) for word in f.get("game_words") or []}
         self.media_suffixes = _phrases(f.get("media_suffixes"))
         self.search_suffixes = _phrases(f.get("search_suffixes"))
         self.search_articles = {L.fold(word) for word in f.get("search_articles", [])}
