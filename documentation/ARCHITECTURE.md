@@ -898,7 +898,7 @@ about as often as the capture allows, and compared in color on this Mac with how
 (`change.py`): a caret and what the compression leaves are no change, and what is there already has to leave first. With
 what goes there known, the place is looked at a little before or after the point, for the line to land with it there. What
 the watch saw since the picture counts (`already.py`): a change that already came sends the line at once, and what has
-gone by ends the wait. The wait lasts up to 8 s where the window moves and 20 s where it is quiet
+gone by ends the wait. The wait lasts up to 8 s where the window moves and 6 s where it is quiet
 (`limits.py: PlaceLimits`), and ends at once with a stop or another window (`identity.py`). When nothing comes the reply
 ends, its next line is not sent and the planner is told why. In a request that holds a condition it puts the task on
 watch, as `wait "what"` does (`runtime/onwatch.py`).

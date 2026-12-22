@@ -101,4 +101,4 @@ def test_picture_rechecks_do_not_spend_the_next_planner_picture() -> None:
     assert planner.turns[1]["picture"] is not None
     assert "nothing new yet" not in " ".join(planner.turns[1]["history"])
     assert pixels.grabs > 2
-    assert session.reader.waited == 5.0
+    assert 5.0 <= session.reader.waited < 6.0

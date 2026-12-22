@@ -59,9 +59,10 @@ class Pace:
 
     def watch_for(self, sees: Callable[[], bool | None], seconds: float) -> bool:
         """Whether something is seen within these seconds, asked again and again until it is."""
-        until = self.clock() + seconds
-        while not (has_seen := bool(sees())) and self.clock() < until and not self.stopped():
+        until, remaining = self.clock() + seconds, seconds
+        while not (has_seen := bool(sees())) and remaining > 0 and not self.stopped():
             self.reader.pump(WAIT_STEP_IN_SECONDS)
+            remaining = min(remaining - WAIT_STEP_IN_SECONDS, until - self.clock())
 
         return has_seen
 

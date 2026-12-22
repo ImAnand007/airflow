@@ -99,4 +99,4 @@ def _is_refusal(text: str) -> bool:
 @lru_cache(maxsize=1)
 def _phrases() -> tuple[str, ...]:
     """What refuses in every language: a page is not always in the one of the request."""
-    return tuple(lang.fold(phrase) for code in lang.available() for phrase in lang.document(code).get("refusals") or ())
+    return tuple(lang.fold(phrase) for code in lang.available() for phrase in lang.document(code).get("refused_choices") or ())
