@@ -579,13 +579,14 @@ README carries the measured table and its conditions.
   (`runtime/progress/stagnation.py`). A rescue round that changed the screen hands the task back
   with only the loop error cleared (`runtime/escalation.py`).
 - `runtime/progress/roundtrip.py` notices a task that goes in circles on screens where something moves
-  by itself. `places.py` reads a screen as its words, with every figure kept apart, so an age or a
-  countdown does not make it another place. The same steps three times over on the same places are a
+  by itself. `places.py` reads a screen as its words, with every figure and every text that holds one kept
+  apart, so an age or a countdown, or a read that misses it while it is redrawn, does not make it another place. The same steps three times over on the same places are a
   circle when most of the rounds moved no figure: one that the steps move (a score, a quantity, a page
   number) changes in each of them. A figure seen to move while nothing was done, after two different
   steps or in a second read in a row, is left out, and so are the pixels of a control that names one.
   A circle never ends the task. The planner is told the steps it repeats and the places it has opened,
-  and thinks, until it opens a new place or another step does something. The rescue takes over for as
+  is told after the command to do none of those steps, and thinks, until it opens a new place or another
+  step does something. The rescue takes over for as
   long as it opens new places, then hands the task back. An exact repeated cycle still stops a task,
   unless it waited between the rounds.
 - `runtime/contextanswer.py` answers visible-text, controls and screen-summary requests from one
@@ -848,7 +849,8 @@ an earlier click of the same reply uncovered, the planner's copy of the picture 
 the pieces that are no longer on the screen, each with its `x y`. A button, cell, image, link or row pressed
 by its name leaves a piece too, when it showed something new and then looks as it did before the press. A reply
 leaves none when controls came up away from the places it clicked, as those of a panel, a menu or another view
-(`runtime/opened.py`): only a place that shows something itself was uncovered. At most 32 are kept, and one is dropped
+(`runtime/opened.py`): only a place that shows something itself was uncovered. For the same reason the pieces are
+kept but not sent while a page or a panel is in front that is not the one they were clicked on. At most 32 are kept, and one is dropped
 when the window or the document is another one, or the window moved or changed size. The picture kept
 on this Mac is not changed (`runtime/look.py: PictureRequest.for_planner`).
 
