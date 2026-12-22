@@ -19,6 +19,7 @@ if TYPE_CHECKING:
 
 CLICKS = frozenset({"press", "open", "menu"})
 LINE_KINDS = frozenset({"textfield", "combobox", "searchfield"})
+CLOSING_KEYS = frozenset({"enter", "tab"})
 KEYBOARD_VERBS = frozenset({"type", "paste", "key"})
 
 
@@ -66,9 +67,9 @@ def are_own_keys(last: Action | None, action: Action, snapshot: Snapshot) -> boo
 
 
 def _is_typed_in_a_page(last: Action, action: Action, snapshot: Snapshot) -> bool:
-    """Whether Enter closes what was typed in a field of a page that holds it, or in a document, which redraws it."""
+    """Whether Enter or Tab closes what was typed in a field of a page that holds it, or in a document."""
     field = next((element for element in snapshot.elements if element.focused), None)
-    if field is None or not field.in_web or action.text != "enter":
+    if field is None or not field.in_web or action.text not in CLOSING_KEYS:
         return False
 
     is_held = field.kind in LINE_KINDS and field.value.strip() == (last.text or "").strip()

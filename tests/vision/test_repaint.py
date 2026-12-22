@@ -273,3 +273,17 @@ def test_a_first_key_goes_to_the_document_of_a_page_that_is_drawn_again_with_the
     ran = board.turn.confirmed(Action("key", text=key), now, None, lambda: replace(now, texts=["Saved"]))
 
     assert ran is not None
+
+
+@pytest.mark.parametrize("key", ["enter", "tab"])
+def test_the_key_that_closes_a_cell_follows_its_text_although_the_box_of_the_cell_is_named_again(key: str) -> None:
+    board = Board()
+    cell = Element(3, "AXTextArea", "textarea", "B1", frame=[20.0, 5.0, 8.0, 8.0], handle="grid", focused=True,
+                   in_web=True)
+    now = replace(board.read(), elements=[cell])
+    record_revision(now, board.cache.watch(APP["pid"]))
+    board.turn.after_step(Action("type", text="1250"), now, now)
+    board.factory.watches[-1].changed_regions.add((20.0, 5.0, 8.0, 8.0))
+    renamed = replace(now, elements=[replace(cell, label="")])
+
+    assert board.turn.confirmed(Action("key", text=key), now, None, lambda: renamed) is not None
