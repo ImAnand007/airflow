@@ -75,6 +75,8 @@ extension Icon {
     static let person = Icon([.circle(12, 8.5, 3.5), .path("M5 20c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5")])
     static let note = Icon([.path("M6 4h9l4 4v12H6z"), .path("M15 4v4h4M9 12.5h7M9 16h5")])
     static let routine = Icon([.path("M5 9a7 7 0 0 1 12-3l2 2M19 4v4h-4M19 15a7 7 0 0 1-12 3l-2-2M5 20v-4h4")])
+    static let book = Icon([.path("M12 6.5c-2-1.5-4.5-2-7.5-2v13c3 0 5.5.5 7.5 2 2-1.5 4.5-2 7.5-2v-13c-3 0-5.5.5-7.5 2z"
+                                  + "M12 6.5v13")])
     static let cursor = Icon([.path("M6 4l11 6.5-4.6 1.4 2.8 5-2 1.1-2.8-5L7 16.5z")])
     static let sparkles = Icon([.path("M12 4l1.8 4.6L18.5 10l-4.7 1.4L12 16l-1.8-4.6L5.5 10l4.7-1.4z"),
                                 .path("M18 15.5l.8 1.9 1.9.6-1.9.6-.8 1.9-.8-1.9-1.9-.6 1.9-.6z")])

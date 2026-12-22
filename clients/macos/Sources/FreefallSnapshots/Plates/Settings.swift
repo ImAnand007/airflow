@@ -20,6 +20,7 @@ extension Gallery {
         case .profile: try profileSample()
         case .notes: try notesSample()
         case .routines: try routinesSample()
+        case .learned: try learnedSample()
         case .behavior: try behaviorSample()
         case .screen: try screenSample()
         case .privacy: try privacySample()

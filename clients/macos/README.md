@@ -19,8 +19,8 @@ and five for notes. The client keeps the newest 24 marks and four notes, fades t
 `clear`, and schedules no overlay refresh when nothing is pending.
 
 The settings window (`Sources/FreefallUI/Settings/`, `Preferences.swift`) is 1080 by 716 points: a
-sidebar with a search field and thirteen pages in four groups. **You** holds General, Your details,
-Notes per app and Routines; **How I work** holds Behavior, Screen and Privacy; **Intelligence**
+sidebar with a search field and fourteen pages in four groups. **You** holds General, Your details,
+Notes per app, Routines and Learned; **How I work** holds Behavior, Screen and Privacy; **Intelligence**
 holds Account and model, Providers and Live conversation; **This Mac** holds Local models, Usage
 and metrics and About. Paragraphs are wrapped by the client's own `FlowText`
 (`Sources/FreefallUI/FlowText.swift`), which breaks them greedily, word by word, where the design's

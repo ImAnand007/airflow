@@ -22,6 +22,7 @@ package struct Preferences: View {
         case .profile: ProfilePage(guide: guide)
         case .notes: NotesPage(guide: guide)
         case .routines: RoutinesPage(guide: guide)
+        case .learned: LearnedPage(guide: guide)
         case .behavior: BehaviorPage(guide: guide)
         case .screen: ScreenPage(guide: guide)
         case .privacy: PrivacyPage(guide: guide)

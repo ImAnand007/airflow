@@ -11,6 +11,7 @@ extension SettingsPage {
         case .profile: [Phrase("name email username phone forms", "nombre correo usuario teléfono formularios")]
         case .notes: [Phrase("instructions apps", "instrucciones apps")]
         case .routines: [Phrase("saved tasks run repeat", "guardadas tareas ejecutar repetir")]
+        case .learned: [Phrase("skills share export import", "habilidades compartir exportar importar")]
         case .behavior:
             [Phrase("mode act guide background targets speak replies spending limit cost request",
                     "modo actuar guiar segundo plano mostrar tocar decir respuestas límite gasto costo pedido")]

@@ -1,6 +1,6 @@
 /// Every page of the settings window, in the order the sidebar lists them.
 package enum SettingsPage: String, CaseIterable, Hashable, Sendable {
-    case general, profile, notes, routines
+    case general, profile, notes, routines, learned
     case behavior, screen, privacy
     case account, providers, live
     case models, usage, about
@@ -20,7 +20,7 @@ package enum SettingsPage: String, CaseIterable, Hashable, Sendable {
 
         var pages: [SettingsPage] {
             switch self {
-            case .you: [.general, .profile, .notes, .routines]
+            case .you: [.general, .profile, .notes, .routines, .learned]
             case .work: [.behavior, .screen, .privacy]
             case .intelligence: [.account, .providers, .live]
             case .mac: [.models, .usage, .about]
@@ -34,6 +34,7 @@ package enum SettingsPage: String, CaseIterable, Hashable, Sendable {
         case .profile: Phrase("Your details", "Tus datos")
         case .notes: Phrase("Notes per app", "Notas por app")
         case .routines: Phrase("Routines", "Rutinas")
+        case .learned: Phrase("Learned", "Aprendido")
         case .behavior: Phrase("Behavior", "Comportamiento")
         case .screen: Phrase("Screen", "Pantalla")
         case .privacy: Phrase("Privacy", "Privacidad")
@@ -60,6 +61,9 @@ package enum SettingsPage: String, CaseIterable, Hashable, Sendable {
         case .routines:
             Phrase("Tasks I already did once and repeat without thinking: I keep no coordinates and nothing you typed.",
                    "Tareas que ya hice una vez y repito sin pensar: no guardo coordenadas ni lo que escribiste.")
+        case .learned:
+            Phrase("What I worked out by doing it, so I do it faster and a small model can do it too.",
+                   "Lo que aprendí haciéndolo, para hacerlo más rápido y que un modelo chico también pueda.")
         case .behavior:
             Phrase("What I do with what you ask, and how much of it you watch.",
                    "Qué hago con lo que me pedís, y cuánto me ves hacerlo.")
@@ -96,6 +100,7 @@ package enum SettingsPage: String, CaseIterable, Hashable, Sendable {
         case .profile: .person
         case .notes: .note
         case .routines: .routine
+        case .learned: .book
         case .behavior: .cursor
         case .screen: .display
         case .privacy: .shield
