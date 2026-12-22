@@ -10,6 +10,8 @@ from ..surface import SURFACE_KIND
 from . import editor, submit
 from .schema import Region
 
+ON_ONE_CONTROL = frozenset({"type", "press", "open", "draw", "focus", "select_text"})
+
 
 def match_destination(action: Action, original: Snapshot, fresh: Snapshot, frame: Region) -> bool:
     """Match a semantic action to an exact live destination after a content notification."""
@@ -26,9 +28,9 @@ def match_destination(action: Action, original: Snapshot, fresh: Snapshot, frame
         return deletion_state_matches(original, fresh)
     if action.verb == "scroll" and action.target is None:
         return True
-    if action.verb == "copy" and action.target is None and action.text is not None:
+    if action.verb in {"copy", "select_text"} and action.target is None and action.text is not None:
         return original.texts == fresh.texts and _same_values(original, fresh)
-    if action.verb not in {"type", "press", "open", "draw"} or action.target is None:
+    if action.verb not in ON_ONE_CONTROL or action.target is None:
         return False
 
     prior = original.get(action.target)
