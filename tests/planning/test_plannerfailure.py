@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 
-from runtime.errors import BrainError, Unanswered
+from runtime.errors import BrainError, OverBudget, Unanswered
 from runtime.lang import document
 from tests.support.longtask_fakes import BoardSession, Planner
 
@@ -25,6 +25,7 @@ FAILURES = [
     (BrainError("groq HTTP 429", 429), "rate_limited"),
     (BrainError("openrouter HTTP 503", 503), "unanswered"),
     (Unanswered("openrouter: ConnectError"), "unanswered"),
+    (OverBudget("Monthly API budget reached, pending or incomplete"), "over_budget"),
 ]
 
 

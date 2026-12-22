@@ -782,6 +782,7 @@ answers:
   account_refused: "The provider rejected the account. Check the key or sign in again in Providers."
   no_credit: "The account has no credit left. Add credit or choose another account in Providers."
   rate_limited: "The provider is limiting requests, or the account reached its limit. Wait a moment and try again, or choose another account in Providers."
+  over_budget: "The monthly API budget was reached, or the cost of a call is unknown. You can change it or turn it off in Settings."
   cost_limit: "I stopped: this request reached its limit of US${dollars}. You can change it in Settings."
   untold: "I could not say what was done."
   nothing_changed: "nothing changed while waiting"

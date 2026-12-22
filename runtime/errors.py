@@ -27,7 +27,7 @@ class Unanswered(BrainError):
 class Throttled(BrainError):
     @property
     def is_passing(self) -> bool:
-        """An API takes the same request again in a moment; a subscription at its limit does not, and is no such error."""
+        """An API takes the request again in a moment; a subscription at its limit does not, and never raises this."""
         return True
 
 
@@ -36,6 +36,10 @@ def api_error(message: str, status_code: int | None, *, is_uncharged: bool = Fal
     kind = Throttled if status_code == RATE_LIMIT_STATUS else BrainError
 
     return kind(message, status_code, is_uncharged=is_uncharged)
+
+
+class OverBudget(BrainError):
+    pass
 
 
 class Interrupted(BrainError):

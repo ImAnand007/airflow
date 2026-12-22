@@ -7,7 +7,7 @@ from pathlib import Path
 import httpx
 import pytest
 
-from runtime.errors import BrainError
+from runtime.errors import BrainError, OverBudget
 from runtime.intelligence.budget import Allowance
 from runtime.intelligence.dispatch import Controls, VisualDispatch
 from runtime.intelligence.policy import Policy
@@ -86,7 +86,7 @@ def test_a_refused_anthropic_request_leaves_the_monthly_limit_usable(limited: Bu
 def test_a_request_that_went_silent_may_have_been_charged_and_pauses_the_limit(limited: Build) -> None:
     dispatch = limited(httpx.ReadTimeout("silent"), chat_reply("done\n"))
 
-    with pytest.raises(BrainError, match="Monthly API budget"):
+    with pytest.raises(OverBudget):
         verbs(dispatch)
 
 
@@ -96,5 +96,5 @@ def test_a_refusal_after_a_reply_of_unknown_cost_still_pauses_the_limit(limited:
     with pytest.raises(BrainError):
         verbs(dispatch)
 
-    with pytest.raises(BrainError, match="Monthly API budget"):
+    with pytest.raises(OverBudget):
         dispatch.controls.allowance.reserve(LIMITED)

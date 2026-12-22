@@ -855,6 +855,7 @@ answers:
   account_refused: "El proveedor rechazó la cuenta. Revisá la clave o volvé a iniciar sesión en Proveedores."
   no_credit: "La cuenta se quedó sin crédito. Cargá crédito o elegí otra cuenta en Proveedores."
   rate_limited: "El proveedor está limitando los pedidos o la cuenta llegó a su límite. Esperá un momento y probá de nuevo, o elegí otra cuenta en Proveedores."
+  over_budget: "Se llegó al presupuesto mensual de API, o no se sabe el costo de una llamada. Podés cambiarlo o desactivarlo en Ajustes."
   cost_limit: "Paré: este pedido llegó a su límite de US${dollars}. Podés cambiarlo en Ajustes."
   untold: "No pude decirte lo que se hizo."
   nothing_changed: "no cambió nada mientras esperaba"

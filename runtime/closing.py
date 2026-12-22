@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING
 from . import quoted
 from .actions import VERBS
 from .actiontiming import extract_verb
+from .errors import OverBudget
 from .longtask import NOTHING_CAME
 from .progress.messages import CHANGES_SCREEN
 from .session_policy import redact_line
@@ -33,6 +34,7 @@ DEFAULT_UNANSWERED = "The model did not answer. Check the connection and try aga
 DEFAULT_ACCOUNT_REFUSED = "The provider rejected the account. Check the key or sign in again in Providers."
 DEFAULT_NO_CREDIT = "The account has no credit left. Add credit or choose another account in Providers."
 DEFAULT_RATE_LIMITED = "The provider is limiting requests, or the account reached its limit. Try again in a moment."
+DEFAULT_OVER_BUDGET = "The monthly API budget was reached, or the cost of a call is unknown. Check it in Settings."
 UNANSWERED = ("unanswered", DEFAULT_UNANSWERED)
 ACCOUNT_REFUSED = ("account_refused", DEFAULT_ACCOUNT_REFUSED)
 STATUS_PHRASES = {401: ACCOUNT_REFUSED, 403: ACCOUNT_REFUSED, 402: ("no_credit", DEFAULT_NO_CREDIT),
@@ -57,13 +59,20 @@ class Closing:
 
 def record_failure(report: Report, error: BrainError) -> None:
     """Say why the planner failed in the person's language, keeping the service's own reason as the note."""
-    phrase = STATUS_PHRASES.get(error.status_code) or (UNANSWERED if error.is_passing else None)
+    phrase = _failure_phrase(error)
     if phrase is None:
         report.error = str(error)
         return
 
     report.note, report.is_unanswered = redact_line(str(error)), True
     report.error = _answer_phrase(report.lang, *phrase)
+
+
+def _failure_phrase(error: BrainError) -> tuple[str, str] | None:
+    if isinstance(error, OverBudget):
+        return "over_budget", DEFAULT_OVER_BUDGET
+
+    return STATUS_PHRASES.get(error.status_code) or (UNANSWERED if error.is_passing else None)
 
 
 def close_report(closing: Closing, write: Callable[[Report], None]) -> None:

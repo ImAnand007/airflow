@@ -6,6 +6,7 @@ from datetime import datetime
 from pathlib import Path
 from threading import Lock
 
+from ..errors import OverBudget
 from ..metrics import database
 from ..planner import BrainError
 from .policy import Policy
@@ -45,7 +46,7 @@ class Allowance:
                 (month, cents),
             )
             if not changes.rowcount:
-                raise BrainError("Monthly API budget reached, pending or incomplete")
+                raise OverBudget("Monthly API budget reached, pending or incomplete")
 
     def settle(self, month: str | None, cost: float | None) -> None:
         """Only the current month's aggregate is retained, independently of usage history."""
