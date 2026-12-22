@@ -12,10 +12,18 @@ def lines(reply: str) -> list[str]:
 @pytest.mark.parametrize(("reply", "expected"), [
     ('select_text "one\ntwo\nthree"\npress #4\n', ['select_text "one\\ntwo\\nthree"', "press #4"]),
     ('type #7 "say \\"hi\\"\n\nbye"\n', ['type #7 "say \\"hi\\"\\n\\nbye"']),
+    ("The file is selected.\n\n<invoke>press #4</invoke>\n<invoke>wait</invoke>", ["press #4", "wait"]),
     ('press #4 (checkbox "Bold")\nopen #9 20 30 (canvas "the board")\n', ["press #4", "open #9 20 30"]),
 ])
 def test_a_line_written_another_way_is_still_read(reply: str, expected: list[str]) -> None:
     assert lines(reply) == expected
+
+
+@pytest.mark.parametrize("reply", [
+    '<invoke name="press">\npress #4\n</invoke>\n', "<think>press #4</think>\n", "<invoke>press #4</action>\npress #4\n",
+])
+def test_any_other_markup_still_ends_the_reply(reply: str) -> None:
+    assert lines(reply) == []
 
 
 def test_a_text_that_never_closes_does_not_swallow_the_lines_after_it() -> None:

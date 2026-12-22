@@ -13,8 +13,8 @@ class LineObserver(Protocol):
         """Receive one piece of the current line as it arrives."""
         ...
 
-    def line_end(self) -> None:
-        """Receive the end of the current line."""
+    def line_end(self, line: str) -> None:
+        """Receive the end of the current line, and the line when it was short enough to keep."""
         ...
 
 
@@ -50,7 +50,7 @@ class LineBuffer:
     def take_line(self) -> str | None:
         """Return the completed line, or None when it was empty or discarded."""
         if self._observer is not None:
-            self._observer.line_end()
+            self._observer.line_end(self.text)
         if self._is_discarding:
             self._is_discarding = False
             return None

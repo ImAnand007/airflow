@@ -8,6 +8,16 @@ OPENS_A_TEXT = re.compile(r'^\s*(?:type|select_text|note|answer)\b[^"]*"')
 # The history names the control of each step, and a model may copy that name after its number.
 NAMED_AFTER = re.compile(r'^(\s*(?:press|open|menu|focus)\s+#\d+(?:\s+\d+\s+\d+)?)\s+\([a-z]+ ".*"\)\s*$')
 
+# One whole action line between a bare tag and its end, as a model used to calling tools may write it.
+IN_A_TAG = re.compile(r"\s*<(invoke|action|command|line)>\s*([a-z][^<>\n]*?)\s*</\1>\s*")
+
+
+def inside_tag(line: str) -> str | None:
+    """The line a bare tag wraps, or None when the line is anything else."""
+    wrapped = IN_A_TAG.fullmatch(line)
+
+    return wrapped[2] if wrapped else None
+
 
 class LineRepair:
     def __init__(self) -> None:
@@ -23,7 +33,7 @@ class LineRepair:
             self._held.clear()
             return joined
 
-        return NAMED_AFTER.sub(r"\1", line)
+        return NAMED_AFTER.sub(r"\1", inside_tag(line) or line)
 
     def left_open(self, at_end: bool = False) -> list[str]:
         """The lines held for a text that never closed, given back to be read one by one."""

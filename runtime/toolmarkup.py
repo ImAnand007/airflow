@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from .linerepair import inside_tag
 from .linestream import MAX_ERROR_LENGTH, MAX_ERRORS
 from .markupscan import MarkupScanner
 
@@ -30,9 +31,9 @@ class ToolMarkup:
         if not self._is_tainted:
             self._scanner.feed(delta, start, end)
 
-    def line_end(self) -> None:
-        """Finish markup scanning for the current line."""
-        if self._scanner.finish_line():
+    def line_end(self, line: str) -> None:
+        """Finish markup scanning for the current line; an action line inside one bare tag is read as that line."""
+        if self._scanner.finish_line() and inside_tag(line) is None:
             self._taint()
 
     def blocks(self) -> bool:
