@@ -4,6 +4,8 @@ import re
 
 WRITING_VERBS = frozenset({"type", "copy", "select_text"})     # their text has lines and cells; an address, a path or a name has none
 
+LAST_PLUS = re.compile(r"^((?:(?:cmd|command|shift|alt|option|opt|ctrl|control)\+)*)\+$")
+
 _ESCAPED_CHARACTER = re.compile(r'\\([\\"])')
 _ESCAPED_WRITING = re.compile(r'\\([\\"nt])')
 _MOVING_CHARACTERS: dict[str, str] = {"n": "\n", "t": "\t"}
@@ -45,3 +47,8 @@ def unescape(text: str, verb: str = "") -> str:
     escaped = _ESCAPED_WRITING if verb in WRITING_VERBS else _ESCAPED_CHARACTER
 
     return escaped.sub(lambda found: _MOVING_CHARACTERS.get(found[1], found[1]), text)
+
+
+def compact_combo(combo: str) -> str:
+    """A key combo in one form, with a plus that is itself the key spelled out: `cmd++` is `cmd+plus`."""
+    return LAST_PLUS.sub(r"\1plus", combo.lower().replace(" ", ""))

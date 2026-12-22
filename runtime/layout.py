@@ -50,9 +50,12 @@ KEYCODES = {
     "f1": 122, "f2": 120, "f3": 99, "f4": 118, "f5": 96, "f6": 97, "f7": 98, "f8": 100, "f9": 101,
     "f10": 109, "f11": 103, "f12": 111,
 }
-_SHIFTED = {"!": "1", "@": "2", "#": "3", "$": "4", "%": "5", "^": "6", "&": "7", "*": "8", "(": "9", ")": "0",
+SHIFTED = {"!": "1", "@": "2", "#": "3", "$": "4", "%": "5", "^": "6", "&": "7", "*": "8", "(": "9", ")": "0",
             "_": "-", "+": "=", "{": "[", "}": "]", "|": "\\", ":": ";", '"': "'", "<": ",", ">": ".",
             "?": "/", "~": "`"}
+# How a key is written where its own character would be misread, as in cmd+plus.
+CHARACTER_NAMES = {"plus": "+", "equal": "=", "equals": "=", "minus": "-", "hyphen": "-", "comma": ",", "period": ".",
+                   "dot": ".", "slash": "/", "backslash": "\\", "semicolon": ";", "quote": "'", "backtick": "`"}
 _ACCENTED = {"á": ("e", "a"), "é": ("e", "e"), "í": ("e", "i"), "ó": ("e", "o"), "ú": ("e", "u"),
              "ñ": ("n", "n"), "ü": ("u", "u")}
 
@@ -64,7 +67,7 @@ def _us_strokes() -> dict[str, Stroke]:
         if len(name) == 1 and name.isalpha():
             strokes[name.upper()] = Stroke(code, ('shift',))
 
-    for shifted, base in _SHIFTED.items():
+    for shifted, base in SHIFTED.items():
         strokes[shifted] = Stroke(KEYCODES[base], ('shift',))
 
     return strokes

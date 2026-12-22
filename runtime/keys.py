@@ -38,6 +38,7 @@ def parse_combo_parts(combo: str) -> tuple[str, list[str]]:
         raise KeyError_("empty key combo")
 
     *modifiers, key = parts
+    key = layout.CHARACTER_NAMES.get(key, key)
     if any(modifier not in MODS for modifier in modifiers):
         raise KeyError_(f"unknown key in {combo!r}")
 
@@ -57,6 +58,8 @@ def resolve_combo(combo: str, hardware: bool,
                   resolve_character: Callable[[str], Stroke | None]) -> Stroke:
     """Resolve a combo into a physical stroke for the selected input mode."""
     key, modifiers = parse_combo_parts(combo)
+    if hardware and key in layout.SHIFTED:
+        return Stroke(KEYCODES[layout.SHIFTED[key]], (*modifiers, "shift"))
     if hardware or len(key) > 1:
         if key not in KEYCODES:
             raise KeyError_(f"unknown key in {combo!r}")

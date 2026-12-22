@@ -6,7 +6,7 @@ from dataclasses import dataclass, field, replace
 
 from .actionnumber import ParseError, line_excerpt, parse_number
 from .actionpatterns import DRAG, LINE, MAX_NUMBER_DIGITS as MAX_NUMBER_DIGITS, NAMED, POINT, PROGRAM, QUOTED
-from .actiontext import escape, escape_line_breaks, unescape
+from .actiontext import compact_combo, escape, escape_line_breaks, unescape
 from .linerepair import LineRepair
 from .linestream import MAX_ERROR_LENGTH as MAX_ERROR_LENGTH, MAX_ERRORS as MAX_ERRORS, MAX_LINE_LENGTH, LineBuffer
 from .toolmarkup import ToolMarkup, has_tool_markup, record_error
@@ -156,7 +156,7 @@ def parse_line(line: str) -> Action | None:
         combo = bare or text
         if not combo or target is not None:
             raise ParseError(f"key needs a combo: {shown}")
-        return Action("key", text=combo.lower().replace(" ", ""), raw=raw)
+        return Action("key", text=compact_combo(combo), raw=raw)
     if verb == "scroll":
         # Exactly one of a direction word or a #N target: "scroll down" or "scroll #12".
         if text is not None and bare is not None:
