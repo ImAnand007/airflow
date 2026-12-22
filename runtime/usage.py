@@ -11,6 +11,7 @@ _MAXIMUM_COUNT = (1 << 31) - 1
 _AUTH_ERRORS = frozenset({"authentication_failed", "authentication_error", "invalid_api_key", "unauthorized"})
 _LIMIT_ERRORS = frozenset({"rate_limit", "rate_limit_exceeded", "rate_limit_error", "usage_limit_reached",
                            "insufficient_quota", "resource_exhausted"})
+_SERVICE_ERRORS = {"api_error": 500, "timeout_error": 504, "overloaded_error": 529}
 
 
 def fields(record: object) -> dict[str, object]:
@@ -33,6 +34,8 @@ def failure_status(error: object) -> int | None:
             return 401
         if code.lower() in _LIMIT_ERRORS:
             return 429
+        if code.lower() in _SERVICE_ERRORS:
+            return _SERVICE_ERRORS[code.lower()]
 
     return None
 

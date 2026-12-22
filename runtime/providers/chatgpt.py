@@ -85,14 +85,21 @@ class ChatGptProvider(ProgramProvider):
 
         return ProgramBrain(name=self.name, model=self._settings.model, arguments=self._arguments,
                             parser=ChatGptParser, runner=self._runner, cwd=self._working_directory(),
-                            timeout_in_seconds=self._settings.timeout_in_seconds, sees_content=self._content())
+                            timeout_in_seconds=self._settings.timeout_in_seconds, sees_content=self._content(),
+                            thinking_arguments=self._thinking_arguments if self._settings.thinking_effort else None)
 
     def _arguments(self, system: str, request: str) -> list[str]:
+        return self._run_arguments(system, request, self._settings.effort)
+
+    def _thinking_arguments(self, system: str, request: str) -> list[str]:
+        return self._run_arguments(system, request, self._settings.thinking_effort)
+
+    def _run_arguments(self, system: str, request: str, effort: str) -> list[str]:
         arguments = [self._binary_path(), "exec", *STRICT_FLAGS]
         if self._settings.model:
             arguments += ["-m", self._settings.model]
-        if self._settings.effort:
-            arguments += ["-c", f'model_reasoning_effort="{self._settings.effort}"']
+        if effort:
+            arguments += ["-c", f'model_reasoning_effort="{effort}"']
         arguments += ["-c", "instructions=" + json.dumps(system), request]
 
         return arguments

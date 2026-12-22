@@ -1,9 +1,18 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from enum import Enum
 
 WIRES = ("chat", "anthropic")
 VISION_VALUES = ("true", "false", "unknown")
+
+
+class Thinking(Enum):
+    EFFORT = "effort"
+    DISABLED = "disabled"
+    BETWEEN_TOOLS = "between_tools"
+    ADAPTIVE = "adaptive"
+    BUDGET = "budget"
 
 
 @dataclass(frozen=True)
@@ -41,6 +50,7 @@ class Quirk:
     rejects_disabled_reasoning: bool
     minimum_max_tokens: int
     cache_system: bool = False
+    thinking: Thinking = Thinking.EFFORT
 
     def matches(self, model: str) -> bool:
         """Whether this model id starts with the family prefix."""

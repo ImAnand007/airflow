@@ -413,7 +413,9 @@ key verification when the user chooses them, the explicit cloud planner (includi
 connection warm-up), a model-discovered vendor's model listing, the judge when it asks the
 planner's own model, the opt-in live conversation, and fetching missing model files during setup or
 first start. Subscription planners run the provider's own program, which makes its own network
-requests under its terms.
+requests under its terms. While that account is selected, the `claude` program may be started when
+you begin to speak, with Freefall's instructions alone; it receives your request only if a planner
+turn needs it, and it is stopped after 20 seconds without one.
 Opening a browser or app, or running setup scripts, can also use the network. Passing `--offline`
 to `tools/checks/dev_launch.py` adds the Hugging Face offline variables, `FREEFALL_MODELS_OFFLINE=1`
 and `FREEFALL_CLOUD=0` only to the launched child environment: model hub and project pack

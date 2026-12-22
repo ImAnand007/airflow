@@ -8,6 +8,7 @@ from dataclasses import replace
 from typing import Callable, Iterator, Protocol
 
 from ..actions import Action, LineStream
+from ..errors import Unanswered
 from ..snapshot import Snapshot
 from ..planner import BrainError, Call, system_prompt, user_message
 from .catalogue import ProgramSettings
@@ -92,10 +93,12 @@ class ProgramProvider:
 
 class ProgramBrain:
     cloud = True
+    limited_reasoning: bool = False
 
     def __init__(self, name: str, model: str, arguments: Arguments, parser: Parser, runner: Runner,
                  cwd: str, timeout_in_seconds: float, sees_content: bool,
-                 pool: WarmPool | None = None, message: Message | None = None):
+                 pool: WarmPool | None = None, message: Message | None = None,
+                 thinking_arguments: Arguments | None = None):
         self.name = name
         self.model = model
         self.sees_content = sees_content
@@ -106,8 +109,22 @@ class ProgramBrain:
         self._timeout_in_seconds = timeout_in_seconds
         self._pool = pool
         self._message = message
+        self._thinking_arguments = thinking_arguments
         self.last = Call()
         self.origin: Snapshot | None = None
+
+    def warm(self) -> None:
+        """Start the program that waits for the next request, when it has a waiting mode.
+
+        It is started with the instructions alone. Never raises: a failure here only means the
+        request starts the program itself.
+        """
+        if self._pool is None:
+            return
+        try:
+            self._pool.warm()
+        except (BrainError, OSError):
+            return
 
     def plan(self, lang: str, transcript: str, snap: Snapshot | None, history: list[str],
              notes: list[str] | None = None) -> Iterator[Action]:
@@ -123,13 +140,15 @@ class ProgramBrain:
         process: Process | None = None
         try:
             waiting = None
-            if self._pool is not None and self._message is not None:
+            thinking_arguments = self._thinking_arguments if self.limited_reasoning else None
+            if self._pool is not None and self._message is not None and thinking_arguments is None:
                 waiting = self._pool.take()
             if waiting is not None:
                 process = waiting
                 process.send(self._message(request))
             else:
-                process = self._runner(self._arguments(system, request), self._cwd, self._timeout_in_seconds)
+                arguments = thinking_arguments or self._arguments
+                process = self._runner(arguments(system, request), self._cwd, self._timeout_in_seconds)
             for raw in process.lines():
                 delta = parser.feed(raw)
                 if delta and call.ms_first_token is None:
@@ -149,7 +168,7 @@ class ProgramBrain:
                     raise BrainError(f"{self.name} exited with status {result.returncode}")
             elif not parser.finished:
                 self._cut(call, lines)
-                raise BrainError(f"{self.name} ended before it finished")
+                raise self._failure(f"{self.name} ended before it finished", call, waiting)
             for action in lines.finish():
                 call.ms_first_line = self._first_line(call, started)
                 yield action
@@ -158,12 +177,20 @@ class ProgramBrain:
         except TimeoutError as error:
             raise BrainError(f"{self.name} did not answer within {self._timeout_in_seconds:g} seconds") from error
         except (OSError, UnicodeError, ValueError):
-            raise BrainError(f"the {self.name} program failed") from None
+            raise self._failure(f"the {self.name} program failed", call, waiting) from None
         finally:
             if process is not None:
                 process.stop()
             call.ms_total = round((time.perf_counter() - started) * 1e3, 1)
             call.errors = lines.errors
+
+    @staticmethod
+    def _failure(message: str, call: Call, waiting: Process | None) -> BrainError:
+        """A program that died while it waited says nothing about the request, so a fresh one may answer it."""
+        if waiting is not None and not call.text:
+            return Unanswered(message)
+
+        return BrainError(message)
 
     @staticmethod
     def _cut(call: Call, lines: LineStream) -> None:

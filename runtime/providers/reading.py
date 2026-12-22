@@ -7,7 +7,7 @@ import yaml
 
 from ..intelligence.catalog import is_valid_model_id
 from . import spec
-from .schema import WIRES, VISION_VALUES, Quirk, Vendor
+from .schema import WIRES, VISION_VALUES, Quirk, Thinking, Vendor
 
 DATA_PATH = Path(__file__).resolve().parents[2] / "data" / "providers.yaml"
 CLOUD_KEY_ENV_ERROR = "a cloud vendor needs a key name"
@@ -17,7 +17,7 @@ _KEY_NAME_PATTERN = re.compile(r"[A-Z][A-Z0-9_]*\Z")
 _ENTRY_FIELDS = frozenset({"account", "base_url", "key_env", "cloud", "default_model", "wire",
                            "models_path", "vision", "silence_s"})
 _QUIRK_FIELDS = frozenset({"prefixes", "rejects_temperature", "rejects_disabled_reasoning",
-                           "minimum_max_tokens", "cache_system"})
+                           "minimum_max_tokens", "cache_system", "thinking"})
 _QUIRK_REQUIRED = frozenset({"prefixes", "rejects_temperature", "rejects_disabled_reasoning",
                              "minimum_max_tokens"})
 _ROOT_FIELDS = frozenset({"providers", "quirks"})
@@ -203,6 +203,7 @@ def _parse_quirk(family: object, entry: object) -> list[Quirk]:
             rejects_disabled_reasoning=_parse_boolean(entry["rejects_disabled_reasoning"], family),
             minimum_max_tokens=_parse_minimum_max_tokens(entry["minimum_max_tokens"], family),
             cache_system=_parse_boolean(entry.get("cache_system", False), family),
+            thinking=Thinking(entry.get("thinking", Thinking.EFFORT.value)),
         )
         for prefix in prefixes
     ]

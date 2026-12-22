@@ -15,10 +15,11 @@ from ..axtree import ROOT
 from ..completions import CUT_REPLY, MAXIMUM_REPLY_CHARACTERS, ReplyCut, StreamFailure
 from ..errors import BrainError, Interrupted, Unanswered
 from ..interruption import guarded_lines
-from ..planner import Call, element_counts, pictured_frame, system_prompt, user_message
+from ..planner import Call, element_counts, pictured_frame, request_timeout, system_prompt, user_message
 from ..usage import ClaudeUsage
 from ..usage_log import USAGE_LOG, usage_row, write_usage
 from .messages import ANTHROPIC_VERSION, message_events
+from .thinking import EFFORTS, Depth, thinking_fields
 
 if TYPE_CHECKING:
     from ..axtree import Snapshot
@@ -26,13 +27,14 @@ if TYPE_CHECKING:
 
 KEY = "ANTHROPIC_API_KEY"
 MESSAGES_PATH = "/v1/messages"
-EFFORTS = ("low", "medium", "high", "xhigh", "max")
 REFUSAL = "refusal"
 CUT_REASON = "max_tokens"
 UNFINISHED_LINE = "unfinished line not run"
 DEFAULT_MODEL = "claude-opus-5-5"
 DEFAULT_MAX_TOKENS = 8000
 DEFAULT_EFFORT = "low"
+DEFAULT_THINKING_EFFORT = "medium"
+DEFAULT_THINKING_BUDGET_IN_TOKENS = 1024
 DEFAULT_BASE_URL = "https://api.anthropic.com"
 DEFAULT_TIMEOUT_IN_SECONDS = 30.0
 DEFAULT_FALLBACK_BETA = "server-side-fallback-2026-07-01"
@@ -51,26 +53,31 @@ def _setting(name: str, fallback: object) -> object:
     return fallback if value is None else value
 
 
-def _effort() -> str:
-    effort = str(_setting("effort", DEFAULT_EFFORT))
+def _effort(name: str, fallback: str) -> str:
+    effort = str(_setting(name, fallback))
     if effort not in EFFORTS:
         raise BrainError(f"unknown anthropic effort {effort!r}; known: {', '.join(EFFORTS)}")
 
     return effort
 
 
+def _depth() -> Depth:
+    return Depth(_effort("effort", DEFAULT_EFFORT), _effort("thinking_effort", DEFAULT_THINKING_EFFORT),
+                 int(_setting("thinking_budget", DEFAULT_THINKING_BUDGET_IN_TOKENS)))
+
+
 def _fallback_enabled() -> bool:
     return bool(_setting("fallback", True))
 
 
-def _body(call: Call, system: str, messages: list[dict]) -> dict[str, object]:
+def _body(call: Call, system: str, messages: list[dict], is_thinking: bool) -> dict[str, object]:
     body: dict[str, object] = {
         "model": call.model,
         "max_tokens": int(_setting("max_tokens", DEFAULT_MAX_TOKENS)),
         "system": [{"type": "text", "text": system, "cache_control": {"type": "ephemeral"}}],
         "messages": messages,
         "stream": True,
-        "output_config": {"effort": _effort()},
+        **thinking_fields(call.model, _depth(), is_thinking),
     }
     if _fallback_enabled():
         body["fallbacks"] = str(_setting("fallback_value", DEFAULT_FALLBACK_VALUE))
@@ -117,6 +124,10 @@ def _elapsed(started: float) -> float:
 class AnthropicBrain:
     cloud = True
     provider = "anthropic"
+    route: str = ""
+    selected_model: str | None = None
+    escalated: str | None = None
+    limited_reasoning: bool = False
     guard: Callable[[], None] | None = None
 
     def __init__(self, model: str | None = None, api_key: str | None = None,
@@ -129,12 +140,19 @@ class AnthropicBrain:
         if not self.api_key:
             raise BrainError(f"{KEY} is not set")
         self.base_url = str(_setting("base_url", DEFAULT_BASE_URL)).rstrip("/")
-        self.http = http if http is not None else local_endpoint.make_http_client(
-            float(_setting("timeout_s", DEFAULT_TIMEOUT_IN_SECONDS)), self.cloud, httpx.Client)
+        timeout = request_timeout(self.provider, float(_setting("timeout_s", DEFAULT_TIMEOUT_IN_SECONDS)))
+        self.http = http if http is not None else local_endpoint.make_http_client(timeout, self.cloud, httpx.Client)
         self.log_usage = True
         self.last = Call()
         self.vault = None
         self.origin: Snapshot | None = None
+
+    def warm(self) -> None:
+        """Open the connection before the first request needs it, with no key and no body. Never raises."""
+        try:
+            self.http.get(self.base_url)
+        except httpx.HTTPError:
+            return
 
     def plan(self, lang: str, transcript: str, snap: Snapshot | None, history: list[str],
              notes: list[str] | None = None, conversation: Conversation | None = None,
@@ -142,7 +160,8 @@ class AnthropicBrain:
         """Stream the actions of one reply as its lines complete, like the chat planner.
         picture: a data URL of what is in front, for the one turn that has to see it.
         system: the instructions of that turn when they are not the planner's own."""
-        call = self.last = Call(provider=self.provider, model=self.model, has_picture=bool(picture))
+        call = self.last = Call(provider=self.provider, model=self.selected_model or self.model, route=self.route,
+                                has_picture=bool(picture))
         private = self.cloud and not self.sees_content
         pictured = pictured_frame(snap, picture)
         if conversation is not None and system is None:
@@ -171,7 +190,8 @@ class AnthropicBrain:
         interrupted = False
         delivered: list[str] = []
         try:
-            with self.http.stream("POST", self.base_url + MESSAGES_PATH, json=_body(call, system, messages),
+            body = _body(call, system, messages, self.limited_reasoning)
+            with self.http.stream("POST", self.base_url + MESSAGES_PATH, json=body,
                                   headers=_headers(self.api_key)) as response:
                 if response.status_code != 200:
                     raise BrainError(f"anthropic HTTP {response.status_code}", response.status_code)

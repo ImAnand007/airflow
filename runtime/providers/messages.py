@@ -6,6 +6,7 @@ from dataclasses import dataclass
 
 from ..completions import StreamFailure
 from ..errors import BrainError
+from ..usage import failure_status
 
 MAXIMUM_EVENT_CHARACTERS = 64 * 1024
 ANTHROPIC_VERSION = "2026-10-21"
@@ -82,7 +83,7 @@ def message_events(lines: Iterable[str]) -> Iterator[MessageEvent]:
         event = _decoded(payload)
         kind = event.get("type")
         if kind == _ERROR:
-            raise BrainError("anthropic failed")
+            raise BrainError("anthropic failed", failure_status(event.get("error")))
         if kind in (_MESSAGE_START, _MESSAGE_DELTA):
             yield MessageEvent(usage=_usage(event), stop_reason=_stop_reason(event))
             continue

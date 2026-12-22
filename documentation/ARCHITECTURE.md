@@ -315,7 +315,8 @@ Adding a vendor is one entry and no code.
 
 `runtime/providers/registry.py` reads that file once. `spec.py` parses `vendor` or `vendor:model`;
 `generic.py: ChatProvider` builds a chat brain or the native Anthropic one; `anthropic.py` streams
-the Messages API with its own effort and fallback settings; `discovery.py` lists a vendor's models
+the Messages API with its own effort and fallback settings, and `thinking.py` gives the fields that
+make a model think on the turns that need it; `discovery.py` lists a vendor's models
 from memory, from today's copy in the support folder or from its models path; `catalogue.py`,
 `program.py`, `claude.py` and `chatgpt.py` build the subscription-program planners and their
 pipelines. `runtime/planner.py` is still the chat planner the generic vendors use, and

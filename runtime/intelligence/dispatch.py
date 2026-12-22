@@ -11,7 +11,7 @@ from ..actions import Action
 from ..errors import Interrupted
 from ..snapshot import Snapshot
 from ..planner import BrainError, Call, ChatBrain
-from ..providers.base import Brain
+from ..providers.base import Brain, RoutedBrain
 from ..revision import Revision, Ticket
 from .budget import Allowance
 from .catalog import FAST, THINKING
@@ -55,7 +55,7 @@ class Dispatch:
 
     def warm(self) -> None:
         """Never contact a retired account or start the fallback speculatively."""
-        if self.controls.current() and isinstance(self.primary, ChatBrain):
+        if self.controls.current() and hasattr(self.primary, "warm"):
             self.primary.warm()
 
     def plan(self, lang: str, transcript: str, snap: Snapshot | None, history: list[str],
@@ -114,7 +114,17 @@ class Dispatch:
             request.conversation.reset()
         return request.conversation
 
-    def _route(self, brain: ChatBrain, request: Request) -> None:
+    def _prepare(self, brain: Brain, request: Request, is_primary: bool) -> None:
+        """Choose the model of this turn and how much it thinks. A subscription always keeps its own model."""
+        if not isinstance(brain, RoutedBrain):
+            brain.limited_reasoning = is_primary and afterthought.is_called_for(request.history, request.notes)
+            return
+        if is_primary:
+            self._route(brain, request)
+        if request.picture:
+            brain.selected_model = model_options.picture_model(brain.provider, brain.selected_model, brain.model)
+
+    def _route(self, brain: RoutedBrain, request: Request) -> None:
         account = account_for(brain.provider)
         routing = Routing(self.controls.policy, self.controls.allowance.path, brain.model, account,
                           brain.provider)
@@ -148,11 +158,7 @@ class Dispatch:
         is_local = _is_local_chat_brain(brain)
         if hasattr(brain, "log_usage"):
             brain.log_usage = False
-        if isinstance(brain, ChatBrain):
-            if provider is self.primary:
-                self._route(brain, request)
-            if request.picture:
-                brain.selected_model = model_options.picture_model(brain.provider, brain.selected_model, brain.model)
+        self._prepare(brain, request, provider is self.primary)
         if has_guard:
             brain.guard = lambda: self._check_current(ticket)
         stream = request.stream(brain)

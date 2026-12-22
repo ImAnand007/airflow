@@ -96,19 +96,27 @@ class ClaudeProvider(ProgramProvider):
         return ProgramBrain(name=self.name, model=self._settings.model, arguments=self._arguments,
                             parser=ClaudeParser, runner=self._runner, cwd=self._working_directory(),
                             timeout_in_seconds=self._settings.timeout_in_seconds,
-                            sees_content=self._content(), pool=self._pool, message=message_event)
+                            sees_content=self._content(), pool=self._pool, message=message_event,
+                            thinking_arguments=self._thinking_arguments if self._can_think_more() else None)
+
+    def _can_think_more(self) -> bool:
+        return bool(self._settings.thinking_effort) and not _is_haiku(self._settings.model)
 
     def _arguments(self, system: str, request: str) -> list[str]:
-        return [self._binary_path(), "-p", request, *self._flags(), "--system-prompt", system]
+        return [self._binary_path(), "-p", request, *self._flags(self._settings.effort), "--system-prompt", system]
+
+    def _thinking_arguments(self, system: str, request: str) -> list[str]:
+        effort = self._settings.thinking_effort
+        return [self._binary_path(), "-p", request, *self._flags(effort), "--system-prompt", system]
 
     def _waiting_arguments(self, system: str) -> list[str]:
-        return [self._binary_path(), "-p", "--input-format", "stream-json", *self._flags(),
+        return [self._binary_path(), "-p", "--input-format", "stream-json", *self._flags(self._settings.effort),
                 "--system-prompt", system]
 
-    def _flags(self) -> list[str]:
+    def _flags(self, effort: str) -> list[str]:
         flags = ["--model", self._settings.model]
-        if self._settings.effort and not _is_haiku(self._settings.model):
-            flags += ["--effort", self._settings.effort]
+        if effort and not _is_haiku(self._settings.model):
+            flags += ["--effort", effort]
 
         return flags + list(STRICT_FLAGS)
 

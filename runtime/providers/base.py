@@ -22,6 +22,16 @@ class Brain(Protocol):
 
 
 @runtime_checkable
+class RoutedBrain(Brain, Protocol):
+    provider: str
+    model: str
+    route: str
+    selected_model: str | None
+    escalated: str | None
+    limited_reasoning: bool
+
+
+@runtime_checkable
 class Provider(Protocol):
     name: str
 
