@@ -400,7 +400,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
                             self.generation, snap = self.generation + 1, came
                             visual.arm(snap, self.watches)
                             continue
-                        if not action.awaits_words and motion.holds(action, history):
+                        if not action.awaits_words and motion.holds(action, history, is_on_watch=watch.is_on):
                             continue
                         break
                     if action.verb == "wait" and not cloud:   # the selector thinks the command is unfinished

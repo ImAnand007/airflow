@@ -43,6 +43,7 @@ class Scene:
     pictured_at: float
     is_moving: bool
     follows_the_picture: bool       # nothing was sent since the picture, so what differs from it came by itself
+    is_on_watch: bool = False       # the task waits for something that has not happened yet
 
 
 @dataclass
@@ -78,7 +79,8 @@ class PlaceWaits:
             return
 
         limits = self.limits
-        self._longest_in_seconds = limits.moving_in_seconds if scene.is_moving else limits.quiet_in_seconds
+        quiet_in_seconds = limits.watched_in_seconds if scene.is_on_watch else limits.quiet_in_seconds
+        self._longest_in_seconds = limits.moving_in_seconds if scene.is_moving else quiet_in_seconds
         self._pending = self._trap(point, scene)
         self._pending.arm()
 

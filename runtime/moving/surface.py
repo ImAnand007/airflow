@@ -180,14 +180,14 @@ class MovingSurface:
         """Whether the line that runs now waited for a place, and what is drawn there changed."""
         return self._places.has_come
 
-    def holds(self, action: Action, history: list[str]) -> bool:
+    def holds(self, action: Action, history: list[str], *, is_on_watch: bool = False) -> bool:
         """Hold the next line for the seconds or the place a wait names; False when the reply ends there."""
         if not action.is_trap:
             return self.pace.holds(action.seconds, history, action.line())
 
         history.append(action.line())
         self._is_series = True
-        self._places.set(self._place_of(action), self._scene())
+        self._places.set(self._place_of(action), self._scene(is_on_watch))
 
         return True
 
@@ -256,7 +256,7 @@ class MovingSurface:
     def _is_app_in_front(self) -> bool:
         return self._in_front is not None and self._in_front.screen.has_app_in_front(self._in_front.context)
 
-    def _scene(self) -> Scene | None:
+    def _scene(self, is_on_watch: bool) -> Scene | None:
         """What is known of the window when a wait for a place begins, None when no watch looks at it."""
         from .measure import movers_in
 
@@ -266,7 +266,8 @@ class MovingSurface:
 
         return Scene(in_front.screen, in_front.view, in_front.window, shots,
                      movers=(movers_in(shots) or self._movers) if self.is_moving and not self._has_sent else (),
-                     pictured_at=self._pictured_at, is_moving=self.is_moving, follows_the_picture=not self._has_sent)
+                     pictured_at=self._pictured_at, is_moving=self.is_moving, follows_the_picture=not self._has_sent,
+                     is_on_watch=is_on_watch)
 
     def _can_measure(self) -> bool:
         from .measure import movers_in

@@ -59,4 +59,5 @@ FRESH_IN_SECONDS = 0.5                         # the watch saw the window this l
 @dataclass(frozen=True)
 class PlaceLimits:
     quiet_in_seconds: float = 6.0        # a quiet window may have changed in another place: the planner looks again
+    watched_in_seconds: float = 16.0     # on watch there is nothing else to do, and the next line is ready to run
     moving_in_seconds: float = 8.0       # what moves gets there soon or goes elsewhere

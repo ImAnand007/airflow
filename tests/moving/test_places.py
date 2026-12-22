@@ -160,7 +160,7 @@ def test_nothing_is_sent_when_another_window_comes_to_the_front_during_the_wait(
 
 def test_the_planner_is_told_that_nothing_came_and_the_task_stays_on_watch() -> None:
     light, session = lit(3.2, *[f"{AT_THE_LIGHT}\nkey space\nlook"] * 8, "done")
-    session.place_limits = PlaceLimits(quiet_in_seconds=0.6)
+    session.place_limits = PlaceLimits(watched_in_seconds=0.6)
 
     report = session.handle(REQUEST, "en", max_rounds=AutomaticTurns(2))
 
@@ -168,6 +168,17 @@ def test_the_planner_is_told_that_nothing_came_and_the_task_stays_on_watch() -> 
     nothing_came = UNMET[Ending.NEVER].format(seconds=0.6)
     assert sum(nothing_came in line for line in turns[2]["history"]) == 2 and len(turns) > 3
     assert "key space" in [line for line, *_ in session.ex.ran] and not report.error
+
+
+@pytest.mark.parametrize(("request_text", "is_sent"), [(REQUEST, True), ("Press the space bar", False)])
+def test_a_place_is_waited_for_longer_when_the_request_depends_on_what_has_not_happened_yet(
+        request_text: str, is_sent: bool) -> None:
+    light, session = lit(3.0, f"{AT_THE_LIGHT}\nkey space\nlook", "done")
+    session.place_limits = PlaceLimits(quiet_in_seconds=0.5, watched_in_seconds=10.0)
+
+    session.handle(request_text, "en")
+
+    assert [line for line, *_ in session.ex.ran] == ["key space"] * is_sent
 
 
 def test_a_window_with_no_picture_ends_the_task_instead_of_asking_for_ever() -> None:
