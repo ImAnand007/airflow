@@ -1003,8 +1003,7 @@ class Router:
                 if not closed and (status == BRAIN or not (soft or p.show_words.isdisjoint(tok[:vlen]))):
                     status, line = WAIT, None                 # a soft close never gives up on a clause
             elif intent == "search":
-                keep_articles = (playback.is_play_site(leading_site, _SITES)
-                                 or playback.is_play_site(site, _SITES))
+                keep_articles = any(playback.is_play_site(place, _SITES) for place in (leading_site, site))
                 query_words = playback.without_web(p, after.split())
                 q, video = playback.query(
                     p, quoted.strip_quotation_marks(query_words), keep_articles, literal=bool(quoted.find_spans(after)))
