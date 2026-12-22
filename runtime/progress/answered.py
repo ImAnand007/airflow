@@ -53,8 +53,12 @@ def hint(history: Sequence[str], snapshot: Snapshot | None) -> str:
     if snapshot is None or not said:
         return ""
 
+    messages = QUOTED.findall(said)
+    if any("?" in message for message in messages):      # the request answers a question, such as to replace a file
+        return ""
+
     shown = [quote_field(text)[:SHOWN_CHARACTERS] for text in snapshot.texts]
-    is_standing = any(refuses(message) and message[:SHOWN_CHARACTERS] in shown for message in QUOTED.findall(said))
+    is_standing = any(refuses(message) and message[:SHOWN_CHARACTERS] in shown for message in messages)
 
     return REFUSED if is_standing else ""
 

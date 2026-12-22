@@ -85,6 +85,16 @@ def test_a_planner_is_told_what_to_do_about_a_refusal_while_it_is_shown(message:
     assert hint(history, screen(*FORM)) == ""
 
 
+@pytest.mark.parametrize("question", [
+    ("“photo.jpg” already exists. Do you want to replace it?", "A file with this name already exists in the folder."),
+    ("“foto.jpg” ya existe. ¿Querés reemplazarlo?", "Ya existe un archivo con este nombre en la carpeta.")])
+def test_a_window_that_asks_whether_to_go_on_is_no_refusal_to_go_around(question: tuple[str, str]) -> None:
+    asked = screen(*FORM, *question)
+    history = history_of(screen(*FORM), asked)
+
+    assert history[-1].startswith(SAID) and hint(history, asked) == ""
+
+
 def test_nothing_is_said_after_the_request_when_the_message_refuses_nothing() -> None:
     kept = screen(*FORM, "We are getting your order ready")
     history = history_of(screen(*FORM), screen(*BUSY), kept)
