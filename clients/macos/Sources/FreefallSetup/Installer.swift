@@ -84,7 +84,7 @@ struct Installer: Sendable {
         _ = try? files.removeItem(at: stage)
     }
 
-    private func destination(_ item: Manifest.Item) throws -> URL {
+    func destination(_ item: Manifest.Item) throws -> URL {
         var path = root
         for component in item.unpackTo.split(separator: "/") {
             path.append(component: String(component))

@@ -160,6 +160,7 @@ extension Fetcher: SetupSource {}
         }
         payloadSizes = hasBundledPayload ? try await origin.unpackedSizes() ?? [:] : [:]
         let recorded = try installer.installed()
+        try await installer.removeLeftovers(keeping: transfers.map(\.item))
         extras?.formUnion(recorded.keys)
         current = nil
         for index in transfers.indices {
