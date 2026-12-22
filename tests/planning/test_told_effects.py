@@ -39,6 +39,14 @@ def test_a_control_that_holds_a_state_says_the_one_it_was_left_in() -> None:
     assert told("press #1", screen(on, BACK), screen(SUMMARY, BACK)) == "press #1   -> now off"
 
 
+def test_a_tab_says_that_it_is_on_and_what_it_shows() -> None:
+    tab = Element(1, "AXRadioButton", "radio", "Privacy", handle="tab")
+    lock = Element(3, "AXPopUpButton", "popup", "Lock after", handle="lock")
+
+    assert told("press #1", screen(tab, BACK), screen(replace(tab, selected=True), BACK, lock)) == (
+        'press #1   -> now on   -> brought up: popup "Lock after"')
+
+
 def test_a_step_says_what_it_brought_up() -> None:
     row = Element(3, "AXRow", "row", "ticket.pdf", handle="row")
     after = screen(BACK, row, texts=("Path", "Travel\n folder"))

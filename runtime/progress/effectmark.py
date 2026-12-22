@@ -13,7 +13,7 @@ MAX_NEWS_CHARACTERS = 200
 
 def tell_effect(history: list[str], entry: int | None, action: Action | None, before: Snapshot | None,
                 after: Snapshot) -> None:
-    """Say on the entry of a step the state it left its control in, or what it brought up: later screens no longer do."""
+    """Say on the entry of a step the state it left its control in and what it brought up: later screens no longer do."""
     if entry is None or action is None or before is None or action.verb not in TOLD_VERBS:
         return
 
@@ -22,7 +22,7 @@ def tell_effect(history: list[str], entry: int | None, action: Action | None, be
     news = " ".join(", ".join((*seen.appeared, *(text for text in after.texts if text not in before.texts))).split())
     if seen.state:
         history[entry] += f"{ENTRY_SEPARATOR}now {seen.state}"
-    elif news:
+    if news:
         history[entry] += f"{ENTRY_SEPARATOR}brought up: {news[:MAX_NEWS_CHARACTERS]}"
 
 
