@@ -59,6 +59,8 @@ All notable changes to Freefall are documented in this file. The format is based
 - **A text of several lines, or a table, is written in one line.** In `type` and `copy`, `\n` breaks the line
   and `\t` goes to the next cell. Where Enter would send or submit, nothing is typed and the planner is told
   to copy the text and paste it.
+- **The question a save panel asks about the extension is answered** with the button that keeps the one asked
+  for. Any other question is closed and told to the planner, which can change the format and save again.
 - **A benchmark any desktop agent can be measured with.** Eighteen local pages, ten games and eight pieces
   of software, judge their own result and write it in the window's title. See [BENCHMARK_PAGES.md](BENCHMARK_PAGES.md).
 

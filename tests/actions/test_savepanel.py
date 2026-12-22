@@ -158,7 +158,7 @@ def test_a_replace_prompt_for_a_path_that_does_not_exist_is_cancelled():
 
     result = saved(scene, files)
 
-    assert result.status == FAILED and result.detail == panel_failure("en", "panel_stuck", True)
+    assert result.status == FAILED and "already exists" in result.detail
     assert "replace cancel" in scene.element_pressed and scene.replace_open is False
 
 
