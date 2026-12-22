@@ -242,7 +242,14 @@ fast:
     - say: ["find on this page {text}", "find in this page {text}", "search this page for {text}", "find the word {text} on this page", "look for {text} on this page"]
       do: ["key cmd+f", 'type "{text}"', "key enter"]
     - say: ["write a note that says {text}", "write a note saying {text}", "make a note that says {text}", "create a note that says {text}", "new note that says {text}",
-            "take a note {text}", "note down {text}", "jot down {text}", "write a note {text}", "new note {text}"]
+            "take a note {text}", "note down {text}",
+            "take a note that says {text}", "take a note saying {text}", "take a note that {text}",
+            "take a note to {text}", "make a note saying {text}", "make a note that {text}",
+            "make a note to {text}", "make me a note that says {text}",
+            "create a note saying {text}", "add a note that says {text}", "can you take a note that says {text}",
+            "can you make a note that says {text}", "can you write a note that says {text}",
+            "could you take a note that says {text}", "could you make a note that says {text}",
+            "could you write a note that says {text}", "jot down {text}", "write a note {text}", "new note {text}"]
       do: ['@app notes', "key cmd+n", 'type "{text}"']
     # The last thing Freefall remembered or did from memory was wrong: it is forgotten, and planned again the next time.
     - say: ["that was wrong", "that is wrong", "that's wrong", "that's not it", "that was not it", "forget that", "not there", "do not remember that"]

@@ -1,0 +1,36 @@
+import pytest
+
+from runtime.fast import READY, Router
+
+APPS = {
+    "calendar": "/Fixture/Calendar.app",
+    "google chrome": "/Fixture/Google Chrome.app",
+    "notes": "/Fixture/Notes.app",
+    "safari": "/Fixture/Safari.app",
+    "slack": "/Fixture/Slack.app",
+}
+
+
+def _router() -> Router:
+    router = Router(apps_index=lambda: APPS, apps_resolve=lambda *names, **options: None, is_folder=lambda path: True)
+    router.browser_path = lambda: None
+
+    return router
+
+
+def _lines(request: str, is_final: bool = True) -> list[tuple[str, tuple[str, ...] | str | None]]:
+    steps = _router().parse(request, "en", final=is_final)
+
+    return [(step.status, step.recipe or step.line) for step in steps]
+
+
+@pytest.mark.parametrize("request_text", [
+    "take a note that says buy milk",
+    "take a note saying buy milk",
+    "take a note to buy milk",
+    "make a note to buy milk",
+    "make me a note that says buy milk",
+    "could you write a note that says buy milk",
+])
+def test_a_dictated_note_keeps_only_what_it_has_to_say(request_text: str) -> None:
+    assert _lines(request_text) == [(READY, ('open_app "Notes"', "key cmd+n", 'type "buy milk"'))]
