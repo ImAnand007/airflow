@@ -323,7 +323,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
                                        wants_early and not budget.long)
                 wants_early = False
                 if asked_to_look:
-                    history.append(f"look   -> {looking.ATTACHED if picture is not None else looking.NOT_TAKEN}")
+                    history.append(f"look   -> {looking.outcome(picture, snap)}")
                     cannot_see = picture is None
                     asked_to_look = False
                 told = projection.view(windowed=budget.long or automatic)
@@ -433,7 +433,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
                             reads.remember(note, rows)
                             history.append(historyprivacy.READ_HINT)
                         elif cannot_see:
-                            history.append(f"look   -> {looking.NOT_TAKEN}")
+                            history.append(f"look   -> {looking.outcome(None, snap)}")
                         elif not may_show or pictures.budget.is_spent:
                             history.append(f"look   -> {looking.TURNED_OFF}")
                         else:

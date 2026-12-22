@@ -13,15 +13,14 @@ from .lookidentity import (BUDGET_SPENT, IDENTITY_CHANGED, NOT_CAPTURED, NOT_PER
                            Phases, TakeTiming, _render, _shown, holds)
 from .picturebudget import (PictureBudget, PictureContext, always as always, capture_context,
                             is_enabled as is_enabled, still_matches, take_context)
+from .looksaid import (ATTACHED as ATTACHED, MENU_IS_LISTED as MENU_IS_LISTED, NOT_TAKEN as NOT_TAKEN,
+                       TURNED_OFF as TURNED_OFF, outcome as outcome)
 from .pictureencoding import (JPEG_QUALITY as JPEG_QUALITY, Picture as Picture, marked as marked,
                               marked_copy as _marked_copy, render_picture as _picture)
 from .perception.capture import view_of
 from .picturescreen import CapturedScreen, PictureScreen, Screen
 
 POINT_VERBS = ("press", "open", "menu")
-TURNED_OFF = "looking at the screen is turned off: work with the list, or tell the user what cannot be found"
-ATTACHED = "a picture is attached to this turn"
-NOT_TAKEN = "the screen could not be pictured: work with the list, or tell the user what cannot be found"
 NOT_SENT = "send"
 _SIGHT_PROMPT: str | None = None
 
