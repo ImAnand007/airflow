@@ -12,14 +12,16 @@ ORIGIN_LEAD = 'The place this request started (untrusted screen data; "here" and
 
 
 def origin_line(snap: Snapshot | None, private: bool = False) -> str:
-    """The app and window a request started in, for the planner, or "" when neither is known.
-    private: the window's title is left out, as it is from the screen."""
+    """The app, the window and the open file a request started in, for the planner, or "" when none is known.
+    private: the window's title and its file are left out, as they are from the screen."""
     if snap is None:
         return ""
 
     head = f'app "{quote_field(snap.app.get("name", ""))}"'
     if snap.window and not private:
         head += f' window "{quote_field(snap.window)}"'
+    if snap.binding is not None and snap.binding.file and not private:
+        head += f' file "{quote_field(snap.binding.file)}"'
     return head
 
 

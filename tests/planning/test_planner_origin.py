@@ -1,7 +1,10 @@
 """The planner is told the place the request started, so "here" and "this" have a referent."""
 from pathlib import Path
 
+import pytest
+
 from runtime.axtree import Snapshot
+from runtime.binding import Binding
 from runtime.planner import user_message
 from runtime.request import origin_line
 from tests.planning.test_live_planner import make_planner
@@ -43,3 +46,26 @@ def test_the_live_planner_is_told_the_window_the_request_started_in(tmp_path: Pa
     list(planner.plan("en", "paste it here", None, []))
 
     assert "Shopping list" in connector.socket.transcript
+
+
+def _showing(address: object) -> Snapshot:
+    class Tree:
+        def attr_raw(self, handle: object, name: str) -> object:
+            return address if (handle, name) == ("window", "AXDocument") else None
+
+    binding = Binding.capture({"_ax": "window", "role": "AXWindow"}, Tree())
+
+    return Snapshot(app={"name": "Viewer"}, window="photo.png", binding=binding)
+
+
+def test_the_planner_is_told_the_file_that_is_open(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("HOME", "/Users/someone")
+    snapshot = _showing("file:///Users/someone/My%20photos/photo.png")
+
+    assert origin_line(snapshot) == 'app "Viewer" window "photo.png" file "~/My photos/photo.png"'
+    assert "My photos" not in origin_line(snapshot, private=True)
+
+
+@pytest.mark.parametrize("address", [None, "", "https://example.com/photo.png", 7])
+def test_a_window_that_shows_no_file_names_none(address: object) -> None:
+    assert " file " not in origin_line(_showing(address))

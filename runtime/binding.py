@@ -5,6 +5,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 from typing import Protocol, TypedDict
 
+from . import openfile
 from vendor.opendive.mac.tree import MAX_TEXT
 
 EVERY_CHILD = "every_child"     # all the children of a node a walk read only some of: a sheet, the visible rows
@@ -35,6 +36,7 @@ class Binding:
     page: object | None = None
     url: str = ""
     _url_is_valid: bool = field(default=True, repr=False)
+    file: str = field(default="", compare=False, repr=False)     # what the window shows, when it is a file: "~/a.png"
 
     @classmethod
     def capture(cls, tree: Node, accessibility: Accessibility | None = None) -> Binding | None:
@@ -55,7 +57,7 @@ class Binding:
 
             queue.extend((child, (*path, index)) for index, child in enumerate(node.get("children", [])))
 
-        return cls(window)
+        return cls(window, file=openfile.file_of(accessibility, window))
 
     @classmethod
     def _capture_page(cls, window: object, node: Node, path: tuple[int, ...],
