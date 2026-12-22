@@ -10,7 +10,7 @@ from vendor.opendive.mac.walk import Limits
 from . import ax_labels, controlaction, keyboardfield, listitems, liveapps, placed, scope, surface
 from . import target as command_target, targetwindow, undermenu, widgetstate
 from .ax_labels import label as _label, plain as plain, shortcut as _shortcut, with_regions as _with_regions
-from .binding import Binding
+from .binding import EVERY_CHILD, Binding
 from .controls import (ACTIONABLE as ACTIONABLE, SELECTABLE_ROLES, TEXT_ROLES, has_value, is_on,
                        kind_for, number_text, reports_enabled, reports_selected, short_kind as short_kind)
 from .relevance.grid import place_cells
@@ -502,6 +502,8 @@ def _walk_window(backend, window, limits=None, clock=time.perf_counter, keep_han
         if node is root[0] and isinstance(kids, (list, tuple)):
             attributes = [probe(kid) for kid in kids[:limits.max_children]]
             kids, scoped[0] = scope.top_of_window(attributes, probed, kids)
+        if kids is not raw.get(T.CHILDREN):
+            node[EVERY_CHILD] = raw.get(T.CHILDREN)
         ctx, last[0] = last[0], None
         if ctx is not None and isinstance(kids, (list, tuple)):
             for k in kids:

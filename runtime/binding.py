@@ -1,10 +1,13 @@
 from __future__ import annotations
 
 from collections import deque
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from typing import Protocol, TypedDict
 
 from vendor.opendive.mac.tree import MAX_TEXT
+
+EVERY_CHILD = "every_child"     # all the children of a node a walk read only some of: a sheet, the visible rows
 
 
 class Node(TypedDict, total=False):
@@ -12,6 +15,7 @@ class Node(TypedDict, total=False):
     role: str
     url: str
     children: list[Node]
+    every_child: Sequence[object] | None
     offscreen: bool
     in_web: bool
 
@@ -45,7 +49,7 @@ class Binding:
             if node.get("offscreen"):
                 continue
             if node.get("role") == "AXWebArea" and node.get("_ax") is not None:
-                return cls._capture_page(window, node, path, accessibility)
+                return cls._capture_page(window, node, _live_path(tree, path), accessibility)
             if node.get("in_web"):
                 continue
 
@@ -100,6 +104,24 @@ class Binding:
             return self.url == ""
 
         return current == self.url
+
+
+def _live_path(tree: Node, path: tuple[int, ...]) -> tuple[int, ...]:
+    """A path in the tree, by the place each node has among all the children its parent answers live."""
+    places: list[int] = []
+    node = tree
+    for index in path:
+        every_child, node = node.get(EVERY_CHILD), node["children"][index]
+        places.append(_place_among(every_child, node, index))
+
+    return tuple(places)
+
+
+def _place_among(every_child: Sequence[object] | None, node: Node, index: int) -> int:
+    try:
+        return every_child.index(node["_ax"]) if every_child else index
+    except ValueError:
+        return index
 
 
 def _page_address(accessibility: Accessibility | None, node: Node) -> object:
