@@ -126,7 +126,7 @@ class PictureRequest:
         with self._lock:
             self.last_click = mark
         if (kept := mark or clickmark.for_control(snapshot, picture, pressed)) is not None:
-            self._trail.clicked(kept)
+            self._trail.clicked(kept, snapshot)
 
         return mark is not None
 
@@ -135,7 +135,7 @@ class PictureRequest:
         context = take_context(snapshot)
         with self._lock:
             click, self.last_click, self.last_sent = self.last_click, None, (picture, context)
-        spot, strip = clickmark.spot_in(click, context, picture), self._trail.under(picture, context)
+        spot, strip = clickmark.spot_in(click, context, picture), self._trail.under(picture, context, snapshot)
 
         return picture if spot is None and strip is None else _marked_copy(picture, spot, strip)
 

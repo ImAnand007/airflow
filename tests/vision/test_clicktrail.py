@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from dataclasses import replace
 
+import pytest
 from PIL import Image
 
 from runtime import clickmark, clicktrail, look
@@ -183,3 +184,64 @@ def test_a_text_of_a_page_cannot_ask_for_more_clicks() -> None:
                                       pictured=(0.0, 0.0, 10.0, 10.0))
 
     assert clicktrail.UNCOVER_TOGETHER not in alone + before_the_picture
+
+
+def with_controls(scene: Scene, *controls: Element) -> Snapshot:
+    return replace(scene.snapshot, elements=[*snapshot().elements, *controls])
+
+
+def button(number: int, label: str, left: float, top: float) -> Element:
+    return Element(number, "AXButton", "button", label, frame=[left, top, 60.0, 30.0])
+
+
+def open_and_close(request: look.PictureRequest, scene: Scene, opening: str) -> look.Picture:
+    """Open a panel over the window, close it with its own button, and open it again."""
+    page = with_controls(scene, button(2, "Details", 300.0, 200.0))
+    panel = with_controls(scene, button(2, "Close", 500.0, 260.0), button(3, "Save", 420.0, 400.0))
+    for line, shown, color in ((opening, panel, RED), ("press #2", page, GRAY), (opening, panel, RED)):
+        before = taken(request, scene.snapshot)
+        action = parse_line(line)
+        request.remember_click(scene.snapshot, before, clickmark.for_action(action), action)
+        scene.snapshot, scene.image = shown, painted(color)
+        told = request.for_planner(scene.snapshot, taken(request, scene.snapshot))
+
+    return told
+
+
+@pytest.mark.parametrize("opening", ["press #2", "press #1 330 215"])
+def test_a_panel_opened_again_is_not_a_place_that_was_uncovered(opening: str) -> None:
+    scene = Scene(snapshot())
+    scene.snapshot, scene.image = with_controls(scene, button(2, "Details", 300.0, 200.0)), painted(GRAY)
+    request = request_for(FakeScreen(scene))
+
+    told = open_and_close(request, scene, opening)
+
+    assert not told.has_trail
+    assert clicktrail.UNCOVER_TOGETHER not in user_message("en", "save it", None, [], notes=[told.note()])
+
+
+def test_a_card_that_takes_the_name_of_what_it_shows_is_remembered() -> None:
+    scene = Scene(snapshot())
+    hidden, turned = (with_controls(scene, button(2, name, 300.0, 200.0)) for name in ("Card 1", "Sun"))
+    scene.snapshot, scene.image = hidden, painted(GRAY)
+    request, line = request_for(FakeScreen(scene)), parse_line("press #2")
+    for after, color in ((turned, RED), (hidden, GRAY)):
+        request.remember_click(scene.snapshot, taken(request, scene.snapshot), None, line)
+        scene.snapshot, scene.image = after, painted(color)
+        told = request.for_planner(scene.snapshot, taken(request, scene.snapshot))
+
+    assert told.has_trail
+
+
+def test_a_panel_leaves_the_places_uncovered_before_it_remembered() -> None:
+    scene = Scene(snapshot())
+    request = request_for(FakeScreen(scene))
+    click(request, scene, FIRST, painted(RED))
+    click(request, scene, SECOND, painted(BLUE))
+    page, before = scene.snapshot, taken(request, scene.snapshot)
+    request.remember_click(page, before, clickmark.for_action(parse_line("press #1 400 300")))
+    scene.snapshot = with_controls(scene, button(2, "Close", 500.0, 460.0))
+    assert not request.for_planner(scene.snapshot, taken(request, scene.snapshot)).has_trail
+    scene.snapshot = page
+
+    assert click(request, scene, FIRST, painted(GRAY)).has_trail
