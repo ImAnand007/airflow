@@ -59,7 +59,7 @@ def select_window_elements(snapshot: Snapshot, projection: Projection, transcrip
     grid = cells(rest)
     kept_grid = grid if len(grid) <= capacity * _MOST_GRID_SHARE else frozenset()
     choice = ElementChoice(partial(_is_window_protected, kept_grid), command_words(transcript), capacity,
-                           _can_rank)
+                           _can_rank, projection.shows_values)
     return open_menu + choose_elements(rest, choice)
 
 

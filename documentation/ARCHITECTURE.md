@@ -761,7 +761,7 @@ limit exceeded), `runtime/relevance/` narrows window elements, menu items and vi
 command. Open-menu items come first, protected controls (focused, selected or editable) and
 focused, selected or marked menu items are kept, remaining non-secure lines are ranked by folded
 command-word overlap (exact words or a common prefix of at least four characters), duplicate
-element labels are capped at two, repeated static text lines are removed, and unfilled slots take
+element labels are capped at two (a control in view of an item of its own is no duplicate), repeated static text lines are removed, and unfilled slots take
 the earliest lines in original screen order. Negative projection limits remain unlimited. The same
 selection feeds full prompts, tree diffs and rolling conversation deltas; a diff is sent only when
 shorter than half the selected full screen, and controls projections still withhold

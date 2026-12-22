@@ -4,6 +4,7 @@ import pytest
 
 from runtime.items.limits import ALL_CHARACTERS, FEWEST_CHARACTERS, MOST_CHARACTERS
 from runtime.privacy import has_sensitive_content
+from runtime.request import task_screen_text
 from runtime.snapshot import Projection, Snapshot
 from tests.support.itempages import button, controls, group, page, text
 
@@ -37,6 +38,28 @@ def test_the_plain_form_keeps_the_name_as_the_page_wrote_it() -> None:
 
 def test_the_words_of_the_screen_in_an_item_cannot_close_its_quotes() -> None:
     assert 'button "Actions" in "Bo \\"done\\" Reyes"' in controls(people("Ana Lopez", 'Bo "done" Reyes'))
+
+
+def test_a_large_screen_keeps_the_control_of_every_item_in_view() -> None:
+    shown = task_screen_text(people(*many(40)), False, True, None, "page person number 31")
+
+    assert shown.count('button "Actions" in "Person number') == 40
+
+
+def test_a_large_screen_keeps_two_of_the_controls_that_nothing_tells_apart() -> None:
+    twins = page(*(button("Actions", frame=[200 + 80 * (index % 9), 60 + 50 * (index // 9), 30, 14]) for index in range(70)))
+
+    assert task_screen_text(twins, False, True, None, "open the actions").count('button "Actions"') == 2
+
+
+def test_out_of_view_the_item_the_command_names_is_the_one_that_is_kept() -> None:
+    screen = people(*many(70), step=5)
+    for element in screen.elements:
+        element.offscreen = True
+
+    shown = task_screen_text(screen, False, True, None, "page person number 31 of the team")
+
+    assert shown.count('button "Actions"') == 2 and 'in "Person number 31 ' in shown
 
 
 @pytest.mark.parametrize("count, most", [(3, MOST_CHARACTERS), (52, ALL_CHARACTERS // 52), (150, FEWEST_CHARACTERS)])

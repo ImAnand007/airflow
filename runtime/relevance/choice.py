@@ -20,6 +20,11 @@ class ElementChoice:
     commands: tuple[str, ...]
     capacity: int
     can_rank: Callable[[Element], bool] = _always_rank
+    shows_items: bool = False       # the words of the item an element is in are part of its line
+
+    def said(self, element: Element) -> str:
+        """The name of an element, with the item it is in when that is shown."""
+        return f"{element.label} {element.item}" if self.shows_items and element.item else element.label
 
 
 @dataclass(frozen=True)
@@ -64,18 +69,20 @@ def choose_texts(candidates: list[str], commands: tuple[str, ...], capacity: int
 
 def _pool(candidates: list[Element], protected: set[int], choice: ElementChoice) -> Pool:
     positions = [position for position in range(len(candidates)) if position not in protected]
-    identities = {position: _identity(candidates[position], position, choice.can_rank(candidates[position]))
-                  for position in positions}
+    identities = {position: _identity(candidates[position], position, choice) for position in positions}
     counts = Counter(identities.values())
     allowed = sum(min(count, REPEAT_LIMIT) for count in counts.values())
     slots = max(0, choice.capacity - len(protected))
     return Pool(positions, identities, min(slots, allowed))
 
 
-def _identity(element: Element, position: int, can_rank: bool) -> tuple[str, str]:
-    if not can_rank:
+def _identity(element: Element, position: int, choice: ElementChoice) -> tuple[str, str]:
+    """What makes an element a repetition: one of an item in view is that of no other item."""
+    if not choice.can_rank(element):
         return element.kind, f"unranked:{position}"
-    return element.kind, " ".join(words(element.label)) or element.label.strip()
+
+    name = element.label if element.offscreen else choice.said(element)
+    return element.kind, " ".join(words(name)) or name.strip()
 
 
 def _relevant_positions(candidates: list[Element], pool: Pool, choice: ElementChoice) -> set[int]:
@@ -84,7 +91,7 @@ def _relevant_positions(candidates: list[Element], pool: Pool, choice: ElementCh
         element = candidates[position]
         if not choice.can_rank(element):
             continue
-        score = label_score(element.label, choice.commands)
+        score = label_score(choice.said(element), choice.commands)
         if score > 0.0:
             scored.append((position, score))
     scored.sort(key=lambda pair: (-pair[1], pair[0]))
