@@ -11,6 +11,7 @@ from . import editor, submit
 from .schema import Region
 
 ON_ONE_CONTROL = frozenset({"type", "press", "open", "draw", "focus", "select_text"})
+ON_TEXT = frozenset({"type", "focus", "select_text"})
 
 
 def match_destination(action: Action, original: Snapshot, fresh: Snapshot, frame: Region) -> bool:
@@ -83,14 +84,14 @@ def _same_context(original: Snapshot, fresh: Snapshot) -> bool:
 
 
 def focused_editor(action: Action, snapshot: Snapshot) -> bool:
-    """Allow caret recognition only on a single explicitly named native editor."""
-    if action.verb != "type" or action.target is None or action.start is not None:
+    """Allow caret recognition only on the single editor that has the keyboard."""
+    if action.verb not in ON_TEXT or action.start is not None:
         return False
-    element = snapshot.get(action.target)
-    if element is None or element.in_web or not _native_target(element) or not is_editable_text(element):
+    focused = [item for item in snapshot.elements if item.focused]
+    if len(focused) != 1 or not _native_target(focused[0]) or not is_editable_text(focused[0]):
         return False
 
-    return [item for item in snapshot.elements if item.focused] == [element]
+    return focused[0].id == action.target or (action.target is None and action.verb == "select_text")
 
 
 def pressed_row(action: Action, snapshot: Snapshot) -> Element | None:

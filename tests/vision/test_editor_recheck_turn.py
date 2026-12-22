@@ -5,6 +5,7 @@ from dataclasses import replace
 import pytest
 
 from runtime.actions import Action
+from runtime.binding import Binding
 from runtime.desktopstate import NotificationMetadata
 from runtime.snapshot import Snapshot
 from tests.support.editor import (
@@ -19,6 +20,9 @@ from tests.support.editor import (
     editor,
     typed,
 )
+
+BROWSER = {"name": "Browser", "bundle_id": "com.apple.Safari", "pid": 3}
+WEB_BINDING = Binding("notes", (), "page", "https://example.org/")
 
 
 def test_enter_after_verified_native_edit_uses_a_stable_region_refresh() -> None:
@@ -207,3 +211,22 @@ def test_enter_rejects_a_stop_during_the_fresh_read() -> None:
     confirmed = scenario.turn.confirmed(ENTER, after, None, read)
 
     assert confirmed is None
+
+
+@pytest.mark.parametrize("action", [
+    TYPE, FOCUS, Action("select_text", target=2, text="body"), Action("select_text", text="body"),
+])
+def test_a_caret_that_blinks_in_a_page_does_not_refuse_work_on_its_text(action: Action) -> None:
+    scenario = Scenario(app=BROWSER, element=editor(in_web=True), binding=WEB_BINDING)
+    scenario.watch.only_caret_result = True
+    scenario.watch.changed_regions = {REGION}
+    fresh = scenario.snapshot()
+
+    assert confirm(scenario, action, scenario.before, fresh) is fresh
+
+
+def test_a_page_that_draws_over_its_text_refuses_work_on_it() -> None:
+    scenario = Scenario(app=BROWSER, element=editor(in_web=True), binding=WEB_BINDING)
+    scenario.watch.changed_regions = {REGION}
+
+    assert confirm(scenario, TYPE, scenario.before, scenario.snapshot()) is None
