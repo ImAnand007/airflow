@@ -8,6 +8,7 @@ from threading import Lock
 from weakref import ReferenceType, ref
 
 from . import clickmark, environment, pipeline, surface, vision
+from .actions import Action
 from .axtree import Element, Snapshot
 from .clicktrail import ClickTrail
 from .lookidentity import (BUDGET_SPENT, IDENTITY_CHANGED, MISSED, NOT_CAPTURED, NOT_PERMITTED, WINDOW_ROLE, Gate,
@@ -21,7 +22,6 @@ from .pictureencoding import (JPEG_QUALITY as JPEG_QUALITY, Picture as Picture, 
 from .perception.capture import view_of
 from .picturescreen import CapturedScreen, PictureScreen, Screen
 
-POINT_VERBS = ("press", "open", "menu")
 NOT_SENT = "send"
 _SIGHT_PROMPT: str | None = None
 
@@ -120,13 +120,13 @@ class PictureRequest:
             self._cached = None
 
     def remember_click(self, snapshot: Snapshot | None, picture: Picture | None,
-                       click: clickmark.PointClick | None) -> bool:
+                       click: clickmark.PointClick | None, pressed: Action | None = None) -> bool:
         """Remember the latest successful point click to mark on the next planner picture, or clear it."""
         mark = clickmark.for_picture(snapshot, picture, click)
         with self._lock:
             self._click = mark
-        if mark is not None:
-            self._trail.clicked(mark)
+        if (kept := mark or clickmark.for_control(snapshot, picture, pressed)) is not None:
+            self._trail.clicked(kept)
 
         return mark is not None
 

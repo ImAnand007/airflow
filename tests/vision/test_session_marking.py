@@ -82,8 +82,8 @@ class ObservedRequest(look.PictureRequest):
 
         return accepted
 
-    def remember_click(self, snapshot: Snapshot, picture: look.Picture, click) -> bool:
-        remembered = super().remember_click(snapshot, picture, click)
+    def remember_click(self, snapshot: Snapshot, picture: look.Picture, click, pressed=None) -> bool:
+        remembered = super().remember_click(snapshot, picture, click, pressed)
         self.world.events.append(("remember", click is not None, remembered))
 
         return remembered

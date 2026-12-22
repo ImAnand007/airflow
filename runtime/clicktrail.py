@@ -32,6 +32,7 @@ class Tile:
     mark: clickmark.ClickMark
     spot: tuple[int, int]
     image: Image.Image
+    before: Image.Image | None = None     # what a control pressed by its name showed until then
 
 
 class ClickTrail:
@@ -51,8 +52,9 @@ class ClickTrail:
         shown = picture.image() if waiting else None
         for mark in waiting if shown is not None else []:
             spot = clickmark.spot_in(mark, context, picture)
-            if spot is not None:
-                self._keep(Tile(mark, spot, _piece(shown, spot)))
+            tile = _tile(mark, spot, shown, context) if spot is not None else None
+            if tile is not None:
+                self._keep(tile)
 
     def under(self, picture: Picture, context: PictureContext | None) -> Image.Image | None:
         """What clicked places showed and this picture does not, once a click went back to one or hid another."""
@@ -64,7 +66,7 @@ class ClickTrail:
         if shown is None:
             return None
 
-        hidden = [tile for tile in self._tiles if not _look_alike(tile.image, _piece(shown, tile.spot))]
+        hidden = [tile for tile in self._tiles if _is_hidden(tile, _piece(shown, tile.spot))]
         self._goes_back = self._goes_back or any(tile in unsent for tile in hidden)
 
         return _laid_out(hidden, max(1, picture.width // (TILE_SIZE[0] + GAP))) if self._goes_back and hidden else None
@@ -81,6 +83,26 @@ class ClickTrail:
 def is_told(notes: Sequence[str] | None) -> bool:
     """Whether a turn carries the trail, so what it shows has to be put together before answering."""
     return any(HINT in note for note in notes or ())
+
+
+def _tile(mark: clickmark.ClickMark, spot: tuple[int, int], shown: Image.Image,
+          context: PictureContext | None) -> Tile | None:
+    """What a clicked place shows, or None for a control pressed by its name that looks as it did."""
+    piece = _piece(shown, spot)
+    if mark.before is None:
+        return Tile(mark, spot, piece)
+
+    earlier, earlier_spot = mark.before.image(), clickmark.spot_in(mark, context, mark.before)
+    if earlier is None or earlier_spot is None:
+        return None
+    before = _piece(earlier, earlier_spot)
+
+    return None if _look_alike(before, piece) else Tile(mark, spot, piece, before)
+
+
+def _is_hidden(tile: Tile, now: Image.Image) -> bool:
+    """Whether a place no longer shows what it did; a control pressed by its name also has to look as it did before."""
+    return not _look_alike(tile.image, now) and (tile.before is None or _look_alike(tile.before, now))
 
 
 def _piece(shown: Image.Image, spot: tuple[int, int]) -> Image.Image:

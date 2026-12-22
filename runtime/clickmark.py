@@ -16,6 +16,7 @@ if TYPE_CHECKING:
     from .snapshot import Snapshot
 
 POINT_VERBS = ("press", "open", "menu")
+REVEALING_KINDS = frozenset({"button", "cell", "image", "link", "row"})     # a press may show what they hide
 CLICK_HINT = "The ring marks where the last click landed."
 RING_RADIUS_IN_PIXELS = 12
 RING_HALO_EXTRA_IN_PIXELS = 1
@@ -45,6 +46,7 @@ class ClickMark:
     geometry: PictureGeometry
     verb: str
     window_point: tuple[float, float]
+    before: Picture | None = None     # for a control pressed by its name: the picture it was pressed on
 
 
 def for_action(action: Action) -> PointClick | None:
@@ -83,6 +85,24 @@ def for_picture(snapshot: Snapshot | None, picture: Picture | None,
         return None
 
     return ClickMark(context, geometry, click.verb, window_point)
+
+
+def for_control(snapshot: Snapshot | None, picture: Picture | None, action: Action | None) -> ClickMark | None:
+    """The place of a control pressed by its name, with the picture of it from before the press."""
+    from .picturebudget import take_context
+
+    if action is None or action.verb != "press" or action.start is not None or picture is None or snapshot is None:
+        return None
+    element, geometry, context = snapshot.get(action.target), picture.geometry, take_context(snapshot)
+    if element is None or element.kind not in REVEALING_KINDS or not ground.is_frame(element.frame):
+        return None
+    if context is None or not _has_known_geometry(geometry):
+        return None
+
+    left, top, width, height = element.frame
+    window_point = left + width / 2 - geometry.window_frame[0], top + height / 2 - geometry.window_frame[1]
+
+    return ClickMark(context, geometry, action.verb, window_point, picture)
 
 
 def _is_pictured(snapshot: Snapshot, picture: Picture, target: int | None) -> bool:

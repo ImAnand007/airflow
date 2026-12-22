@@ -8,7 +8,7 @@ from runtime import clickmark, clicktrail, look
 from runtime.actions import parse_line
 from runtime.binding import Binding
 from runtime.perception.regions import INDEPENDENT_VERBS, regions_for
-from runtime.snapshot import Snapshot
+from runtime.snapshot import Element, Snapshot
 
 from .test_clickmark_planner import APP, FakeScreen, Scene, decoded, request_for, snapshot, taken
 
@@ -116,3 +116,47 @@ def test_another_document_forgets_the_places_clicked_before() -> None:
 def test_a_note_on_its_own_does_not_depend_on_what_is_drawn() -> None:
     assert "note" in INDEPENDENT_VERBS
     assert regions_for(parse_line('note "the sun is at 600 450"'), snapshot()) == ()
+
+
+def press(request: look.PictureRequest, scene: Scene, line: str, after: Image.Image) -> look.Picture:
+    """Press a control by its name, let the window show something else, and give the picture the planner gets next."""
+    before = taken(request, scene.snapshot)
+    request.remember_click(scene.snapshot, before, None, parse_line(line))
+    scene.image = after
+
+    return request.for_planner(scene.snapshot, taken(request, scene.snapshot))
+
+
+def with_control(kind: str) -> Scene:
+    card = Element(2, "AXButton", kind, "Card", frame=[300.0, 200.0, 60.0, 60.0])
+    scene = Scene(replace(snapshot(), elements=[*snapshot().elements, card]))
+    scene.image = painted(GRAY)
+
+    return scene
+
+
+def test_what_a_control_pressed_by_its_name_showed_comes_back_once_it_is_covered_again() -> None:
+    scene = with_control("button")
+    request, line = request_for(FakeScreen(scene)), "press #2"
+
+    shown = press(request, scene, line, painted(RED))
+    covered = press(request, scene, line, painted(GRAY))
+
+    assert not shown.has_trail and not shown.is_click_marked and covered.has_trail
+    assert is_like(decoded(covered).getpixel((30, covered.height + clicktrail.CAPTION_HEIGHT + 20)), RED)
+
+
+def test_a_control_that_goes_on_to_show_something_new_leaves_no_trail() -> None:
+    scene = with_control("button")
+    request, line = request_for(FakeScreen(scene)), "press #2"
+    press(request, scene, line, painted(RED))
+
+    assert not press(request, scene, line, painted(BLUE)).has_trail
+
+
+def test_a_menu_that_goes_back_to_its_first_choice_leaves_no_trail() -> None:
+    scene = with_control("popup")
+    request, line = request_for(FakeScreen(scene)), "press #2"
+    press(request, scene, line, painted(RED))
+
+    assert not press(request, scene, line, painted(GRAY)).has_trail

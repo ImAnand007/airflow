@@ -489,8 +489,8 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
                     if pictures is not None:
                         if surface.is_web_document(snap):     # a page draws without its browser reporting a change
                             pictures.discard_reuse()
-                        clicked = res.status == DONE and not is_dry_run and replay_picture is None
-                        pictures.remember_click(snap, picture, clickmark.for_action(action) if clicked else None)
+                        pressed = action if res.status == DONE and not is_dry_run and replay_picture is None else None
+                        pictures.remember_click(snap, picture, pressed and clickmark.for_action(pressed), pressed)
                     ran += 1
                     is_browser = self._is_browser((snap.app or {}).get("bundle_id"))
                     before = snap if res.status == DONE and not is_dry_run else None
