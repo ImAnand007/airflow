@@ -300,6 +300,59 @@ skills:
   tabs inside each, only when asked. The names of the rows of a sidebar are not kept.
   Under `commands` it keeps the items of its menus that have a shortcut, without opening a menu.
 
+### Skills that come with Freefall
+
+`data/world/` holds skills that were seen to work before they shipped, so a first task can already run one.
+Your own file comes first, and nothing is written in it because of what ships.
+
+- **One moves to `world.yaml` when it is used**: once it wins, fails, is repaired, is corrected with "that
+  was wrong" or gets new words, it is an entry of your file with its requests, and its name is listed under
+  `taken`. From then on only your file decides about it: a retired or deleted one does not come back at the
+  next launch or in an update. To rule out one that never ran, add its name to `taken`. Clearing the history
+  deletes that list too.
+- **Your requests are heard first**, also in other words, and a skill of yours with the same steps stands
+  for the one that ships. What ships does not count in the limits of your file.
+- **It has to be able to work here.** Each file says the languages its apps were in. On a Mac that shows
+  its apps in another one, only the skills that name no control are known, as those made of shortcuts;
+  the planner does the rest. `FREEFALL_WORLD_INTERFACE=en` says the language for one run.
+- **It waits for your rules.** In an app with an [app note](#app-notes) none of them is known, because no
+  planner would read the note before it runs.
+- It runs like any other: each step finds its control on a fresh read, a risk on the screen stops it, and
+  two failures retire it.
+
+`data/fast.yaml: world.bundled` switches them off, and `FREEFALL_WORLD_BASE` names another folder for one run.
+
+A file has the format of `world.yaml` plus where it was verified, with no record of wins or losses:
+
+```yaml
+verified: {macos: "26.2", interfaces: [en]}
+skills:
+  create folder:
+    app: com.example.files
+    does: makes a folder in the open window
+    parameters: [name]
+    steps: [key cmd+shift+n, 'type "{name}"', key enter]
+    expects: ['row "{name}"']
+requests:
+- {ask: 'create a folder named {name}', lang: en, lines: ['run "create folder" "{name}"']}
+- {ask: 'creá una carpeta llamada {name}', lang: es, lines: ['run "create folder" "{name}"']}
+apps:
+  com.example.files: {name: Files}
+```
+
+Make one from a Mac that learned the skills, one app at a time:
+
+```sh
+.venv/bin/python -m benchmark.bundle <learned world.yaml> "Files" data/world/files.yaml --wins 3
+```
+
+It keeps the skills that worked at least `--wins` times, says why it leaves out each other one and never
+writes over a file. `--interfaces` and `--macos` say where they were tried when it was not this Mac as it is
+now. A skill ships only when it says what it does, holds nothing of a person and no step with a risk, and is
+asked for in English and in Spanish or in neither; a missing wording can be added to the learned file first.
+`tests/world/test_base.py` asks the same of every file in the folder. An update knows a skill by its name, so
+each name is used once, and a skill whose steps change ships under a new one.
+
 ### Sharing what was learned
 
 One person can give another what Freefall learned, so a small local model starts out knowing how. Use

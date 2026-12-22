@@ -7,7 +7,7 @@ from ..actions import Action
 from ..result import Result
 from ..scope import SHEET
 from ..snapshot import Snapshot
-from . import controls, store
+from . import controls, layers, store
 from .learn import learn, learn_from_failure
 from .name import name_skills, renamed
 from .parameters import contents
@@ -129,7 +129,7 @@ def keep(report: Report, trace: Trace, brain: Brain, is_whole: bool) -> None:
 
         return trace.changed(known, world)
 
-    world = store.update(change)
+    world = layers.update(change)
     if learned:
         names = name_skills(brain, _template(world, learned), report.lang, learned)
         store.update(lambda current: trace.changed(current, renamed(current, names)))

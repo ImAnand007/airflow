@@ -42,6 +42,7 @@ class Request:
     lang: str
     lines: tuple[Action, ...]                # the `run` and `open_app` lines that carried it out
     wins: int = 0
+    is_shipped: bool = False                 # it came with the app and is not in the person's file
 
 
 @dataclass(frozen=True)
@@ -57,6 +58,7 @@ class World:
     apps: dict[str, App] = field(default_factory=dict)
     skills: dict[str, Skill] = field(default_factory=dict)              # by name, unique across apps
     requests: tuple[Request, ...] = ()
+    taken: tuple[str, ...] = ()              # the skills that came with the app and this world decides about since
 
 
 @dataclass(frozen=True)

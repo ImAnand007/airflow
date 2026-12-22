@@ -268,8 +268,12 @@ routines:
 # world.yaml in the application support folder, so a task done once is not planned again. The file
 # is owner-only and can be read and edited by hand; clearing the history deletes it. FREEFALL_WORLD=1
 # or 0 decides it for one run, and FREEFALL_WORLD_FILE names another file.
+# bundled: also know the skills in data/world, seen to work before they shipped. What the person's own file
+# holds comes first, and a skill from there moves to that file when it is used. FREEFALL_WORLD_BASE names
+# another folder for one run.
 world:
   enabled: true
+  bundled: true
 
 # How many screens the cloud planner may go through for one request (a task across apps).
 task_rounds: 16

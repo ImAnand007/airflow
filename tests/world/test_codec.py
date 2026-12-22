@@ -44,7 +44,7 @@ def decoded_skills(**changes: object) -> tuple[dict[str, Skill], bool]:
 def test_a_world_survives_being_written_and_read() -> None:
     finder = App(FINDER, "Finder", {"key cmd+shift+n": ('textfield "Name"',)}, {"File > New Folder": "cmd+shift+n"})
     quoted = skill('say "hi"', steps=(action(r'press button "Save \"as\"…"'),), parameters=(), expects=())
-    world = world_of(skill(losses=1), quoted, requests=(request(),), apps=(finder,))
+    world = replace(world_of(skill(losses=1), quoted, requests=(request(),), apps=(finder,)), taken=("write note",))
 
     assert codec.decode(codec.encode(world)) == (world, True)
 

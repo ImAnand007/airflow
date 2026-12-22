@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from collections.abc import Collection, Iterable, Mapping
+from collections.abc import Callable, Collection, Iterable, Mapping
 from dataclasses import replace
 
 from ..actions import Action
@@ -41,13 +41,26 @@ def merged(mine: World, theirs: World) -> World:
     number. What does not fit, or would make a known request ambiguous, is left out.
     """
     offered = impersonal(theirs)
-    skills, lines = _with_skills(mine.skills, offered.skills.values())
+    skills, lines = _with_skills(mine.skills, offered.skills.values(), _has_room)
     aimed = [_aimed(request, offered.skills, lines) for request in offered.requests
              if all(line.verb == "open_app" or line.text in lines for line in request.lines)]
     news = [request for request in aimed if not any(_is_clash(request, known, skills) for known in mine.requests)]
-    apps = {bundle: _joined(mine.apps.get(bundle, App(bundle, "")), app) for bundle, app in offered.apps.items()}
 
-    return World({**mine.apps, **apps}, skills, (*mine.requests, *news[:MAX_REQUESTS - len(mine.requests)]))
+    return replace(mine, apps=_with_maps(mine.apps, offered.apps), skills=skills,
+                   requests=(*mine.requests, *news[:MAX_REQUESTS - len(mine.requests)]))
+
+
+def over(mine: World, shipped: World) -> tuple[World, dict[str, str]]:
+    """What a person knows with what came with the app added to it, and the name each shipped skill has there.
+
+    Skills are told apart as in `merged`. Nothing is left out: what is shipped does not count in the limits of the
+    person, and `match.py` hears their requests first.
+    """
+    skills, lines = _with_skills(mine.skills, shipped.skills.values(), lambda known, app: True)
+    requests = (_aimed(request, shipped.skills, lines) for request in shipped.requests)
+    world = replace(mine, apps=_with_maps(mine.apps, shipped.apps), skills=skills, requests=(*mine.requests, *requests))
+
+    return world, {name: line.text or "" for name, line in lines.items()}
 
 
 def bundle_of(app: str, world: World) -> str:
@@ -63,12 +76,13 @@ def bundle_of(app: str, world: World) -> str:
     return found[0]
 
 
-def _with_skills(known: Mapping[str, Skill], offered: Iterable[Skill]) -> tuple[dict[str, Skill], dict[str, Action]]:
+def _with_skills(known: Mapping[str, Skill], offered: Iterable[Skill],
+                 has_room: Callable[[Mapping[str, Skill], str], bool]) -> tuple[dict[str, Skill], dict[str, Action]]:
     """The skills with those that are new and fit, and the line that runs each offered one by the name it has here."""
     skills, lines = dict(known), {}
     for skill in offered:
-        line = _same_as(skill, skills.values())
-        if line is None and _has_room(skills, skill.app):
+        line = _same_as(skill, known.values())
+        if line is None and has_room(skills, skill.app):
             name = unused(skill.name, skills)
             skills[name] = replace(skill, name=name)
             line = Action("run", text=name, arguments=tuple(map(placeholder, skill.parameters)))
@@ -116,6 +130,10 @@ def _is_clash(one: Request, other: Request, skills: Mapping[str, Skill]) -> bool
 
     return any(captured_alike(ask, example_of(said), one.lang) is not None
                for ask, said in ((one.ask, other.ask), (other.ask, one.ask)))
+
+
+def _with_maps(mine: Mapping[str, App], theirs: Mapping[str, App]) -> dict[str, App]:
+    return {**mine, **{bundle: _joined(mine.get(bundle, App(bundle, "")), app) for bundle, app in theirs.items()}}
 
 
 def _joined(mine: App, theirs: App) -> App:

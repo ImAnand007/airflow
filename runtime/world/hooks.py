@@ -10,7 +10,7 @@ from .. import preferences
 from ..guide.gate import GUIDE_MODE
 from ..result import FAILED
 from ..scrollarea import areas_around
-from . import store
+from . import layers, store
 from .course import Course, in_background
 from .perform import Performer
 from .schema import World
@@ -52,7 +52,7 @@ class LearnedSession:
                               self.monotonic, opening.is_over, opening.may_run,
                               lambda handles: areas_around(self.reader.ax, handles))
         try:
-            world = store.load() if store.is_enabled() else World()
+            world = layers.load() if store.is_enabled() else World()
         except (OSError, ValueError):        # a file that is not safe to read is no reason to fail the command
             return
         self.course = Course(opening.report, opening.history, performer, self.brain, _elapsed(opening.started),

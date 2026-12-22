@@ -71,7 +71,8 @@ def _asked(task: Task, condition: Condition) -> Asked:
 
 def _own_files(folder: Path) -> dict[str, str]:
     """Files of this run, so it neither reads nor changes what the person's Mac keeps."""
-    names = {"FREEFALL_WORLD_FILE": "world.yaml", "FREEFALL_RECALL": "recall.json", "FREEFALL_APP_NOTES": "notes.json"}
+    names = {"FREEFALL_WORLD_FILE": "world.yaml", "FREEFALL_WORLD_BASE": "base", "FREEFALL_RECALL": "recall.json",
+             "FREEFALL_APP_NOTES": "notes.json"}
 
     return {variable: str(folder / name) for variable, name in names.items()}
 

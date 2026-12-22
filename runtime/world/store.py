@@ -23,6 +23,7 @@ HEADER = """\
 # skills: steps that worked, one action per line. {name} is a value taken from what you say.
 # trial: steps of a task that failed. They never run by themselves until a task that uses them ends well.
 # requests: your words, and the skills that carry them out. apps: what each control brought up, and menu shortcuts.
+# taken: skills that came with Freefall and are up to this file since they ran here. Without their entry, they are off.
 # An entry Freefall cannot read is left out, and the file as you wrote it is kept as world.yaml.bad.
 """
 
@@ -120,10 +121,23 @@ def _read(target: str) -> tuple[World, bool]:
 def parsed(payload: bytes) -> tuple[World, bool]:
     """The world of a file, empty when it holds none, and whether every entry in it was valid."""
     try:
-        document = yaml.load(payload, Loader=getattr(yaml, "CSafeLoader", yaml.SafeLoader))
-        return codec.decode({} if document is None else document)
-    except (yaml.YAMLError, ValueError):
+        return codec.decode(document_in(payload))
+    except ValueError:
         return World(), False
+
+
+def document_in(payload: bytes) -> object:
+    """What a file holds before it is checked, an empty document when it holds nothing.
+
+    Raises:
+        ValueError: It is not YAML.
+    """
+    try:
+        document = yaml.load(payload, Loader=getattr(yaml, "CSafeLoader", yaml.SafeLoader))
+    except yaml.YAMLError as error:
+        raise ValueError("the file is not YAML") from error
+
+    return {} if document is None else document
 
 
 def serialized(world: World, header: str = HEADER) -> bytes:

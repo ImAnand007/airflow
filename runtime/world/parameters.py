@@ -76,7 +76,7 @@ def arguments_for(skill: Skill, actions: Sequence[Action | None]) -> tuple[str, 
     if len(actions) != len(skill.steps) or None in actions:
         return None
 
-    pairs = [pair for step, action in zip(skill.steps, actions, strict=True) for pair in _compared(step, action)]
+    pairs = (pair for step, action in zip(skill.steps, actions, strict=True) for pair in _compared(step, action))
     places = {placeholder(name) for name in skill.parameters}
     values: dict[object, object] = {}
     for written, done, is_name in pairs:
