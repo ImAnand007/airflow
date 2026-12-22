@@ -38,7 +38,7 @@ from .progress.reading import Recognizer, read_goal_text
 from .progress.tracker import Progress, STUCK, UNVERIFIED
 from .progress.traversal import Traversal
 from .recall.delivery import RecallDelivery, RecallTurn
-from .revision import STALE_READ, SUPERSEDED, Reply, Revision, is_same_element, is_stale, why_stale
+from .revision import STALE_READ, SUPERSEDED, Reply, Revision, behind_menu, is_same_element, is_stale, why_stale
 from .rows import is_forward_scroll
 from .session_policy import load_app_notes, load_waits as _waits, log_fields
 from .session_policy import keep_words as keep_words, public_action_line as public_action_line
@@ -172,7 +172,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
         goal = traversal.goal if traversal else parse_goal(transcript, lang) if tracks_progress else None
         progress = Progress(rep, history, goal) if tracks_progress else None
         escalation = Escalation(self.brain) if progress is not None and can_escalate(self.brain) else None
-        ends, rounds = TaskEnds(), 0
+        ends, rounds, reply = TaskEnds(), 0, None
         replan_wait = replanwait.ReplanWait(self.settle_s, _waits() if cloud else {}, clock=self.monotonic)
         conversation, brief = self._conversation(cloud), briefing.Briefing()
         turns, wants_early = TurnWaits.for_request(transcript, lang), False
@@ -339,7 +339,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
                     snapshot=brief.screen(snap, history) if takes_notes else snap, picture=planner_picture,
                     told=told if conversation else briefing.told(told), given=given, short_prompt=short_prompt,
                     conversation=conversation, traversal=traversal, pending_plan=pending_plan, takes_notes=takes_notes))
-                reply = Reply(self.generation, snap)
+                reply = Reply(self.generation, snap, behind_menu(reply, snap))
                 picture_available = picture is not None
                 plan = request.suggestions(reply.once(turns.lines(plan, budget.automatic)), planner_picture.element_id if planner_picture else None)
                 held = []                           # (a line read ahead, the screen read it was checked on)
@@ -441,7 +441,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
                             asked_to_look = True          # what it got is told when the picture is taken, or cannot be
                         round_wait.read_only_replan = replan = True
                         break
-                    if is_stale(action, bound, self.generation) and not is_same_element(reply.snapshot, snap, action):
+                    if is_stale(action, bound, self.generation) and not is_same_element(reply.planned(action), snap, action):
                         revived = revive_point_line(PointLine(action, reply.snapshot, snap, picture, pictures))
                         if revived is None:
                             rep.stale_dropped += 1

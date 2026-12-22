@@ -148,8 +148,18 @@ def is_stale(action: Action, bound_generation: int, current_generation: int) -> 
 class Reply:
     generation: int
     snapshot: Snapshot | None
+    behind: Snapshot | None = None           # the read before a menu opened over it: the planner still names its controls
     positions_taken: set[int] = field(default_factory=set)
     sent_again: list[Action] = field(default_factory=list)
+
+    def planned(self, action: Action) -> Snapshot | None:
+        """The read this line was planned on: the one behind the open menu when only that one has its controls."""
+        named = [number for number in (action.target, action.target2) if number is not None]
+        is_behind = self.behind is not None and self.snapshot is not None and bool(named)
+        if is_behind and all(self.snapshot.get(number) is None for number in named):
+            return self.behind
+
+        return self.snapshot
 
     def once(self, plan: Iterator[Action]) -> Iterator[Action]:
         """The reply's lines, each position once: what a provider sends again is kept aside."""
@@ -164,3 +174,11 @@ class Reply:
 
             self.positions_taken.add(action.position)
             yield action
+
+
+def behind_menu(earlier: Reply | None, snapshot: Snapshot) -> Snapshot | None:
+    """The last read without the menu that is open on this one."""
+    if earlier is None or earlier.snapshot is None or not snapshot.context_menu:
+        return None
+
+    return earlier.behind if earlier.snapshot.context_menu else earlier.snapshot

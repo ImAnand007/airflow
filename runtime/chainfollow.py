@@ -239,7 +239,7 @@ def _kept_action(state: ChainState, fresh: Snapshot, next_action: Action) -> tup
         return revived, True
 
     keeps = not misses_a_new_field(state.snapshot, fresh, state.action, next_action) and (
-        is_same_element(state.reply.snapshot, fresh, next_action)
+        is_same_element(state.reply.planned(next_action), fresh, next_action)
         or can_chain_points(state.snapshot, fresh, next_action)
         or is_same_element(_with_pressed_selected(state, next_action), fresh, next_action))
 
