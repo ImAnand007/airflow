@@ -21,6 +21,14 @@ class Accessibility(Protocol):
     def set_attr(self, element: object, name: str, value: object) -> int: ...
 
 
+def is_listed_picture(element: Element, accessibility: Accessibility) -> bool:
+    """Whether this is a picture that a list holds as one of its items, such as a file shown as an icon."""
+    if element.role not in PICTURE_ROLES or element.in_web or element.seen:
+        return False
+
+    return bool(_lists(_holders(element.handle, accessibility), accessibility))
+
+
 def select_picture(element: Element, accessibility: Accessibility, sleep: Callable[[float], None] = time.sleep) -> bool:
     """Make a picture the selection of the list that holds it, and say whether the list took it.
 
@@ -31,7 +39,7 @@ def select_picture(element: Element, accessibility: Accessibility, sleep: Callab
 
     holders = _holders(element.handle, accessibility)
     items = [element.handle, *holders[:1]]               # a list holds the picture itself, or the box around it
-    lists = [holder for holder in holders if accessibility.attr_raw(holder, "AXSelectedChildren") is not None]
+    lists = _lists(holders, accessibility)
     if not lists:
         return False
 
@@ -48,6 +56,10 @@ def _holders(handle: object, accessibility: Accessibility) -> list[object]:
         holders.append(handle)
 
     return holders
+
+
+def _lists(holders: list[object], accessibility: Accessibility) -> list[object]:
+    return [holder for holder in holders if accessibility.attr_raw(holder, "AXSelectedChildren") is not None]
 
 
 def _is_selected(element: Element, accessibility: Accessibility, sleep: Callable[[float], None]) -> bool:

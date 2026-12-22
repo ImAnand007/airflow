@@ -35,7 +35,7 @@ from .safety import question as risk_question
 from .pageedge import FrontPage, scroll_page
 from .scroll import Scroller
 from .scroll_target import compute_scroll_zone
-from .selectitem import select_picture
+from .selectitem import is_listed_picture, select_picture
 from .window_action import move_window
 
 AX_CANNOT_COMPLETE, AX_ATTRIBUTE_UNSUPPORTED, AX_INVALID_ELEMENT = -25204, -25205, -25202
@@ -1082,12 +1082,13 @@ class Executor(CursorActions):
         return Result(DONE, a.line(), "clicked on the point", fallback="pixel", risk=risk.kind if risk else None)
 
     def _do_open(self, a, el, snap, risk) -> Result:
-        """Double click a row or cell; open anything else with a press."""
+        """Double click an item of a list; open anything else with a press."""
         if a.start is not None:
             return self._do_point(a, el, snap, risk)
         if el.seen and not seencheck.has_usable_frame(el):
             return Result(STALE, a.line(), seencheck.STALE_SEEN)
-        if (copydispatch.is_explicit_copy(a, el, snap) or el.kind not in ("row", "cell")
+        is_item = el.kind in ("row", "cell") or is_listed_picture(el, self.reader.ax)
+        if (copydispatch.is_explicit_copy(a, el, snap) or not is_item
                 or el.in_web or not (el.frame and el.frame[2] > 0 and el.frame[3] > 0)):
             return self._do_press(a, el, snap, risk)
         if not self._point_at(el, snap) or self._is_stopped():
