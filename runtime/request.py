@@ -141,8 +141,8 @@ def user_message(lang: str, transcript: str, snap: Snapshot | None, history: lis
         parts.append(in_the_wait)
     if clicktrail.is_shown(notes):
         parts.append(clicktrail.UNCOVER_TOGETHER)
-    if telling.is_told(notes):
-        parts.append(telling.PLAN_AHEAD)
+    if plan_ahead := telling.hint(notes):
+        parts.append(plan_ahead)
     if cell_box := cellbox.hint(snap, keys.decimal_separator(),
                                 has_just_chosen=effectmark.has_just_chosen(history)):
         parts.append(cell_box)

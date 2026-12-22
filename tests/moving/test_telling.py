@@ -6,9 +6,11 @@ from dataclasses import replace
 import pytest
 
 from runtime import clicktrail, request
+from runtime.actions import LineStream
 from runtime.clickmark import PictureGeometry
-from runtime.moving import telling
+from runtime.moving import telling, words
 from runtime.moving.earlier import CAPTION_HEIGHT, EarlierPictures
+from runtime.moving.schema import Mover
 from runtime.picturescreen import Captured
 from tests.moving.fakes import picture_of, scene, view
 from tests.moving.worlds import FRAME, LivePixels, LiveSession, page, quiet
@@ -69,6 +71,27 @@ def test_the_way_to_plan_ahead_is_told_only_for_a_picture_of_what_moves() -> Non
 
     assert telling.PLAN_AHEAD in ahead
     assert telling.PLAN_AHEAD not in plain and telling.PLAN_AHEAD not in quoted
+
+
+@pytest.mark.parametrize(("goes_in_steps", "asked"), [(False, telling.STEER), (True, telling.PLAN_AHEAD)])
+def test_only_what_goes_on_evenly_is_steered_from_where_it_was_measured(goes_in_steps: bool, asked: str) -> None:
+    mover = Mover(front=(500.0, 400.0), size=(8.0, 40.0), velocity=(0.0, 120.0), at=5.0, goes_in_steps=goes_in_steps)
+    measured = words.of([mover], tuple(FRAME), 5.0, 5.8)
+    note = telling.told(picture_of(scene(), 5.0), [], 0.8, measured).note()
+
+    message = request.user_message("en", "steer it", page(), [], notes=[note])
+    quoted = request.user_message("en", "steer it", page(), [], notes=[note, "an article that ends the notes"])
+
+    assert asked in message
+    assert telling.STEER not in quoted and telling.PLAN_AHEAD not in quoted
+
+
+def test_the_plan_a_reply_begins_with_runs_nothing() -> None:
+    stream = LineStream()
+
+    lines = stream.feed("# front at 350 542 going down; to 512 730: right at 350 730\nwait #1 350 730\nkey right\n")
+
+    assert [action.line() for action in lines] == ["wait #1 350 730", "key right"] and not stream.errors
 
 
 def test_the_click_trail_is_still_told_beside_the_motion() -> None:

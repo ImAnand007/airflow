@@ -65,7 +65,7 @@ def scattered(at: float) -> tuple[Box, ...]:
 def test_what_crawls_is_measured_with_its_front_its_size_and_its_speed() -> None:
     mover, = measured(crawling, 1.8)
 
-    assert mover.velocity[0] == 0 and mover.velocity[1] == pytest.approx(120, rel=0.05)
+    assert mover.velocity[0] == 0 and mover.velocity[1] == pytest.approx(120, rel=0.05) and not mover.goes_in_steps
     assert mover.front == pytest.approx((354, 200 + 120 * 1.8 + 40), abs=3)
     assert mover.size == pytest.approx((8, 40), abs=3)
     assert mover.front_at(2.8)[1] == pytest.approx(200 + 120 * 2.8 + 40, abs=8)
@@ -74,7 +74,7 @@ def test_what_crawls_is_measured_with_its_front_its_size_and_its_speed() -> None
 def test_what_falls_in_steps_is_measured_as_it_goes_on_the_whole() -> None:
     mover, = measured(falling, 2.4)
 
-    assert mover.velocity == (0, pytest.approx(30 / 0.45, rel=0.12))
+    assert mover.velocity == (0, pytest.approx(30 / 0.45, rel=0.12)) and mover.goes_in_steps
 
 
 def test_what_goes_aslant_is_measured_along_its_way() -> None:

@@ -131,7 +131,8 @@ def _mover(followed: _Followed, shot: Shot) -> Mover:
 
     return Mover(front=(left + front[0] * across, top + front[1] * down),
                  size=((blob.right - blob.left) * across, (blob.bottom - blob.top) * down),
-                 velocity=(way[0] * speed * across, way[1] * speed * down), at=shot.at)
+                 velocity=(way[0] * speed * across, way[1] * speed * down), at=shot.at,
+                 goes_in_steps=followed.heading.goes_in_steps)
 
 
 def _front(blob: Blob, way: tuple[float, float]) -> tuple[float, float]:

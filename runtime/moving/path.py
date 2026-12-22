@@ -11,6 +11,8 @@ MOST_ASIDE_IN_PIXELS = 1.5
 MOST_ASIDE_SHARE = 0.08
 MOST_OFF_IN_PIXELS = 0.8
 MOST_OFF_SHARE_OF_A_STEP = 0.35      # what goes in steps is never more than half a step from its mean place
+REST_SHARE_OF_A_STEP = 0.15
+SHARE_OF_RESTS = 0.3                 # of the times it was seen again: less is one view that came too soon
 LONGEST_REST = 1.6                   # in the longest rest it took between two steps: more, and it has stopped
 
 
@@ -27,6 +29,7 @@ class Heading:
     speed: float                     # in pixels a second
     way_done: float                  # in pixels
     shots: int
+    goes_in_steps: bool              # it is seen to rest between two of its places
 
 
 def heading_of(steps: list[Step]) -> Heading | None:
@@ -60,7 +63,13 @@ def _steady(steps: list[Step]) -> Heading | None:
 
     speed = _speed_if_even(moments, along)
 
-    return Heading(way, speed, way_done, len(steps)) if speed is not None else None
+    if speed is None:
+        return None
+
+    done = [after - before for before, after in pairwise(along)]
+    rests = sum(step <= REST_SHARE_OF_A_STEP * max(done) for step in done)
+
+    return Heading(way, speed, way_done, len(steps), rests >= SHARE_OF_RESTS * len(done))
 
 
 def _goes_on(moments: list[float], along: list[float]) -> bool:

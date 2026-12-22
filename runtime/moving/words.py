@@ -7,9 +7,11 @@ from ..perception.schema import Region
 from .schema import Mover, Point
 
 MEASURED = "Measured on this Mac:"
-MOVER = "something {width} wide and {height} high{place} goes {way} at {speed} points a second. {then}"
+MOVER = "something {width} wide and {height} high{place} goes {way}{steps} at {speed} points a second. {then}"
+STEPS = " in steps"
 AROUND = ", around {point} in the picture,"
-THEN = "When your first line runs, its front is at {point} going {way}."
+THEN_FRONT = "When your first line runs, its front is at "
+THEN = THEN_FRONT + "{point} going {way}."
 THEN_GONE = "When your first line runs, it is out of the picture."
 SLOWEST_SHARE = 0.25                 # of its speed: less than this along an axis is no way of its own
 
@@ -35,11 +37,16 @@ def of(movers: Iterable[Mover], shown: Region, pictured_at: float, runs_at: floa
                                  for mover, place in zip(told, places, strict=True))))
 
 
+def tells_an_even_way(note: str) -> bool:
+    """Whether the note of a picture tells of something that goes on evenly, and not in steps with a rest between them."""
+    return note.count(THEN_FRONT) > note.count(f"{STEPS} at ")
+
+
 def _mover(mover: Mover, place: str, then: str) -> str:
     width, height = (round(side) for side in mover.size)
 
-    return MOVER.format(width=width, height=height, place=place, way=_way(mover.velocity), speed=round(mover.speed),
-                        then=then)
+    return MOVER.format(width=width, height=height, place=place, way=_way(mover.velocity),
+                        steps=STEPS if mover.goes_in_steps else "", speed=round(mover.speed), then=then)
 
 
 def _then(mover: Mover, shown: Region, runs_at: float) -> str:

@@ -11,6 +11,7 @@ class Mover:
     size: Point           # its width and its height, in points
     velocity: Point       # in points a second
     at: float             # when it was there
+    goes_in_steps: bool = False
 
     @property
     def speed(self) -> float:

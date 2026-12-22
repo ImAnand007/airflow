@@ -11,7 +11,10 @@ STAY_ON_WATCH = (
     "which something happens. But if the command asks to act, or to be told, when something happens and that has not "
     "happened yet, do not answer or reply done: first set up everything that can be set up now, then reply only wait "
     "\"what you wait for\". You stay on watch and get a turn when the screen changes: once it "
-    "shows in the elements, the text or the notes, act on it at once, before any other wait."
+    "shows in the elements, the text or the notes, act on it at once, before any other wait. Only when the picture "
+    "already shows the very thing that will change, such as a light that is off or a door that is shut, reply instead "
+    "wait #N x y with its point and, under it, the line to run: it runs the moment that point changes. Never guess the "
+    "point."
 )
 CONDITIONS = "conditions"
 COURTESY = "courtesy"
