@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+NO_CREDIT_STATUS = 402
+RATE_LIMIT_STATUS = 429
+
 
 class BrainError(RuntimeError):
     def __init__(self, message: str, status_code: int | None = None, *, is_uncharged: bool = False) -> None:
@@ -19,6 +22,20 @@ class Unanswered(BrainError):
     def is_passing(self) -> bool:
         """The connection failed or went silent, which says nothing about the request."""
         return True
+
+
+class Throttled(BrainError):
+    @property
+    def is_passing(self) -> bool:
+        """An API takes the same request again in a moment; a subscription at its limit does not, and is no such error."""
+        return True
+
+
+def api_error(message: str, status_code: int | None, *, is_uncharged: bool = False) -> BrainError:
+    """The error for a request an API failed, by the status it gave."""
+    kind = Throttled if status_code == RATE_LIMIT_STATUS else BrainError
+
+    return kind(message, status_code, is_uncharged=is_uncharged)
 
 
 class Interrupted(BrainError):

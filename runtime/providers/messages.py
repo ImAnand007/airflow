@@ -5,7 +5,7 @@ from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
 
 from ..completions import StreamFailure
-from ..errors import BrainError
+from ..errors import api_error
 from ..usage import failure_status
 
 MAXIMUM_EVENT_CHARACTERS = 64 * 1024
@@ -83,7 +83,7 @@ def message_events(lines: Iterable[str]) -> Iterator[MessageEvent]:
         event = _decoded(payload)
         kind = event.get("type")
         if kind == _ERROR:
-            raise BrainError("anthropic failed", failure_status(event.get("error")))
+            raise api_error("anthropic failed", failure_status(event.get("error")))
         if kind in (_MESSAGE_START, _MESSAGE_DELTA):
             yield MessageEvent(usage=_usage(event), stop_reason=_stop_reason(event))
             continue

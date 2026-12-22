@@ -67,18 +67,18 @@ class Dispatch:
     def _run(self, request: Request) -> Iterator[Action]:
         revision = self.controls.revision
         ticket = revision.ticket() if revision else None
-        yielded = is_quota = False
+        yielded = needs_backup = False
         pauses = iter(self.resend_pauses)
-        while not is_quota:
+        while not needs_backup:
             try:
                 for action in self._attempt(self.primary, request, ticket):
                     yielded = True
                     yield action
                 return
             except BrainError as error:
-                is_quota = error.status_code in (402, 429)
-                pause = next(pauses, None) if error.is_passing else None
-                if yielded or pause is None and not (is_quota and self.controls.backup):
+                needs_backup = error.status_code in (402, 429) and self.controls.backup is not None
+                pause = next(pauses, None) if error.is_passing and not needs_backup else None
+                if yielded or pause is None and not needs_backup:
                     raise
 
             self._pause(pause or 0.0)

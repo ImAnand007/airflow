@@ -95,6 +95,9 @@ January 1, 2027.
 An optional backup account can send a request once when the primary returns HTTP 402 (quota) or
 429 (rate limit) before any action has run. The backup is given a fresh exchange, and the picture
 only when it reads pictures; a retry that would expose additional window content is still refused.
+Without a backup, a rate limit of an API is waited out like a lost connection, for about 15 seconds
+and only before any action has run. A quota that ran out and a subscription at its limit are not
+sent again.
 
 ## Route by kind and account
 

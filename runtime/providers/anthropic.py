@@ -13,7 +13,7 @@ from .. import local_endpoint, secrets
 from ..actions import Action, LineStream
 from ..axtree import ROOT
 from ..completions import CUT_REPLY, MAXIMUM_REPLY_CHARACTERS, ReplyCut, StreamFailure
-from ..errors import BrainError, Interrupted
+from ..errors import BrainError, Interrupted, api_error
 from ..interruption import guarded_lines
 from ..planner import Call, element_counts, pictured_frame, request_timeout, system_prompt, user_message
 from ..retrying import lost_error
@@ -195,7 +195,7 @@ class AnthropicBrain:
             with self.http.stream("POST", self.base_url + MESSAGES_PATH, json=body,
                                   headers=_headers(self.api_key)) as response:
                 if response.status_code != 200:
-                    raise BrainError(f"anthropic HTTP {response.status_code}", response.status_code, is_uncharged=True)
+                    raise api_error(f"anthropic HTTP {response.status_code}", response.status_code, is_uncharged=True)
                 lines = response.iter_lines()
                 if self.guard is not None:
                     lines = guarded_lines(lines, self.guard)
@@ -221,7 +221,7 @@ class AnthropicBrain:
         except ReplyCut:
             raise BrainError(f"{self.provider}: {CUT_REPLY}") from None
         except StreamFailure as failure:
-            raise BrainError("anthropic stream failed", failure.status_code) from None
+            raise api_error("anthropic stream failed", failure.status_code) from None
         except httpx.HTTPError as error:
             raise lost_error(error, self.provider) from None
         except Interrupted:

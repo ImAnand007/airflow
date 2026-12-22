@@ -6,8 +6,8 @@ from typing import TYPE_CHECKING
 import httpx
 
 from . import model_options
-from .completions import ReplyCut, refusal_mentions_reasoning, refusal_reason, refuses_pictures
-from .errors import BrainError, Unanswered
+from .completions import ReplyCut, refusal_mentions_reasoning, refusal_reason, refusal_status, refuses_pictures
+from .errors import BrainError, Unanswered, api_error
 from .providers import registry
 
 if TYPE_CHECKING:
@@ -43,7 +43,7 @@ def refusal_error(response: httpx.Response, provider: str) -> BrainError:
     reason = refusal_reason(response)
     message = f"{provider} HTTP {response.status_code}"
 
-    return BrainError(message if reason is None else f"{message}: {reason}", response.status_code, is_uncharged=True)
+    return api_error(message if reason is None else f"{message}: {reason}", refusal_status(response), is_uncharged=True)
 
 
 def lost_error(error: httpx.HTTPError, provider: str) -> Unanswered:

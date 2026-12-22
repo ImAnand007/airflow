@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING
 import httpx
 
 from .actions import Action, LineStream
+from .errors import NO_CREDIT_STATUS, RATE_LIMIT_STATUS
 from .usage import failure_status, fields, read_chat_usage
 
 if TYPE_CHECKING:
@@ -29,16 +30,25 @@ class StreamFailure(ValueError):
         self.status_code = failure_status(error)
 
 
-def _message_of(response: httpx.Response) -> str | None:
+def _error_of(response: httpx.Response) -> dict[str, object]:
     try:
         body = json.loads(response.read())
     except (ValueError, RecursionError):
-        return None
-    if not isinstance(body, dict):
-        return None
+        return {}
 
-    error = body.get("error")
-    message = error.get("message") if isinstance(error, dict) else None
+    return fields(fields(body).get("error"))
+
+
+def refusal_status(response: httpx.Response) -> int:
+    """The status of a refusal, read as no credit when a rate limit is really a quota that ran out."""
+    if response.status_code == RATE_LIMIT_STATUS and failure_status(_error_of(response)) == NO_CREDIT_STATUS:
+        return NO_CREDIT_STATUS
+
+    return response.status_code
+
+
+def _message_of(response: httpx.Response) -> str | None:
+    message = _error_of(response).get("message")
     if not isinstance(message, str) or not message.strip():
         return None
 

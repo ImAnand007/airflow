@@ -4,13 +4,16 @@ import math
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+from .errors import NO_CREDIT_STATUS, RATE_LIMIT_STATUS
+
 if TYPE_CHECKING:
     from .planner import Call
 
 _MAXIMUM_COUNT = (1 << 31) - 1
 _AUTH_ERRORS = frozenset({"authentication_failed", "authentication_error", "invalid_api_key", "unauthorized"})
 _LIMIT_ERRORS = frozenset({"rate_limit", "rate_limit_exceeded", "rate_limit_error", "usage_limit_reached",
-                           "insufficient_quota", "resource_exhausted"})
+                           "resource_exhausted"})
+_CREDIT_ERROR = "insufficient_quota"
 _SERVICE_ERRORS = {"api_error": 500, "timeout_error": 504, "overloaded_error": 529}
 
 
@@ -32,8 +35,10 @@ def failure_status(error: object) -> int | None:
             return int(code)
         if code.lower() in _AUTH_ERRORS:
             return 401
+        if code.lower() == _CREDIT_ERROR:
+            return NO_CREDIT_STATUS
         if code.lower() in _LIMIT_ERRORS:
-            return 429
+            return RATE_LIMIT_STATUS
         if code.lower() in _SERVICE_ERRORS:
             return _SERVICE_ERRORS[code.lower()]
 
