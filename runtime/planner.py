@@ -14,7 +14,7 @@ from .axtree import Snapshot
 from .completions import CUT_REPLY, ReplyCut, StreamFailure, actions_from_stream
 from .errors import BrainError, Interrupted, Unanswered
 from .interruption import guarded_lines
-from .prompt import LOOK_FIRST as LOOK_FIRST, LOOK_LINE as LOOK_LINE, _read_prompt_file as _read_prompt_file
+from .prompt import LOOK_LINE as LOOK_LINE, _read_prompt_file as _read_prompt_file
 from .prompt import system_prompt
 from .providers import registry as provider_directory
 from .request import element_counts as element_counts, pictured_frame as pictured_frame

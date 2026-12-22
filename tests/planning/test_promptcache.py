@@ -4,7 +4,8 @@ import io
 
 import pytest
 
-from runtime.planner import LOOK_FIRST, LOOK_LINE, _read_prompt_file, system_prompt
+from runtime.planner import LOOK_LINE, _read_prompt_file, system_prompt
+from runtime.prompt import PICTURE_LINES
 
 
 class FakeFiles:
@@ -60,5 +61,12 @@ def test_system_prompt_reapplies_the_look_filter_without_caching_the_result(monk
 
     assert system_prompt() == without_look
     assert any(line.startswith(LOOK_LINE) for line in with_look.splitlines())
-    assert LOOK_FIRST not in without_look
     assert not any(line.startswith(LOOK_LINE) for line in without_look.splitlines())
+
+
+def test_every_line_about_pictures_is_left_out_when_none_is_sent(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("FREEFALL_LOOK", "1")
+    with_look, without_look = system_prompt(), system_prompt(allow_picture=False)
+
+    assert all(any(line.startswith(start) for line in with_look.splitlines()) for start in PICTURE_LINES)
+    assert "look first" not in without_look and "rulers" not in without_look
