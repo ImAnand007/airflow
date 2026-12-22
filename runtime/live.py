@@ -1478,7 +1478,7 @@ class LiveCommand(LiveMemory, ResultNavigation, ScreenNavigation, statusflags.St
         app = self._bundle() if learning else ""
         turns = int(config().get("task_rounds", 16))
         given = dict(history=done + local.executed, forbid=forbid, permit=permit,
-                     max_rounds=longtask.AutomaticTurns(turns) if step.intent == "task" or use.is_task else turns)
+                     max_rounds=turns if step.intent == "answer" else longtask.AutomaticTurns(turns))
         seen = getattr(local, "seen", None)
         if (not local.actions and plancontext.seen_is_current(seen, self.session.reader)
                 and browserread.snapshot_browser_matches(seen[0], self.session.reader)):

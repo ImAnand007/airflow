@@ -116,7 +116,7 @@ def test_a_chain_of_followups_keeps_the_task_nature() -> None:
     assert isinstance(cloud.rounds[-1], longtask.AutomaticTurns)
 
 
-def test_a_followup_after_a_request_that_is_no_task_gets_no_automatic_turns() -> None:
+def test_a_request_that_is_not_known_as_a_task_keeps_its_turns_while_it_advances() -> None:
     table = {"type hello": [(0, "other", BRAIN, None, "type hello")],
              "now drag it": [(0, "none", BRAIN, None, "now drag it")]}
     cloud = RecordingCloud([])
@@ -126,7 +126,7 @@ def test_a_followup_after_a_request_that_is_no_task_gets_no_automatic_turns() ->
 
     ask_again(lc, "now drag it")
 
-    assert not isinstance(cloud.rounds[-1], longtask.AutomaticTurns)
+    assert isinstance(cloud.rounds[-1], longtask.AutomaticTurns)
 
 
 def test_the_followup_planner_is_told_the_earlier_request() -> None:
