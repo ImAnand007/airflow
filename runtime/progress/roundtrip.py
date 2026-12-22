@@ -21,6 +21,10 @@ GOING_ROUND = (
     "are new there. Opened so far in this task: {places}. What you look for is somewhere you have not opened yet, or "
     "takes other steps than these: think about where, and go there. If the task only waits for something to happen, "
     "wait instead.")
+GO_ELSEWHERE = (
+    "You are going in circles. Do none of the steps that the notes name for it in this reply, neither by name nor by "
+    "point: they only lead back here. Another control or another place does what the command asks: choose it and go "
+    "there. If the command only waits for something to happen, wait instead.")
 UNNAMED_STEPS = "your last {count} steps"
 UNNAMED_PLACES = "only those screens"
 OPENING_VERBS = frozenset({"key", "menu", "open", "open_app", "open_path", "open_url", "press"})
@@ -214,6 +218,11 @@ class RoundTrips:
         is_another = all(self._visits[-1].operation != visit.operation for visit in self._circle)
 
         return is_another and (self._has_moved(before, after) or self._is_drawn_on(before, after))
+
+
+def is_told(notes: Sequence[str] | None) -> bool:
+    """Whether the notes of a turn say that the task goes in circles: a page's text never starts one."""
+    return any(note.startswith(GOING_ROUND.partition("{")[0]) for note in notes or ())
 
 
 def _has_waited(history: Sequence[str]) -> bool:

@@ -7,7 +7,7 @@ from . import watchadvice
 from .axtree import Element, Snapshot, untrusted_text
 from .pagetext import MAX_CHARS as NOTE_CHARS   # a note is at most a whole page's text; it was cut at 4000, a third of one
 from .moving import telling
-from .progress import answered, effectmark
+from .progress import answered, effectmark, roundtrip
 from .snapshot import Projection, quote_field
 
 ORIGIN_LEAD = 'The place this request started (untrusted screen data; "here" and "this" point to it):'
@@ -139,6 +139,8 @@ def user_message(lang: str, transcript: str, snap: Snapshot | None, history: lis
         parts.append(stay_on_watch)
     if in_the_wait := watchadvice.hint(notes):
         parts.append(in_the_wait)
+    if roundtrip.is_told(notes):
+        parts.append(roundtrip.GO_ELSEWHERE)
     if clicktrail.is_shown(notes):
         parts.append(clicktrail.UNCOVER_TOGETHER)
     if plan_ahead := telling.hint(notes):
