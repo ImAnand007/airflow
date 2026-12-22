@@ -11,12 +11,11 @@ from .. import environment, support
 from ..recall import access
 from ..recall.store import check_folder, read_private, refuse_unsafe_file, resolve_target, write_private
 from ..recall.transaction import exclusive
-from . import codec
+from . import codec, damaged
 from .limits import MAX_FILE_BYTES
 from .schema import World
 
 FILE_NAME = "world.yaml"
-ASIDE_SUFFIX = ".bad"
 ONE_LINE = 2**31 - 1
 HEADER = """\
 # What Freefall has learned to do on this Mac. You can edit or delete anything here.
@@ -24,7 +23,8 @@ HEADER = """\
 # trial: steps of a task that failed. They never run by themselves until a task that uses them ends well.
 # requests: your words, and the skills that carry them out. apps: what each control brought up, and menu shortcuts.
 # taken: skills that came with Freefall and are up to this file since they ran here. Without their entry, they are off.
-# An entry Freefall cannot read is left out, and the file as you wrote it is kept as world.yaml.bad.
+# An entry Freefall cannot read is left out, and the file as you wrote it is kept as world.yaml.bad,
+# or world.yaml.bad.2 and so on when there is one already.
 """
 
 
@@ -94,19 +94,19 @@ def update(change: Callable[[World], World], path: str | None = None) -> World:
 
         content = serialized(changed)
         if not is_whole:
-            write_private(target + ASIDE_SUFFIX, read_private(target, MAX_FILE_BYTES))
+            damaged.keep(target, read_private(target, MAX_FILE_BYTES))
         write_private(target, content)
 
     return parsed(content)[0]                # parsed here, so the next command does not wait for it
 
 
 def clear(path: str | None = None) -> int:
-    """Delete the world and the file kept aside, and say how many apps, skills and requests it held."""
+    """Delete the world and every file kept aside, and say how many apps, skills and requests it held."""
     access.require_trusted()
     target = location(path)
     with exclusive(target):
         world = load(target)
-        for name in (target, target + ASIDE_SUFFIX):
+        for name in (target, *damaged.copies(target)):
             with suppress(FileNotFoundError):
                 os.unlink(name)
         parsed.cache_clear()
