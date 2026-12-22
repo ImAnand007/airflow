@@ -8,6 +8,7 @@ from itertools import pairwise
 
 from ..lang import available, document, fold
 from ..phrases import PhraseIndex
+from ..quoted import find_spans, is_inside
 from .fields import PLACEHOLDER
 
 NUMBER = "number"                   # a hole with this name takes nothing but a number, and one with the next, a file
@@ -135,9 +136,11 @@ def values_in(request: tuple[tuple[Words, ...], Words], sentence: Sentence) -> d
     for name, hole, before in zip(names, holes, runs, strict=False):
         if not values[name] and _ends_in(before, dictation):
             values[name] = _dictated(sentence, hole)
-    has_all = all(value and _fits(name, value) for name, value in values.items())
+    if not all(value and _fits(name, value) for name, value in values.items()):
+        return None
 
-    return values if has_all else None
+    is_described = any(_describes(sentence, hole, before) for hole, before in zip(holes, runs, strict=False))
+    return None if is_described else values
 
 
 def places(run: Sequence[str], words: Sequence[str]) -> list[int]:
@@ -183,6 +186,22 @@ def _value(sentence: Sentence, hole: slice) -> str:
     is_hidden = transcript[:words[0].start].endswith(".")
 
     return text if is_name and not is_hidden else ""
+
+
+def _describes(sentence: Sentence, hole: slice, before: Words) -> bool:
+    """Whether words stand where a value does and only say what it is, as "after Lima" and "uppercase" do.
+
+    Quoted, written with a capital letter, dictated or called a word ("the word all"), they are the value.
+    """
+    words, lang = sentence.words[hole], sentence.lang
+    is_whole = _ends_in(before, phrases(lang, "world", "dictation"))
+    is_called_a_word = len(words) == 1 and _ends_in(before, phrases(lang, "world", "word_nouns"))
+    if is_whole or is_called_a_word or words[0].text[0].isupper():
+        return False
+    if is_inside(find_spans(sentence.text), words[0].start, words[-1].end):
+        return False
+
+    return bool(phrases(lang, "world", "describes").width_at(tuple(word.folded for word in words), 0))
 
 
 def _dictated(sentence: Sentence, hole: slice) -> str:

@@ -1046,6 +1046,13 @@ world:
              "me puedes", "me podrías", "quiero que", "necesito que", "te pido que", quiero, necesito, quisiera]
   # Lo que viene después de esto, al final de un pedido, es un texto entero y no un nombre.
   dictation: ["que diga", "que digan", "con el texto", "con la frase"]
+  # Un valor que empieza con algo de esto solo dice cuál es ("una carpeta llamada así", "renombrala a mayúsculas",
+  # "reemplazá todo por hola"): se planifica, salvo entre comillas, con mayúscula inicial o si se dice que es una
+  # palabra.
+  describes: [así, como, según, después, antes, tras, desde, hasta, hacia, entre, por, igual, mayúsculas, mayúscula,
+              minúsculas, minúscula, todo, toda, todos, todas, nada, algo, cualquier, cualquiera, comas, puntos,
+              espacios]
+  word_nouns: [palabra]
   # Lo que sigue a una conjunción nunca se separa de lo anterior cuando dice algo de esto: vuelve sobre lo anterior
   # o sobre la pantalla como estaba, o les pone una condición o un orden a las dos partes.
   refers_back: [lo, "me la", "me los", "me las", "se la", "se los", "se las", esto, eso, este, esta, estos, estas, ese,
