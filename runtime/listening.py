@@ -111,8 +111,8 @@ def listen(source, backend, live: LiveCommand, default_lang: str, on_partial=Non
             command = meant(text, lang) if text else None
             if command is not None and not accepted and not typing and not is_rejected:
                 accepted = accept()
-            if command and is_rejected and not typing:
-                voice.stop_other_command(command)
+            if not accepted and not typing:
+                voice.stop_other_command(command or text, command is not None)
             if second is not None and accepted and command and not typing and not live.fired and replay.is_available:
                 current = may_replay(live.ex.stop, utterance_stop, should_stop)
                 skip = not current or negation.guard(command, lang).holds

@@ -36,6 +36,7 @@ class LangPack:
     risk_labels: dict = field(default_factory=dict)
     fast: dict = field(default_factory=dict)
     stop_phrases: list = field(default_factory=list)
+    stop_names: list = field(default_factory=list)
 
     def question(self, risk: str, what: str) -> str:
         qs = self.confirm.get("questions", {})
@@ -100,7 +101,8 @@ def load(code: str) -> LangPack:
     d = document(code)
     return LangPack(code=d["code"], name=d.get("name", code), stt=d["stt"], confirm=d.get("confirm", {}),
                     risk_labels=d.get("risk_labels", {}), fast=d.get("fast", {}),
-                    stop_phrases=[str(phrase) for phrase in d.get("stop_phrases") or []])
+                    stop_phrases=[str(phrase) for phrase in d.get("stop_phrases") or []],
+                    stop_names=[str(name) for name in d.get("stop_names") or []])
 
 
 def all_packs() -> list[LangPack]:

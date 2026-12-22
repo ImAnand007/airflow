@@ -34,6 +34,27 @@ def test_a_wake_phrase_heard_only_at_the_end_still_stops_a_typed_command() -> No
     assert is_stopped_by("che, pará", WakeWord(), partials=())
 
 
+@pytest.mark.parametrize("said, activation", [
+    ("Freefall, pará", WakeWord()), ("free fall stop", WakeWord()), ("Freefall, stop", Key([True, True, False])),
+])
+def test_a_stop_after_the_bare_name_stops_a_typed_command(said: str, activation: object) -> None:
+    assert is_stopped_by(said, activation)
+
+
+@pytest.mark.parametrize("said", ["stop", "Freefall", "Freefall, abrí notas", "ahora pará la música"])
+def test_what_was_not_said_to_the_agent_leaves_a_typed_command_running(said: str) -> None:
+    assert not is_stopped_by(said, WakeWord())
+
+
+def test_a_stop_after_the_bare_name_does_not_open_a_command() -> None:
+    live = FakeLive()
+
+    reports = list(listen(CHUNKS, Speech(("Freefall, pará",), "Freefall, pará"), live, "es", once=True,
+                          activation=WakeWord(), endpointer_factory=lambda: Script(["start", None, "end"])))
+
+    assert not reports and not live.ex.stop.is_set()
+
+
 def test_another_sentence_leaves_a_typed_command_running() -> None:
     assert not is_stopped_by("abrí el documento para mañana", Key([True, True, False]))
 

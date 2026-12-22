@@ -51,6 +51,12 @@ def _stop_phrases() -> tuple[_Phrases, _Phrases]:
 
 
 @lru_cache(maxsize=1)
+def _stop_names() -> _Phrases:
+    names = {tuple(_WORDS.findall(fold(name))) for pack in all_packs() for name in pack.stop_names}
+    return frozenset(names - {()})
+
+
+@lru_cache(maxsize=1)
 def _stop_words() -> tuple[str, ...]:
     return tuple(sorted({word for pack in all_packs() for phrase in pack.stop_phrases for word in phrase.split()}))
 
@@ -94,19 +100,26 @@ def _only_stop_commands(words: tuple[str, ...], phrases: _Phrases) -> bool:
 
 
 def is_stop_phrase(text: str) -> bool:
-    """Recognize a short stop command, with only a wake phrase before it and fillers around it."""
+    """Recognize a short stop command, with only a wake phrase or the name before it and fillers around it."""
     said = text or ""
     words = tuple(_WORDS.findall(fold(_wake().strip(said, "") or said)))
     if not words or len(words) > LONGEST_STOP_IN_WORDS:
         return False
 
     phrases, fillers = _stop_phrases()
-    while words not in phrases and (width := _filler_width(words, fillers, leading=True)):
+    openings = fillers | _stop_names()
+    while words not in phrases and (width := _filler_width(words, openings, leading=True)):
         words = words[width:]
     while words not in phrases and (width := _filler_width(words, fillers, leading=False)):
         words = words[:-width]
 
     return _only_stop_commands(words, phrases)
+
+
+def is_named_stop(text: str) -> bool:
+    """Recognize a short stop command that opens with the product name."""
+    words = tuple(_WORDS.findall(fold(text or "")))
+    return bool(_filler_width(words, _stop_names(), leading=True)) and is_stop_phrase(text)
 
 
 class StopListener:

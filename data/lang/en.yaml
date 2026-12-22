@@ -35,6 +35,8 @@ confirm:
 stop_phrases: ["stop", "stop it", "that's enough", "enough", "halt", "cancel", "stop now", "okay stop", "ok stop",
     "stop it now", "stop it right now", "stop right now", "stop immediately", "stop right away", "stop this instant", "stop at once",
     "stop that", "stop everything", "cancel that", "cancel it"]
+# The product name, accepted right before a stop phrase ("Freefall, stop") and nowhere else.
+stop_names: ["freefall", "free fall"]
 exact_risk_labels:
   pay: [transfer, transfer now]
 risk_labels:

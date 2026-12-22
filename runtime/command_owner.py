@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import threading
 
-from .hush import is_stop_phrase
+from .hush import is_named_stop, is_stop_phrase
 
 _NO_OWNER = object()
 
@@ -61,9 +61,10 @@ class VoiceLease:
 
         return True
 
-    def stop_other_command(self, text: str) -> None:
-        """Stop the typed command that kept this utterance out, when a stop phrase was said."""
-        if self._owner is None or not is_stop_phrase(text):
+    def stop_other_command(self, text: str, is_addressed: bool) -> None:
+        """Stop the typed command that kept this utterance out, when a stop phrase was said to the agent."""
+        is_stop = is_stop_phrase if is_addressed else is_named_stop
+        if self._owner is None or not is_stop(text):
             return
 
         token = object()
