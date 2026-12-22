@@ -117,7 +117,7 @@ def test_a_point_of_a_page_that_is_no_longer_bare_is_stale(change: dict) -> None
     assert played(page(), PAGE, **change) == BOTH[1][:1]
 
 
-@pytest.mark.parametrize("first", ["press #1 300 200", 'type "Title"', "key escape", "key enter"])
+@pytest.mark.parametrize("first", ["press #1 300 200", 'type "Title"', "key escape", "key tab"])
 @pytest.mark.parametrize("second", ["press #1 300 200", "menu #1 300 200", "drag #1 300 200 100 100"])
 def test_a_line_runs_on_the_point_that_the_step_before_it_in_the_reply_drew_again(
         first: str, second: str, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -132,6 +132,37 @@ def test_a_line_runs_on_the_point_that_the_step_before_it_in_the_reply_drew_agai
 @pytest.mark.parametrize("first", ["key pagedown", "key cmd+down", "scroll down", "drag #1 300 200 100 100"])
 def test_a_point_is_stale_after_a_step_that_may_have_moved_what_is_at_it(first: str) -> None:
     assert played(whiteboard(), CANVAS, first=first) == [first]
+
+
+BODY = Element(9, "AXTextArea", "textarea", "Body", frame=[1.0, 1.0, 5.0, 5.0], handle="body", focused=True,
+               in_web=True)
+ADDRESS = Element(9, "AXTextField", "textfield", "", value="B5", frame=[1.0, 1.0, 50.0, 9.0], handle="address",
+                  in_web=True)
+DOUBLE_CLICK = "open #1 300 200"
+
+
+def with_field(field: Element) -> Snapshot:
+    return replace(whiteboard(), elements=[*whiteboard().elements, field])
+
+
+@pytest.mark.parametrize("first", [
+    'type "Plan\\nDraft for Ana"', "paste", "key enter", "key delete", "key shift+enter",
+    'key enter\ntype "Draft for Ana"', "key delete\nkey escape", "key enter\npress #1 100 100"])
+def test_a_point_is_stale_once_the_reply_moved_the_lines_below_it_in_what_the_page_draws(first: str) -> None:
+    assert played(whiteboard(), CANVAS, first=first, second=DOUBLE_CLICK) == first.split("\n")
+
+
+def test_a_point_is_stale_after_any_text_typed_in_a_document_where_it_pushes_the_words_after_it() -> None:
+    assert played(with_field(BODY), CANVAS, first='type "Draft"', second=DOUBLE_CLICK) == ['type "Draft"']
+
+
+@pytest.mark.parametrize("first", ['type "Tea\\n12"', "key enter", "key delete"])
+def test_a_point_of_a_sheet_whose_cells_never_move_runs_after_its_own_text_or_key(first: str) -> None:
+    assert played(with_field(ADDRESS), CANVAS, first=first, second=DOUBLE_CLICK) == [first, DOUBLE_CLICK]
+
+
+def test_a_point_that_still_looks_as_planned_runs_after_the_lines_of_another_place_moved() -> None:
+    assert played(whiteboard(), CANVAS, first="key enter", second="open #1 100 100") == ["key enter", "open #1 100 100"]
 
 
 def planned_line(planned: Snapshot, fresh: Snapshot) -> PointLine:

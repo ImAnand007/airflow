@@ -9,6 +9,7 @@ from ..desktopstate.enums import RevisionKind
 from ..desktopstate.guard import StructuralGuard, StructuralReads, visual_sink
 from ..ground import is_frame
 from ..longtask import signature
+from ..ownstep import moves_lines
 from ..picturebudget import PictureContext, take_context
 from ..revision import NOTHING_DRAWN
 from ..safety import classify, is_erase
@@ -32,7 +33,7 @@ class WatchCreator(Protocol):
 
 
 FINAL_REASONS = frozenset({"stopped", "query_changed", "selection"})
-UNSETTLED_REASONS = frozenset({"content", "changed_during_read", "changed_during_refresh", "unstable_refresh"})
+REDRAWN_REASONS = frozenset({"region", "content", "changed_during_read", "changed_during_refresh", "unstable_refresh"})
 
 
 @dataclass(frozen=True)
@@ -50,7 +51,7 @@ class VisualTurn:
         self._watch_factory = watch_factory
         self._reads = reads
         self._structural = StructuralGuard()
-        self._armed = False
+        self._armed = self._has_moved_lines = False
         self._bound: _Bound | None = None
         self._row: Element | None = None
         self._edit_matches: bool | None = None
@@ -78,7 +79,7 @@ class VisualTurn:
     def begin(self, screen: PictureScreen, snapshot: Snapshot, initial: View | None) -> None:
         """Arm the guard for one visual turn bound to this snapshot and view."""
         self._close_watch()
-        self._armed = True
+        self._armed, self._has_moved_lines = True, False
         if self._is_stopped() or not is_valid_view(initial):
             return
 
@@ -132,6 +133,7 @@ class VisualTurn:
         if checked is not None and self._bound and came_to_nothing(self._unseen, action, self._bound.watch):
             self.reason, checked = NOTHING_DRAWN, None
         self._refused = action if checked is None else None
+        self._has_moved_lines |= checked is not None and moves_lines(action, checked)
         if checked is not None and action.verb in SELECTING_VERBS:
             self._last = located(action, snapshot, checked)     # nothing is read after it, so it is known from here
 
@@ -155,11 +157,9 @@ class VisualTurn:
         has_a_dialog = RevisionKind.DIALOG.value in self._structural.rejection()
         if is_insisted_on(self._refused, action) or not has_a_dialog and looks_the_same(bound.watch, regions):
             return True
-        if self.reason == "region":
-            return self._repaint.keeps_point(self._last, action, snapshot, origin)
 
-        return bool(regions and self.reason in UNSETTLED_REASONS
-                    and is_as_planned(self._last, action, bound.watch, regions)
+        last = None if self._has_moved_lines else self._last
+        return bool(regions and self.reason in REDRAWN_REASONS and is_as_planned(last, action, bound.watch, regions)
                     and self._repaint.is_open_to(action, snapshot, origin))
 
     def _confirmed(self, action: Action, snapshot: Snapshot, origin: list[float] | None,

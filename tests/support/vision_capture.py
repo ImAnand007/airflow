@@ -66,7 +66,8 @@ class PictureReader:
         assert pid == self.snapshot.app["pid"]
         children: list[dict[str, object]] = [
             {"role": element.role, "_ax": element.handle, "frame": element.frame, "in_web": element.in_web,
-             "title": "" if element.kind == "canvas" else element.label}
+             "title": "" if element.kind == "canvas" else element.label,
+             "value": element.value, "focused": element.focused}
             for element in self.snapshot.elements if not element.seen
         ]
         if self.binding.page:

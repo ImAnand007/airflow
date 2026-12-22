@@ -28,10 +28,6 @@ class Repaint:
     is_uncovered: Callable[[Element, Snapshot], bool] | None = None
     is_open_point: Callable[[Action, Snapshot, list[float] | None], bool] | None = None
 
-    def keeps_point(self, last: Action | None, action: Action, snapshot: Snapshot, origin: list[float] | None) -> bool:
-        """Whether the step that ran just before can be what redrew this point, still open to a click."""
-        return can_redraw_place(last, action) and self.is_open_to(action, snapshot, origin)
-
     def is_open_to(self, action: Action, snapshot: Snapshot, origin: list[float] | None) -> bool:
         """Whether a line on a point has no risk and lands on what the planner was shown there."""
         verbs = CLICKS if strictness.is_strict() else POINT_VERBS
