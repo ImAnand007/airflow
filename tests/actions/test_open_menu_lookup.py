@@ -264,3 +264,16 @@ def test_a_window_that_is_not_a_menu_of_the_app_is_not_taken_for_one(layer: int,
 
     assert menus.note_open_menu(menus.MenuLookup(reader, ["p"], 7, 0.0, 0.0, lambda: False)) is None
     assert app.places == []
+
+
+def test_a_menu_whose_window_is_gone_is_closed_even_while_it_still_answers() -> None:
+    app, windows = SilentPageApp(), _windows(liveapps.MENU_LAYER, 7)
+    reader = SimpleNamespace(ax=app, window_infos=lambda: windows)
+    menus.note_open_menu(menus.MenuLookup(reader, ["p"], 7, 0.0, 0.0, lambda: False))
+
+    assert [path for path, *_ in axtree._context_items(reader)] == [("9:00",), ("15:00",)]
+
+    windows.clear()
+
+    assert axtree._context_items(reader) == []
+    assert not axtree.is_context_menu_noted()

@@ -137,6 +137,11 @@ def open_menu_center(reader, pid: int) -> tuple[float, float] | None:
         return None
 
 
+def is_menu_window_gone(reader, pid: int | None) -> bool:
+    """Whether the menu an app was showing in a window is closed: its element may answer long after that."""
+    return pid is not None and open_menu_center(reader, pid) is None
+
+
 def _is_focused_or_main(ax, pid: int, window) -> bool:
     """Whether this window is the one the app calls focused or main: only then is the frontmost of
     several windows in the same place known to be it."""

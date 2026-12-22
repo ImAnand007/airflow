@@ -7,7 +7,7 @@ from dataclasses import dataclass, field
 from vendor.opendive.mac import tree as T
 from vendor.opendive.mac.walk import Limits
 
-from . import ax_labels, controlaction, keyboardfield, placed, scope, surface
+from . import ax_labels, controlaction, keyboardfield, liveapps, placed, scope, surface
 from . import target as command_target, targetwindow, widgetstate
 from .ax_labels import label as _label, plain as plain, shortcut as _shortcut, with_regions as _with_regions
 from .binding import Binding
@@ -73,10 +73,10 @@ CONTEXT_SUB_ITEMS = 12      # of one submenu ("Open With" can list every app)
 WINDOW_UNDER_A_MENU_NODES = 1   # the window node itself: its title and whether it is a dialog
 
 
-def note_context_menu(owner, asked=None) -> None:
-    """`owner` is the live element an open menu hangs from, `asked` the one it was asked of."""
-    _CONTEXT["owner"] = owner
-    _CONTEXT["asked"] = asked
+def note_context_menu(owner, asked=None, window_pid: int | None = None) -> None:
+    """`owner` is the live element an open menu hangs from, `asked` the one it was asked of and
+    `window_pid` the app whose menu window is on the screen, when it has one: gone, the menu is closed."""
+    _CONTEXT.update(owner=owner, asked=asked, window_pid=window_pid)
 
 
 def forget_context_menu() -> None:
@@ -112,7 +112,7 @@ def _context_items(reader) -> list[tuple]:
         return []
     ax = reader.ax
     try:
-        menu = open_menu(ax, owner)
+        menu = None if liveapps.is_menu_window_gone(reader, _CONTEXT.get("window_pid")) else open_menu(ax, owner)
     except Exception:  # noqa: BLE001  the element is gone with its app
         menu = None
     if menu is None:

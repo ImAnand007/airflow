@@ -77,10 +77,16 @@ def _note_first(lookup: MenuLookup, candidates: list[object]) -> object | None:
     """Note the menu a candidate shows; the app may move it while it opens, so look again each time."""
     for handle in candidates:
         if _holds_open_menu(lookup.reader, handle):
-            note_context_menu(handle, _asked(lookup.handles))
+            note_context_menu(handle, _asked(lookup.handles), _window_pid(lookup))
             return handle
 
     return None
+
+
+def _window_pid(lookup: MenuLookup) -> int | None:
+    """The app, when the menu it shows is a window of its own and not a part of its page."""
+    is_shown = lookup.pid and liveapps.open_menu_center(lookup.reader, int(lookup.pid)) is not None
+    return int(lookup.pid) if is_shown else None
 
 
 def _asked(handles: list[object]) -> object | None:
