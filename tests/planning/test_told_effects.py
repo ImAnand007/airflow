@@ -55,6 +55,12 @@ def test_a_step_says_what_it_brought_up() -> None:
         'open #1   -> brought up: row "ticket.pdf", Travel folder')
 
 
+def test_a_clock_that_ticks_is_not_what_a_step_brought_up() -> None:
+    before, after = screen(BACK, texts=("18:58:40", "Opens at 9:01:06 AM")), screen(BACK, texts=("18:58:42", "Saved"))
+
+    assert told("press #2", before, after) == "press #2   -> brought up: Saved"
+
+
 def test_what_a_step_brought_up_is_kept_short() -> None:
     entry = told("press #2", screen(BACK), screen(BACK, texts=tuple(f"paragraph {number} " * 9 for number in range(9))))
 
