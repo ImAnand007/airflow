@@ -8,6 +8,7 @@ from pathlib import Path
 from .. import longtask, look
 from ..fast import Router
 from ..lang import all_packs, fold
+from ..moving import telling
 from ..progress.goals import parse_goal
 from ..routing import activity_like
 from . import outcomes
@@ -146,8 +147,8 @@ class Routing:
 
     def _is_activity(self, request: Request) -> bool:
         """Whether the request names an open-ended activity the rules route as a long task
-        (runtime/routing.py: activity_like)."""
-        return activity_like(request.transcript, request.language)
+        (runtime/routing.py: activity_like). What moves by itself does not wait for a slower and better answer."""
+        return not telling.is_told(request.notes) and activity_like(request.transcript, request.language)
 
     def own_model(self, tier: str, is_activity: bool = False) -> str:
         """The model of this tier when the user left the choice automatic: a task keeps its own

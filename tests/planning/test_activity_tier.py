@@ -4,12 +4,14 @@ from pathlib import Path
 
 import pytest
 
+from runtime.clicktrail import PICTURE_NOTE
 from runtime.escalation import ESCALATION_MODEL
 from runtime.intelligence.catalog import FAST, THINKING
 from runtime.intelligence.native import native_model
 from runtime.intelligence.policy import MENU_ACCOUNTS, Policy, recommended, tier_model
 from runtime.intelligence.request import Request
 from runtime.intelligence.routing import Routing
+from runtime.moving import telling
 
 ACTIVITY = "play chess"
 TASK = "do the thing"
@@ -44,6 +46,14 @@ def test_an_activity_keeps_the_balanced_model_on_a_picture_turn(tmp_path: Path) 
     route = routing(tmp_path, Policy(primary="key")).choose(request(ACTIVITY, picture=PICTURE), None, THINKING)
 
     assert route.model == recommended("key", "balanced") and route.reasoning
+
+
+def test_an_activity_on_a_window_that_moves_by_itself_takes_the_model_that_answers_first(tmp_path: Path) -> None:
+    note = f"{PICTURE_NOTE} #1. {telling.MOVES}"
+    moving = Request("en", ACTIVITY, None, [], [note], picture=PICTURE)
+    route = routing(tmp_path, Policy(primary="key")).choose(moving, None, THINKING)
+
+    assert route.model == tier_model("key", FAST) and not route.reasoning
 
 
 def test_a_one_shot_task_keeps_the_fast_recommendation(tmp_path: Path) -> None:
