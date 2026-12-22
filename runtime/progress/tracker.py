@@ -18,6 +18,7 @@ from .goals import Goal, Outcome, is_rejected
 from .identity import Identities, readback_origin
 from .messages import ALREADY_IN_FRONT, CHANGED_ELSEWHERE, CHANGES_SCREEN, COUNTER_CHANGED, DOCUMENT_APPEARED
 from .messages import GOAL_PENDING, NO_EFFECT, REJECTED, STUCK, UNKNOWN, UNOBSERVABLE, UNVERIFIED
+from .misses import Misses
 from .screen import Screen
 from .stagnation import calm, is_requested_repeat
 from .traces import Gesture
@@ -49,7 +50,7 @@ class Progress:
         self._attempts: deque[tuple[int, int]] = deque(maxlen=MOST_STEPS)
         self._feedback, self._challenged, self._follows_unseen, self._moved_elsewhere = "", False, False, False
         self.cycle_steps = self._goal_reminders = 0
-        self._missed_line, self._missed_run, self._no_effect_run = "", 0, 0
+        self._misses, self._no_effect_run = Misses(), 0
 
     @property
     def ineffective_run(self) -> int:
@@ -210,8 +211,7 @@ class Progress:
     def applied(self, action: Action, snapshot: Snapshot | None = None, entry: int | None = None) -> None:
         """Record the initial state until the action's result can be observed, and the history entry that shows it."""
         self.judge_objection_standing = False
-        if action.line() == self._missed_line:
-            self._missed_line, self._missed_run = "", 0
+        self._misses.clear(action.line())
         if not self.current or action.verb not in CHANGES_SCREEN:
             return
 
@@ -242,13 +242,7 @@ class Progress:
 
     def missed(self, action: Action) -> bool:
         """Count a line that failed or went stale; False when the same line missed three times in a row."""
-        line = action.line()
-        self._missed_run = self._missed_run + 1 if line == self._missed_line else 1
-        self._missed_line = line
-        if self._missed_run < MAX_REPEATS:
-            return True
-
-        return self._halt(action)
+        return self._misses.add(action.line()) < MAX_REPEATS or self._halt(action)
 
     def _check_cycle(self, action: Action) -> bool:
         attempts = list(self._attempts)
