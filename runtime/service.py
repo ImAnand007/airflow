@@ -5,7 +5,7 @@ import threading
 import time
 from typing import TYPE_CHECKING
 
-from . import environment
+from . import environment, lang
 from .audio import MicrophoneUnavailable
 from .conversationrun import run_conversation
 from .languageapply import apply_language, request_language
@@ -291,7 +291,7 @@ class Service:
                 if self._closed:
                     raise RuntimeError("the service is closed")
             try:
-                from . import addressing, announcing, axtree, captureprobe, lang, mem
+                from . import addressing, announcing, axtree, captureprobe, mem
                 from .background import PidBridge
                 from .executor import Executor
                 from .guide import gate
@@ -337,7 +337,7 @@ class Service:
                         addressing.connected_judge(self.connection) if self.connection else None, addressing.limits())
                 from transcription import second as second_hearing
                 self.second = second_hearing.from_config(self.live.router.understood, language=self.lang)
-                self.default_lang = lang.available()[0] if self.lang == "auto" else self.lang
+                self.default_lang = lang.told_in(self.lang)
                 self._check_open()
                 self._idle_release = mem.IdleRelease(self._release_idle_models, mem.idle_release_seconds())
                 self._require_guards()
@@ -350,7 +350,7 @@ class Service:
 
     def _connect_planner(self, automatic: bool) -> Connection | None:
         from .intelligence.connection import configure
-        return configure(self.live, automatic, self._tell_warning)
+        return configure(self.live, automatic, self._tell_warning, lambda: lang.told_in(self.lang))
 
     def _fetch_models(self) -> None:
         """Fetch missing models when a download address is configured."""

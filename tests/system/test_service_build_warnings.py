@@ -15,6 +15,7 @@ from tests.support.server_fakes import FakeSettings
 from tests.system.test_service_startup import LoadingService
 
 PLANNER_WARNING = "Cloud planner unavailable. Check Intelligence settings."
+PLANNER_WARNING_IN_SPANISH = "El planificador en la nube no está disponible. Revisá los ajustes de Inteligencia."
 
 
 def attach_client(service: Service) -> io.StringIO:
@@ -63,3 +64,21 @@ def test_an_unavailable_planner_is_told_once_for_each_choice_of_account(
     connection.refresh()
 
     assert warnings_in(records) == [PLANNER_WARNING, PLANNER_WARNING]
+
+
+@pytest.mark.parametrize(("language", "warning"), [
+    ("es", PLANNER_WARNING_IN_SPANISH), ("en", PLANNER_WARNING), ("auto", PLANNER_WARNING), ("fr", PLANNER_WARNING),
+])
+def test_an_unavailable_planner_is_told_in_the_persons_language(
+        tmp_path: Path, monkeypatch: pytest.MonkeyPatch, language: str, warning: str) -> None:
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("FREEFALL_CLOUD", "1")
+    monkeypatch.setenv("FREEFALL_PLANNER", "retired-vendor")
+    monkeypatch.setenv("FREEFALL_PLANS", str(tmp_path / "plans.json"))
+    service = Service(lang=language, overlay=False)
+    service.live = FakeLive()
+    records = attach_client(service)
+
+    service._connect_planner(True)
+
+    assert warnings_in(records) == [warning]

@@ -6,7 +6,7 @@ from pathlib import Path
 from threading import RLock
 from typing import TYPE_CHECKING
 
-from .. import cloud, providers, support
+from .. import cloud, lang, providers, support
 from ..measurement import Measurement
 from ..metrics import Store
 from ..plancache import PlanCache, configured_path
@@ -23,6 +23,8 @@ from .request import takes_picture
 
 if TYPE_CHECKING:
     from ..live import LiveCommand
+
+UNAVAILABLE_WARNING_KEY = "no_planner"
 
 
 def _build(account: str, selected: str | None = None, latency_routing: bool = False,
@@ -76,13 +78,19 @@ def _build_live_planner(primary: ChatBrain, controls: Controls) -> Brain:
     return LivePlanner(primary, controls)
 
 
+def _english() -> str:
+    return "en"
+
+
 class Connection:
     def __init__(self, live: LiveCommand, folder: Path, warn: Callable[[str], None],
                  choose: Callable[[str], Provider | None] | None = None,
-                 build_live_planner: Callable[[ChatBrain, Controls], Brain] | None = None):
+                 build_live_planner: Callable[[ChatBrain, Controls], Brain] | None = None,
+                 language: Callable[[], str] = _english):
         self.live = live
         self.folder = folder
         self.warn = warn
+        self.language = language
         self.choose = choose
         self.build_live_planner = build_live_planner or _build_live_planner
         self.policy_path = folder / "intelligence.json"
@@ -120,7 +128,7 @@ class Connection:
         """Say that the planner is unavailable once for each choice of account, not at every command."""
         if self._warned != generation:
             self._warned = generation
-            self.warn("Cloud planner unavailable. Check Intelligence settings.")
+            self.warn(lang.warning_words(self.language(), UNAVAILABLE_WARNING_KEY))
 
     def _connect(self, generation: int) -> None:
         account = cloud.planner_name()
@@ -157,11 +165,12 @@ class Connection:
         return self.build_live_planner(primary, controls)
 
 
-def configure(live: LiveCommand, automatic: bool, warn: Callable[[str], None]) -> Connection | None:
+def configure(live: LiveCommand, automatic: bool, warn: Callable[[str], None],
+              language: Callable[[], str] = _english) -> Connection | None:
     """Bind local statistics and the plans location even when every cloud provider is disabled."""
     folder = Path(support.APPLICATION_SUPPORT).expanduser() / support.FOLDER_NAME
     live.measurement = Measurement(Store(folder / "usage.sqlite3"))
-    connection = Connection(live, folder, warn)
+    connection = Connection(live, folder, warn, language=language)
     if not automatic:
         return None
     live.refresh_planner = connection.refresh

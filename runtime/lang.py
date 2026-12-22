@@ -65,6 +65,25 @@ def available() -> list[str]:
     return list(_codes())
 
 
+def told_in(language: str) -> str:
+    """The language the person is told things in: the one they chose, or the first pack when it is detected."""
+    return available()[0] if language == "auto" else language
+
+
+def warning_words(code: str, key: str) -> str:
+    """A warning in a language, or in English when its pack has none."""
+    return _warning(code, key) or _warning("en", key)
+
+
+def _warning(code: str, key: str) -> str:
+    try:
+        warnings = document(code).get("warnings") or {}
+    except (KeyError, ValueError):
+        return ""
+
+    return str(warnings.get(key) or "")
+
+
 @lru_cache(maxsize=1)
 def fallbacks() -> tuple[str, ...]:
     """Languages to try alongside the detected pack on short, ambiguous commands."""
