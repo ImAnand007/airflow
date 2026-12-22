@@ -40,6 +40,9 @@ All notable changes to Freefall are documented in this file. The format is based
   asked for again instead of ending the task.
 - **A press that works and answers an error** is read back instead of being reported as failed, and a
   document saved with a name alone goes to the documents folder.
+- **A request across several apps is learned whole**, also when a value is part of a name, such as the
+  place in "plan the trip to Lima". What a cloud planner taught runs with a local model too.
+- **Text with no place named goes to the page**, not to the address field above it.
 - **Clearer refusals.** Text for an app with no window is refused with the way to open one, a key combo
   whose command is disabled says so, and a planner that only goes between open apps is told what is
   left.
