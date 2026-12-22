@@ -125,8 +125,7 @@ class MovingSurface:
 
     def reply_begins(self) -> None:
         """Decide on what was seen before the first line of a reply: from here on, its own lines draw too."""
-        moves = self._drift.moves()
-        self.is_moving, self._is_known = self.is_moving if moves is None else moves, True
+        self.is_moving, self._is_known = self._drift.moves() or self.is_moving and self._drift.goes_on(), True
         self._replies_in_seconds.append(self.pace.clock() - self.pace.since + SENDING_IN_SECONDS)
 
     def kept_read(self) -> Snapshot | None:

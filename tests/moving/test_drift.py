@@ -74,3 +74,13 @@ def test_a_window_that_changed_its_size_is_compared_from_there_on() -> None:
     drift.saw(view(scene().resize((900, 600)), 2.6))
 
     assert drift.moves() is None
+
+
+def small_and_slow(at: float) -> tuple[Box, ...]:
+    return ((300 + 20 * at, 320, 20, 9),)
+
+
+@pytest.mark.parametrize(("draw", "goes_on"), [
+    (crawling, True), (small_and_slow, True), (lambda at: (), False), (ended_animation, False)])
+def test_a_window_that_was_moving_goes_on_until_it_is_still(draw: Callable[[float], tuple[Box, ...]], goes_on: bool) -> None:
+    assert watched(draw, 2.8).goes_on() is goes_on

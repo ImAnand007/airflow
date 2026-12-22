@@ -56,10 +56,18 @@ class Drift:
             if len(self._steps) < LEAST_STEPS or self._last is None or self._drawn is None:
                 return None
 
-            since = self._steps[-1][0] - RECENT_IN_SECONDS
-            recent = [has_moved for at, has_moved in self._steps if at >= since]
+            return self._is_restless() and _goes_far(self._drawn, self._last.view)
 
-            return sum(recent) >= SHARE_OF_STEPS * len(recent) and _goes_far(self._drawn, self._last.view)
+    def goes_on(self) -> bool:
+        """Whether a window that was moving still does, however small what moves now is and however short its way."""
+        with self._lock:
+            return len(self._steps) < LEAST_STEPS or self._is_restless()
+
+    def _is_restless(self) -> bool:
+        since = self._steps[-1][0] - RECENT_IN_SECONDS
+        recent = [has_moved for at, has_moved in self._steps if at >= since]
+
+        return sum(recent) >= SHARE_OF_STEPS * len(recent)
 
     def _start(self, view: View | None) -> None:
         self._steps.clear()
