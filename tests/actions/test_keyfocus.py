@@ -91,7 +91,17 @@ def test_a_bare_paste_focuses_the_windows_only_editable_field():
     assert keys.pressed == ["cmd+v"]
 
 
-def test_a_bare_type_with_several_fields_and_no_focus_names_them():
+def test_a_bare_type_with_several_fields_and_no_focus_goes_where_the_keyboard_is():
+    reader = LiveReader()
+    keys = Keyboard(reader)
+
+    result = keys.run(parse_line('type "hola"'), snapshot(field(1, "Uno", "one"), field(2, "Dos", "two")), "es")
+
+    assert result.status == DONE and keys.typed == ["hola"]
+
+
+def test_a_bare_type_with_several_fields_and_no_focus_names_them_in_strict_mode(monkeypatch):
+    monkeypatch.setenv("AIRFLOW_STRICT", "1")
     reader = LiveReader()
     reader.ax.says("one", AXRole="AXTextField", AXTitle="Uno")
     reader.ax.says("two", AXRole="AXTextField", AXTitle="Dos")

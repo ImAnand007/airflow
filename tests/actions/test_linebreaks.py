@@ -49,7 +49,8 @@ def test_a_document_takes_a_text_of_several_lines_in_one_line() -> None:
 @pytest.mark.parametrize("text", [r"Hello\nBye", r"Name\tPrice"])
 def test_a_text_is_not_typed_in_lines_where_enter_would_send_it(bundle_id: str, body: Element, text: str) -> None:
     writer = executor(bundle_id)
-    screen = replace(snapshot(body), app=writer.reader.front())
+    send = Element(2, "AXButton", "button", "Send", handle="send", in_web=body.in_web)
+    screen = replace(snapshot(body), app=writer.reader.front(), elements=[body, send])
 
     result = writer.run(parse_line(f'type #1 "{text}"'), screen, "en")
 

@@ -160,7 +160,7 @@ def test_a_document_is_opened_and_a_file_that_runs_is_not(tmp_path: Path, monkey
     assert (result.status == DONE) is opened and bool(calls) is opened
 
 
-@pytest.mark.parametrize(("kind", "is_send"), [("cell", False), ("table", False), ("textarea", True)])
+@pytest.mark.parametrize(("kind", "is_send"), [("cell", False), ("table", False), ("textfield", True)])
 def test_enter_in_a_cell_of_a_page_sends_nothing(kind: str, is_send: bool) -> None:
     grid = Element(1, "AXGroup", kind, "Sheet", handle="grid", focused=True, in_web=True)
 
