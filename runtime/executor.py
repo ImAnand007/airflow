@@ -1502,7 +1502,7 @@ class Executor(CursorActions):
         target = self._keyboard_element(snap)
         if target is not None:
             refused = self._refuse_text_control(target, line, is_focused=True)
-            if refused is None:
+            if refused is None and controlaction.is_text_input(target):
                 return controlaction.text_target(target), None
             return None, self._dialog_text_refusal(snap, line) or refused
         if livefield.has_an_unnamed_place(self, snap):

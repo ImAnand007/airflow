@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -89,6 +90,15 @@ def test_a_drawn_grid_with_no_name_takes_the_text_beside_two_fields() -> None:
 
     assert result.status == DONE, result.detail
     assert keys.typed == ["1250"]
+
+
+def test_the_cell_behind_a_sheet_that_holds_no_field_takes_nothing() -> None:
+    keys = Sheet(sheet("b4"))
+    covered = replace(snapshot(cell(focused=True)), dialog="sheet", texts=["¿Guardar los cambios?"])
+
+    result = keys.run(parse_line('type "1250"'), covered, "es")
+
+    assert result.status == FAILED and "answer or dismiss it first" in result.detail and keys.typed == []
 
 
 def test_a_table_on_the_clipboard_is_pasted_into_a_cell() -> None:
