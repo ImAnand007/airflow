@@ -16,6 +16,7 @@ if TYPE_CHECKING:
     from .watch import Watch
 
 CLICKS = frozenset({"press", "open"})
+LINE_KINDS = frozenset({"textfield", "combobox", "searchfield"})
 KEYBOARD_VERBS = frozenset({"type", "paste", "key"})
 
 
@@ -52,8 +53,12 @@ def is_insisted_on(refused: Action | None, action: Action) -> bool:
 
 
 def are_own_keys(last: Action | None, action: Action, snapshot: Snapshot) -> bool:
-    """Whether a line sends keys to the table the line before it typed in, so what is drawn there is its own text."""
-    if last is None or not linebreaks.is_in_a_table(None, snapshot):
+    """Whether a line sends keys where the line before it typed, a table or a field of a page: what is drawn there
+    is its own text."""
+    field = next((element for element in snapshot.elements if element.focused), None)
+    is_a_field = (field is not None and field.in_web and field.kind in LINE_KINDS and not strictness.is_strict()
+                  and last is not None and field.value.strip() == (last.text or "").strip() and action.text == "enter")
+    if last is None or not (is_a_field or linebreaks.is_in_a_table(None, snapshot)):
         return False
 
     return last.verb in KEYBOARD_VERBS and action.verb in KEYBOARD_VERBS and action.target is None

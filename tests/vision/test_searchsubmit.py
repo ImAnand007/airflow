@@ -118,7 +118,7 @@ def test_enter_cannot_follow_an_unverified_edit(change: str) -> None:
 
 
 @pytest.mark.parametrize(("change", "ran"), [
-    ("", [TYPE, ENTER]), ("value", [TYPE]), ("handle", [TYPE]), ("page", [TYPE]),
+    ("", [TYPE, ENTER]), ("value", [TYPE]), ("handle", [TYPE, ENTER]), ("page", [TYPE]),
 ])
 def test_the_requested_enter_follows_a_verified_edit_of_a_plain_field(change: str, ran: list[str]) -> None:
     search = Search("AXTextField", "textfield")
@@ -156,5 +156,13 @@ def test_typing_alone_never_creates_an_enter() -> None:
 def test_other_keys_cannot_use_the_query_exception(key: str) -> None:
     search = Search()
     search.run(f"{TYPE}\nkey {key}")
+
+    assert search.ran == [TYPE]
+
+
+def test_a_field_the_page_made_again_takes_no_enter_in_strict_mode(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("AIRFLOW_STRICT", "1")
+    search = Search("AXTextField", "textfield")
+    search.run(f"{TYPE}\n{ENTER}\ndone", "handle")
 
     assert search.ran == [TYPE]
