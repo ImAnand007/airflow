@@ -92,6 +92,13 @@ def test_a_value_with_a_place_in_it_only_repeats_words_of_the_request() -> None:
     assert impersonal(world(FOLDER, requests=(trip,))).requests == (replace(trip, wins=0),)
 
 
+@pytest.mark.parametrize("added", ["https://example.com/?q={name}", "Report {name}", "{name} for Ana", "~/{name}"])
+def test_a_value_with_words_the_request_does_not_say_is_left_out(added: str) -> None:
+    adding = request("create a folder named {name}", f'run "create folder" "{added}"')
+
+    assert impersonal(world(FOLDER, requests=(adding,))).requests == ()
+
+
 def test_what_is_known_about_the_person_is_looked_for_everywhere() -> None:
     signing = skill('press button "Sign as Ana Gómez"', name="sign")
     said = world(FOLDER, signing, requests=(request("ana gomez, {name}"),),

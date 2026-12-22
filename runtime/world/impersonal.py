@@ -10,6 +10,7 @@ from .controls import foreseen_risk
 from .fields import PLACEHOLDER, split_state
 from .parameters import is_named_by_content
 from .privacy import is_content, mentions
+from .said import is_said
 from .schema import App, Request, Skill, World
 
 # The verbs whose text is a word of the line, or the name of an app or of a skill. Any other text is the user's.
@@ -52,8 +53,19 @@ def _is_risky(skill: Skill) -> bool:
 
 def _is_plain_request(request: Request, private: Collection[str]) -> bool:
     is_content_said = is_content(request.ask) or _is_personal(request.ask, private)
+    is_plain = _are_plain(request.lines, private) and _adds_nothing(request)
 
-    return _are_plain(request.lines, private) and not is_content_said and request.lang in available()
+    return is_plain and not is_content_said and request.lang in available()
+
+
+def _adds_nothing(request: Request) -> bool:
+    """Whether every value has a place, alone or in words of the request around it: "Trip to {name}".
+
+    A file could add an address around what the user says, and a skill that opens addresses would send it there.
+    """
+    values = [value for line in request.lines for value in line.arguments]
+
+    return all(PLACEHOLDER.search(value) and is_said(value, request.ask) for value in values)
 
 
 def _is_carried_out_by(skills: Mapping[str, Skill], request: Request) -> bool:
@@ -74,15 +86,14 @@ def _are_plain(lines: Iterable[Action], private: Collection[str]) -> bool:
 
 
 def _holds_content(line: Action) -> bool:
-    """Whether something that belongs to the user stands in a line as it is, and not as the place of a parameter.
-
-    A value with a place in it, as "Trip to {name}", only has words of the request around that place.
-    """
+    """Whether something that belongs to the user stands in a line as it is, and not as the place of a parameter."""
     owned = [line.text] if line.text and line.verb not in WORDED else []
     if is_named_by_content(line):
         owned.append(line.label)
+    if line.verb != "run":                   # the values of a request are compared with its words
+        owned.extend(line.arguments)
 
-    return not (all(map(PLACEHOLDER.fullmatch, owned)) and all(map(PLACEHOLDER.search, line.arguments)))
+    return not all(map(PLACEHOLDER.fullmatch, owned))
 
 
 def _is_personal(text: str, private: Collection[str]) -> bool:
