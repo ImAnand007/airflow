@@ -78,9 +78,13 @@ class Watch:
         """How long the watch has lasted and what came and went, for the planner's next turn."""
         return [self._sightings.note()] if self.is_on else []
 
-    def sends_back_done(self) -> bool:
-        """Whether a done right after the planner's own wait gets a reminder, once for each wait, before it counts."""
-        self._was_sent_back = self._reminds()
+    def sends_back_done(self, *, has_acted: bool) -> bool:
+        """Whether a done right after the planner's own wait gets a reminder, once for each wait, before it counts.
+
+        Args:
+            has_acted: Whether something was done on the Mac before it in the same reply, which ends the wait.
+        """
+        self._was_sent_back = not has_acted and self._reminds()
 
         return self._was_sent_back
 

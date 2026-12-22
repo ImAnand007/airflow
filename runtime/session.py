@@ -377,7 +377,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
                             if not rep.finished and not rep.error:
                                 rep.error = UNVERIFIED
                             break
-                        replan = watch.sends_back_done() or declare_done(early_done)
+                        replan = watch.sends_back_done(has_acted=ran > 0) or declare_done(early_done)
                         break
                     if not may_run(action):
                         rep.not_run(action.line(), NOT_ALLOWED_LINE, _elapsed_ms(t0))

@@ -6,7 +6,7 @@ import pytest
 
 from runtime.longtask import COST_LIMIT
 from runtime.otherside import SLICE_SECONDS
-from tests.planning.test_onwatch import DECLINES_AT, REQUEST, WAITED_FOR, _page, _responders
+from tests.planning.test_onwatch import DECLINES_AT, REQUEST, WAITED_FOR, _is_reminded, _page, _responders
 from tests.support.watch_fakes import CALL_COST, LIMITS, TURN_SECONDS, Shown, TimedPlanner, WatchedPage
 
 
@@ -61,3 +61,13 @@ def test_figures_that_tick_reach_the_planner_every_few_seconds_and_not_on_every_
 
     waits = [later - earlier - TURN_SECONDS for earlier, later in pairwise(page.brain.asked_at)]
     assert all(LIMITS["watch_figures_s"] <= wait <= LIMITS["watch_figures_s"] + 3 * SLICE_SECONDS for wait in waits)
+
+
+def test_a_done_after_an_action_of_its_own_reply_gets_no_reminder() -> None:
+    page = WatchedPage(TimedPlanner(lambda snapshot, turn: 'copy "Declined"\ndone' if "Declined" in snapshot.texts[0]
+                                    else WAITED_FOR), _responders)
+
+    report = page.ask("If Samir declines the request, copy the word")
+
+    assert report.finished and page.ex.ran == ['copy "Declined"']
+    assert not _is_reminded(page)
