@@ -119,8 +119,8 @@ def is_same_one(before: Element, after: Element) -> bool:
     """
     if (before.role, before.kind, before.label) != (after.role, after.kind, after.label):
         return False
-    if (before.secure, before.enabled, before.href) != (after.secure, after.enabled, after.href):
-        return False
+    if (before.secure, before.href) != (after.secure, after.href) or before.enabled and not after.enabled:
+        return False      # one that was disabled may be what the step before was for: it is the same control, now usable
 
     if before.handle is not None and after.handle is not None:
         return before.handle == after.handle
