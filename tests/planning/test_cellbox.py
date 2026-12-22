@@ -27,3 +27,14 @@ def test_a_planner_shown_the_box_of_the_current_cell_is_told_to_reach_cells_by_a
     window("A1", enabled=False), window("A1", secure=True), None])
 def test_any_other_field_says_nothing_about_cells(screen: Snapshot | None) -> None:
     assert cellbox.hint(screen) == ""
+
+
+@pytest.mark.parametrize(("labels", "is_told"), [
+    (["A1 Month", "B1 Sales", "A2", "B2 100"], True), (["A1", "B1"], False),
+    (["January", "February", "March", "April"], False)])
+def test_a_planner_shown_cells_named_by_their_address_is_told_to_press_them_by_id(
+        labels: list[str], is_told: bool) -> None:
+    cells = [Element(number, "AXCell", "cell", label, handle=label) for number, label in enumerate(labels, start=1)]
+    screen = Snapshot(app=dict(APP), window="Budget", elements=cells)
+
+    assert (cellbox.hint(screen) == cellbox.REACH_BY_ID) is is_told

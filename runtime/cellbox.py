@@ -8,6 +8,9 @@ BOX_KINDS = frozenset({"textfield", "combobox"})
 CELL_ADDRESS = re.compile(r"[A-Z]{1,3}[1-9][0-9]{0,6}")
 REACH_BY_ADDRESS = ('The field #{id} holds the address of the current cell of this spreadsheet. Reach any cell by its '
                     'address, never by a point: type #{id} "B5", then key enter, then type "the value" and key enter.')
+REACH_BY_ID = ('The cells of this spreadsheet are in the list, named by their address. Press the cell by its id, never '
+               'by a point, then type "the value" and key enter: a cell left open keeps nothing.')
+LEAST_LISTED_CELLS = 4
 
 
 def hint(snapshot: Snapshot | None) -> str:
@@ -16,7 +19,15 @@ def hint(snapshot: Snapshot | None) -> str:
         if holds_an_address(element) and element.enabled and element.handle is not None:
             return REACH_BY_ADDRESS.format(id=element.id)
 
-    return ""
+    return REACH_BY_ID if _lists_its_cells(snapshot) else ""
+
+
+def _lists_its_cells(snapshot: Snapshot | None) -> bool:
+    """Whether the read names the cells of a sheet by their address, as in "B5" or "B5 1450"."""
+    named = [element for element in snapshot.elements if element.kind == "cell" and element.enabled
+             and CELL_ADDRESS.fullmatch(element.label.partition(" ")[0])] if snapshot is not None else []
+
+    return len(named) >= LEAST_LISTED_CELLS
 
 
 def holds_an_address(element: Element) -> bool:
