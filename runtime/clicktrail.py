@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from math import dist
 from typing import TYPE_CHECKING
 
@@ -40,6 +40,7 @@ class Tile:
     spot: tuple[int, int]
     image: Image.Image
     before: Image.Image | None = None     # what a control pressed by its name showed until then
+    read: Snapshot | None = None     # what it was clicked on
 
 
 @dataclass(eq=False)
@@ -53,7 +54,7 @@ class ReplyClicks:
 class ClickTrail:
     def __init__(self) -> None:
         self._reply: ReplyClicks | None = None     # the clicks no planner turn has followed yet
-        self._waiting: list[clickmark.ClickMark] = []
+        self._waiting: list[tuple[clickmark.ClickMark, Snapshot]] = []
         self._tiles: list[Tile] = []
         self._unsent: list[Tile] = []     # what a click in the middle of a reply showed, which no picture sent yet has
         self._goes_back = False
@@ -62,17 +63,17 @@ class ClickTrail:
         """Remember a click whose place the next picture shows, with the read it was made on."""
         self._reply = self._reply or ReplyClicks(read, self._tiles, self._goes_back)
         self._reply.marks.append(mark)
-        self._waiting.append(mark)
+        self._waiting.append((mark, read))
 
     def see(self, picture: Picture, context: PictureContext | None) -> None:
         """Keep what the places clicked since the last picture show in this one."""
         waiting, self._waiting = self._waiting, []
         shown = picture.image() if waiting else None
-        for mark in waiting if shown is not None else []:
+        for mark, read in waiting if shown is not None else []:
             spot = clickmark.spot_in(mark, context, picture)
             tile = _tile(mark, spot, shown, context) if spot is not None else None
             if tile is not None:
-                self._keep(tile)
+                self._keep(replace(tile, read=read))
 
     def under(self, picture: Picture, context: PictureContext | None, read: Snapshot) -> Image.Image | None:
         """What clicked places showed and this picture does not, once a click went back to one or hid another."""
@@ -80,12 +81,16 @@ class ClickTrail:
         self._forget_what_opened(read)
         self._tiles = [tile for tile in self._tiles if clickmark.spot_in(tile.mark, context, picture) == tile.spot]
         self._goes_back = self._goes_back and bool(self._tiles)
+        in_view = self._in_view_of(read) if self._goes_back or self._unsent else []
+        if not in_view:
+            return None
+
         unsent, self._unsent = self._unsent, []
         shown = picture.image() if self._goes_back or unsent else None
         if shown is None:
             return None
 
-        hidden = [tile for tile in self._tiles if _is_hidden(tile, _piece(shown, tile.spot))]
+        hidden = [tile for tile in in_view if _is_hidden(tile, _piece(shown, tile.spot))]
         self._goes_back = self._goes_back or any(tile in unsent for tile in hidden)
 
         return _laid_out(hidden, max(1, picture.width // (TILE_SIZE[0] + GAP))) if self._goes_back and hidden else None
@@ -97,6 +102,14 @@ class ClickTrail:
             return
 
         self._tiles, self._goes_back, self._unsent = reply.tiles, reply.goes_back, []
+
+    def _in_view_of(self, read: Snapshot) -> list[Tile]:
+        """The pieces of what is in front: a page or a panel that took its place did not cover the others again."""
+        clicked = [_clicked_frame(tile.mark) for tile in self._tiles]
+        clicked_on = {id(tile.read): tile.read for tile in self._tiles}
+        left_behind = {key for key, before in clicked_on.items() if opened.has_opened_controls(before, read, clicked)}
+
+        return [tile for tile in self._tiles if id(tile.read) not in left_behind]
 
     def _keep(self, tile: Tile) -> None:
         """Keep what a place shows, unless it was already seen showing that."""

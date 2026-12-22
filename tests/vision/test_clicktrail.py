@@ -245,3 +245,21 @@ def test_a_panel_leaves_the_places_uncovered_before_it_remembered() -> None:
     scene.snapshot = page
 
     assert click(request, scene, FIRST, painted(GRAY)).has_trail
+
+
+def test_another_page_does_not_bring_back_the_pieces_of_the_one_it_took_the_place_of() -> None:
+    scene = Scene(snapshot())
+    request = request_for(FakeScreen(scene))
+    for point, color in ((FIRST, RED), (SECOND, BLUE), (FIRST, GRAY)):
+        told = click(request, scene, point, painted(color))
+    page, opening = scene.snapshot, parse_line("press #1 400 300")
+    assert told.has_trail
+    request.remember_click(page, taken(request, page), clickmark.for_action(opening), opening)
+    scene.snapshot, scene.image = with_controls(scene, button(2, "Proceed", 500.0, 460.0)), painted(GRAY)
+    request.for_planner(scene.snapshot, taken(request, scene.snapshot))
+
+    later = request.for_planner(scene.snapshot, taken(request, scene.snapshot))
+
+    assert not later.has_trail
+    scene.snapshot = page
+    assert request.for_planner(page, taken(request, page)).has_trail
