@@ -1,0 +1,125 @@
+# The held-out third of the everyday English commands, written without looking at the rules. The format is es.yaml's.
+# Nobody tunes rules on it: measure with it, report the numbers, and do not read the cases to fix what fails.
+page:
+  open:
+    - ["could you open up reminders", 'open_app "Reminders"']
+    - ["hey bring up finder", 'open_app "Finder"']
+    - ["flip over to chrome", 'open_app "Google Chrome"']
+    - ["start the music app", 'open_app "Music"']
+    - ["show me what's in downloads", 'open_path "~/Downloads"']
+  site:
+    - ["go on reddit", 'open_url "https://www.reddit.com"']
+    - ["let's go to github", 'open_url "https://github.com" | open_url "https://www.github.com"']
+    - ["head to bbc dot com please", 'open_url "https://bbc.com" | open_url "https://www.bbc.com"']
+  tabs:
+    - ["new tab please", tab new]
+    - ["get rid of this tab", tab close]
+    - ["previous tab", tab previous]
+    - ["bring back the tab i closed", key cmd+shift+t]
+  navigate:
+    - ["um take me back", back]
+    - ["forward one page", forward]
+    - ["reload this for me", key cmd+r]
+  scroll:
+    - ["scroll down a little more please", scroll down]
+    - ["go up a bit", scroll up]
+    - ["scroll all the way down", scroll bottom]
+    - ["back to the top", scroll top]
+  search:
+    - ["google best coffee shops in austin", 'open_url "https://www.google.com/search?q=best coffee shops in austin"']
+    - ["look up symptoms of a cold", 'open_url "https://www.google.com/search?q=symptoms of a cold"']
+    - ["find yoga for beginners on youtube",
+       'open_url "https://www.youtube.com/results?search_query=yoga for beginners"']
+    - ["look for the word oven on this page", key cmd+f, 'type "oven"', key enter]
+  press:
+    - ["go ahead and click share", 'press "Share"']
+    - ["open the fourth result", 'press "The ten best breads for your breakfast"']
+    - ["okay click the first one", 'press "Easy homemade bread recipe for beginners"']
+    - ["turn on safe search", 'press "Safe search"']
+    - ["click the one about no knead bread", 'press "No knead homemade bread, step by step"']
+  sound:
+    - ["volume up", key volumeup]
+    - ["turn the sound off", key mute]
+    - ["lower the brightness please", key brightnessdown]
+    - ["skip this song", key next]
+  window:
+    - ["can you grab a screenshot", key cmd+shift+3]
+    - ["make the text bigger", key cmd+plus]
+  two:
+    - ["mute it and open slack", key mute, 'open_app "Slack"']
+    - ["open another tab and go to gmail", tab new,
+       'open_url "https://mail.google.com" | open_url "https://gmail.com" | open_url "https://www.gmail.com"']
+    - ["go back and then refresh the page", back, key cmd+r]
+    - ["close this window and switch to notes", key cmd+shift+w, 'open_app "Notes"']
+    - ["click the second result and then go to the bottom", 'press "How to bake homemade bread in the oven"',
+       scroll bottom]
+    - ["open messages and start a new message", 'open_app "Messages"', key cmd+n]
+    - ["zoom in and scroll down", key cmd+plus, scroll down]
+    - ["turn the brightness up and the volume down please", key brightnessup, key volumedown]
+  plain:
+    - "the volume of water in the tank keeps dropping"
+    - "she opened the window and the cat got out"
+    - "he hit the ball right over the fence"
+    - "my back has been killing me all week"
+    - "i used to play the piano when i was a kid"
+    - "we searched everywhere for the car keys"
+    - "i need to press my shirt before the wedding"
+    - "save some room for dessert"
+    - "turn left at the light and then keep going straight"
+    - "he's next in line for the job"
+  planner:
+    - "open whichever result has the best reviews"
+    - "if there's a video on this page play it"
+    - "order two large pizzas to my house"
+    - "click the sign in button"
+    - "put these links in a spreadsheet"
+    - "translate this page into french"
+    - "close the two oldest tabs"
+chat:
+  write:
+    - ["type be there in ten minutes", 'type "be there in ten minutes"']
+    - ["just send it", key enter]
+  press:
+    - ["open mom's chat", 'open "Mom" | press "Mom"']
+    - ["hit the attach button please", 'press "Attach"']
+  app:
+    - ["close this app", key cmd+q]
+  two:
+    - ["type sorry about that and hit send", 'type "sorry about that"', key enter]
+    - ["minimize this and open the calculator", key cmd+m, 'open_app "Calculator"']
+  plain:
+    - "that was a really close call"
+  planner:
+    - "let mom know i'll be ten minutes late"
+    - "open the chat with rebecca"
+    - "reply with something funny"
+video:
+  player:
+    - ["hold on pause that", key player.pause | key playpause]
+    - ["keep playing", key player.resume | key playpause]
+    - ["get out of full screen", key player.windowed]
+    - ["skip to the next video", key player.next]
+  play:
+    - ["put on some lofi beats",
+       'open_url "https://www.youtube.com/results?search_query=lofi beats" |
+       open_url "https://www.youtube.com/results?search_query=some lofi beats"',
+       'press "First video of the new page"']
+  planner:
+    - "play the longest one"
+editor:
+  edit:
+    - ["oops undo", key cmd+z]
+    - ["cut this", key cmd+x]
+    - ["paste that right here", paste]
+    - ["save this for me", key cmd+s]
+    - ["hit return", key enter]
+  write:
+    - ["type dear hiring manager", 'type "dear hiring manager"']
+  two:
+    - ["select all and make it bold", select all, 'press "Bold" | key cmd+b']
+    - ["copy that and open mail please", copy, 'open_app "Mail"']
+  plain:
+    - "the letter got lost in the mail somehow"
+  planner:
+    - "write a cover letter for a design job"
+    - "replace every john with jack"

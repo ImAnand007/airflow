@@ -1,0 +1,79 @@
+# The made-up screens the everyday commands of this folder are said over (benchmark/instant).
+# An element is [kind, label] or [kind, label, address]; `focus` holds the keyboard. Labels come in the language of the
+# command. The apps are the ones "installed", and `front` is the bundle, the name and, in a browser, the page in front.
+apps:
+  Safari: {}
+  Google Chrome: {names: [Chrome]}
+  Notes: {names: [Notas]}
+  Calendar: {names: [Calendario]}
+  Calculator: {names: [Calculadora]}
+  Reminders: {names: [Recordatorios]}
+  Mail: {names: [Correo]}
+  Finder: {}
+  Music: {names: [Música]}
+  Maps: {names: [Mapas]}
+  Photos: {names: [Fotos]}
+  Messages: {names: [Mensajes]}
+  Spotify: {}
+  WhatsApp: {}
+  Slack: {}
+  Terminal: {}
+  Visual Studio Code: {}
+  System Settings: {names: ["Ajustes del Sistema"]}
+scenes:
+  # A page of results of a search engine.
+  page:
+    front: [com.apple.Safari, Safari, "https://www.google.com/search?q=pan+casero"]
+    window: [[field, {es: "Barra de direcciones", en: "Address and search bar"}]]
+    navigation:
+      - [link, {es: Imágenes, en: Images}, "https://www.google.com/images"]
+      - [link, {es: Noticias, en: News}, "https://www.google.com/news"]
+      - [link, {es: Mapas, en: Maps}, "https://www.google.com/maps"]
+    main:
+      - [link, {es: "Receta de pan casero fácil y rápido", en: "Easy homemade bread recipe for beginners"},
+         "https://www.recetas.example/pan"]
+      - [link, {es: "Cómo hacer pan casero en el horno", en: "How to bake homemade bread in the oven"},
+         "https://www.cocina.example/horno"]
+      - [link, {es: "Pan casero sin amasar, paso a paso", en: "No knead homemade bread, step by step"},
+         "https://www.panes.example/sin-amasar"]
+      - [link, {es: "Los diez mejores panes para el desayuno", en: "The ten best breads for your breakfast"},
+         "https://www.desayuno.example/panes"]
+      - [button, {es: Compartir, en: Share}]
+      - [button, {es: Comentarios, en: Feedback}]
+      - [button, {es: "Más resultados", en: "More results"}]
+      - [checkbox, {es: "Búsqueda segura", en: "Safe search"}]
+      - [link, {es: Privacidad, en: Privacy}, "https://www.google.com/privacy"]
+  # A chat with the keyboard in the message.
+  chat:
+    front: [com.apple.MobileSMS, Messages]
+    window:
+      - [row, Ana]
+      - [row, Juan]
+      - [row, {es: Mamá, en: Mom}]
+      - [row, {es: Trabajo, en: Work}]
+      - [button, {es: "Mensaje nuevo", en: "New message"}]
+      - [button, {es: Adjuntar, en: Attach}]
+      - [button, {es: Llamar, en: Call}]
+      - [focus, {es: Mensaje, en: Message}]
+  # A video being watched.
+  video:
+    front: [com.google.Chrome, Google Chrome, "https://www.youtube.com/watch?v=abc"]
+    window: [[field, {es: "Barra de direcciones", en: "Address and search bar"}]]
+    main:
+      - [button, {es: "Me gusta", en: Like}]
+      - [button, {es: Suscribirme, en: Subscribe}]
+      - [button, {es: Compartir, en: Share}]
+      - [link, {es: "Los mejores goles de la temporada", en: "The best goals of the whole season"},
+         "https://www.youtube.com/watch?v=one"]
+      - [link, {es: "Entrevista completa al entrenador", en: "The full interview with the coach"},
+         "https://www.youtube.com/watch?v=two"]
+      - [link, {es: "Resumen del partido de anoche", en: "Highlights of the game last night"},
+         "https://www.youtube.com/watch?v=three"]
+  # A document being written.
+  editor:
+    front: [com.apple.TextEdit, TextEdit]
+    window:
+      - [button, {es: Negrita, en: Bold}]
+      - [button, {es: Exportar, en: Export}]
+      - [popup, {es: Tipografía, en: Typeface}]
+      - [focus, {es: Documento, en: Document}]

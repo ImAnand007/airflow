@@ -1,0 +1,127 @@
+# The held-out third of the everyday Spanish commands, written without looking at the rules. The format is es.yaml's.
+# Nobody tunes rules on it: measure with it, report the numbers, and do not read the cases to fix what fails.
+page:
+  open:
+    - ["me abrís spotify porfa", 'open_app "Spotify"']
+    - ["che mostrame el calendario", 'open_app "Calendar"']
+    - ["vamos a slack", 'open_app "Slack"']
+    - ["abrir ajustes del sistema", 'open_app "System Settings"']
+    - ["necesito la terminal un segundo", 'open_app "Terminal"']
+  site:
+    - ["metete en gmail",
+       'open_url "https://mail.google.com" | open_url "https://gmail.com" | open_url "https://www.gmail.com"']
+    - ["entrar a instagram", 'open_url "https://www.instagram.com"']
+    - ["a ver, abrime linkedin", 'open_url "https://www.linkedin.com"']
+  tabs:
+    - ["abrime otra pestaña", tab new]
+    - ["cerrá esta pestaña porfa", tab close]
+    - ["próxima pestaña", tab next]
+    - ["recuperá la pestaña que cerré recién", key cmd+shift+t]
+  navigate:
+    - ["eh, volvé una página", back]
+    - ["ir para adelante", forward]
+    - ["recargame la página porfa", key cmd+r]
+  scroll:
+    - ["bajá un poquito más", scroll down]
+    - ["che, subí un cachito", scroll up]
+    - ["llevame hasta abajo de todo", scroll bottom]
+    - ["andá al principio de la página", scroll top]
+  search:
+    - ["buscame por favor el clima en bariloche",
+       'open_url "https://www.google.com/search?q=el clima en bariloche" |
+       open_url "https://www.google.com/search?q=clima en bariloche"']
+    - ["googleá a qué hora juega river", 'open_url "https://www.google.com/search?q=a qué hora juega river"']
+    - ["buscame en youtube tutoriales de guitarra",
+       'open_url "https://www.youtube.com/results?search_query=tutoriales de guitarra"']
+    - ["buscá la palabra horno en la página", key cmd+f, 'type "horno"', key enter]
+  press:
+    - ["cliqueá en compartir por favor", 'press "Compartir"']
+    - ["entrá al cuarto resultado", 'press "Los diez mejores panes para el desayuno"']
+    - ["abrime el primero", 'press "Receta de pan casero fácil y rápido"']
+    - ["activá la búsqueda segura", 'press "Búsqueda segura"']
+    - ["abrí el link del pan sin amasar", 'press "Pan casero sin amasar, paso a paso"']
+  sound:
+    - ["subile el volumen que no escucho nada", key volumeup]
+    - ["sacale el sonido a la compu", key mute]
+    - ["bajale el brillo por favor", key brightnessdown]
+    - ["saltá esta canción", key next]
+  window:
+    - ["dale, sacame una captura", key cmd+shift+3]
+    - ["achicá la letra", key cmd+minus]
+  two:
+    - ["che pausá la música y abrime whatsapp", key playpause, 'open_app "WhatsApp"']
+    - ["abrime una pestaña y metete en netflix", tab new, 'open_url "https://www.netflix.com"']
+    - ["cerrame la pestaña y minimizá la ventana", tab close, key cmd+m]
+    - ["abrime el segundo y andá hasta abajo", 'press "Cómo hacer pan casero en el horno"', scroll bottom]
+    - ["andá a mercado libre y después bajá un poco", 'open_url "https://www.mercadolibre.com.ar"', scroll down]
+    - ["subí el volumen y el brillo", key volumeup, key brightnessup]
+    - ["sacá una captura y abrí la app de fotos", key cmd+shift+3, 'open_app "Photos"']
+    - ["abrí recordatorios y hacé uno nuevo porfa", 'open_app "Reminders"', key cmd+n]
+  plain:
+    - "me quedé sin volumen en el pelo con este champú"
+    - "abrí la heladera y no había nada"
+    - "subí tres pisos por escalera y casi me muero"
+    - "la ventana del living quedó abierta toda la noche"
+    - "buscá a los chicos por el colegio a las cinco"
+    - "guardá la plata que después la vamos a necesitar"
+    - "pasó el correo y no dejó nada"
+    - "el segundo de mis hijos arranca la escuela en marzo"
+    - "apretá bien la tapa que se vuelca"
+  planner:
+    - "abrí el resultado que lleve menos ingredientes"
+    - "si la receta lleva huevo volvé para atrás"
+    - "cerrá las pestañas que no estoy usando"
+    - "mandale este link a juan por whatsapp"
+    - "apretá el botón de iniciar sesión"
+    - "buscame el vuelo más barato a salta y comprá dos pasajes"
+    - "abrí los dos primeros resultados en pestañas nuevas"
+chat:
+  write:
+    - ["escribí ya salgo para allá", 'type "ya salgo para allá"']
+  press:
+    - ["abrime el chat de mamá", 'open "Mamá" | press "Mamá"']
+    - ["tocá el botón de adjuntar", 'press "Adjuntar"']
+  app:
+    - ["cerrame esta app", key cmd+q]
+    - ["ocultame esta aplicación porfa", key cmd+h]
+  two:
+    - ["escribí perfecto gracias y envialo", 'type "perfecto gracias"', key enter]
+    - ["cerrá la ventana y abrime el correo", key cmd+w, 'open_app "Mail"']
+  plain:
+    - "pará de hablar un rato que me duele la cabeza"
+  planner:
+    - "abrí el chat de martina"
+    - "preguntale a mamá si necesita algo del súper"
+video:
+  player:
+    - ["pará el video un segundo", key player.pause | key playpause]
+    - ["dale, seguí reproduciendo", key player.resume | key playpause]
+    - ["sacalo de pantalla completa", key player.windowed]
+    - ["dejale un me gusta", 'press "Me gusta"']
+  play:
+    - ["poneme un tema de soda stereo",
+       'open_url "https://www.youtube.com/results?search_query=soda stereo" |
+       open_url "https://www.youtube.com/results?search_query=tema de soda stereo" |
+       open_url "https://www.youtube.com/results?search_query=un tema de soda stereo"',
+       'press "First video of the new page"']
+  planner:
+    - "poné el video más corto"
+    - "avisame cuando termine el video"
+editor:
+  edit:
+    - ["deshacé eso porfa", key cmd+z]
+    - ["copiame esto", copy]
+    - ["pegar acá", paste]
+    - ["bueno, guardalo", key cmd+s]
+    - ["dale enter", key enter]
+  write:
+    - ["anotá llamar al plomero", 'type "llamar al plomero"']
+  two:
+    - ["seleccioná todo y cortalo", select all, key cmd+x]
+    - ["guardá y cerrá la ventana", key cmd+s, key cmd+w]
+  plain:
+    - "anoche copié la receta de mi abuela en un cuaderno"
+    - "la última página del libro estaba arrancada"
+  planner:
+    - "escribí una carta de renuncia bien formal"
+    - "cambiá todas las comas por puntos"

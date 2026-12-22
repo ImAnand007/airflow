@@ -1,0 +1,223 @@
+# Everyday commands the way people say them in English. The format is the one of es.yaml.
+page:
+  open:
+    - ["open spotify", 'open_app "Spotify"']
+    - ["can you open the calendar", 'open_app "Calendar"']
+    - ["hey open my notes", 'open_app "Notes"']
+    - ["launch the calculator please", 'open_app "Calculator"']
+    - ["okay pull up whatsapp", 'open_app "WhatsApp"']
+    - ["open mail for me", 'open_app "Mail"']
+    - ["switch to slack", 'open_app "Slack"']
+    - ["switch over to visual studio code", 'open_app "Visual Studio Code"']
+    - ["go back to whatsapp", 'open_app "WhatsApp"']
+    - ["jump to the terminal", 'open_app "Terminal"']
+    - ["open the downloads folder", 'open_path "~/Downloads"']
+    - ["show me my documents", 'open_path "~/Documents"']
+    - ["i need the calculator", 'open_app "Calculator"']
+  site:
+    - ["go to youtube", 'open_url "https://www.youtube.com"']
+    - ["take me to amazon", 'open_url "https://www.amazon.com"']
+    - ["open netflix", 'open_url "https://www.netflix.com"']
+    - ["go to wikipedia please", 'open_url "https://www.wikipedia.org"']
+    - ["go to nytimes dot com", 'open_url "https://nytimes.com" | open_url "https://www.nytimes.com"']
+  tabs:
+    - ["open a new tab", tab new]
+    - ["give me a new tab", tab new]
+    - ["close the tab", tab close]
+    - ["can you close this tab", tab close]
+    - ["close tab", tab close]
+    - ["next tab", tab next]
+    - ["go to the next tab", tab next]
+    - ["go to the previous tab", tab previous]
+    - ["go back to the other tab", tab previous]
+    - ["reopen the tab i just closed", key cmd+shift+t]
+    - ["reopen the last tab", key cmd+shift+t]
+    - ["open a new window", key cmd+n]
+    - ["close the window", key cmd+shift+w]
+  navigate:
+    - ["go back", back]
+    - ["go back a page please", back]
+    - ["back", back]
+    - ["go to the previous page", back]
+    - ["go forward", forward]
+    - ["reload the page", key cmd+r]
+    - ["refresh the page", key cmd+r]
+    - ["refresh", key cmd+r]
+    - ["reload", key cmd+r]
+  scroll:
+    - ["scroll down a bit", scroll down]
+    - ["scroll down", scroll down]
+    - ["keep scrolling", scroll down]
+    - ["scroll down some more", scroll down]
+    - ["scroll up a little", scroll up]
+    - ["go to the bottom of the page", scroll bottom]
+    - ["go all the way back up", scroll top]
+    - ["page down", scroll down]
+    - ["a little lower", scroll down]
+  search:
+    - ["search for cheap flights to madrid", 'open_url "https://www.google.com/search?q=cheap flights to madrid"']
+    - ["google how tall is the eiffel tower", 'open_url "https://www.google.com/search?q=how tall is the eiffel tower"']
+    - ["look up apple pie recipes", 'open_url "https://www.google.com/search?q=apple pie recipes"']
+    - ["search youtube for how to fix a tap",
+       'open_url "https://www.youtube.com/results?search_query=how to fix a tap"']
+    - ["find flour on this page", key cmd+f, 'type "flour"', key enter]
+    - ["search the page for yeast", key cmd+f, 'type "yeast"', key enter]
+    - ["find on page", key cmd+f]
+  press:
+    - ["click share", 'press "Share"']
+    - ["press the share button", 'press "Share"']
+    - ["click on feedback", 'press "Feedback"']
+    - ["hit more results", 'press "More results"']
+    - ["open the second result", 'press "How to bake homemade bread in the oven"']
+    - ["go into the first result", 'press "Easy homemade bread recipe for beginners"']
+    - ["open the third one", 'press "No knead homemade bread, step by step"']
+    - ["open the last result", 'press "The ten best breads for your breakfast"']
+    - ["click the second link", 'press "How to bake homemade bread in the oven"']
+    - ["click on the privacy link", 'press "Privacy"']
+    - ["check safe search", 'press "Safe search"']
+    - ["go to images", 'press "Images"']
+    - ["open news", 'press "News"']
+  sound:
+    - ["turn up the volume", key volumeup]
+    - ["louder", key volumeup]
+    - ["turn it down a little", key volumedown]
+    - ["bump the volume up", key volumeup]
+    - ["mute", key mute]
+    - ["mute the computer", key mute]
+    - ["turn up the brightness", key brightnessup]
+    - ["dim the screen a bit", key brightnessdown]
+    - ["make the screen brighter", key brightnessup]
+    - ["pause the music", key playpause]
+    - ["next song", key next]
+    - ["skip to the next track", key next]
+    - ["play the previous song", key previous]
+  window:
+    - ["take a screenshot", key cmd+shift+3]
+    - ["screenshot", key cmd+shift+3]
+    - ["put the window on the left", window left]
+    - ["maximize the window", window full]
+    - ["minimize", key cmd+m]
+    - ["full screen", key ctrl+cmd+f]
+    - ["zoom in", key cmd+plus]
+    - ["zoom out a bit", key cmd+minus]
+  two:
+    - ["open spotify and hit play", 'open_app "Spotify"', key playpause]
+    - ["open a new tab and go to youtube", tab new, 'open_url "https://www.youtube.com"']
+    - ["close the tab and open the calendar", tab close, 'open_app "Calendar"']
+    - ["go back and scroll down", back, scroll down]
+    - ["turn the volume down and open notes", key volumedown, 'open_app "Notes"']
+    - ["go to youtube and search for study music", 'open_url "https://www.youtube.com"',
+       'open_url "https://www.youtube.com/results?search_query=study music"']
+    - ["open the second result and scroll down", 'press "How to bake homemade bread in the oven"', scroll down]
+    - ["open notes and make a new note", 'open_app "Notes"', key cmd+n]
+  plain:
+    - "yesterday we went to the movies and then had pizza"
+    - "i have to go to the bank tomorrow morning"
+    - "i think the meeting is on thursday"
+    - "this volume of the encyclopedia is really old"
+    - "the tab on the box is broken"
+    - "back in the day we used to play outside"
+    - "alright let's look at it later"
+    - "go down to the store and get some bread"
+    - "upload the photos from the trip to the shared album"
+    - "close the door it's cold in here"
+    - "copy me on the email you send to john"
+    - "save me a piece of cake"
+  planner:
+    - "book me a table for two on friday night"
+    - "compare the prices of the first three results"
+    - "summarize this page"
+    - "open the newest result that talks about sourdough"
+    - "close all the tabs except this one"
+    - "close the youtube tab"
+    - "open a new tab for each result"
+    - "download the file from the second result"
+    - "set the volume to forty percent"
+    - "copy the title of the page and paste it into a note"
+chat:
+  write:
+    - ["type hello how are you", 'type "hello how are you"']
+    - ["type see you at eight", 'type "see you at eight"']
+    - ["type on my way and send it", 'type "on my way"', key enter]
+    - ["write sounds good, see you there and send it", 'type "sounds good, see you there"', key enter]
+    - ["send it", key enter]
+    - ["send", key enter]
+    - ["write i'm running late", 'type "i''m running late"']
+  press:
+    - ["open the chat with juan", 'open "Juan" | press "Juan"']
+    - ["open ana's conversation", 'open "Ana" | press "Ana"']
+    - ["open the first chat", 'open "Ana" | press "Ana"']
+    - ["tap attach", 'press "Attach"']
+    - ["press the call button", 'press "Call"']
+    - ["new message", 'press "New message"']
+  app:
+    - ["quit the app", key cmd+q]
+    - ["quit this application", key cmd+q]
+    - ["quit messages", 'open_app "Messages"', key cmd+q]
+    - ["close spotify", 'open_app "Spotify"', key cmd+q]
+    - ["close the window", key cmd+w]
+    - ["minimize the window", key cmd+m]
+    - ["hide this app", key cmd+h]
+  planner:
+    - "delete everything i wrote"
+    - "send juan a message that i'm running late"
+    - "text mom that i already left"
+    - "tell ana yes"
+    - "write an apology message to work"
+    - "write something nice for ana's birthday"
+video:
+  player:
+    - ["pause the video", key player.pause | key playpause]
+    - ["pause", key player.pause | key playpause]
+    - ["resume the video", key player.resume | key playpause]
+    - ["pause it", key player.pause | key playpause]
+    - ["make it full screen", key player.fullscreen]
+    - ["exit full screen", key player.windowed]
+    - ["next video", key player.next]
+    - ["skip ahead a little", key player.forward]
+    - ["turn on subtitles", key player.captions]
+    - ["like the video", 'press "Like"']
+    - ["subscribe", 'press "Subscribe"']
+    - ["play the second video", 'press "The full interview with the coach"']
+  play:
+    - ["play despacito", 'open_url "https://www.youtube.com/results?search_query=despacito"',
+       'press "First video of the new page"']
+    - ["play a video of cats", 'open_url "https://www.youtube.com/results?search_query=cats"',
+       'press "First video of the new page"']
+editor:
+  edit:
+    - ["undo", key cmd+z]
+    - ["undo that", key cmd+z]
+    - ["undo the last thing", key cmd+z]
+    - ["redo", key cmd+shift+z]
+    - ["copy", copy]
+    - ["copy this", copy]
+    - ["copy everything", select all, copy]
+    - ["paste", paste]
+    - ["paste it here", paste]
+    - ["paste what i copied", paste]
+    - ["cut", key cmd+x]
+    - ["select all", select all]
+    - ["select all the text", select all]
+    - ["save", key cmd+s]
+    - ["save the document", key cmd+s]
+    - ["save my changes please", key cmd+s]
+    - ["print", key cmd+p]
+    - ["make it bold", 'press "Bold" | key cmd+b']
+    - ["press enter", key enter]
+    - ["hit the escape key", key escape]
+    - ["select everything and copy it", select all, copy]
+    - ["new document", key cmd+n]
+  press:
+    - ["click export", 'press "Export"']
+    - ["open the typeface menu", 'press "Typeface" | menu "Typeface"']
+  write:
+    - ["type i'll buy bread tomorrow", 'type "i''ll buy bread tomorrow"']
+    - ["type good morning", 'type "good morning"']
+  planner:
+    - "save the document as final report"
+    - "write a poem about the sea"
+    - "make the title bold"
+    - "copy the second paragraph"
+    - "fix the spelling mistakes"
+    - "print only the first page"

@@ -1,0 +1,226 @@
+# Everyday commands the way people say them in Spanish, and the action lines each one has to come to
+# (benchmark/instant).
+# scene (scenes.yaml) -> group -> cases. A case is [what is said, line, line, ...], with "a | b" where either line is
+# right, and `model` where the rest is for a model. A plain text is for a model, or for nobody: no rule may act on it.
+page:
+  open:
+    - ["abrí spotify", 'open_app "Spotify"']
+    - ["abrime el calendario", 'open_app "Calendar"']
+    - ["che abrime las notas", 'open_app "Notes"']
+    - ["abrir la calculadora", 'open_app "Calculator"']
+    - ["dale, abrí whatsapp", 'open_app "WhatsApp"']
+    - ["me abrís el mail por favor", 'open_app "Mail"']
+    - ["pasame a slack", 'open_app "Slack"']
+    - ["cambiá a visual studio code", 'open_app "Visual Studio Code"']
+    - ["volvé a whatsapp", 'open_app "WhatsApp"']
+    - ["pasá a la terminal", 'open_app "Terminal"']
+    - ["abrí la carpeta de descargas", 'open_path "~/Downloads"']
+    - ["mostrame los documentos", 'open_path "~/Documents"']
+    - ["poné la calculadora", 'open_app "Calculator"']
+  site:
+    - ["andá a youtube", 'open_url "https://www.youtube.com"']
+    - ["entrá a mercado libre", 'open_url "https://www.mercadolibre.com.ar"']
+    - ["abrí netflix", 'open_url "https://www.netflix.com"']
+    - ["llevame a wikipedia porfa", 'open_url "https://www.wikipedia.org"']
+    - ["andá a clarin punto com", 'open_url "https://clarin.com" | open_url "https://www.clarin.com"']
+  tabs:
+    - ["abrí una pestaña nueva", tab new]
+    - ["abrite una pestaña nueva", tab new]
+    - ["cerrá la pestaña", tab close]
+    - ["cerrame esta pestaña", tab close]
+    - ["cerrar pestaña", tab close]
+    - ["siguiente pestaña", tab next]
+    - ["pasá a la pestaña de al lado", tab next]
+    - ["andá a la pestaña anterior", tab previous]
+    - ["volvé a la otra pestaña", tab previous]
+    - ["abrí de nuevo la pestaña que cerré", key cmd+shift+t]
+    - ["reabrí la última pestaña", key cmd+shift+t]
+    - ["abrí una ventana nueva", key cmd+n]
+    - ["cerrá la ventana", key cmd+shift+w]
+  navigate:
+    - ["volvé para atrás", back]
+    - ["andá para atrás por favor", back]
+    - ["atrás", back]
+    - ["volver a la página anterior", back]
+    - ["andá para adelante", forward]
+    - ["recargá la página", key cmd+r]
+    - ["actualizá la página", key cmd+r]
+    - ["refrescá", key cmd+r]
+    - ["recargá", key cmd+r]
+  scroll:
+    - ["bajá un poco", scroll down]
+    - ["bajá", scroll down]
+    - ["seguí bajando", scroll down]
+    - ["bajá más", scroll down]
+    - ["subí un toque", scroll up]
+    - ["andá al final de la página", scroll bottom]
+    - ["volvé arriba de todo", scroll top]
+    - ["scrolleá para abajo", scroll down]
+    - ["dale para abajo", scroll down]
+  search:
+    - ["buscá vuelos baratos a madrid", 'open_url "https://www.google.com/search?q=vuelos baratos a madrid"']
+    - ["googleame cuánto mide el obelisco", 'open_url "https://www.google.com/search?q=cuánto mide el obelisco"']
+    - ["buscame recetas de tarta de choclo", 'open_url "https://www.google.com/search?q=recetas de tarta de choclo"']
+    - ["buscá en youtube cómo cambiar una canilla",
+       'open_url "https://www.youtube.com/results?search_query=cómo cambiar una canilla"']
+    - ["buscá harina en esta página", key cmd+f, 'type "harina"', key enter]
+    - ["buscá en la página levadura", key cmd+f, 'type "levadura"', key enter]
+    - ["buscar en la página", key cmd+f]
+  press:
+    - ["apretá compartir", 'press "Compartir"']
+    - ["tocá el botón de compartir", 'press "Compartir"']
+    - ["hacé clic en comentarios", 'press "Comentarios"']
+    - ["dale a más resultados", 'press "Más resultados"']
+    - ["abrí el segundo resultado", 'press "Cómo hacer pan casero en el horno"']
+    - ["entrá al primer resultado", 'press "Receta de pan casero fácil y rápido"']
+    - ["entrá en el tercero", 'press "Pan casero sin amasar, paso a paso"']
+    - ["abrí el último resultado", 'press "Los diez mejores panes para el desayuno"']
+    - ["hacé clic en el segundo link", 'press "Cómo hacer pan casero en el horno"']
+    - ["tocá el link de privacidad", 'press "Privacidad"']
+    - ["marcá búsqueda segura", 'press "Búsqueda segura"']
+    - ["andá a imágenes", 'press "Imágenes"']
+    - ["abrí noticias", 'press "Noticias"']
+  sound:
+    - ["subí el volumen", key volumeup]
+    - ["subile", key volumeup]
+    - ["bajale un poco al volumen", key volumedown]
+    - ["subime el volumen", key volumeup]
+    - ["poné mudo", key mute]
+    - ["silenciá la compu", key mute]
+    - ["subí el brillo", key brightnessup]
+    - ["bajá un poco el brillo de la pantalla", key brightnessdown]
+    - ["más brillo", key brightnessup]
+    - ["pausá la música", key playpause]
+    - ["siguiente canción", key next]
+    - ["pasá al próximo tema", key next]
+    - ["poné el tema anterior", key previous]
+  window:
+    - ["sacá una captura de pantalla", key cmd+shift+3]
+    - ["hacé una captura", key cmd+shift+3]
+    - ["poné la ventana a la izquierda", window left]
+    - ["maximizá la ventana", window full]
+    - ["minimizá", key cmd+m]
+    - ["pantalla completa", key ctrl+cmd+f]
+    - ["agrandá la letra", key cmd+plus]
+    - ["alejá un poco", key cmd+minus]
+  two:
+    - ["abrí spotify y poné play", 'open_app "Spotify"', key playpause]
+    - ["abrí una pestaña nueva y andá a youtube", tab new, 'open_url "https://www.youtube.com"']
+    - ["cerrá la pestaña y abrí el calendario", tab close, 'open_app "Calendar"']
+    - ["volvé atrás y bajá un poco", back, scroll down]
+    - ["bajá el volumen y abrí las notas", key volumedown, 'open_app "Notes"']
+    - ["andá a youtube y buscá música para estudiar", 'open_url "https://www.youtube.com"',
+       'open_url "https://www.youtube.com/results?search_query=música para estudiar"']
+    - ["abrí el segundo resultado y bajá", 'press "Cómo hacer pan casero en el horno"', scroll down]
+    - ["abrí notas y creá una nota nueva", 'open_app "Notes"', key cmd+n]
+  plain:
+    - "ayer fuimos al cine y después comimos una pizza"
+    - "mañana tengo que ir al banco temprano"
+    - "me parece que la reunión es el jueves"
+    - "este volumen de la enciclopedia es viejísimo"
+    - "la pestaña de la caja se rompió"
+    - "atrás de la casa hay un árbol enorme"
+    - "bueno después lo vemos con calma"
+    - "bajá a comprar pan que ya cierran"
+    - "subí las fotos del viaje al álbum compartido"
+    - "cerrá la puerta que entra frío"
+    - "copiame en el mail que le mandes a juan"
+    - "guardame un pedazo de torta"
+  planner:
+    - "reservame una mesa para dos el viernes a la noche"
+    - "compará los precios de los tres primeros resultados"
+    - "resumime esta página"
+    - "abrí el resultado más nuevo que hable de masa madre"
+    - "cerrá todas las pestañas menos esta"
+    - "cerrá la pestaña de youtube"
+    - "abrí una pestaña nueva por cada resultado"
+    - "bajá el archivo del segundo resultado"
+    - "subí el volumen al cuarenta por ciento"
+    - "copiá el título de la página y pegalo en una nota"
+chat:
+  write:
+    - ["escribí hola cómo andás", 'type "hola cómo andás"']
+    - ["escribir nos vemos a las ocho", 'type "nos vemos a las ocho"']
+    - ["escribí estoy llegando y mandalo", 'type "estoy llegando"', key enter]
+    - ["poné dale, nos vemos y mandalo", 'type "dale, nos vemos"', key enter]
+    - ["mandalo", key enter]
+    - ["envialo", key enter]
+    - ["escribí que llego tarde", 'type "que llego tarde" | type "llego tarde"']
+  press:
+    - ["abrí el chat de juan", 'open "Juan" | press "Juan"']
+    - ["abrí la conversación con ana", 'open "Ana" | press "Ana"']
+    - ["abrí el primer chat", 'open "Ana" | press "Ana"']
+    - ["tocá adjuntar", 'press "Adjuntar"']
+    - ["apretá el botón llamar", 'press "Llamar"']
+    - ["mensaje nuevo", 'press "Mensaje nuevo"']
+  app:
+    - ["cerrá la app", key cmd+q]
+    - ["salí de la aplicación", key cmd+q]
+    - ["cerrá mensajes", 'open_app "Messages"', key cmd+q]
+    - ["cerrá spotify", 'open_app "Spotify"', key cmd+q]
+    - ["cerrá la ventana", key cmd+w]
+    - ["minimizá la ventana", key cmd+m]
+    - ["ocultá esta app", key cmd+h]
+  planner:
+    - "borrá todo lo que escribí"
+    - "mandale un mensaje a juan que llego tarde"
+    - "escribile a mamá que ya salí"
+    - "contestale a ana que sí"
+    - "escribí un mensaje de disculpas para el trabajo"
+    - "escribí algo lindo para el cumpleaños de ana"
+video:
+  player:
+    - ["pausá el video", key player.pause | key playpause]
+    - ["pausa", key player.pause | key playpause]
+    - ["dale play", key player.resume | key playpause]
+    - ["poné pausa", key player.pause | key playpause]
+    - ["ponelo en pantalla completa", key player.fullscreen]
+    - ["salí de pantalla completa", key player.windowed]
+    - ["siguiente video", key player.next]
+    - ["adelantalo un poco", key player.forward]
+    - ["ponele subtítulos", key player.captions]
+    - ["dale me gusta", 'press "Me gusta"']
+    - ["suscribirme", 'press "Suscribirme"']
+    - ["poné el segundo video", 'press "Entrevista completa al entrenador"']
+  play:
+    - ["poné despacito", 'open_url "https://www.youtube.com/results?search_query=despacito"',
+       'press "First video of the new page"']
+    - ["poneme un video de gatos", 'open_url "https://www.youtube.com/results?search_query=gatos"',
+       'press "First video of the new page"']
+editor:
+  edit:
+    - ["deshacé", key cmd+z]
+    - ["deshacer", key cmd+z]
+    - ["deshacé lo último", key cmd+z]
+    - ["rehacé", key cmd+shift+z]
+    - ["copiá", copy]
+    - ["copiá esto", copy]
+    - ["copiá todo", select all, copy]
+    - ["pegá", paste]
+    - ["pegalo acá", paste]
+    - ["pegá lo que copié", paste]
+    - ["cortá", key cmd+x]
+    - ["seleccioná todo", select all]
+    - ["seleccionar todo el texto", select all]
+    - ["guardá", key cmd+s]
+    - ["guardá el documento", key cmd+s]
+    - ["guardá los cambios por favor", key cmd+s]
+    - ["imprimí", key cmd+p]
+    - ["poné negrita", 'press "Negrita" | key cmd+b']
+    - ["apretá enter", key enter]
+    - ["apretá la tecla escape", key escape]
+    - ["seleccioná todo y copialo", select all, copy]
+    - ["documento nuevo", key cmd+n]
+  press:
+    - ["tocá exportar", 'press "Exportar"']
+    - ["abrí el menú de tipografía", 'press "Tipografía" | menu "Tipografía"']
+  write:
+    - ["escribí mañana compro el pan", 'type "mañana compro el pan"']
+    - ["tipeá buenos días", 'type "buenos días"']
+  planner:
+    - "guardá el documento como informe final"
+    - "escribí un poema sobre el mar"
+    - "poné en negrita el título"
+    - "copiá el segundo párrafo"
+    - "corregí los errores de ortografía"
+    - "imprimí solo la primera página"
