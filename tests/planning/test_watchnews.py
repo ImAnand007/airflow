@@ -14,3 +14,13 @@ def test_only_words_that_come_or_go_are_news_and_only_once() -> None:
         sightings.see("turn", Snapshot(app=APP, window="Board", texts=texts))
 
         assert sightings.take_news() is is_news
+
+
+def test_the_turn_after_an_action_may_bring_what_came_while_it_ran() -> None:
+    sightings = Sightings(lambda: 0.0)
+    sightings.begin()
+    sightings.see("turn", Snapshot(app=APP, window="Board", texts=["Pending"]))
+    sightings.forget_screen()
+    sightings.see("turn", Snapshot(app=APP, window="Board", texts=["Pending", "Ana declined"]))
+
+    assert sightings.take_news() and not sightings.take_news()

@@ -59,8 +59,11 @@ class Sightings:
                 return
 
     def forget_screen(self) -> None:
-        """Start from the next read: what an action of the task changed is no news."""
-        self._news_at_s = self._clock()
+        """Start from the next read: what an action of the task changed is not told as something that came by itself.
+
+        What came while the action ran cannot be told from it, so the next turn is one with news.
+        """
+        self._news_at_s, self._has_news = self._clock(), True
         self._reads.clear()
         self._figures.forget()
 
