@@ -6,8 +6,10 @@ from dataclasses import dataclass
 MOST_LINES = 60
 QUOTE = re.compile(r'(?<!\\)"')
 OPENS_A_TEXT = re.compile(r'^\s*(?:type|select_text|note|answer)\b[^"]*"')
-# The history names the control of each step, and a model may copy that name after its number.
-NAMED_AFTER = re.compile(r'^(\s*(?:press|open|menu|focus)\s+#\d+(?:\s+\d+\s+\d+)?)\s+\([a-z]+ ".*"\)\s*$')
+# The list and the history name the control of each number, and a model may copy that name after it, or the
+# x and y of the instructions. The number is what counts.
+NAMED_AFTER = re.compile(r'^(\s*(?:press|open|menu|focus)\s+#\d+(?:\s+\d+\s+\d+)?)'
+                         r'\s+(?:\([a-z]+ ".*"\)|(?:[a-z]+\s+)?"(?:[^"\\]|\\.)*"|x y)\s*$')
 
 # An action line with a bare tag before it, after it or both, as a model used to calling tools may wrap one or several.
 BARE_TAG = r"(invoke|action|command|line)>"

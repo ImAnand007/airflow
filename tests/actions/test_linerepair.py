@@ -18,9 +18,20 @@ def lines(reply: str) -> list[str]:
     ("<invoke>\npress #4\nwait</invoke>\n<invoke>\npress #5\n</invoke>\n", ["press #4", "wait", "press #5"]),
     ('<invoke>type #7 "one\ntwo"\nwait\n</invoke>', ['type #7 "one\\ntwo"', "wait"]),
     ('press #4 (checkbox "Bold")\nopen #9 20 30 (canvas "the board")\n', ["press #4", "open #9 20 30"]),
+    ('press #4 "Save changes"\npress #5 checkbox "Say \\"hi\\""\nopen #9 20 30 "Notes"\n',
+     ["press #4", "press #5", "open #9 20 30"]),
+    ('press #4 x y\nfocus #6 "Title"\n', ["press #4", "focus #6"]),
 ])
 def test_a_line_written_another_way_is_still_read(reply: str, expected: list[str]) -> None:
     assert lines(reply) == expected
+
+
+def test_a_name_copied_with_the_marks_of_the_request_is_the_one_on_the_screen() -> None:
+    assert lines('press menu "File &gt; Export &amp;amp; print…"\n') == ['press menu "File > Export &amp; print…"']
+
+
+def test_a_text_to_write_keeps_its_marks() -> None:
+    assert lines('type #7 "a &gt; b"\n') == ['type #7 "a &gt; b"']
 
 
 @pytest.mark.parametrize("reply", [

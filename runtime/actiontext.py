@@ -55,6 +55,11 @@ def quoted_line(head: str, parts: Iterable[str | None]) -> str:
     return " ".join([head, *(f'"{escape(part or "")}"' for part in parts)])
 
 
+def as_shown(label: str) -> str:
+    """The name of a control as the screen shows it: the request escapes the marks a model may copy with it."""
+    return label.replace("&lt;", "<").replace("&gt;", ">").replace("&amp;", "&")
+
+
 def compact_combo(combo: str) -> str:
     """A key combo in one form, with a plus that is itself the key spelled out: `cmd++` is `cmd+plus`."""
     return LAST_PLUS.sub(r"\1plus", combo.lower().replace(" ", ""))

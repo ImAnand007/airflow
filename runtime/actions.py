@@ -7,7 +7,7 @@ from dataclasses import dataclass, field, replace
 
 from .actionnumber import ParseError, line_excerpt, parse_number, parse_points, parse_seconds
 from .actionpatterns import DRAG, LINE, MAX_NUMBER_DIGITS as MAX_NUMBER_DIGITS, NAMED, POINT, PROGRAM, QUOTED, SECONDS, STEER
-from .actiontext import compact_combo, escape, escape_line_breaks, quoted_line, unescape
+from .actiontext import as_shown, compact_combo, escape, escape_line_breaks, quoted_line, unescape
 from .actionwords import (DIRECTIONS as DIRECTIONS, NEW_TAB_WORD as NEW_TAB_WORD, SELECT_WORDS as SELECT_WORDS,
                           TAB_WORDS as TAB_WORDS, TREE_CHANGING as TREE_CHANGING, VERBS as VERBS,
                           WINDOW_WORDS as WINDOW_WORDS)
@@ -117,7 +117,7 @@ def _parse_named(line: str, raw: str, shown: str) -> Action | None:
     named = NAMED.match(line)
     if named is None:
         return None
-    verb, label = named["verb"] or "key", unescape(named["label"]).strip()
+    verb, label = named["verb"] or "key", as_shown(unescape(named["label"])).strip()
     if not label or (named["text"] is not None) != (verb == "type"):
         raise ParseError(f"a named control needs a label, and a text only for type: {shown}")
     text = unescape(named["text"], verb) if verb == "type" else (named["combo"] or "").lower() or None
