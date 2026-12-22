@@ -1,4 +1,3 @@
-import FreefallProtocol
 import SwiftUI
 
 /// The two panels: what leaves this Mac with the current settings and what never does.
@@ -6,30 +5,15 @@ struct PrivacySummary: View {
     let guide: Guide
 
     var body: some View {
-        let settings = guide.status.settings
-        let leaves = guide.selectedPlanner != .none
-        let look = settings?.look ?? true
-        let lookAlways = settings?.lookAlways ?? true
+        let lines = PrivacyLines(guide.status.settings, hasPlanner: guide.selectedPlanner != .none)
 
         return LazyVGrid(columns: [GridItem(.flexible(), spacing: Metrics.gap), GridItem(.flexible())],
                          spacing: Metrics.gap) {
             PrivacyPanel(tone: .leaves, title: guide.strings(Text.leavesTitle),
-                         lines: leavesLines(leaves: leaves, look: look, lookAlways: lookAlways))
-            PrivacyPanel(tone: .stays, title: guide.strings(Text.staysTitle), lines: staysLines)
+                         lines: lines.leaves.map { guide.strings($0) })
+            PrivacyPanel(tone: .stays, title: guide.strings(Text.staysTitle),
+                         lines: lines.stays.map { guide.strings($0) })
         }
-    }
-
-    private func leavesLines(leaves: Bool, look: Bool, lookAlways: Bool) -> [String] {
-        guard leaves else { return [guide.strings(Text.nothingLeaves)] }
-
-        var lines = [guide.strings(Text.request), guide.strings(Text.windowText)]
-        if look { lines.append(guide.strings(lookAlways ? Text.pictureEvery : Text.pictureNeeded)) }
-
-        return lines
-    }
-
-    private var staysLines: [String] {
-        [guide.strings(Text.staysVoice), guide.strings(Text.staysPasswords), guide.strings(Text.staysData)]
     }
 }
 
@@ -94,19 +78,6 @@ private enum Text {
     static let leavesTitle = Phrase("Leaves your Mac, toward the model you chose",
                                     "Sale de tu Mac, hacia el modelo que elegiste")
     static let staysTitle = Phrase("Always stays here", "Se queda siempre acá")
-    static let request = Phrase("Your request, already in text.", "Tu pedido, ya en texto.")
-    static let windowText = Phrase("The text and the controls of the window.",
-                                   "El texto y los controles de la ventana.")
-    static let pictureEvery = Phrase("A picture of the window on every turn.",
-                                     "Una imagen de la ventana en cada turno.")
-    static let pictureNeeded = Phrase("A picture of the window only when it is needed.",
-                                      "Una imagen de la ventana solo cuando hace falta.")
-    static let nothingLeaves = Phrase("Nothing leaves this Mac.", "Nada sale de esta Mac.")
-    static let staysVoice = Phrase("Your voice: I transcribe it on this Mac.",
-                                   "Tu voz: la transcribo en esta Mac.")
-    static let staysPasswords = Phrase("What is in password fields.", "Lo que hay en campos de contraseña.")
-    static let staysData = Phrase("Your details and the request history.",
-                                  "Tus datos y el historial de órdenes.")
 }
 
 private extension Icon {
