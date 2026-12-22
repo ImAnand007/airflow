@@ -80,6 +80,10 @@ public enum ClientMessage: Message {
     case modelsList(ModelsList)
     /// Forget what was learnt from past requests.
     case historyClear
+    /// Ask what was learned.
+    case learnedList
+    /// Write what was learned to a file, or add what a file shares.
+    case learnedExport(SharedFile), learnedImport(SharedFile)
     /// Read the person's data file again.
     case profileReload
     /// Answer a question.
@@ -101,6 +105,9 @@ public enum ClientMessage: Message {
         case .keySet: "key_set"
         case .modelsList: "models_list"
         case .historyClear: "history_clear"
+        case .learnedList: "learned_list"
+        case .learnedExport: "learned_export"
+        case .learnedImport: "learned_import"
         case .profileReload: "profile_reload"
         case .confirmReply: "confirm_reply"
         case .permissionsCheck: "permissions_check"
@@ -126,6 +133,9 @@ public enum ClientMessage: Message {
         case "key_set": self = .keySet(try KeySet(from: decoder))
         case "models_list": self = .modelsList(try ModelsList(from: decoder))
         case "history_clear": self = .historyClear
+        case "learned_list": self = .learnedList
+        case "learned_export": self = .learnedExport(try SharedFile(from: decoder))
+        case "learned_import": self = .learnedImport(try SharedFile(from: decoder))
         case "profile_reload": self = .profileReload
         case "confirm_reply": self = .confirmReply(try Reply(from: decoder))
         case "permissions_check": self = .permissionsCheck
@@ -144,7 +154,8 @@ public enum ClientMessage: Message {
         case .keySet(let key): try key.encode(to: encoder)
         case .modelsList(let request): try request.encode(to: encoder)
         case .confirmReply(let reply): try reply.encode(to: encoder)
-        case .start, .stop, .cancel, .historyClear, .profileReload, .permissionsCheck, .quit: break
+        case .learnedExport(let file), .learnedImport(let file): try file.encode(to: encoder)
+        case .start, .stop, .cancel, .historyClear, .learnedList, .profileReload, .permissionsCheck, .quit: break
         }
     }
 }

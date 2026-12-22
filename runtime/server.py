@@ -6,7 +6,7 @@ import threading
 from collections.abc import Callable, Iterable, Sequence
 from typing import IO
 
-from . import conversationstatus, statusflags, version, vendors, wire
+from . import conversationstatus, learned, statusflags, version, vendors, wire
 from .command_queue import Command, CommandQueue, signal_stop
 from .historyclear import handle_history_clear
 from .overlaybridge import OverlayBridge
@@ -192,6 +192,8 @@ class Server:
             vendors.list_models(record, self._send, self._model_ids)
         elif isinstance(record, wire.HistoryClear):
             self._clear_history()
+        elif isinstance(record, learned.REQUESTS):
+            learned.handle_learned(record, self._send)
         elif isinstance(record, wire.ProfileReload):
             from . import me
             me.reload()
@@ -304,9 +306,7 @@ class Server:
             self._log(f"closing the service failed: {_error_category(error)}")
 
     def _work(self) -> None:
-        self._say_jobs.work(
-            self._run_command,
-            lambda error: self._send(wire.Error(_error_category(error), False)))
+        self._say_jobs.work(self._run_command, lambda error: self._send(wire.Error(_error_category(error), False)))
 
     def _run_command(self, text: str, lang: str, generation: int | None = None) -> None:
         generation = self._say_jobs.generation() if generation is None else generation

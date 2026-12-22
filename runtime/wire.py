@@ -8,20 +8,19 @@ from runtime.wire_values import (
 from runtime.wiretypes import (
     ACCOUNT_VALUES as ACCOUNT_VALUES, ACTIVATION_MODES, CLOSE_REASONS, CLOUD_VALUES, CONVERSATION_VALUES, DRAW_SHAPES,
     MAX_RECORD_BYTES, MODE_VALUES, OVERLAY_OPS, PERMISSION_STATES, PROTOCOL_VERSION, RISKS,
-    SETTINGS_FIELDS as SETTINGS_FIELDS, STATES, WireError,
-    Accounts, AccountsChanged, Action, Answer, Background, Bye, Cancel, Changes, ConfirmClosed, ConfirmReply,
-    ConfirmRequest, Download, Error, Hello, HistoryClear, HistoryCleared, KeySet, Level, Looked, Models, ModelsList,
-    Overlay, Permissions, PermissionsCheck, ProfileReload, Quit, Ready, Say, Settings,
-    SettingsChanged, SettingsSet, Start, State, Stop, Transcript, Vendor, Warning,
+    SETTINGS_FIELDS as SETTINGS_FIELDS, STATES, WireError, Accounts, AccountsChanged, Action, Answer, Background, Bye,
+    Cancel, Changes, ConfirmClosed, ConfirmReply, ConfirmRequest, Download, Error, Hello, HistoryClear, HistoryCleared,
+    KeySet, Learned, LearnedApp, LearnedExport, LearnedImport, LearnedList, Level, Looked, Models, ModelsList, Overlay,
+    Permissions, PermissionsCheck, ProfileReload, Quit, Ready, Say, Settings, SettingsChanged, SettingsSet, Start,
+    State, Stop, Transcript, Vendor, Warning,
 )
 
-_VALUE_SHAPES = ("settings_values", "accounts_values", "changes", "background", "vendor")
+_VALUE_SHAPES = ("settings_values", "accounts_values", "changes", "background", "vendor", "learned_app")
 _MAXIMUM_JSON_DEPTH = 256
 _SHARED_SETTINGS_FIELDS = (("look_always", "boolean", False, ()), ("judge", "boolean", False, ()),
                            ("judge_model", "single_line", False, ()), ("look_strict", "boolean", False, ()),
                            ("idle_release", "boolean", False, ()), ("metrics", "boolean", False, ()),
                            ("most_usd", "dollars", False, ()))
-
 
 # name -> (dataclass, ((field, kind, required, choices), ...)); "kind" is a simple type or "object"
 # with the shape to recurse into. `overlay` is validated on its own because its fields follow `op`.
@@ -37,6 +36,9 @@ _SHAPES: dict[str, tuple] = {
     "confirm_reply": (ConfirmReply, (("id", "string", True, ()), ("accept", "boolean", True, ()))),
     "permissions_check": (PermissionsCheck, ()),
     "history_clear": (HistoryClear, ()),
+    "learned_list": (LearnedList, ()),
+    "learned_export": (LearnedExport, (("path", "string", True, ()),)),
+    "learned_import": (LearnedImport, (("path", "string", True, ()),)),
     "profile_reload": (ProfileReload, ()),
     "quit": (Quit, ()),
     "ready": (Ready, (("core_version", "string", True, ()),
@@ -70,6 +72,9 @@ _SHAPES: dict[str, tuple] = {
     "error": (Error, (("message", "string", True, ()), ("fatal", "boolean", True, ()))),
     "bye": (Bye, ()),
     "history_cleared": (HistoryCleared, (("entries", "integer", True, ()),)),
+    "learned": (Learned, (("file", "string", True, ()), ("shared", "integer", False, ()),
+                          ("apps", "objects", True, ("learned_app",)))),
+    "learned_app": (LearnedApp, (("name", "string", True, ()), ("skills", "integer", True, ()))),
     "level": (Level, (("value", "unit", True, ()),)),
     "looked": (Looked, (("app", "string", True, ()), ("surface", "boolean", True, ()))),
     "settings_values": (Settings, (("language", "string", True, ()),
@@ -96,8 +101,7 @@ _SHAPES: dict[str, tuple] = {
                           ("hold_key", "string", False, ()),
                           ("cloud", "enum", False, CLOUD_VALUES),
                           ("account", "account", False, ()),
-                          ("background", "boolean", False, ()),
-                          ("show_targets", "boolean", False, ()),
+                          ("background", "boolean", False, ()), ("show_targets", "boolean", False, ()),
                           ("look", "boolean", False, ()),
                           ("mode", "enum", False, MODE_VALUES),
                           ("speak_replies", "boolean", False, ()),

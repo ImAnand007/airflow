@@ -15,6 +15,9 @@
     {"v": 1, "type": "key_set", "vendor": "key", "value": "sk-test-not-a-real-key"},
     {"v": 1, "type": "models_list", "vendor": "key"},
     {"v": 1, "type": "history_clear"},
+    {"v": 1, "type": "learned_list"},
+    {"v": 1, "type": "learned_export", "path": "/Users/ana/Documents/learned.yaml"},
+    {"v": 1, "type": "learned_import", "path": "/Users/ana/Downloads/learned.yaml"},
     {"v": 1, "type": "profile_reload"},
     {"v": 1, "type": "confirm_reply", "id": "c-7f3a", "accept": true},
     {"v": 1, "type": "confirm_reply", "id": "c-7f3a", "accept": false},
@@ -60,6 +63,8 @@
     {"v": 1, "type": "warning", "message": "the trained selector is not installed"},
     {"v": 1, "type": "error", "message": "the microphone could not be opened", "fatal": false},
     {"v": 1, "type": "history_cleared", "entries": 7},
+    {"v": 1, "type": "learned", "file": "/Users/ana/Library/Application Support/Freefall/world.yaml", "apps": []},
+    {"v": 1, "type": "learned", "file": "/Users/ana/Library/Application Support/Freefall/world.yaml", "apps": [{"name": "Finder", "skills": 4}, {"name": "Notas", "skills": 1}], "shared": 2},
     {"v": 1, "type": "level", "value": 0.42},
     {"v": 1, "type": "looked", "app": "Google Chrome", "surface": true},
     {"v": 1, "type": "looked", "app": "iPhone Mirroring", "surface": false},
@@ -108,6 +113,8 @@
     {"why": "an account with an empty model", "record": {"v": 1, "type": "settings_set", "changes": {"account": "key:"}}},
     {"why": "a key_set without a vendor", "record": {"v": 1, "type": "key_set", "value": "sk-x"}},
     {"why": "a key_set whose value is not a string", "record": {"v": 1, "type": "key_set", "vendor": "key", "value": 7}},
+    {"why": "a learned_import without a path", "record": {"v": 1, "type": "learned_import"}},
+    {"why": "a learned app without its number of skills", "record": {"v": 1, "type": "learned", "file": "/world.yaml", "apps": [{"name": "Finder"}]}},
     {"why": "a models_list whose ids are not strings", "record": {"v": 1, "type": "models", "vendor": "key", "ids": [7]}}
   ]
 }

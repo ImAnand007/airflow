@@ -123,6 +123,21 @@ class HistoryClear:
 
 
 @dataclass(frozen=True)
+class LearnedList:
+    pass
+
+
+@dataclass(frozen=True)
+class LearnedExport:
+    path: str
+
+
+@dataclass(frozen=True)
+class LearnedImport:
+    path: str
+
+
+@dataclass(frozen=True)
 class ProfileReload:
     pass
 
@@ -236,6 +251,19 @@ class Bye:
 @dataclass(frozen=True)
 class HistoryCleared:
     entries: int
+
+
+@dataclass(frozen=True)
+class LearnedApp:
+    name: str
+    skills: int
+
+
+@dataclass(frozen=True)
+class Learned:
+    file: str
+    apps: tuple[LearnedApp, ...]
+    shared: int | None = None
 
 
 @dataclass(frozen=True)

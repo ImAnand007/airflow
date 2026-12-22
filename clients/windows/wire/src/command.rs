@@ -6,6 +6,7 @@ use serde_json::{Map, Value};
 use crate::changes::Changes;
 use crate::enums::PrivacyKind;
 use crate::error::WireError;
+use crate::learned::SharedFile;
 use crate::reader;
 
 /// Client identification sent before any command.
@@ -46,6 +47,9 @@ pub enum Command {
     PrivacyAdd(PrivacyEntry),
     PrivacyRemove(PrivacyEntry),
     HistoryClear,
+    LearnedList,
+    LearnedExport(SharedFile),
+    LearnedImport(SharedFile),
     ProfileReload,
     Quit,
 }
@@ -97,6 +101,9 @@ impl Command {
             Self::PrivacyAdd(_) => "privacy_add",
             Self::PrivacyRemove(_) => "privacy_remove",
             Self::HistoryClear => "history_clear",
+            Self::LearnedList => "learned_list",
+            Self::LearnedExport(_) => "learned_export",
+            Self::LearnedImport(_) => "learned_import",
             Self::ProfileReload => "profile_reload",
             Self::Quit => "quit",
         }
@@ -131,6 +138,9 @@ impl Command {
             "privacy_add" => Ok(Self::PrivacyAdd(parse_privacy(map)?)),
             "privacy_remove" => Ok(Self::PrivacyRemove(parse_privacy(map)?)),
             "history_clear" => Ok(Self::HistoryClear),
+            "learned_list" => Ok(Self::LearnedList),
+            "learned_export" => Ok(Self::LearnedExport(SharedFile::parse(map)?)),
+            "learned_import" => Ok(Self::LearnedImport(SharedFile::parse(map)?)),
             "profile_reload" => Ok(Self::ProfileReload),
             "quit" => Ok(Self::Quit),
             _ => Err(WireError::UnknownType),

@@ -50,6 +50,7 @@ impl Event {
             Self::Settings(settings) => wrap(&mut fields, "settings", settings)?,
             Self::Models(models) => flatten(&mut fields, models)?,
             Self::HistoryCleared(entries) => insert(&mut fields, "entries", Value::from(*entries)),
+            Self::Learned(learned) => flatten(&mut fields, learned)?,
             Self::Level(value) => insert(&mut fields, "value", Value::from(*value)),
             Self::Looked(looked) => flatten(&mut fields, looked)?,
             Self::Warning(message) => insert(&mut fields, "message", Value::from(message.clone())),
@@ -72,12 +73,14 @@ impl Command {
             Self::KeySet(key) => flatten(&mut fields, key)?,
             Self::ModelsList(models) => flatten(&mut fields, models)?,
             Self::ConfirmReply(reply) => flatten(&mut fields, reply)?,
+            Self::LearnedExport(file) | Self::LearnedImport(file) => flatten(&mut fields, file)?,
             Self::PrivacyAdd(entry) | Self::PrivacyRemove(entry) => flatten(&mut fields, entry)?,
             Self::Start
             | Self::Stop
             | Self::Cancel
             | Self::PermissionsCheck
             | Self::HistoryClear
+            | Self::LearnedList
             | Self::ProfileReload
             | Self::Quit => {}
         }

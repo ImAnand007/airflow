@@ -115,3 +115,19 @@ fn a_negative_download_or_history_count_is_refused() {
         Err(WireError::InvalidField("history_cleared.entries"))
     );
 }
+
+#[test]
+fn a_negative_number_of_skills_is_refused() {
+    let counted =
+        br#"{"v":1,"type":"learned","file":"/w.yaml","apps":[{"name":"Finder","skills":-1}]}"#;
+    let shared = br#"{"v":1,"type":"learned","file":"/w.yaml","apps":[],"shared":-1}"#;
+
+    assert_eq!(
+        decode_event(counted),
+        Err(WireError::InvalidField("learned.apps.skills"))
+    );
+    assert_eq!(
+        decode_event(shared),
+        Err(WireError::InvalidField("learned.shared"))
+    );
+}

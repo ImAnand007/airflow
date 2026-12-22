@@ -3,6 +3,7 @@ use serde::Serialize;
 use crate::accounts::Accounts;
 use crate::enums::{CloseReason, CoreState, PermissionState, Risk};
 use crate::error::WireError;
+use crate::learned::Learned;
 use crate::overlay::Overlay;
 use crate::settings::Settings;
 
@@ -141,6 +142,7 @@ pub enum Event {
     Settings(Settings),
     Models(Models),
     HistoryCleared(i64),
+    Learned(Learned),
     Level(f64),
     Looked(Looked),
     Warning(String),
@@ -166,6 +168,7 @@ impl Event {
             Self::Settings(_) => "settings",
             Self::Models(_) => "models",
             Self::HistoryCleared(_) => "history_cleared",
+            Self::Learned(_) => "learned",
             Self::Level(_) => "level",
             Self::Looked(_) => "looked",
             Self::Warning(_) => "warning",

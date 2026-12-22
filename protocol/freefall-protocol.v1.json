@@ -138,6 +138,25 @@
     },
     "permissions_check": {"type": "object", "properties": {"v": {"const": 1}, "type": {"const": "permissions_check"}}, "required": ["v", "type"]},
     "history_clear": {"type": "object", "properties": {"v": {"const": 1}, "type": {"const": "history_clear"}}, "required": ["v", "type"]},
+    "learned_list": {"type": "object", "properties": {"v": {"const": 1}, "type": {"const": "learned_list"}}, "required": ["v", "type"]},
+    "learned_export": {
+      "type": "object",
+      "properties": {
+        "v": {"const": 1},
+        "type": {"const": "learned_export"},
+        "path": {"type": "string"}
+      },
+      "required": ["v", "type", "path"]
+    },
+    "learned_import": {
+      "type": "object",
+      "properties": {
+        "v": {"const": 1},
+        "type": {"const": "learned_import"},
+        "path": {"type": "string"}
+      },
+      "required": ["v", "type", "path"]
+    },
     "profile_reload": {"type": "object", "properties": {"v": {"const": 1}, "type": {"const": "profile_reload"}}, "required": ["v", "type"]},
     "quit": {"type": "object", "properties": {"v": {"const": 1}, "type": {"const": "quit"}}, "required": ["v", "type"]},
 
@@ -327,6 +346,27 @@
         "entries": {"type": "integer", "minimum": 0}
       },
       "required": ["v", "type", "entries"]
+    },
+    "learned": {
+      "type": "object",
+      "properties": {
+        "v": {"const": 1},
+        "type": {"const": "learned"},
+        "file": {"type": "string"},
+        "apps": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {"type": "string"},
+              "skills": {"type": "integer", "minimum": 0}
+            },
+            "required": ["name", "skills"]
+          }
+        },
+        "shared": {"type": "integer", "minimum": 0}
+      },
+      "required": ["v", "type", "file", "apps"]
     },
     "level": {
       "type": "object",

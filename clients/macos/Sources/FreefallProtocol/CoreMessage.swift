@@ -42,6 +42,8 @@ public enum CoreMessage: Message {
     case models(Models)
     /// How much history was forgotten.
     case historyCleared(HistorySummary)
+    /// What was learned in each app.
+    case learned(Learned)
     /// Microphone loudness.
     case level(Level)
     /// A picture of the screen went to the cloud planner.
@@ -73,6 +75,7 @@ public enum CoreMessage: Message {
         case .settings: "settings"
         case .models: "models"
         case .historyCleared: "history_cleared"
+        case .learned: "learned"
         case .level: "level"
         case .looked: "looked"
         case .warning: "warning"
@@ -99,6 +102,7 @@ public enum CoreMessage: Message {
         case "settings": self = .settings(try fields.decode(Settings.self, forKey: .settings))
         case "models": self = .models(try Models(from: decoder))
         case "history_cleared": self = .historyCleared(try HistorySummary(from: decoder))
+        case "learned": self = .learned(try Learned(from: decoder))
         case "level": self = .level(try Level(from: decoder))
         case "looked": self = .looked(try Looked(from: decoder))
         case "warning": self = .warning(try fields.decode(String.self, forKey: .message))
@@ -126,6 +130,7 @@ public enum CoreMessage: Message {
         case .settings(let settings): try fields.encode(settings, forKey: .settings)
         case .models(let list): try list.encode(to: encoder)
         case .historyCleared(let summary): try summary.encode(to: encoder)
+        case .learned(let summary): try summary.encode(to: encoder)
         case .level(let level): try level.encode(to: encoder)
         case .looked(let picture): try picture.encode(to: encoder)
         case .warning(let message): try fields.encode(message, forKey: .message)

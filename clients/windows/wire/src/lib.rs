@@ -13,6 +13,7 @@ mod enums;
 mod error;
 mod event;
 mod eventparse;
+mod learned;
 mod limits;
 mod line;
 mod overlay;
@@ -33,6 +34,7 @@ pub use event::{
     Action, Activity, Answer, Background, Closed, Confirmation, Download, Event, Failure, Looked,
     Models, Permissions, Ready, Transcript,
 };
+pub use learned::{Learned, LearnedApp, SharedFile};
 pub use limits::{MAX_RECORD_BYTES, PROTOCOL_VERSION};
 pub use overlay::{Drawing, Frame, Note, Overlay, Ring};
 pub use settings::Settings;

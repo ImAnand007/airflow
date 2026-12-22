@@ -7,6 +7,7 @@ use crate::event::{
     Action, Activity, Answer, Background, Closed, Confirmation, Download, Event, Failure, Looked,
     Models, Permissions, Ready, Transcript,
 };
+use crate::learned::Learned;
 use crate::reader;
 use crate::settings::Settings;
 
@@ -42,6 +43,7 @@ pub(crate) fn parse(value: &Value) -> Result<Event, WireError> {
             "entries",
             "history_cleared.entries",
         )?)),
+        "learned" => Ok(Event::Learned(Learned::parse(map)?)),
         "level" => Ok(Event::Level(reader::required_unit(
             map,
             "value",

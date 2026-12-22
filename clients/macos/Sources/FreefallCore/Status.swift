@@ -69,6 +69,10 @@ public struct CoreStatus: Sendable, Equatable {
         guard case .cleared(let summary) = historyClear else { return nil }
         return summary
     }
+    /// What the core last said it learned.
+    public private(set) var learned: Learned?
+    /// Progress of the latest file of learned skills.
+    public private(set) var learnedSharing: LearnedSharing = .idle
     /// The last picture of the screen the cloud planner was given during the current command.
     public private(set) var looked: Looked?
 
@@ -115,6 +119,9 @@ public struct CoreStatus: Sendable, Equatable {
         case .historyCleared(let summary):
             historyClear = .cleared(summary)
             clearLastRequest()
+        case .learned(let summary):
+            learned = summary
+            learnedSharing.finish(skills: summary.shared)
         case .looked(let picture): looked = picture
         case .confirmRequest(let question):
             pending = question
@@ -131,6 +138,8 @@ public struct CoreStatus: Sendable, Equatable {
                 finish(nil)
             } else if historyClear == .clearing {
                 historyClear = .failed
+            } else {
+                learnedSharing.fail()
             }
         case .bye: finish(nil)
         }
@@ -194,6 +203,10 @@ public struct CoreStatus: Sendable, Equatable {
         historyClear = .idle
     }
 
+    package mutating func beginLearnedSharing(_ direction: LearnedSharing.Direction) {
+        learnedSharing = .running(direction)
+    }
+
     /// Clears the visible answer once the person dismisses it.
     package mutating func dismissAnswer(id: UInt64) -> Bool {
         guard id == answerID, answer != nil else { return false }
@@ -228,6 +241,7 @@ public struct CoreStatus: Sendable, Equatable {
         downloads.removeAll()
         answer = nil
         historyClear = .idle
+        learnedSharing = .idle
     }
 
     private mutating func annotate(_ overlay: Overlay, at now: ContinuousClock.Instant) {

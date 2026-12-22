@@ -87,6 +87,16 @@ public actor CoreSession {
         await send(.historyClear)
         return true
     }
+    /// Ask what was learned in each app.
+    public func listLearned() async { await send(.learnedList) }
+    /// Write what was learned to a file, or add what a file shares.
+    public func shareLearned(_ direction: LearnedSharing.Direction, path: String) async {
+        guard !ended, !status.learnedSharing.isRunning else { return }
+
+        let file = SharedFile(path: path)
+        status.beginLearnedSharing(direction)
+        await send(direction == .exporting ? .learnedExport(file) : .learnedImport(file))
+    }
     /// Read the person's data file again.
     public func reloadProfile() async { await send(.profileReload) }
     /// Refresh privacy access.

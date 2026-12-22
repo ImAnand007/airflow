@@ -44,6 +44,9 @@ Every record has `v` (the protocol version, the integer `1`) and `type`.
 | `key_set` | `vendor` (string), `value` (string) | Store one vendor's API key in Freefall's own keychain entry. The value is never echoed, logged or reported back. The core answers `accounts`, or `error` when the vendor has no key or the value is not a single line. |
 | `models_list` | `vendor` (string) | Ask for the model ids a vendor offers. The core answers `models`. |
 | `history_clear` | | Forget what was learned from past requests: stored plans, the last run, and the decision log. The core answers `history_cleared`. |
+| `learned_list` | | Ask what was learned. The core answers `learned`. |
+| `learned_export` | `path` (string) | Write the learned skills that worked to a file another person can import. The core answers `learned`, or `error` when nothing can be shared or the file cannot be written. |
+| `learned_import` | `path` (string) | Add what such a file holds to what was learned. The core answers `learned`, or `error` when the file is unsafe or holds nothing. |
 | `profile_reload` | | Read the person's data file again after it is saved. |
 | `confirm_reply` | `id` (string), `accept` (boolean) | The person's answer to a `confirm_request`. |
 | `permissions_check` | | Request a fresh `permissions` record. |
@@ -115,6 +118,7 @@ request starts.
 | `permissions` | `accessibility`, `microphone`, `screen_recording`, `automation`, each `granted`, `denied`, or `unknown` | What macOS allows the app. For compatibility, protocol v1 keeps `automation` for the Input Monitoring state; it is not the browser automation permission. |
 | `settings` | `settings` (object) | The settings after a change. |
 | `history_cleared` | `entries` (integer) | The answer to `history_clear`: how many stored entries were removed. |
+| `learned` | `file` (the path of the file it is kept in), `apps` (array, one entry per app with `name` and `skills`, the number of skills that can run); optional `shared` (integer: how many skills an export wrote or an import added) | The answer to the three `learned_` requests. |
 | `level` | `value` (number from 0 to 1) | The microphone's loudness while the core listens, about twelve times a second. Never the audio. |
 | `looked` | `app` (the app whose window was pictured), `surface` (boolean: the picture shows a drawing surface of a page, not the whole window) | Sent before a picture of the screen is given to a cloud planner that accepts one; a client shows it. Never the picture or the window's text. |
 | `warning` | `message` | Something the person should know; the core goes on. |
@@ -166,8 +170,9 @@ receive a picture.
 A client does receive what was heard or typed as `say` (masked for secure input and spoken
 passwords), which step ran and its short description (which may name the target control), the
 answer to show, confirmation questions and details (which may name the control and app), overlay
-marks and notes (which may carry a control label or text), errors and warnings, and the app name
-when work continues in a background window. These are display fragments, not a dump of the window.
+marks and notes (which may carry a control label or text), errors and warnings, the app name
+when work continues in a background window, and the names of the apps where something was learned
+when it asks for them. These are display fragments, not a dump of the window.
 The menu bar service runs directly and sends no confirmation requests by default. Embedders
 can opt into the confirmation protocol with a timeout. Only a matching pending request can
 receive a reply.
