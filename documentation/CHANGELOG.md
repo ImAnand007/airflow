@@ -53,6 +53,8 @@ All notable changes to Freefall are documented in this file. The format is based
 - **Clearer refusals.** Text for an app with no window is refused with the way to open one, a key combo
   whose command is disabled says so, and a planner that only goes between open apps is told what is
   left.
+- **A benchmark any desktop agent can be measured with.** Eighteen local pages, ten games and eight pieces
+  of software, judge their own result and write it in the window's title. See [BENCHMARK_PAGES.md](BENCHMARK_PAGES.md).
 
 ### Looking on every turn, frames, judge and providers (2026-12-20)
 
