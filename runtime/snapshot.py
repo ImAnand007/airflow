@@ -5,6 +5,7 @@ from dataclasses import dataclass, field, replace
 
 from .binding import Binding
 from .controls import STATE_WORDS, TEXT_ROLES
+from .items.leftover import not_said
 from .items.names import without_identifier
 from .placed import Mark, mark_lines
 from .quoting import quote_field as quote_field
@@ -183,11 +184,18 @@ class Projection:
         is_listed = element.in_web or bool(element.shortcut) or element.id in self.named_menu
         return is_listed or not self.menu_shortcuts_only
 
-    def texts(self, texts: list[str]) -> list[str]:
-        """The visible texts a planner reads, within the text limit; none when content is withheld."""
+    def texts(self, texts: list[str], elements: list[Element]) -> list[str]:
+        """The visible texts a planner reads, within the text limit; none when content is withheld.
+        elements: the ones it is shown, whose items already say some of the texts."""
         if self.private:
             return []
-        return list(texts) if self.max_texts < 0 else texts[:self.max_texts]
+
+        left = self.unsaid(texts, elements)
+        return left if self.max_texts < 0 else left[:self.max_texts]
+
+    def unsaid(self, texts: list[str], elements: list[Element]) -> list[str]:
+        """The texts that the items of these elements do not say, when the items are shown."""
+        return not_said(texts, [element.item for element in elements] if self.shows_values else ())
 
 
 def private_line(element: Element) -> str:
@@ -269,7 +277,7 @@ class Snapshot:
     def lines(self, projection: Projection) -> Iterator[str]:
         """Yield the projected context in wire order."""
         elements = projection.window(self.elements)
-        texts = projection.texts(self.texts)
+        texts = projection.texts(self.texts, elements)
         menu = projection.menu(self.elements)
         yield from self.lines_for(projection, elements, texts, menu)
 

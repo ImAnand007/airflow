@@ -752,7 +752,8 @@ apart by `runtime/items/`: each gets in `Element.item` the words of the row, car
 in, listed as `button "Delete" in "Ana Lopez | see you there"`. They come from the largest container
 of the tree that holds only that control and is still one item, else from the texts drawn in the same
 line, else from the texts written before it; what every item says is left out. An item takes 60
-characters, fewer in a long list and out of view. A control of a page with no name, in view and at the size of a control, is listed by its
+characters, fewer in a long list and out of view, and a text it says whole is not repeated in the
+`text:` line. A control of a page with no name, in view and at the size of a control, is listed by its
 place (12 at most). `Element.label` keeps the name as the app wrote it, and neither the plain form nor
 a planner in `cloud_sees: controls` is told an item or a control without a name.
 

@@ -8,7 +8,7 @@ from runtime.items.limits import ALL_CHARACTERS, FEWEST_CHARACTERS, MOST_CHARACT
 from runtime.privacy import has_sensitive_content
 from runtime.request import task_screen_text
 from runtime.snapshot import Projection, Snapshot
-from tests.support.itempages import button, controls, group, page, text
+from tests.support.itempages import PLANNER, button, controls, group, page, text
 
 
 def people(*names: str, step: int = 18) -> Snapshot:
@@ -36,6 +36,16 @@ def test_the_plain_form_keeps_the_name_as_the_page_wrote_it() -> None:
 
     assert controls(rows, Projection()) == ['button "Actions — menu-req_0"', 'button "Actions — menu-req_1"']
     assert [element.label for element in rows.elements] == ["Actions — menu-req_0", "Actions — menu-req_1"]
+
+
+def test_a_text_that_an_item_says_whole_is_not_written_twice() -> None:
+    long = "Remember to bring the keys of the storage room and the spare battery"
+    screen = people("Ana Lopez", long)
+
+    texts = next(line for line in screen.render(PLANNER).splitlines() if line.startswith("text: "))
+
+    assert "Responders" in texts and long in texts and "Ana Lopez" not in texts
+    assert "Ana Lopez" in screen.render(Projection())
 
 
 def test_the_words_of_the_screen_in_an_item_cannot_close_its_quotes() -> None:
@@ -83,6 +93,14 @@ def test_an_item_that_goes_is_told_as_that_one_and_not_as_the_last_of_its_name()
     changes = treediff.render(treediff.diff(before, after), after)
 
     assert '- button "Actions" in "Ana Lopez"' in changes and '- button "Actions" in "Cy' not in changes
+
+
+def test_a_text_that_became_the_words_of_an_item_is_not_told_as_gone() -> None:
+    before, after = people("Ana Lopez"), people("Ana Lopez", "Bo Reyes")
+
+    changes = treediff.render(treediff.diff(before, after), after)
+
+    assert '+ #1 button "Actions" in "Ana Lopez"' in changes and "texts:" not in changes
 
 
 def test_sensitive_words_of_an_item_make_the_screen_sensitive() -> None:

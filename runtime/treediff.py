@@ -93,7 +93,7 @@ def diff(before: Snapshot, after: Snapshot, private: bool = False, values: bool 
         changed=changed,
         renumbered=renumbered,
         texts_added=_text_surplus(before_texts, after_texts),
-        texts_removed=_text_surplus(after_texts, before_texts),
+        texts_removed=after_projection.unsaid(_text_surplus(after_texts, before_texts), after_elements),
         dialog=(before.dialog, after.dialog),
         projection=after_projection,
         selected_window=selected_window,
@@ -141,7 +141,7 @@ def _is_compact(rendered: str, projection: Projection, after: Snapshot, ratio: f
 def _projected_readable(snapshot: Snapshot, projection: Projection) -> tuple[list[Element], list[str]]:
     """What a planner reads of one screen: its window elements, menu items and visible texts."""
     elements = projection.window(snapshot.elements) + projection.menu(snapshot.elements)
-    return elements, projection.texts(snapshot.texts)
+    return elements, projection.texts(snapshot.texts, elements)
 
 
 def _indexed(elements: list[Element], shows_items: bool) -> dict[tuple[Identity, str, int], Element]:

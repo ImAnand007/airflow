@@ -82,7 +82,8 @@ def task_selection(snap: Snapshot, projection: Projection,
     relevance-selected view on a large screen, the whole projection on a small one."""
     projection = _naming(projection, snap, transcript)
     if not relevance.is_large(snap, projection):
-        return projection.window(snap.elements) + projection.menu(snap.elements), projection.texts(snap.texts)
+        elements = projection.window(snap.elements)
+        return elements + projection.menu(snap.elements), projection.texts(snap.texts, elements)
 
     selected = relevance.select_screen(snap, projection, transcript)
     return selected.elements + selected.menu, selected.texts

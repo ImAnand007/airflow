@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from ..snapshot import Element, Projection, Snapshot
 from .select import (
@@ -24,9 +24,11 @@ class Selection:
 
 def select_screen(snapshot: Snapshot, projection: Projection, transcript: str = "") -> Selection:
     """The window elements, texts and menus a large planner read keeps for this command."""
+    elements = select_window_elements(snapshot, projection, transcript)
+
     return Selection(
-        select_window_elements(snapshot, projection, transcript),
-        select_texts(snapshot, projection, transcript),
+        elements,
+        select_texts(replace(snapshot, texts=projection.unsaid(snapshot.texts, elements)), projection, transcript),
         select_menu_elements(snapshot, projection, transcript),
     )
 
