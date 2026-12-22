@@ -285,12 +285,3 @@ def _a_drop(action: Action, snapshot: Snapshot, found: tuple[Evidence, ...]) -> 
 
 def _named(snapshot: Snapshot, element: Element, words: str) -> Snapshot:
     return replace(snapshot, elements=[replace(e, label=words) if e.id == element.id else e for e in snapshot.elements])
-
-
-def change_reason(previous: Judged, current: Judged) -> str | None:
-    """Explain a mismatch between the approved point and the final read."""
-    if current.failure:
-        return current.failure
-    if current.found == previous.found and current.risk == previous.risk:
-        return None
-    return "what is at the point changed before dispatch"

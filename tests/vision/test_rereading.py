@@ -8,7 +8,7 @@ from collections.abc import Sequence
 import pytest
 from PIL import Image
 
-from runtime import pointrules, pointwords, seencheck, vision
+from runtime import pointchange, pointrules, pointwords, seencheck, vision
 from runtime.actions import parse_line
 from runtime.axtree import Element
 from runtime.host import ocrbridge
@@ -248,7 +248,7 @@ def test_a_word_vision_failed_to_read_at_first_still_refuses_the_click_before_di
 
     before, at_dispatch = judged(read), judged(read)
 
-    assert pointrules.change_reason(before, at_dispatch)
+    assert pointchange.change_reason(before, at_dispatch)
 
 
 def test_a_target_vision_failed_to_read_at_first_is_not_kept_stale(monkeypatch: pytest.MonkeyPatch) -> None:

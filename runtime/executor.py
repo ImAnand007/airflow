@@ -12,7 +12,7 @@ from vendor.opendive.mac import tree as T
 
 from . import apps, backgroundedit, capabilities, cellbox, chain, clipboard, controlaction, copydispatch, copyguard
 from . import fileguard, linebreaks, livefield, menushortcut, savepanel, strictness
-from . import clickmark, clipboard_shortcuts, handback, hitcheck, host, keys, liveapps, point
+from . import clickmark, clipboard_shortcuts, handback, hitcheck, host, keys, liveapps, point, pointchange
 from .background import Events, Ports, Request, as_result, deliver, key_request, press_request, scroll_request, typing_request, verify
 from . import lang as L, livecontrol, me, pasteguard, pointfresh, pointrules, seencheck, selection as text_selection, surface
 from . import target as command_target, targetwindow, valuecontrol, vision
@@ -515,7 +515,7 @@ class Executor(CursorActions):
             return None
         current = pointrules.judge(action, snapshot, snapshot.get(action.target), self.reader,
                                    read=self.read_point, lang=self._ctx.lang, origin=self.point_origin)
-        return pointrules.change_reason(previous, current)
+        return pointchange.change_reason(previous, current)
 
     def _drawn_label(self, snapshot: Snapshot, target: Element) -> str:
         pid = (snapshot.app or {}).get("pid")

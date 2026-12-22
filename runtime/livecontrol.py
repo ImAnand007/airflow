@@ -7,6 +7,7 @@ from vendor.opendive.mac import tree as T
 from . import livename, surface
 from .ax_labels import LABEL_CHARACTER_LIMIT
 from .axtree import Element, TEXT_ROLES, plain
+from .rows import ROW_KINDS
 
 LIVE_ATTRIBUTE_NAMES = ["AXRole", "AXTitle", "AXDescription", "AXPlaceholderValue", "AXHelp",
                         "AXEnabled", "AXFocused", "AXSubrole", "AXReadOnly", "AXEditable",
@@ -173,7 +174,10 @@ def _same_child_derived(accessibility: Accessibility, element: Element) -> bool:
 
     first = T.clean(element.label.split(" | ", 1)[0])[:CHILD_NAME_CHARS]
 
-    return bool(first) and first in [T.clean(piece) for piece in child.split(" | ")]
+    pieces = [T.clean(piece) for piece in child.split(" | ")]
+    has_live_figure = element.kind not in ROW_KINDS and any(livename.is_same_name(first, piece) for piece in pieces)
+
+    return bool(first) and (first in pieces or has_live_figure)
 
 
 def _same_element_name(element: Element, raw: dict[str, object]) -> bool:
