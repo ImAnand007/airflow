@@ -51,6 +51,32 @@ def test_a_system_shortcut_is_refused_and_never_posted_to_the_process(combo):
     assert events.keys == []
 
 
+@pytest.mark.parametrize("combo", [
+    "command+tab", "command+space", "Command + Shift + Tab", "cmd+option+esc", "cmd+opt+esc", "cmd+alt+escape",
+    "option+command+escape", "control+cmd+q", "command+control+q", "command+shift+q", "command+shift+3", "cmd+cmd+tab",
+])
+def test_a_system_shortcut_is_refused_by_every_name_of_its_keys(combo):
+    events = FakeEvents()
+
+    outcome = deliver(key_request(combo), ports(FakeAX(), events))
+
+    assert outcome == Delivery("refused", False, refusals.REFUSAL_DETAIL, effect=Effect.REJECTED)
+    assert events.keys == []
+
+
+@pytest.mark.parametrize("combo", [
+    "command+s", "esc", "escape", "tab", "space", "control+tab", "option+escape", "cmd+escape", "command+q",
+    "cmd+option+q", "command+3", "option+space", "cmd+shift+space", "cmd++",
+])
+def test_a_shortcut_near_one_of_the_system_still_goes_to_the_process(combo):
+    events = FakeEvents()
+
+    outcome = deliver(key_request(combo), ports(FakeAX(), events))
+
+    assert outcome == Delivery("pid-events", True, ACCEPTED)
+    assert events.keys == [(combo, 41)]
+
+
 def test_the_shipped_list_names_the_shortcuts_the_system_owns():
     assert refusals.is_system_shortcut("cmd+space")
     assert refusals.is_system_shortcut("cmd+shift+3")
