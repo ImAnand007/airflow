@@ -54,8 +54,8 @@ class Sightings:
             return
 
         for earlier, later in zip(before, shown, strict=True):
-            if changes := _changes(earlier, later):
-                self._keep(changes)
+            if came_and_went := changes(earlier, later):
+                self._keep(came_and_went)
                 return
 
     def forget_screen(self) -> None:
@@ -85,8 +85,8 @@ class Sightings:
 
         return "\n".join(filter(None, (came_and_went, self._figures.note())))
 
-    def _keep(self, changes: Iterable[tuple[str, str]]) -> None:
-        for change, text in changes:
+    def _keep(self, came_and_went: Iterable[tuple[str, str]]) -> None:
+        for change, text in came_and_went:
             self._keep_one(change, text[:MOST_CHARACTERS])
 
     def _keep_one(self, change: str, text: str) -> None:
@@ -117,11 +117,11 @@ def _labels(snapshot: Snapshot) -> frozenset[str]:
                      if not element.offscreen and not element.secure and element.kind not in NOT_NEWS)
 
 
-def _changes(before: frozenset[str], after: frozenset[str]) -> list[tuple[str, str]]:
+def changes(before: frozenset[str], after: frozenset[str]) -> list[tuple[str, str]]:
     """The texts of only one of two reads, without those where only a figure is another."""
     worded_before, worded_after = _wordings(before), _wordings(after)
-    came = sorted(text for text in after - before if _wording(text) not in worded_before)
-    went = sorted(text for text in before - after if _wording(text) not in worded_after)
+    came = sorted(text for text in after - before if wording(text) not in worded_before)
+    went = sorted(text for text in before - after if wording(text) not in worded_after)
 
     return [(APPEARED, text) for text in came] + [(WENT, text) for text in went]
 
@@ -133,7 +133,7 @@ def _name(text: str) -> str:
 
 def _least_telling(kept: list[Sighting]) -> int:
     """The first change that a later one tells again with another figure, then the first text that went, or the oldest."""
-    told = [(sighting.change, _wording(sighting.text)) for sighting in kept]
+    told = [(sighting.change, wording(sighting.text)) for sighting in kept]
     has_figure = [any(map(str.isdigit, sighting.text)) for sighting in kept]
     is_told_again = (index for index, change in enumerate(told) if has_figure[index] and change in told[index + 1:])
 
@@ -141,8 +141,9 @@ def _least_telling(kept: list[Sighting]) -> int:
 
 
 def _wordings(texts: frozenset[str]) -> frozenset[str]:
-    return frozenset(("", *map(_wording, texts)))
+    return frozenset(("", *map(wording, texts)))
 
 
-def _wording(text: str) -> str:
+def wording(text: str) -> str:
+    """A text without its figures, which may change all the time."""
     return _NOT_LETTERS.sub(" ", text).strip()
