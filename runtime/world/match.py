@@ -14,6 +14,7 @@ from .controls import KEYBOARD_VERBS
 from .fields import PLACEHOLDER, fill
 from .phrasing import captured, naming_words
 from .schema import App, Request, Skill, World
+from .wording import captured_alike
 
 STEM_CHARACTERS = 4                          # joins the forms of one word: "create" and "creating"
 MAX_SKILLS_SHOWN = 30
@@ -26,6 +27,8 @@ MAX_STEPS_CHARACTERS = 200                   # of the steps that stand in for a 
 def known(world: World, transcript: str, lang: str, bundle: str) -> tuple[Action, ...] | None:
     """The lines that carry out the whole sentence, when exactly one learned request says the same.
 
+    One learned with these very words comes before those that say it in others.
+
     Args:
         world: What has been learned.
         transcript: What the user said.
@@ -37,13 +40,16 @@ def known(world: World, transcript: str, lang: str, bundle: str) -> tuple[Action
         The lines with the user's values in them, or None when the sentence is new, asks for anything
         more, can be read in two ways or needs a skill that is not trusted.
     """
-    readings = set()
-    for request in world.requests:
-        values = captured(request.ask, transcript, lang) if request.lang == lang else None
-        if values is not None and _can_run(request, world.skills) and _is_meant_here(request, world, bundle):
-            readings.add(tuple(fill(line, values) for line in _needed(request.lines, world.skills)))
+    here = [request for request in world.requests
+            if request.lang == lang and _can_run(request, world.skills) and _is_meant_here(request, world, bundle)]
+    for heard in (captured, captured_alike):
+        said = [(request, heard(request.ask, transcript, lang)) for request in here]
+        readings = {tuple(fill(line, values) for line in _needed(request.lines, world.skills))
+                    for request, values in said if values is not None}
+        if readings:
+            return readings.pop() if len(readings) == 1 else None
 
-    return readings.pop() if len(readings) == 1 else None
+    return None
 
 
 def relevant(world: World, request: str, bundle: str, limit: int = MAX_SKILLS_SHOWN) -> tuple[Skill, ...]:

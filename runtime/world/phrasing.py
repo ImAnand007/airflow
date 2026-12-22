@@ -37,6 +37,13 @@ class Word:
     end: int
 
 
+@dataclass(frozen=True)
+class Sentence:
+    text: str
+    lang: str
+    words: tuple[Word, ...]
+
+
 @lru_cache(maxsize=16)
 def spoken(text: str) -> tuple[Word, ...]:
     """The words of a sentence without the punctuation around them, as written and folded."""
@@ -88,10 +95,14 @@ def naming_words(words: Words, lang: str) -> Words:
 @cache
 def phrases(lang: str, block: str, name: str) -> PhraseIndex:
     """The phrases of one list of a language, none when the language or the list does not exist."""
-    pack = document(lang) if lang in available() else {}
-    listed = (pack.get(block) or {}).get(name) or ()
+    return _index(map(str, listed_in(lang, block, name)))
 
-    return _index(map(str, listed))
+
+def listed_in(lang: str, block: str, name: str) -> Sequence[object]:
+    """What a block of a language lists under a name, nothing when either does not exist."""
+    pack = document(lang) if lang in available() else {}
+
+    return (pack.get(block) or {}).get(name) or ()
 
 
 def captured(ask: str, transcript: str, lang: str) -> dict[str, str] | None:
@@ -99,13 +110,17 @@ def captured(ask: str, transcript: str, lang: str) -> dict[str, str] | None:
 
     Case, accents and the punctuation around words do not count. The values keep the user's spelling.
     """
-    runs, names = template(ask)
-    said = spoken(transcript)
-    holes = _holes(runs, tuple(word.folded for word in said))
-    if holes is None or "{" in transcript or len(set(names)) < len(names):
+    return values_in(template(ask), Sentence(transcript, lang, spoken(transcript)))
+
+
+def values_in(request: tuple[tuple[Words, ...], Words], sentence: Sentence) -> dict[str, str] | None:
+    """What a sentence says in each hole between these runs of words, or None when it does not say them all."""
+    runs, names = request
+    holes = _holes(runs, tuple(word.folded for word in sentence.words))
+    if holes is None or "{" in sentence.text or len(set(names)) < len(names):
         return None
 
-    values = {name: _value(said[hole], transcript, lang) for name, hole in zip(names, holes, strict=True)}
+    values = {name: _value(sentence, hole) for name, hole in zip(names, holes, strict=True)}
     has_all = all(value and _fits(name, value) for name, value in values.items())
 
     return values if has_all else None
@@ -141,10 +156,11 @@ def _fits(hole: str, value: str) -> bool:
     return shape == shaped[1] if shaped else shape in ("", NUMBER)
 
 
-def _value(words: tuple[Word, ...], transcript: str, lang: str) -> str:
+def _value(sentence: Sentence, hole: slice) -> str:
+    words, transcript = sentence.words[hole], sentence.text
     folded = tuple(word.folded for word in words)
     has_pause = any(transcript[left.end:right.start].strip() for left, right in pairwise(words))
-    if has_pause or not 0 < len(words) <= MAX_VALUE_WORDS or naming_words(folded, lang) != folded:
+    if has_pause or not 0 < len(words) <= MAX_VALUE_WORDS or naming_words(folded, sentence.lang) != folded:
         return ""
 
     text = " ".join(word.text for word in words)

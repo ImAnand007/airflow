@@ -942,6 +942,32 @@ world:
   # Palabras que hacen que un pedido signifique otra cosa cada vez: se planifica, nunca se repite.
   momentary: [alterná, alternar, alterna, últimos, últimas, "más nuevo", "más nueva", "más reciente", "más recientes",
               "sin leer", "no leído", "no leída", "no leídos", "no leídas"]
+  # Lo que rodea a un pedido sin cambiarlo, al principio o al final.
+  courtesy: ["por favor", porfa, porfi, gracias, che, dale, bueno, eh, "a ver", ok, podés, puedes, podrías, "me podés",
+             "me puedes", "me podrías", "quiero que", "necesito que", "te pido que", quiero, necesito, quisiera]
+  # Cada grupo dice lo mismo de varias formas (sin importar los acentos). La primera representa a las demás.
+  same:
+    - [creá, crear, creame, crearme, creés, "me creés", creás, "me creás", hacé, hacer, haz, haceme, hazme, hacerme,
+       hagas, "me hagas", hacés, "me hacés", armá, armar, armame, armarme, armes, "me armes", armás, "me armás"]
+    - [abrí, abrir, abre, abrime, ábreme, abrirme, abras, "me abras", abrís, "me abrís"]
+    - [andá, ir, ve, vamos, vayas, andate, entrá, entrar, entra, entres, entrás]
+    - [escribí, escribir, escribe, escribime, escríbeme, escribirme, escribas, "me escribas", escribís, "me escribís"]
+    - [guardá, guardar, guardame, guardarme, guardes, "me guardes", guardás, "me guardás"]
+    - [guardalo, guardarlo, guárdalo, "lo guardes", "lo guardás"]
+    - [agregá, agregar, agregame, agregarme, agregues, "me agregues", agregás, "me agregás", añadí, añadir, añade,
+       añadime, añádeme, sumá, sumar, sumame]
+    - [buscá, buscar, buscame, buscarme, busques, "me busques", buscás, "me buscás"]
+    - [mostrá, mostrar, muestra, mostrame, muéstrame, mostrarme, muestres, "me muestres", mostrás, "me mostrás"]
+    - [poné, poner, pon, poneme, ponme, ponerme, pongas, "me pongas", ponés, "me ponés"]
+    - [elegí, elegir, elige, seleccioná, seleccionar, elijas, selecciones, elegís, seleccionás]
+    - [renombrá, renombrar, renombrame, renombres, "me renombres", renombrás, "me renombrás"]
+    - ["renombrá el archivo", "renombrar el archivo", "cambiá el nombre del archivo", "cambiar el nombre del archivo",
+       "cambiale el nombre al archivo", "cambiarle el nombre al archivo"]
+    - ["renombrá la carpeta", "renombrar la carpeta", "cambiá el nombre de la carpeta",
+       "cambiar el nombre de la carpeta", "cambiale el nombre a la carpeta", "cambiarle el nombre a la carpeta"]
+    - [llamada, llamado, "que se llame", "con el nombre", "con nombre", "de nombre", titulada, titulado, "con el título"]
+    - ["carpeta abierta", "carpeta que tengo abierta", "carpeta que tenés abierta", "carpeta que está abierta"]
+    - ["en la sección", "a la sección", "a la parte", "en la parte"]
   learned: "Listo, ya conozco esta app."
   nothing: "No encontré nada para aprender en esta app."
 

@@ -819,6 +819,23 @@ world:
   learn: ["learn this app", "learn this application", "learn how this app works"]
   # Words that make a request mean something else each time: it is planned, never repeated as learned.
   momentary: [toggle, latest, newest, "most recent", unread]
+  # What goes around a request without changing it, at the start or at the end.
+  courtesy: [please, thanks, "thank you", hey, ok, okay, "can you", "could you", "would you", "will you", "can you please",
+             "could you please", "I want you to", "I need you to", "I'd like you to", "I want to", "I need to"]
+  # Each group says the same in several ways. The first one stands for the others.
+  same:
+    - [create, make, "create me", "make me"]
+    - [open, "open up", launch]
+    - ["go to", "head to", "jump to", "navigate to"]
+    - [write, type, "write down"]
+    - [add, "add me"]
+    - ["search for", "look for", "look up", search]
+    - [show, "show me", display]
+    - [select, choose, pick]
+    - ["rename the file", "change the name of the file"]
+    - ["rename the folder", "change the name of the folder"]
+    - [called, named, titled, "with the name", "with the title"]
+    - ["open folder", "folder that is open", "folder I have open", "folder that's open"]
   learned: "Done, I know this app now."
   nothing: "I found nothing to learn in this app."
 
