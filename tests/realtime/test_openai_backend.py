@@ -107,7 +107,7 @@ def test_send_text_creates_a_user_message_and_asks_for_a_reply() -> None:
     ]
 
 
-def test_send_picture_creates_an_image_message_and_asks_for_a_reply() -> None:
+def test_send_picture_creates_an_image_message_without_asking_for_a_reply() -> None:
     backend, socket, _ = _opened()
 
     backend.send_picture(b"\xff\xd8")
@@ -117,7 +117,6 @@ def test_send_picture_creates_an_image_message_and_asks_for_a_reply() -> None:
         {"type": "conversation.item.create",
          "item": {"type": "message", "role": "user",
                   "content": [{"type": "input_image", "image_url": image_url}]}},
-        {"type": "response.create"},
     ]
 
 

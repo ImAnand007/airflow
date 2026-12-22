@@ -140,13 +140,13 @@ def test_separate_normal_turns_each_get_one_response_after_their_items() -> None
     socket.pending.append(_event("response.done", response={"status": "completed"}))
     backend.poll(0.0)
     backend.begin_turn()
-    backend.send_picture(PICTURE)
+    backend.answer_tool("call-2", "done")
     backend.flush_turn()
 
     assert socket.sent == [
         _tool_output("call-1", "done"),
         RESPONSE_CREATE,
-        _picture_item(),
+        _tool_output("call-2", "done"),
         RESPONSE_CREATE,
     ]
 
@@ -233,10 +233,10 @@ def test_cancelling_an_active_response_drops_its_deferred_continuation() -> None
     backend, socket, _ = _opened()
     socket.pending.append(_event("response.created"))
     backend.poll(0.0)
-    backend.send_picture(PICTURE)
+    backend.answer_tool("call-0", "done")
     backend.cancel_response()
 
-    assert socket.sent == [_picture_item(), RESPONSE_CANCEL]
+    assert socket.sent == [_tool_output("call-0", "done"), RESPONSE_CANCEL]
 
     socket.pending.append(_event("response.done", response={"status": "completed"}))
     backend.poll(0.0)

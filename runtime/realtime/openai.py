@@ -83,19 +83,21 @@ class OpenAIRealtime:
         self._send(openaiwire.client_event(openaiwire.INPUT_AUDIO_APPEND, audio=openaisetup.encode(pcm16)))
 
     def send_picture(self, jpeg: bytes) -> None:
-        """Send the newest screen picture as a user turn and ask for a reply."""
+        """Add the newest screen picture to the conversation without asking for a reply."""
         if not jpeg:
             return
 
         image = {openaiwire.IMAGE_URL_KEY: IMAGE_URL_PREFIX + openaisetup.encode(jpeg)}
-        self._send_user_content(openaiwire.INPUT_IMAGE_CONTENT, image)
+        self._send_item(openaiwire.user_message_item(openaiwire.INPUT_IMAGE_CONTENT, image))
 
     def send_text(self, text: str) -> None:
         """Send typed user text as a user turn and ask for a reply."""
         if not text:
             return
 
-        self._send_user_content(openaiwire.INPUT_TEXT_CONTENT, {openaiwire.TEXT_KEY: text})
+        self._responses.user_message()
+        content = {openaiwire.TEXT_KEY: text}
+        self._send_item_and_response(openaiwire.user_message_item(openaiwire.INPUT_TEXT_CONTENT, content))
 
     def begin_turn(self) -> None:
         """Open one turn whose items share a single response request."""
@@ -181,12 +183,6 @@ class OpenAIRealtime:
             dispatch = self._dispatch
 
         dispatch(operation)
-
-    def _send_user_content(self, content_type: str, content: Mapping[str, object]) -> None:
-        if content_type == openaiwire.INPUT_TEXT_CONTENT:
-            self._responses.user_message()
-
-        self._send_item_and_response(openaiwire.user_message_item(content_type, content))
 
     def _send_item_and_response(self, item: Mapping[str, object], call_id: str = "") -> None:
         epoch = self._responses.item_epoch()

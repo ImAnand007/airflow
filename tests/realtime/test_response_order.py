@@ -10,7 +10,7 @@ def test_stop_with_done_never_sends_an_early_continuation() -> None:
     backend, socket, _ = _opened()
     socket.pending.append(_event("response.created"))
     backend.poll(0.0)
-    backend.send_picture(b"frame")
+    backend.answer_tool("first", "ok")
     socket.pending.extend([_event("response.done", response={"status": "completed"}),
                            _event("conversation.item.input_audio_transcription.completed", transcript="stop it")])
     backend.poll(0.0)
@@ -24,7 +24,7 @@ def test_deferred_continuation_waits_for_the_last_async_tool() -> None:
     backend, socket, _ = _opened()
     socket.pending.append(_event("response.created"))
     backend.poll(0.0)
-    backend.send_picture(b"frame")
+    backend.answer_tool("first", "ok")
     socket.pending.extend([_tool(), _event("response.done", response={"status": "completed"})])
     backend.poll(0.0)
     backend.begin_turn()
@@ -102,7 +102,7 @@ def test_delayed_cancel_error_cannot_release_a_new_request() -> None:
     backend.send_text("resume")
     socket.pending.append(_event("error", error={"code": "response_cancel_not_active"}))
     backend.poll(0.0)
-    backend.send_picture(b"frame")
+    backend.answer_tool("first", "ok")
     assert [item["type"] for item in socket.sent].count("response.create") == 1
 
 
