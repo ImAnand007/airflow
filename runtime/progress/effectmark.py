@@ -7,10 +7,12 @@ from ..actions import Action
 from ..snapshot import Snapshot
 from ..world import controls
 from ..world.schema import Performed
+from . import switches
 
 ENTRY_SEPARATOR = "   -> "
 NO_EFFECT_MARK = ENTRY_SEPARATOR + "done, but nothing on screen changed"
 TOLD_VERBS = frozenset(("press", "open", "menu", "drag", "key"))
+SWITCHED = f"{ENTRY_SEPARATOR}switched: "
 MAX_NEWS_CHARACTERS = 200
 CLOSED = "the menu closed"
 LOOKING_LINES = ("look", "read", "wait")
@@ -22,12 +24,13 @@ class Ran:
     action: Action | None = None
     before: Snapshot | None = None
     behind: Snapshot | None = None        # the last read with no menu open: what one that closes shows again is no news
+    entry: int | None = None
 
-    def then(self, action: Action, snapshot: Snapshot | None) -> Ran:
-        """The next step that ran, with the read it ran on."""
+    def then(self, action: Action, snapshot: Snapshot | None, entry: int | None = None) -> Ran:
+        """The next step that ran, with the read it ran on and the history entry that shows it."""
         is_plain = snapshot is not None and not snapshot.context_menu
 
-        return Ran(action, snapshot, snapshot if is_plain else self.behind)
+        return Ran(action, snapshot, snapshot if is_plain else self.behind, entry)
 
 
 def tell_effect(history: list[str], entry: int | None, ran: Ran, after: Snapshot) -> None:
@@ -54,6 +57,19 @@ def has_just_chosen(history: Sequence[str]) -> bool:
     done = next((line for line in reversed(history) if not line.startswith(LOOKING_LINES)), "")
 
     return done.endswith(CHOSEN)
+
+
+def tell_switched(history: list[str], ran: Ran, after: Snapshot) -> None:
+    """Say on the entry of a key which controls it left on or off: the same key again would switch them back.
+
+    A page may show it later than the rest of what the key did, so every read before the next step is asked.
+    """
+    if ran.entry is None or ran.before is None or ran.action.verb != "key" or SWITCHED in history[ran.entry]:
+        return
+
+    switched = ", ".join(switches.switched(ran.before, after))
+    if switched:
+        history[ran.entry] += f"{SWITCHED}{switched[:MAX_NEWS_CHARACTERS]}"
 
 
 def mark_no_effect(history: list[str], entry: int | None) -> int | None:

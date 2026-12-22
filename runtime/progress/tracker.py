@@ -12,7 +12,7 @@ from ..look import Picture, always
 from ..rows import is_forward_scroll
 from . import edits, readouts, waiting
 from .cycles import CYCLE, PlaceClicks, repeated_cycle
-from .effectmark import Ran, mark_no_effect, tell_effect, unmark_no_effect
+from .effectmark import Ran, mark_no_effect, tell_effect, tell_switched, unmark_no_effect
 from .fingerprint import screen_fingerprint
 from .goals import Goal, Outcome, is_rejected
 from .identity import Identities, readback_origin
@@ -126,6 +126,7 @@ class Progress:
                 change = ALREADY_IN_FRONT
             if action or change:
                 self._observe_change(before, change, snapshot)
+        tell_switched(self.history, self._ran, snapshot)
 
         fingerprint = self._fingerprint()
         pending, self._delayed = action is not None or self._delayed, False
@@ -229,7 +230,7 @@ class Progress:
         self.gesture = detail.surface.gesture(action) if detail else None
         self._origin = self.current if self.gesture else None
         self._follows_unseen = self._last is not None       # the step before waits for a picture to be judged
-        self._last, self._entry, self._ran = action, entry, self._ran.then(action, snapshot)
+        self._last, self._entry, self._ran = action, entry, self._ran.then(action, snapshot, entry)
         self._marked, self._goal_reminders = None, 0
         self._attempts.append((self._identities.action(action, snapshot), self._fingerprint()))
         self._clicks.add(action, snapshot, self._fingerprint())
