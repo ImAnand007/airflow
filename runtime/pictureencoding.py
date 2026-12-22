@@ -16,6 +16,8 @@ if TYPE_CHECKING:
     from .perception.schema import View
 
 JPEG_QUALITY = 70
+BEHIND_A_MENU = ("The attached picture is from before the menu opened: the ring marks the place this menu is of, and none "
+                 "of its points can be pressed until the menu closes.")
 _NATIVE_SIZE_FAILURES = (AttributeError, ImportError, OSError, RuntimeError, TypeError, ValueError)
 
 
@@ -31,9 +33,13 @@ class Picture:
     is_click_marked: bool = field(default=False, repr=False, compare=False)
     observation: View | None = field(default=None, repr=False, compare=False)
     has_trail: bool = field(default=False, repr=False, compare=False)
+    is_behind_a_menu: bool = field(default=False, repr=False, compare=False)
 
     def note(self) -> str:
         """What the planner is told about the picture it is given."""
+        if self.is_behind_a_menu:
+            return BEHIND_A_MENU
+
         base = (f"{clicktrail.PICTURE_NOTE} #{self.element_id} as it is now, {self.width} points wide and "
                 f"{self.height} high. The red numbers on its top and left edges count points from its top-left corner, "
                 f"and a faint line crosses it every 50 points: "

@@ -47,6 +47,7 @@ class ClickMark:
     verb: str
     window_point: tuple[float, float]
     before: Picture | None = None     # for a control pressed by its name: the picture it was pressed on
+    asked_on: Picture | None = None   # for a menu: the picture its place was named on, all there is to see while it is open
 
 
 def for_action(action: Action) -> PointClick | None:
@@ -84,7 +85,7 @@ def for_picture(snapshot: Snapshot | None, picture: Picture | None,
     if not ground.is_point(window_point):
         return None
 
-    return ClickMark(context, geometry, click.verb, window_point)
+    return ClickMark(context, geometry, click.verb, window_point, asked_on=picture if click.verb == "menu" else None)
 
 
 def for_control(snapshot: Snapshot | None, picture: Picture | None, action: Action | None) -> ClickMark | None:

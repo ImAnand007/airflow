@@ -1,11 +1,13 @@
 from __future__ import annotations
 
 from concurrent.futures import Future
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from threading import Thread
 
+from . import clickmark
 from .look import Picture, PictureRequest
 from .picturebudget import PictureContext, still_matches, take_context
+from .pictureencoding import marked_copy
 from .snapshot import Snapshot
 
 
@@ -74,6 +76,31 @@ def take(ahead: AheadPicture | None, pictures: PictureRequest, snapshot: Snapsho
         return pictures.take_reusing(snapshot, heard)
 
     return ahead.take(snapshot, heard)
+
+
+def behind_menu(pictures: PictureRequest | None, snapshot: Snapshot) -> Picture | None:
+    """The picture an open menu was asked on, sent already in this task, with the place of the menu marked.
+
+    No picture is taken while a menu is open, so without this one the planner cannot tell what the menu is of.
+    """
+    click = pictures.last_click if pictures is not None and snapshot.context_menu else None
+    if click is None or click.asked_on is None or not pictures.screen.is_enabled():
+        return None
+    if not _is_window_of(click.context, snapshot):
+        return None
+
+    picture = click.asked_on
+    spot = clickmark.mark_spot(click, click.geometry, (picture.width, picture.height))
+
+    return replace(marked_copy(picture, spot), is_behind_a_menu=True) if spot is not None else None
+
+
+def _is_window_of(context: PictureContext, snapshot: Snapshot) -> bool:
+    """Whether the read of an open menu is of the window a picture showed: of its page nothing answers meanwhile."""
+    if snapshot.binding is None or context.binding.window != snapshot.binding.window:
+        return False
+
+    return (context.pid, context.bundle_id) == (snapshot.app.get("pid"), snapshot.app.get("bundle_id"))
 
 
 def timing_ms(pictures: PictureRequest | None) -> list[float]:

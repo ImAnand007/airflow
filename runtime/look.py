@@ -99,7 +99,7 @@ class PictureRequest:
         self._pending: dict[int, _Pending] = {}
         self._cached: _Cached | None = None
         self._mark: int | None = None
-        self._click: clickmark.ClickMark | None = None
+        self.last_click: clickmark.ClickMark | None = None
         self._trail = ClickTrail()
         self._lock = Lock()
         self._closed = False
@@ -112,7 +112,7 @@ class PictureRequest:
         with self._lock:
             self._closed = True
             self._pending.clear()
-            self._cached = self._click = None
+            self._cached = self.last_click = None
 
     def discard_reuse(self) -> None:
         """Force the next turn to capture again after visual invalidation."""
@@ -124,7 +124,7 @@ class PictureRequest:
         """Remember the latest successful point click to mark on the next planner picture, or clear it."""
         mark = clickmark.for_picture(snapshot, picture, click)
         with self._lock:
-            self._click = mark
+            self.last_click = mark
         if (kept := mark or clickmark.for_control(snapshot, picture, pressed)) is not None:
             self._trail.clicked(kept)
 
@@ -133,7 +133,7 @@ class PictureRequest:
     def for_planner(self, snapshot: Snapshot, picture: Picture) -> Picture:
         """The planner copy of a picture: the last click marked once, and what the points clicked before showed."""
         with self._lock:
-            click, self._click = self._click, None
+            click, self.last_click = self.last_click, None
         context = take_context(snapshot)
         spot, strip = clickmark.spot_in(click, context, picture), self._trail.under(picture, context)
 

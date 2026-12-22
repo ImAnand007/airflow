@@ -329,7 +329,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
                     asked_to_look = False
                 told = projection.view(windowed=budget.long or automatic)
                 drafted = pending_plan is not None
-                planner_picture = picture
+                planner_picture = picture or roundpicture.behind_menu(pictures, snap)
                 if picture is not None and replay_picture is None and pictures is not None:
                     planner_picture = pictures.for_planner(snap, picture)
                     if isinstance(pictures.screen, PictureScreen):
@@ -342,7 +342,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
                     conversation=conversation, traversal=traversal, pending_plan=pending_plan, takes_notes=takes_notes))
                 reply = Reply(self.generation, snap, behind_menu(reply, snap))
                 picture_available = picture is not None
-                plan = request.suggestions(reply.once(turns.lines(plan, budget.automatic)), planner_picture.element_id if planner_picture else None)
+                plan = request.suggestions(reply.once(turns.lines(plan, budget.automatic)), picture.element_id if picture else None)
                 held = []                           # (a line read ahead, the screen read it was checked on)
                 while True:
                     action, bound = held.pop() if held else (next(plan, None), reply.generation)
