@@ -5,6 +5,7 @@ from typing import Protocol
 from vendor.opendive.mac import tree as T
 
 from . import surface
+from .ax_labels import LABEL_CHARACTER_LIMIT
 from .axtree import Element, TEXT_ROLES, plain
 
 LIVE_ATTRIBUTE_NAMES = ["AXRole", "AXTitle", "AXDescription", "AXPlaceholderValue", "AXHelp",
@@ -138,6 +139,9 @@ def still_same(accessibility: Accessibility, element: Element,
     if element.kind in ("menu", "menuitem"):
         return _same_menu_item(element, raw)
 
+    if element.child_derived and element.role in TEXT_CONTAINER_ROLES:
+        return _same_own_text(accessibility, element)
+
     if element.child_derived:
         return _same_child_derived(accessibility, element)
 
@@ -149,6 +153,13 @@ def _same_menu_item(element: Element, raw: dict[str, object]) -> bool:
         return False
 
     return element.marked == bool(str(raw.get("AXMenuItemMarkChar") or "").strip())
+
+
+def _same_own_text(accessibility: Accessibility, element: Element) -> bool:
+    """Whether an item named by the text it holds still holds it, as far as its label was kept."""
+    live = plain(live_attrs(accessibility, element.handle, ["AXValue"]).get("AXValue"))
+
+    return bool(live) and live[:LABEL_CHARACTER_LIMIT] == element.label
 
 
 def _same_child_derived(accessibility: Accessibility, element: Element) -> bool:

@@ -7,6 +7,7 @@ from vendor.opendive.mac import tree as T
 
 from . import moments
 from .controls import NUMBER_ROLES, number_text
+from .listitems import CHOOSES
 
 RANGE_SEPARATOR = ".."
 
@@ -47,6 +48,7 @@ def mark_announced_selection(node: dict, raw: dict, announced: set[object]) -> N
 
     selected = raw.get("AXSelectedChildren")
     if isinstance(selected, Iterable) and not isinstance(selected, (str, bytes, dict)):
+        node[CHOOSES] = True
         announced.update(child for child in selected if child is not None and isinstance(child, Hashable))
 
 

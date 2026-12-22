@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 
-from runtime.selectitem import select_picture
+from runtime.selectitem import select_icon
 from runtime.snapshot import Element
 
 PARENTS = {"picture": "box", "box": "section", "section": "list", "list": "window"}
@@ -40,7 +40,7 @@ def _picture(role: str = "AXImage", in_web: bool = False) -> Element:
 def test_a_picture_is_selected_by_the_list_that_holds_it(holds: str) -> None:
     window = Window(holds, [])
 
-    assert select_picture(_picture(), window, lambda _: None)
+    assert select_icon(_picture(), window, lambda _: None)
     assert window.selection == [holds]
 
 
@@ -48,16 +48,31 @@ def test_a_picture_is_selected_by_the_list_that_holds_it(holds: str) -> None:
 def test_what_is_not_a_picture_of_the_app_is_pressed_as_usual(picture: Element) -> None:
     window = Window(selection=[])
 
-    assert not select_picture(picture, window, lambda _: None) and not window.sent
+    assert not select_icon(picture, window, lambda _: None) and not window.sent
 
 
 def test_a_picture_that_is_in_no_list_is_pressed_as_usual() -> None:
     window = Window(selection=None)
 
-    assert not select_picture(_picture(), window, lambda _: None) and not window.sent
+    assert not select_icon(_picture(), window, lambda _: None) and not window.sent
 
 
 def test_a_list_that_does_not_take_it_is_not_believed() -> None:
     window = Window("something else", [])
 
-    assert not select_picture(_picture(), window, lambda _: None)
+    assert not select_icon(_picture(), window, lambda _: None)
+
+
+class SilentWindow(Window):
+    """A list in sections, whose items never say that they are selected."""
+
+    def attr(self, element: object, name: str) -> object:
+        return "AXList" if name == "AXRole" and element in ("section", "list") else None
+
+
+def test_an_item_that_never_says_it_is_selected_is_believed_when_its_list_says_so() -> None:
+    window = SilentWindow("box", [])
+    item = Element(1, "AXGroup", "icon", "Beach", handle="box")
+
+    assert select_icon(item, window, lambda _: None)
+    assert window.sent == [["box"]]                      # the section around it is never the selection

@@ -23,6 +23,10 @@ class Services:
 
     def __init__(self) -> None:
         self.performed: list[tuple[object, str]] = []
+        self.hit: object = None
+
+    def AXUIElementCopyElementAtPosition(self, app: object, x: float, y: float, output: None) -> tuple[int, object]:
+        return 0, self.hit
 
     def AXUIElementCopyActionNames(self, handle: object, output: None) -> tuple[int, list[str]]:
         return 0, ["AXPress"]
@@ -140,3 +144,39 @@ def test_a_press_on_an_item_of_a_list_behind_another_app_selects_it_and_does_not
 
     assert (result.status, result.detail) == (DONE, "selected")
     assert nodes["list"][chosen] == ["item"] and reader.ax.AS.performed == []
+
+
+def _column_item(name: str) -> tuple[Snapshot, dict[str, dict[str, object]]]:
+    nodes = {"list": {"AXRole": "AXList", "AXSelectedChildren": []},
+             "item": {"AXRole": "AXTextField", "AXValue": name, "AXFrame": FRAME, "AXEnabled": True,
+                      "AXParent": "list"}}
+    item = Element(1, "AXTextField", "icon", name[:80], frame=FRAME, handle="item", child_derived=True, value=name)
+
+    return Snapshot(dict(FILES), elements=[item]), nodes
+
+
+@pytest.mark.parametrize("name", ["letter.txt", "the quarterly report of the northern region, second draft, final.txt"])
+def test_an_item_of_a_column_is_selected_by_a_press_and_double_clicked_to_open_it(name: str) -> None:
+    snapshot, nodes = _column_item(name)
+    hands, reader = Hands(), Reader(nodes, FILES)
+    reader.ax.AS.hit = "item"
+    executor = Executor(reader, AllowAll(), input_device=hands)
+
+    pressed = executor.run(parse_line("press #1"), snapshot, "en")
+    opened = executor.run(parse_line("open #1"), snapshot, "en")
+
+    assert (pressed.status, pressed.detail) == (DONE, "selected") and nodes["list"]["AXSelectedChildren"] == ["item"]
+    assert (opened.status, opened.detail) == (DONE, "opened") and hands.clicks == [(130.0, 130.0, 2)]
+    assert reader.ax.AS.performed == []
+
+
+def test_opening_an_item_of_a_collection_double_clicks_the_text_that_names_it() -> None:
+    snapshot, nodes = _item("AXGroup", "icon", {"AXRole": "AXList", "AXSelectedChildren": []})
+    nodes["name"] = {"AXRole": "AXStaticText", "AXValue": "letter.txt", "AXParent": "item"}
+    hands, reader = Hands(), Reader(nodes, FILES)
+    reader.ax.AS.hit = "name"
+
+    result = Executor(reader, AllowAll(), input_device=hands).run(parse_line("open #1"), snapshot, "en")
+
+    assert (result.status, result.detail) == (DONE, "opened")
+    assert hands.clicks == [(130.0, 130.0, 2)]

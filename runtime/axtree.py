@@ -7,7 +7,7 @@ from dataclasses import dataclass, field
 from vendor.opendive.mac import tree as T
 from vendor.opendive.mac.walk import Limits
 
-from . import ax_labels, controlaction, keyboardfield, liveapps, placed, scope, surface
+from . import ax_labels, controlaction, keyboardfield, listitems, liveapps, placed, scope, surface
 from . import target as command_target, targetwindow, undermenu, widgetstate
 from .ax_labels import label as _label, plain as plain, shortcut as _shortcut, with_regions as _with_regions
 from .binding import Binding
@@ -252,6 +252,7 @@ def _window_read(tree: dict, max_offscreen: int, document: bool = False) -> _Win
     for node, region, protected, content in _with_regions(tree, secure_roles()):
         role = node.get("role", "")
         _note_page_and_dialog(read, node)
+        listitems.mark_items(node, secure_roles())
         # The user can still ask for what is out of view (the links below the fold). The walk does not read
         # below such a node, so only the ones that carry their own name are kept, up to `max_offscreen`.
         hidden = bool(node.get("offscreen"))
@@ -259,7 +260,7 @@ def _window_read(tree: dict, max_offscreen: int, document: bool = False) -> _Win
             continue
         if not protected and (role == "AXStaticText" or document and role in ax_labels.DOCUMENT_ROLES):
             read.static.add(node, content)
-        if role == "AXStaticText":
+        if role == "AXStaticText" and not node.get(listitems.NAME):
             continue
         if (not protected and read.surface is None and role in surface.SURFACE_ROLES
                 and surface.is_surface(node, _label(node))):
@@ -328,14 +329,13 @@ def _shown_value(node: dict, role: str, is_secure: bool) -> tuple[str, bool]:
 def _element(node: dict, region: str, read: _WindowRead, is_secure: bool) -> Element | None:
     """The element a node is, numbered after what `read` already holds; None for what has no use."""
     role, sub = node.get("role", ""), node.get("subrole", "")
-    kind = kind_for(role, sub, bool(node.get("in_web")))
+    own, item = _label(node), node.get(listitems.NAME, "")
+    kind = listitems.KIND if item else kind_for(role, sub, bool(node.get("in_web")))
     if kind is None:
         return None
-    label = _label(node)
-    child_derived = False
+    label = item or own
     if not is_secure and not label and role in _NAMED_BY_CONTENT:
         label = ax_labels.descendant_text(node, secure_roles())
-        child_derived = bool(label)
     value, lossy = _shown_value(node, role, is_secure)
     if not label and not value and role not in TEXT_ROLES:
         return None                                     # nothing a brain could refer to
@@ -343,7 +343,7 @@ def _element(node: dict, region: str, read: _WindowRead, is_secure: bool) -> Ele
     return Element(id=len(read.elements) + 1, role=role, kind="securefield" if is_secure else kind, label=label,
         subrole=sub, focused=bool(node.get("focused")), enabled=reports_enabled(node.get("enabled")), secure=is_secure,
         frame=node.get("frame"), handle=node.get(T.HANDLE), in_web=bool(node.get("in_web")), region=region,
-        offscreen=bool(node.get("offscreen")), child_derived=child_derived,
+        offscreen=bool(node.get("offscreen")), child_derived=label != own,
         selected=bool(node.get("selected")) or is_on(role, node.get("value")),
         leaves=_leaves(node.get("url"), read.page_host) if web_link else "",
         href=str(node.get("url") or "") if web_link and isinstance(node.get("url"), str) else "", value=value,

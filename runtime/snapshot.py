@@ -67,7 +67,7 @@ class Element:
         The plain form is what the local selector was trained on and stays as it is."""
         s = f'#{self.id} {self.kind} "{quote_field(self.label)}"'
         values = values and not self.secure
-        if values and self.value:
+        if values and self.value and self.kind != "icon":      # an item of a column is named by the text it holds
             s += f' = "{quote_field(self.value)}"'
         if values and self.value_range:
             s += f" range {quote_field(self.value_range)}"

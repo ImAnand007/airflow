@@ -80,6 +80,9 @@ All notable changes to Freefall are documented in this file. The format is based
   the turn without them. See [INTELLIGENCE.md](INTELLIGENCE.md#connect-a-planner).
 - **A picture in a list is really selected.** Some lists accept a press on an icon and do nothing with it; the
   list itself now selects it, and what was learned on a row is found when the same list shows icons.
+- **Columns and collections are read as items.** What a column of a browser or a collection holds is listed by
+  name with the chosen one marked, instead of as nameless fields or loose text. A field with a label stays a
+  field, and a card with controls inside is read by its controls.
 - **A known request is done once.** One with nothing to check on screen no longer goes on to a second model that
   repeated its last step, which could undo it.
 - **Keys by name.** `cmd+plus`, `cmd++`, `cmd+minus` and `cmd+comma` are keys, and `menu` on an item of the menu

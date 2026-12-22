@@ -35,7 +35,7 @@ from .safety import question as risk_question
 from .pageedge import FrontPage, scroll_page
 from .scroll import Scroller
 from .scroll_target import compute_scroll_zone
-from .selectitem import is_list_item, select_picture
+from .selectitem import is_list_item, select_icon
 from .window_action import move_window
 
 AX_CANNOT_COMPLETE, AX_ATTRIBUTE_UNSUPPORTED, AX_INVALID_ELEMENT = -25204, -25205, -25202
@@ -1182,7 +1182,7 @@ class Executor(CursorActions):
             return refused
         if self._is_stopped():
             return Result(STOPPED, a.line())
-        if select_picture(el, self.reader.ax):
+        if select_icon(el, self.reader.ax):
             return Result(DONE, a.line(), "selected", risk=risk.kind if risk else None)
         if is_item and (delivered := self._deliver_in_target(a.line(), request, el)) is not None:
             return delivered
