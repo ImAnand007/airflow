@@ -24,8 +24,7 @@ SAME_LOOK = 20     # a glow or a grid line over a piece changes it less than wha
 BACKGROUND = (255, 255, 255)
 INK = (0, 0, 0)
 HINT = ("Under the window are small pieces of earlier pictures: what points you clicked showed before, each with its "
-        "x y, and do not show now. Use them to remember what is there. Every click of a reply adds its own piece, so "
-        "one reply can uncover many places.")
+        "x y, and do not show now. Use them to remember what is there.")
 
 
 @dataclass(frozen=True, eq=False)
