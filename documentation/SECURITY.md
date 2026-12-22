@@ -112,7 +112,7 @@ tab than requested, and using credentials or tokens the app should not touch.
   transcript, language, app name and page address still leave. In `content` mode,
   card-like numbers and sensitive phrases in ordinary window text are not removed, and values not
   hidden by `me.yaml` or a spoken secret leave as page text.
-- **Value hiding.** Before a cloud request leaves the Mac, values from `me.yaml` of four or more
+- **Value hiding.** Before a cloud planner request leaves the Mac, values from `me.yaml` of four or more
   characters (case-insensitive for email and username) and secrets spoken in that utterance are
   replaced with `{me.key}` or `{secret.N}` placeholders throughout the text request, including
   screen text, history, notes and every conversation round, longest values first; shorter `me.yaml`
@@ -154,10 +154,12 @@ tab than requested, and using credentials or tokens the app should not touch.
 - **Result checks.** With `judge.enabled` (on), a fast model is asked typed yes or no questions
   about the screen (is the task done, did the last step work, does a request that
   opened results want more than the page) with a time limit
-  and a deterministic local fallback; a planner that sees only controls and a disabled judge are
-  never asked. The
-  question carries bounded screen evidence, never credentials, and only the account's fast model
-  receives it. The judge that decides whether always-listening speech was addressed is re-resolved
+  and a deterministic local fallback; a planner that sees only controls, a subscription program and
+  a disabled judge are never asked. The question carries the request, up to 20 recent action lines,
+  the screen text and the turn's picture when there is one, never the value of a secure field, and
+  the values of `me.yaml` that the screen shows are not replaced in it. It goes to the planner's
+  provider, or to the vendor that `judge_model` names as `vendor:model`, also when the planner is on
+  this Mac. The judge that decides whether always-listening speech was addressed is re-resolved
   when the account or the cloud consent changes (`runtime/addressing.py: ConnectedJudge`).
 - **Guide mode.** With `mode: guide`, only the showing lines run (draw, note, erase, read, answer,
   look, wait, done) and every other action line is refused with a reason the planner is told

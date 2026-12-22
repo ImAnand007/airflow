@@ -71,7 +71,9 @@ a relaunch (`runtime/judging/desk.py`).
 - **Addressed** (`runtime/addressing.py`): in always-listening mode an unmatched sentence is acted
   on only when the judge says it was spoken to the agent.
 
-Evidence is the rendered screen, fenced as untrusted data (`data/prompts/judge.txt`). The judge
+Evidence is the request, up to 20 recent action lines, the rendered screen and the turn's picture
+when there is one, fenced as untrusted data (`data/prompts/judge.txt`). `outcome` and `addressed` get
+only what was said. See [PRIVACY.md](PRIVACY.md#what-can-leave-and-when) for where it goes. The judge
 cost is kept in the session report as `judge_calls`, `judge_ms` and `judge_fallbacks`.
 
 ## Not verified live

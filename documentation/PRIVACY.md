@@ -236,6 +236,18 @@ execution stay local. Planner usage records hold timings, tokens, model/provider
 payloads: the app records usage in `usage.sqlite3`, and direct HTTP planner runs append
 `logs/usage.jsonl`.
 
+**Checking the result (on by default).** With an API planner or one on a server of this Mac, and
+`cloud_sees: content`, a fast model is asked whether a task is done ([JUDGE.md](JUDGE.md)). It
+receives the request, up to 20 recent action lines, the text of the window and the turn's picture
+when there is one, with the text cut to 6,000 characters. A `me.yaml` value that the window shows is
+not replaced with its placeholder there. When a search opens its results, it receives the words of
+the request. In always-listening mode it also receives each sentence that no rule matched, with up
+to three earlier ones, to decide whether you were speaking to Freefall, so words said near the Mac
+and not meant for it can leave as text. The question goes to the planner's provider, or stays on the
+Mac when the planner is on it. A model of another vendor chosen as **Model that checks**
+(`judge_model`) receives it instead, also when the planner is on this Mac. Turn off **Check the
+result** in Settings > Screen (`judge`) to send none of this.
+
 Saved facts stay local unless a trusted content-mode cloud planner request explicitly references
 one stored key through `runtime/recall/context.py`, wired in `Session` by
 `runtime/recall/delivery.py`. Such a request sends at most one matching fact, and only when cloud
@@ -419,7 +431,7 @@ Earlybird-29M (MIT), Moonshine Streaming Tiny Spanish (MIT), Qwen3.5-2B and Qwen
 Freefall does not include telemetry or analytics. Its own network paths are account connection and
 key verification when the user chooses them, the explicit cloud planner (including its keyless
 connection warm-up), a model-discovered vendor's model listing, the judge when it asks the
-planner's own model, the opt-in live conversation, and fetching missing model files during setup or
+planner's own model or the one chosen to check, the opt-in live conversation, and fetching missing model files during setup or
 first start. Subscription planners run the provider's own program, which makes its own network
 requests under its terms. While that account is selected, the `claude` program may be started when
 you begin to speak, with Freefall's instructions alone; it receives your request only if a planner

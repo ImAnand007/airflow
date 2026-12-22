@@ -282,7 +282,9 @@ counted with its reason (`judge_fallbacks`). `factory.py` builds the judge from 
 routed planner on the account's fast model: a planner that sees content is asked with its own
 endpoint, `judge.model` may name another model on that endpoint or another vendor as
 `vendor:model`, the request follows the planner's own option rules (temperature, reasoning and
-reply budget), and a planner that sees only controls or a local planner stays entirely local. `settings.py` validates the
+reply budget), and a planner that sees only controls or a subscription program stays entirely local.
+A planner on a server of this Mac is asked on that server, unless `judge.model` names another
+vendor. `settings.py` validates the
 `judge` block of `data/fast.yaml` (enabled, `timeout_ms` per question, the done, early-done,
 addressed and outcome thresholds, the model), and a change of the saved settings rebuilds the judge
 without a relaunch (`desk.py`).
