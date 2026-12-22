@@ -35,7 +35,7 @@ def has_sensitive_content(snap: Snapshot) -> bool:
     if any(is_sensitive_text(mark.text) for mark in snap.placed):
         return True
 
-    fields = (text for element in snap.elements for text in (element.label, element.value))
+    fields = (text for element in snap.elements for text in (element.label, element.value, element.item))
     return is_sensitive_text("\n".join((snap.window, *snap.texts, *fields)))
 
 

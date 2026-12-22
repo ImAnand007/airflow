@@ -5,6 +5,7 @@ from dataclasses import dataclass, field, replace
 
 from .binding import Binding
 from .controls import STATE_WORDS, TEXT_ROLES
+from .items.names import without_identifier
 from .placed import Mark, mark_lines
 from .quoting import quote_field as quote_field
 from .widget import is_pick_only
@@ -40,11 +41,12 @@ class Element:
     href: str = ""            # where a link of a page goes; used on this machine only, never written into a prompt
     value_range: str = ""     # the numeric range a slider or a stepper moves in, for the planner
     place: tuple[int, int] | None = field(default=None, compare=False)   # the middle of a cell of a grid, by the rulers
+    item: str = field(default="", compare=False)   # words of the row, card or message it is in, when others share its name
 
     def line(self, values: bool = False) -> str:
         """values: the fuller form a planner reads (what a field holds, which row is selected).
         The plain form is what the local selector was trained on and stays as it is."""
-        s = f'#{self.id} {self.kind} "{quote_field(self.label)}"'
+        s = f"#{self.id} {self.named(is_told_apart=values)}"
         values = values and not self.secure
         if values and self.value and self.kind != "icon":      # an item of a column is named by the text it holds
             s += f' = "{quote_field(self.value)}"'
@@ -74,6 +76,13 @@ class Element:
         if not self.enabled:
             s += " disabled"
         return s
+
+    def named(self, is_told_apart: bool = True) -> str:
+        """The kind and the name of the element, and the item it is in when others share that name."""
+        if not self.item or not is_told_apart:
+            return f'{self.kind} "{quote_field(self.label)}"'
+
+        return f'{self.kind} "{quote_field(without_identifier(self.label))}" in "{quote_field(self.item)}"'
 
 
 PAGE_MENU_LIMIT = 40

@@ -747,6 +747,14 @@ drops its previous screen when the screen is withheld, and tracks notes by conte
 including handles and changed control states. A coordinate action needs fresh planning after
 a screen revision.
 
+Controls that share a kind and a name (without the internal id a page may add after a dash) are told
+apart by `runtime/items/`: each gets in `Element.item` the words of the row, card or message it is
+in, listed as `button "Delete" in "Ana Lopez | see you there"`. They come from the largest container
+of the tree that holds only that control and is still one item, else from the texts drawn in the same
+line, else from the texts written before it; what every item says is left out. An item takes 60
+characters, fewer in a long list and out of view. `Element.label` keeps the name as the app wrote it, and neither the plain form nor
+a planner in `cloud_sees: controls` is told an item.
+
 On a large screen (more than 60 eligible window elements, menu items and texts, or a projection
 limit exceeded), `runtime/relevance/` narrows window elements, menu items and visible texts to the
 command. Open-menu items come first, protected controls (focused, selected or editable) and

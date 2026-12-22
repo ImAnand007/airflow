@@ -13,6 +13,7 @@ from .ax_labels import label as _label, plain as plain, shortcut as _shortcut, w
 from .binding import EVERY_CHILD, Binding
 from .controls import (ACTIONABLE as ACTIONABLE, SELECTABLE_ROLES, TEXT_ROLES, has_value, is_on,
                        kind_for, number_text, reports_enabled, reports_selected, short_kind as short_kind)
+from .items.tell import tell_apart
 from .relevance.grid import place_cells
 from .snapshot import Element as Element, Snapshot as Snapshot, VALUE_LIMIT as VALUE_LIMIT, quote_field as quote_field
 
@@ -232,6 +233,7 @@ class _WindowRead:
     hidden_count: int = 0
     surface: Element | None = None
     page_area: float = 0.0
+    nodes: list[tuple[Element, dict]] = field(default_factory=list)
 
 
 def _window_read(tree: dict, max_offscreen: int, document: bool = False) -> _WindowRead:
@@ -265,16 +267,25 @@ def _window_read(tree: dict, max_offscreen: int, document: bool = False) -> _Win
             continue
 
         read.elements.append(element)
+        read.nodes.append((element, node))
         read.hidden_count += hidden
     if read.surface is not None and not surface.fills_its_page(read.surface.frame, read.page_area):
         read.surface = None                  # a picture on a page, however large: the page is worked on by its names
+    _tell_apart(read, tree)
     if read.surface is None:
-        place_cells(read.elements, tree)
         return read
     read.elements.insert(0, read.surface)      # first: its id stays the same while the tools around it come and go
     for index, element in enumerate(read.elements):
         element.id = index + 1
     return read
+
+
+def _tell_apart(read: _WindowRead, tree: dict) -> None:
+    """Say where an element is, or what it is in, when its name does not tell it from the others."""
+    if read.surface is None:
+        place_cells(read.elements, tree)
+
+    tell_apart(read.nodes, tree, secure_roles())
 
 
 def _note_page_and_dialog(read: _WindowRead, node: dict) -> None:
