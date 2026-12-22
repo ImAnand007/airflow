@@ -91,7 +91,7 @@ class RoundTrips:
         place, before = self._read(snapshot, screen), self._place
         self._place = place
         self._chart(uncalmed or snapshot, before, place)
-        self._refusals.observe(snapshot, is_after_step=is_after_step)
+        self._refusals.observe(snapshot, is_after_step=is_after_step, is_new_place=place.words not in self._seen)
         if before is not None and not is_after_step:
             self._note_what_moves_alone(before, place)
         self._is_settled, self._has_unseen_step = not is_after_step, False

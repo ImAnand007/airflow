@@ -598,8 +598,9 @@ README carries the measured table and its conditions.
   never opened (`leads.py`): the ones in front, or else those of other places and the parts of what is open. A
   control with a risk is never one of them, and a planner that sees no content is told only names of controls.
 - `runtime/progress/refusals.py` remembers what was chosen when a step only added a text that refuses it for what it
-  is (`refusals` in `data/lang/*.yaml`). After the second one the planner is told what was refused and which parts of
-  what is open it never opened, until it opens one.
+  is (`refusals` in `data/lang/*.yaml`). After the second one the planner is told what was refused, to choose another
+  one in front, and which parts of what is open it never opened, until it opens one or another choice passes. A text
+  it wrote, such as a name already taken, is no such choice.
 - `runtime/contextanswer.py` answers visible-text, controls and screen-summary requests from one
   fresh snapshot with bounded, deduplicated text. It fails closed on
   sensitive content or protected controls, terminal screens (by bundle, title, name or embedded
