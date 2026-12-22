@@ -71,3 +71,15 @@ def test_the_next_task_starts_on_the_default_model():
 
     assert session.brain.models[-1] == DEFAULT_MODEL
     assert session.brain.escalated is None
+
+
+def test_the_rescue_of_a_task_that_goes_in_circles_lasts_while_it_opens_new_places_and_never_ends_it() -> None:
+    ages = ["1 min", "1 min", "1 min", "2 min"]
+    circle = [screen for age in ages for screen in (["Orders", age], ["Shipments"])][:-1]
+    session = Replay([*circle, ["Rates"], ["Pickups"], ["Orders", "2 min"], ["Shipments"]],
+                     ["press #1", "press #2"] * 3 + ["press #3", "press #4", "press #1", "press #2", "done"])
+
+    report = session.handle("Rebook the pickup", "en")
+
+    assert report.finished and not report.error
+    assert session.brain.models == [DEFAULT_MODEL] * 6 + [ESCALATION_MODEL] * 4 + [DEFAULT_MODEL]

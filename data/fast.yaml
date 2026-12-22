@@ -300,7 +300,9 @@ busy_wait_s: 3.0
 # the task is moved to the account's balanced model for at most this many rounds. A rescue round
 # that changes the screen hands the task back to its own fast model with the rescue's plan in the
 # history; rescue rounds that change nothing end the task as stuck, so a blocked task does not
-# spend the rest of its turns on the stronger model.
+# spend the rest of its turns on the stronger model. The rescue of a task that goes in circles
+# (runtime/progress/roundtrip.py) goes on while it opens new places, and after this many rounds
+# without one it hands the task back instead of ending it.
 escalation:
   rounds: 2
 # Long tasks extend the turn count and, with it, the picture allowance (one picture per turn).

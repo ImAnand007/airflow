@@ -13,6 +13,7 @@ from runtime.escalation import (DEFAULT_MODEL, ESCALATION_MODEL, BUILT_IN_ESCALA
                                 can_escalate, rescue_rounds)
 from runtime.executor import DONE, FAILED, REFUSED, Result
 from runtime.planner import Call, ChatBrain
+from runtime.progress.roundtrip import RoundTrips
 from runtime.progress.tracker import STUCK, UNVERIFIED
 from runtime.safety import StopFlag
 from runtime.session import Report, Session
@@ -93,6 +94,7 @@ class FakeProgress:
         self.report = report
         self.ineffective_run = ineffective_run
         self.saw_effect = False
+        self.trips = RoundTrips()
 
     def forget(self):
         self.ineffective_run = 0

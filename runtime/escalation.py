@@ -80,20 +80,24 @@ class Escalation:
         self.has_run = False
         self.is_active = False
         self.rounds_run = 0
+        self._seeks_new_places = False
 
     def advance(self, progress: Progress) -> bool:
         """Decide the rescue for this round: enter it, keep it going, hand the task back or give up.
 
         Returns:
-            True when the round goes on, whether the rescue plans it or a rescue round that
-            changed the screen handed the task back to its own model; False when the task ends
-            here, as stuck or for a reason it already carries.
+            True when the round goes on, whether the rescue plans it or the task was handed back
+            to its own model, after a rescue round that changed the screen or, for a task that
+            went in circles, once the rescue opens no new place; False when the task ends here,
+            as stuck or for a reason it already carries.
         """
         report = progress.report
         if report.finished or report.stopped or report.refused:
             return False
         if report.error and report.error != STUCK:
             return False
+        if self.is_active and self._seeks_new_places:
+            return self._go_on_seeking(progress)
         if self.is_active and progress.saw_effect:
             self._hand_back(progress)
             return True
@@ -125,9 +129,20 @@ class Escalation:
 
         return True
 
+    def _go_on_seeking(self, progress: Progress) -> bool:
+        """Keep the rescue of a task that went in circles while it opens new places, and never end the task."""
+        if progress.trips.opened_new_place:
+            self.rounds_run = 0
+        if self.rounds_run >= self.round_limit:
+            self._hand_back(progress)
+        else:
+            self._enter(progress)
+
+        return True
+
     @staticmethod
     def _is_needed(progress: Progress) -> bool:
-        if progress.report.error == STUCK:
+        if progress.report.error == STUCK or progress.trips.is_going_round:
             return True
 
         return progress.ineffective_run >= INEFFECTIVE_STEPS
@@ -135,6 +150,7 @@ class Escalation:
     def _enter(self, progress: Progress) -> None:
         if not self.is_active:
             self.is_active, self.has_run = True, True
+            self._seeks_new_places = progress.report.error != STUCK and progress.trips.is_going_round
             self.brain.escalate(ESCALATION_MODEL)
         self._clear_loop(progress.report)
         progress.forget()
