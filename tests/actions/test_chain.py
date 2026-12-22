@@ -75,6 +75,13 @@ def test_a_point_never_chains_across_an_unexpected_change(after: Snapshot) -> No
     assert not can_chain_points(_drawing(), after, parse_line("press #1 10 10"))
 
 
+def test_a_point_chains_on_a_page_that_counts_in_its_own_title() -> None:
+    page = replace(_drawing(), binding=Binding("board", (0,), "page", "https://example.org/"))
+
+    assert can_chain_points(page, replace(page, window="(1) Board"), parse_line("press #1 10 10"))
+    assert not can_chain_points(page, replace(page, window="Other", binding=Binding("board")), parse_line("press #1 10 10"))
+
+
 def test_a_point_on_a_named_control_is_not_a_surface_point() -> None:
     assert not can_chain_points(_drawing(), _drawing(), parse_line("press #2 10 10"))
 

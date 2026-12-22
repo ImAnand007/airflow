@@ -249,12 +249,6 @@ def test_snapshot_identity_change_rejects_even_with_a_current_watch(changed: Sna
     assert not scene.turn.is_current(PRESS, changed, None)
 
 
-def test_a_page_that_counts_in_its_own_title_keeps_its_identity() -> None:
-    scene = Scene()
-
-    assert scene.turn.is_current(PRESS, replace(scene.snap, window="(1) Board"), None)
-
-
 def test_snapshot_content_change_with_same_identity_stays_current() -> None:
     scene = Scene()
     fresh = replace(scene.snap, texts=["new text"])
