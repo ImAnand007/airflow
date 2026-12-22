@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import pytest
 
+from runtime.historyprivacy import named
 from runtime.items.limits import ALL_CHARACTERS, FEWEST_CHARACTERS, MOST_CHARACTERS
 from runtime.privacy import has_sensitive_content
 from runtime.request import task_screen_text
@@ -67,6 +68,12 @@ def test_the_words_of_each_item_are_fewer_in_a_long_list(count: int, most: int) 
     items = [element.item for element in people(*many(count), step=5).elements]
 
     assert len(items) == count and all(0 < len(item) <= most for item in items)
+
+
+def test_the_history_says_which_of_the_controls_was_pressed() -> None:
+    pressed = people("Ana Lopez", "Bo Reyes").get(2)
+
+    assert named("press #2", pressed) == 'press #2 (button "Actions" in "Bo Reyes")'
 
 
 def test_sensitive_words_of_an_item_make_the_screen_sensitive() -> None:

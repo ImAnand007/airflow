@@ -144,8 +144,10 @@ def safe_controls_line(line: str) -> str | None:
 
 def named(line: str, element: Element | None) -> str:
     """An action with the control it was done on: its number belongs to another one on the next read."""
-    if element is None or element.secure or not element.label or "\n" in element.label:
+    if element is None or element.secure or not (element.label or element.item) or "\n" in element.label:
         return line
+    if element.item:
+        return f"{line} ({element.named()})"
 
     return f'{line} ({element.kind} "{element.label[:MAX_NAME_CHARACTERS]}")'
 
