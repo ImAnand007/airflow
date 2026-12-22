@@ -223,7 +223,7 @@ def _verified_interval(state: ChainState) -> bool:
 
 
 def _kept_action(state: ChainState, fresh: Snapshot, next_action: Action) -> tuple[Action, bool]:
-    if next_action.target is None and next_action.target2 is None:
+    if next_action.is_trap or next_action.target is None and next_action.target2 is None:
         keeps = follows(state.snapshot, fresh, state.action, next_action,
                         opened=state.result.target_app, new_tab=state.result.new_tab)
 

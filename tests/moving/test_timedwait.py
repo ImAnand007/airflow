@@ -24,7 +24,14 @@ def test_a_wait_with_no_seconds_is_the_wait_for_a_change() -> None:
     assert parse_line("wait").line() == "wait"
 
 
-@pytest.mark.parametrize("line", ["wait soon", "wait -1", "wait 1 2", "wait .", "wait 99999", "wait #3 1"])
+def test_a_wait_may_name_the_point_of_the_picture_whose_change_the_next_line_waits_for() -> None:
+    action = parse_line("wait #1 350 729")
+
+    assert action.is_trap and (action.target, action.start) == (1, (350, 729))
+    assert (action.seconds, action.awaited, action.line()) == (None, "", "wait #1 350 729")
+
+
+@pytest.mark.parametrize("line", ["wait soon", "wait -1", "wait 1 2", "wait .", "wait 99999", "wait #3 1", "wait #3", "wait 350 729"])
 def test_anything_else_after_a_wait_is_not_an_action(line: str) -> None:
     with pytest.raises(ParseError):
         parse_line(line)

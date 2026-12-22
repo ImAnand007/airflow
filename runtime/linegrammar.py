@@ -47,7 +47,7 @@ ARGUMENTS: Mapping[str, tuple[str, ...]] = {
     "again": ('text " " text (" " text " " text)*',),
     "copy": ("", "target", "text"),
     "paste": ("", "target"),
-    "wait": ("", "text", "seconds"),
+    "wait": ("", "text", "seconds", "target point"),
     **dict.fromkeys(("back", "forward", "read", "look", "long", "done", "erase", "copy_page"), ("",)),
 }
 PARTS = (

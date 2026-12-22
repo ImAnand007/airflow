@@ -48,5 +48,5 @@ class TurnWaits:
 
 
 def _awaits_the_screen(action: Action) -> bool:
-    """Whether a line waits for something to change, and not for the seconds it names."""
-    return action.verb == "wait" and action.seconds is None
+    """Whether a line waits for something to change, and not for the seconds or the point it names."""
+    return action.verb == "wait" and action.seconds is None and not action.is_trap

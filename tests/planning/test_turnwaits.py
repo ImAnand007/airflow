@@ -36,3 +36,10 @@ def test_only_a_reply_that_ends_in_a_move_waits(last: str) -> None:
     replies = _replies("press #1", "wait", "press #2", "wait", last)
 
     assert replies[-1] == [line.split()[0] for line in last.splitlines()]
+
+
+@pytest.mark.parametrize("timed", ["wait 0.8", "wait #1 350 729"])
+def test_a_wait_that_only_times_the_next_line_is_not_a_turn_lost(timed: str) -> None:
+    replies = _replies("press #1", f"{timed}\npress #2", f"{timed}\npress #2", f"{timed}\npress #2")
+
+    assert replies[-1] == ["wait", "press"]

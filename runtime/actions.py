@@ -26,7 +26,7 @@ class Action:
     target2: int | None = None     # drag only: the element to drop onto (#B)
     dx: int | None = None          # drag only: signed horizontal offset, when there is no #B
     dy: int | None = None          # drag only: signed vertical offset, when there is no #B
-    start: tuple[int, int] | None = None   # the point inside A a drag begins at, or a click is made on, from A's top-left corner
+    start: tuple[int, int] | None = None   # the point inside A a drag begins at, a click is made on or a wait looks at
     end: tuple[int, int] | None = None     # drag only: the point inside A it ends at
     opens_in_new_tab: bool = False         # open_url only: a new tab instead of the tab in front
     kind: str = ""                         # with `label`: a control named by kind and label, found when the line runs
@@ -48,6 +48,11 @@ class Action:
     def seconds(self) -> float | None:
         """How long a timed wait holds the next line of its reply; None for every other line."""
         return float(self.text) if self.verb == "wait" and self.text and SECONDS.fullmatch(self.text) else None
+
+    @property
+    def is_trap(self) -> bool:
+        """Whether it holds the next line of its reply until what is drawn at one point changes: `wait #3 350 729`."""
+        return self.verb == "wait" and self.start is not None
 
     @property
     def awaited(self) -> str:

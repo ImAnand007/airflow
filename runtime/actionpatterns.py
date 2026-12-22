@@ -33,7 +33,8 @@ DRAG = re.compile(
     re.X,
 )
 
-POINT = re.compile(rf'^(?:(?P<verb>press|open|menu)|draw\s+(?P<shape>{"|".join(DRAW_SHAPES)}))'
+# A point of an element: a click on it, a mark at it, or a wait until what is drawn there changes.
+POINT = re.compile(rf'^(?:(?P<verb>press|open|menu|wait)|draw\s+(?P<shape>{"|".join(DRAW_SHAPES)}))'
                     r'\s+\#(?P<target>\d+)\s+(?P<x>\d+)\s+(?P<y>\d+)(?:\s+"(?P<label>(?:[^"\\]|\\.)*)")?$')
 
 # A control by its kind and label instead of an id of the current screen (`press button "Save"`): it is
