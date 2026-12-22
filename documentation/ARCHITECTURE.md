@@ -578,8 +578,8 @@ README carries the measured table and its conditions.
   replaces clock readings that include seconds with a placeholder before comparing screens
   (stateful and editable values keep theirs), so ticking clocks do not hide a no-effect loop, and
   renumbered ids, advancing counters and forward scrolling are not stagnation
-  (`runtime/progress/stagnation.py`). A rescue round that changed the screen hands the task back
-  with only the loop error cleared (`runtime/escalation.py`).
+  (`runtime/progress/stagnation.py`). A rescue round that changed the screen, or that went on
+  watch, hands the task back with only the loop error cleared (`runtime/escalation.py`).
 - `runtime/progress/roundtrip.py` notices a task that goes in circles on screens where something moves
   by itself. `places.py` reads a screen as its words, with every figure and every text that holds one kept
   apart, so an age or a countdown, or a read that misses it while it is redrawn, does not make it another place. The same steps three times over on the same places are a

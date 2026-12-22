@@ -87,18 +87,19 @@ class Escalation:
 
         Returns:
             True when the round goes on, whether the rescue plans it or the task was handed back
-            to its own model, after a rescue round that changed the screen or, for a task that
-            went in circles, once the rescue opens no new place; False when the task ends here,
-            as stuck or for a reason it already carries.
+            to its own model, after a rescue round that changed the screen or went on watch or, for a
+            task that went in circles, once the rescue opens no new place; False when the task ends
+            here, as stuck or for a reason it already carries.
         """
         report = progress.report
         if report.finished or report.stopped or report.refused:
             return False
         if report.error and report.error != STUCK:
             return False
-        if self.is_active and self._seeks_new_places:
+        has_left_the_loop = progress.trips.is_left_for_a_wait
+        if self.is_active and self._seeks_new_places and not has_left_the_loop:
             return self._go_on_seeking(progress)
-        if self.is_active and progress.saw_effect:
+        if self.is_active and (progress.saw_effect or has_left_the_loop):
             self._hand_back(progress)
             return True
         if not self._may_take_over(progress):
@@ -163,7 +164,7 @@ class Escalation:
             report.repeated = ""
 
     def _hand_back(self, progress: Progress) -> None:
-        """A round of the rescue changed the screen: the task goes on with its own model."""
+        """A round of the rescue left the loop: the task goes on with its own model."""
         self.is_active = False
         self.brain.restore()
         self._clear_loop(progress.report)

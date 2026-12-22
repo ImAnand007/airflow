@@ -56,7 +56,7 @@ class Visit:
 class RoundTrips:
     def __init__(self, request: str = "") -> None:
         self._atlas, self._forms, self._refusals = Atlas(request), UnfilledForms(), Refusals()
-        self.opened_new_place = False
+        self.opened_new_place = self.is_left_for_a_wait = False
         self._visits: list[Visit] = []
         self._place: Place | None = None
         self._is_settled = self._has_unseen_step = False
@@ -136,7 +136,7 @@ class RoundTrips:
     def forget(self) -> None:
         """Start counting rounds again, keeping the places seen and what the planner has to be told."""
         self._visits.clear()
-        self.opened_new_place = False
+        self.opened_new_place = self.is_left_for_a_wait = False
 
     def notes(self, *, sees_content: bool = False) -> list[str]:
         """What the planner has to be told until it opens a place that is new to the task.

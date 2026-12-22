@@ -68,6 +68,7 @@ class Watch:
         if starts:
             self._begin(f"{progress.report.transcript} {action.awaited}")
             progress.goes_on_watch()
+        progress.trips.is_left_for_a_wait = True
 
         if has_acted:
             self._acted(before_the_watch=starts)
