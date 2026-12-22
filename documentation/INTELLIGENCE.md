@@ -112,8 +112,10 @@ without reasoning.
 An Anthropic key follows the same rule on its own API. A turn that needs to think is sent with
 `thinking_effort` instead of `effort` (`data/anthropic.yaml`), and every other turn has thinking off
 on the models that allow it. How each family is told is in `data/providers.yaml` (`thinking`). That
-account has no models by tier in the menu, so every turn keeps the model you chose. The extra
-quality and time of these turns have not been measured against the service.
+account has no models by tier in the menu, so every turn keeps the model you chose. A Claude or
+ChatGPT subscription keeps its model too, and runs its program with the `thinking_effort` of
+`data/planners.yaml` on a turn whose last step came to nothing. The extra quality and time of these
+turns have not been measured against either service.
 
 **Fast** and **Precise** pick the catalog recommendation of that name for a command; a task uses the
 fast one unless the priority is **Precise**, which uses the precise one for tasks too.

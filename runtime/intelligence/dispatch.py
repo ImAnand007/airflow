@@ -114,6 +114,16 @@ class Dispatch:
             request.conversation.reset()
         return request.conversation
 
+    def _prepare(self, brain: Brain, request: Request, is_primary: bool) -> None:
+        """Choose the model of this turn and how much it thinks. A subscription always keeps its own model."""
+        if not isinstance(brain, RoutedBrain):
+            brain.limited_reasoning = is_primary and afterthought.is_called_for(request.history, request.notes)
+            return
+        if is_primary:
+            self._route(brain, request)
+        if request.picture:
+            brain.selected_model = model_options.picture_model(brain.provider, brain.selected_model, brain.model)
+
     def _route(self, brain: RoutedBrain, request: Request) -> None:
         account = account_for(brain.provider)
         routing = Routing(self.controls.policy, self.controls.allowance.path, brain.model, account,
@@ -148,11 +158,7 @@ class Dispatch:
         is_local = _is_local_chat_brain(brain)
         if hasattr(brain, "log_usage"):
             brain.log_usage = False
-        if isinstance(brain, RoutedBrain):
-            if provider is self.primary:
-                self._route(brain, request)
-            if request.picture:
-                brain.selected_model = model_options.picture_model(brain.provider, brain.selected_model, brain.model)
+        self._prepare(brain, request, provider is self.primary)
         if has_guard:
             brain.guard = lambda: self._check_current(ticket)
         stream = request.stream(brain)

@@ -93,10 +93,12 @@ class ProgramProvider:
 
 class ProgramBrain:
     cloud = True
+    limited_reasoning: bool = False
 
     def __init__(self, name: str, model: str, arguments: Arguments, parser: Parser, runner: Runner,
                  cwd: str, timeout_in_seconds: float, sees_content: bool,
-                 pool: WarmPool | None = None, message: Message | None = None):
+                 pool: WarmPool | None = None, message: Message | None = None,
+                 thinking_arguments: Arguments | None = None):
         self.name = name
         self.model = model
         self.sees_content = sees_content
@@ -107,6 +109,7 @@ class ProgramBrain:
         self._timeout_in_seconds = timeout_in_seconds
         self._pool = pool
         self._message = message
+        self._thinking_arguments = thinking_arguments
         self.last = Call()
         self.origin: Snapshot | None = None
 
@@ -137,13 +140,15 @@ class ProgramBrain:
         process: Process | None = None
         try:
             waiting = None
-            if self._pool is not None and self._message is not None:
+            thinking_arguments = self._thinking_arguments if self.limited_reasoning else None
+            if self._pool is not None and self._message is not None and thinking_arguments is None:
                 waiting = self._pool.take()
             if waiting is not None:
                 process = waiting
                 process.send(self._message(request))
             else:
-                process = self._runner(self._arguments(system, request), self._cwd, self._timeout_in_seconds)
+                arguments = thinking_arguments or self._arguments
+                process = self._runner(arguments(system, request), self._cwd, self._timeout_in_seconds)
             for raw in process.lines():
                 delta = parser.feed(raw)
                 if delta and call.ms_first_token is None:

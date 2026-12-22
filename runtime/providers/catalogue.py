@@ -18,6 +18,7 @@ class ProgramSettings:
     model: str
     effort: str
     timeout_in_seconds: float
+    thinking_effort: str = ""
 
 
 def _catalogue() -> dict:
@@ -50,4 +51,5 @@ def settings_for(name: str) -> ProgramSettings:
         model=model,
         effort=str(entry.get("effort") or ""),
         timeout_in_seconds=float(entry.get("timeout_s") or _DEFAULT_TIMEOUT_IN_SECONDS),
+        thinking_effort=str(entry.get("thinking_effort") or ""),
     )
