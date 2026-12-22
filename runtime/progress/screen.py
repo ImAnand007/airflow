@@ -5,7 +5,7 @@ from dataclasses import dataclass, field, replace
 from io import BytesIO
 
 from .. import controlaction, widget
-from ..snapshot import Snapshot
+from ..snapshot import Element, Snapshot
 from ..longtask import signature
 from ..look import Picture
 from ..picturepreview import THUMBNAIL, grayscale
@@ -18,6 +18,7 @@ BRIGHTNESS_CHANGE = 16
 MINIMUM_REGION_PIXELS = 6
 LONG_LINE_SHARE = 0.015
 MAX_EXTENSION_LENGTH = 8
+PATH = " > "
 
 
 def _previews(snapshot: Snapshot, picture: Picture | None) -> tuple[bytes | None, gestures.Sample | None]:
@@ -82,6 +83,13 @@ def _has_region(changed: bytearray, start: int) -> bool:
     return False
 
 
+def _without_its_title(snapshot: Snapshot) -> list[Element]:
+    """The controls without the menu items that repeat the window's title: a title that counts is not an effect."""
+    title = snapshot.window.strip()
+
+    return [element for element in snapshot.elements if not (title and element.label.endswith(f"{PATH}{title}"))]
+
+
 def _document_title(snapshot: Snapshot) -> tuple[int, int] | None:
     binding = snapshot.binding
     if binding is None or binding.window is None or binding.page is not None:
@@ -130,7 +138,7 @@ class Screen:
         )
 
         named_native = bool(snapshot.window.strip() and window_handle is not None and snapshot.binding.page is None)
-        numbers, menus = controlaction.control_fingerprints(snapshot.elements)
+        numbers, menus = controlaction.control_fingerprints(_without_its_title(snapshot))
         pixels, detail = _previews(snapshot, picture)
         tree = signature(replace(snapshot, window=""))
         controls = signature(replace(snapshot, window="", texts=[], placed=())) if detail and snapshot.texts else tree

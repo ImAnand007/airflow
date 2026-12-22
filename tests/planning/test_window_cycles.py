@@ -4,7 +4,7 @@ from runtime.actions import Action
 from runtime.binding import Binding
 from runtime.progress.tracker import STUCK, Progress
 from runtime.session_types import Report
-from runtime.snapshot import Snapshot
+from runtime.snapshot import Element, Snapshot
 
 
 def _window(handle: object, title: str = "") -> Snapshot:
@@ -39,4 +39,24 @@ def test_returning_to_the_same_two_windows_is_a_cycle() -> None:
 
     progress.applied(action)
     assert not progress.observe(_window([0]))
+    assert progress.report.error == STUCK
+
+
+def test_a_title_that_counts_is_not_a_new_effect() -> None:
+    def page(tab: str, count: int) -> Snapshot:
+        title = f"Settings {count}"
+        elements = [Element(1, "AXRadioButton", "radio", tab, selected=True),
+                    Element(2, "AXMenuItem", "menu", f"Window > {title}", region="menubar")]
+        return Snapshot({"pid": 1}, window=title, elements=elements)
+
+    progress = Progress(Report("en", ""), [], None)
+    assert progress.observe(page("Mail", 0))
+    turns = [(name, count) for count, name in enumerate(["Privacy", "Mail"] * 4, start=1)]
+
+    still_going = []
+    for name, count in turns:
+        progress.applied(Action("press", target=1))
+        still_going.append(progress.observe(page(name, count)))
+
+    assert not all(still_going)
     assert progress.report.error == STUCK

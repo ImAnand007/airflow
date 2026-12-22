@@ -9,5 +9,5 @@ def screen_fingerprint(screen: Screen, counter: int | None, identities: Identiti
     if counter is not None:
         return hash((screen.window, identities.handle(screen.window_handle), counter))
 
-    return hash((screen.tree, screen.pixels, screen.appearance, screen.menus, screen.numbers,
+    return hash((screen.tree, identities.picture(screen.pixels), screen.appearance, screen.menus, screen.numbers,
                  identities.handle(screen.window_handle), screen.document_title))

@@ -3,6 +3,7 @@ from __future__ import annotations
 from ..actions import Action
 from ..binding import Binding
 from ..snapshot import Snapshot
+from .screen import visibly_different
 
 
 def readback_origin(snapshot: Snapshot | None) -> tuple[int, Binding] | None:
@@ -21,6 +22,7 @@ def readback_origin(snapshot: Snapshot | None) -> tuple[int, Binding] | None:
 class Identities:
     def __init__(self) -> None:
         self._handles: list[object] = []
+        self._pictures: list[bytes] = []
 
     def handle(self, reference: object) -> tuple[bool, int]:
         """Keep equal native references together for this task, including unhashable handles."""
@@ -31,6 +33,17 @@ class Identities:
                 self._handles.append(reference)
 
             return False, self._handles.index(reference)
+
+    def picture(self, pixels: bytes | None) -> int | None:
+        """The place of the first picture this one looks the same as, so that a caret or a shade is not a new state."""
+        if pixels is None:
+            return None
+
+        same = next((place for place, seen in enumerate(self._pictures) if not visibly_different(seen, pixels)), None)
+        if same is None:
+            self._pictures.append(pixels)
+
+        return len(self._pictures) - 1 if same is None else same
 
     def action(self, action: Action, snapshot: Snapshot | None) -> int:
         """Identify an attempted operation without storing its text or transient element IDs."""

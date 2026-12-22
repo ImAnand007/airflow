@@ -12,9 +12,23 @@ from runtime.session_types import Report
 from runtime.snapshot import Snapshot
 
 
-def _picture(step: int, side: int) -> Picture:
+def _drawn(step: int, side: int) -> Image.Image:
     image = Image.new("L", THUMBNAIL)
     image.paste(255, (step, 2, step + side, 2 + side))
+    return image
+
+
+def _with_a_speck(step: int, side: int) -> Picture:
+    image = _drawn(step, side)
+    image.putpixel((50, 30), 255)
+    return _encoded(image)
+
+
+def _picture(step: int, side: int) -> Picture:
+    return _encoded(_drawn(step, side))
+
+
+def _encoded(image: Image.Image) -> Picture:
     buffer = BytesIO()
     image.save(buffer, format="PNG")
     data = base64.b64encode(buffer.getvalue()).decode("ascii")
@@ -48,3 +62,16 @@ def test_real_drawing_changes_continue_to_earn_turns() -> None:
         progress.applied(action, snapshot)
         assert progress.observe(snapshot, _picture(step * 4, 4))
         assert progress.has_new_effect
+
+
+def test_a_picture_that_looks_the_same_is_the_same_state() -> None:
+    progress = Progress(Report("en", ""), [], None)
+    action = parse("key right")[0]
+    assert progress.observe(Snapshot({}), _picture(0, 4))
+    progress.applied(action, Snapshot({}))
+    assert progress.observe(Snapshot({}), _picture(20, 4))
+
+    progress.applied(action, Snapshot({}))
+    progress.observe(Snapshot({}), _with_a_speck(0, 4))
+
+    assert not progress.has_new_effect
