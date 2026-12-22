@@ -139,6 +139,20 @@ def test_a_file_with_one_unreadable_skill_is_kept_aside_before_that_skill_is_los
 
 
 @pytest.mark.skipif(os.name != "posix", reason="a limit on the size of a file is a POSIX idea")
+@pytest.mark.parametrize("pasted", [
+    "skills:\n  pasted:\n    app: com.apple.finder\n    steps: [key cmd+n]\n",
+    "taken: [one]\ntaken: [two]\n",
+])
+def test_a_file_that_names_an_entry_twice_is_kept_aside_before_the_first_one_is_lost(path: Path, pasted: str) -> None:
+    store.save(replace(WORLD, requests=()))
+    edited = path.read_text(encoding="utf-8") + pasted
+    path.write_text(edited, encoding="utf-8")
+
+    store.update(lambda world: noted(world, "app.new"))
+
+    assert path.with_name("world.yaml.bad").read_text(encoding="utf-8") == edited
+
+
 def test_a_corrupt_file_stays_where_it_is_when_the_new_one_cannot_be_written(path: Path) -> None:
     import resource
     path.write_bytes(b"oops: [")

@@ -65,7 +65,7 @@ def read_shipped(payload: bytes) -> Shipped:
     Raises:
         ValueError: It is not one.
     """
-    document = store.document_in(payload)
+    document, has_no_repeats = store.document_in(payload)
     if not isinstance(document, dict):
         raise ValueError("a shipped file holds named sections")
 
@@ -76,7 +76,7 @@ def read_shipped(payload: bytes) -> Shipped:
                   for section, kept in (("skills", world.skills), ("requests", requests)))
 
     return Shipped(replace(world, requests=requests), tuple(map(read_name, read_list(verified, "interfaces"))),
-                   read_text(verified.get("macos", "")), is_whole and has_all)
+                   read_text(verified.get("macos", "")), is_whole and has_all and has_no_repeats)
 
 
 def skills_of(request: Request) -> list[str]:

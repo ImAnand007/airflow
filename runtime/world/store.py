@@ -28,6 +28,17 @@ HEADER = """\
 """
 
 
+class _Loader(getattr(yaml, "CSafeLoader", yaml.SafeLoader)):
+    has_repeated_names = False
+
+    def construct_mapping(self, node: yaml.MappingNode, deep: bool = False) -> dict[object, object]:
+        """The entries of a mapping, noting when a name in it repeats."""
+        entries = super().construct_mapping(node, deep)
+        self.has_repeated_names |= len(entries) < len(node.value)
+
+        return entries
+
+
 def is_enabled() -> bool:
     """Whether this caller may use the world: never a model or an external tool, else `FREEFALL_WORLD`
     for one run, else the shipped setting (data/fast.yaml: world.enabled)."""
@@ -121,23 +132,28 @@ def _read(target: str) -> tuple[World, bool]:
 def parsed(payload: bytes) -> tuple[World, bool]:
     """The world of a file, empty when it holds none, and whether every entry in it was valid."""
     try:
-        return codec.decode(document_in(payload))
+        document, is_whole = document_in(payload)
+        world, is_valid = codec.decode(document)
     except ValueError:
         return World(), False
 
+    return world, is_whole and is_valid
 
-def document_in(payload: bytes) -> object:
-    """What a file holds before it is checked, an empty document when it holds nothing.
+
+def document_in(payload: bytes) -> tuple[object, bool]:
+    """What a file holds before it is checked, an empty document when it holds nothing, and whether that is all of
+    it: of a name that is written twice in one place, only the last entry is read.
 
     Raises:
         ValueError: It is not YAML.
     """
     try:
-        document = yaml.load(payload, Loader=getattr(yaml, "CSafeLoader", yaml.SafeLoader))
+        loader = _Loader(payload)
+        document = loader.get_single_data()
     except yaml.YAMLError as error:
         raise ValueError("the file is not YAML") from error
 
-    return {} if document is None else document
+    return {} if document is None else document, not loader.has_repeated_names
 
 
 def serialized(world: World, header: str = HEADER) -> bytes:
