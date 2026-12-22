@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING
 from .awaited import hint
 from .longtask import WAIT_CEILING_SECONDS, Budget
 from .sightings import Sightings
+from .watchadvice import Advice, WatchNote
 
 if TYPE_CHECKING:
     from .actions import Action
@@ -39,6 +40,7 @@ class Watch:
         self._owes_a_reminder = self._has_waited = self._was_sent_back = False
         self._early_answer = ""
         self._sightings = Sightings(budget.clock)
+        self._advice = Advice(budget.clock)
 
     def waits(self, action: Action, snapshot: Snapshot, *, has_acted: bool) -> bool:
         """Take in a wait of the planner, which goes on watch when it says what it waits for.
@@ -65,7 +67,7 @@ class Watch:
             progress.goes_on_watch()
 
         if has_acted:
-            self._acted()
+            self._acted(before_the_watch=starts)
         else:
             self.saw(snapshot)
         if action.awaited and not self._is_declared:
@@ -83,8 +85,11 @@ class Watch:
             self._sightings.see(reader, snapshot)
 
     def notes(self) -> list[str]:
-        """How long the watch has lasted and what came and went, for the planner's next turn."""
-        return [self._sightings.note()] if self.is_on else []
+        """How long the watch has lasted, what came and went and what to do in it, for the planner's next turn."""
+        if not self.is_on:
+            return []
+
+        return [WatchNote(self._sightings.note(), self._advice.current(self._sightings.quiet_seconds()))]
 
     def sends_back_done(self, *, has_acted: bool) -> bool:
         """Whether a done right after the planner's own wait gets a reminder, once for each wait, before it counts.
@@ -105,6 +110,7 @@ class Watch:
         """
         has_waited, self._has_waited = self._has_waited, False
         was_sent_back, self._was_sent_back = self._was_sent_back, False
+        self._advice.told()
         if ran_an_action and not has_waited:
             self._acted()
 
@@ -138,7 +144,9 @@ class Watch:
 
         return True
 
-    def _acted(self) -> None:
+    def _acted(self, *, before_the_watch: bool = False) -> None:
+        if self.is_on and not before_the_watch:
+            self._advice.acted()
         if self.progress is not None and self._early_answer and self.progress.report.answer == self._early_answer:
             self.progress.report.tell("")
 

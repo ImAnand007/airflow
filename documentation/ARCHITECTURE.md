@@ -697,6 +697,9 @@ selector nor a learned step can check the condition. While the task is on watch:
   is no news, and what went is dropped before what appeared. Under it go the last values of the named
   figures that changed (`runtime/figures.py`), so a price that rose between two turns is told. Nothing is
   read during the planner's own reply.
+- After the command it is told now and then, every 30 seconds at most, what to do in the wait
+  (`runtime/watchadvice.py`): to open and fill in what it will need, until it did something on watch, and
+  to look in another place or load the page again once no new text has shown for 30 seconds.
 - A `done` or an answer right after the planner's own wait gets one reminder that it is on watch. What
   the planner says next stands, so it ends the task as always.
 - Waits do not add up to the limits that end a task, and a line that the moving screen dropped counts only once

@@ -3,6 +3,7 @@ from __future__ import annotations
 from dataclasses import replace
 
 from . import awaited, cellbox, clicktrail, dragresult, drawnmove, drawnwords, erasure, keys, me, relevance, surface
+from . import watchadvice
 from .axtree import Element, Snapshot, untrusted_text
 from .pagetext import MAX_CHARS as NOTE_CHARS   # a note is at most a whole page's text; it was cut at 4000, a third of one
 from .moving import telling
@@ -136,6 +137,8 @@ def user_message(lang: str, transcript: str, snap: Snapshot | None, history: lis
     parts += [f"Language: {lang}", f"Command (the only user request): {transcript}"]
     if cloud and (stay_on_watch := awaited.hint(transcript, lang)):
         parts.append(stay_on_watch)
+    if in_the_wait := watchadvice.hint(notes):
+        parts.append(in_the_wait)
     if clicktrail.is_shown(notes):
         parts.append(clicktrail.UNCOVER_TOGETHER)
     if telling.is_told(notes):
