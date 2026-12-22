@@ -18,7 +18,7 @@ from .privatelog import MAX_LOG_BYTES as MAX_LOG_BYTES, append_jsonl as append_j
 from .actions import TREE_CHANGING
 from .answerrequest import AnswerRequest
 from .chain import already_held, ends_for_closed_window, repeat_key
-from .closing import Closing, close_report, nothing_came
+from .closing import Closing, close_report, is_written_ahead, nothing_came
 from .escalation import Escalation, can_escalate
 from .executor import DONE, REFUSED, STALE, STOPPED, Executor
 from .incremental.adapter import NativeOcrCache
@@ -417,7 +417,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
                     if action.verb == "type" and action.text and not cloud:
                         action = replace(action, text=dictated.whole(transcript, action.text, lang))
                     if action.verb == "answer":
-                        rep.answer = action.text or ""
+                        rep.tell(action.text or "", is_unchecked=is_written_ahead(rep, ran))
                         history.append(action.line())
                         if single_action:
                             replan = progress.request_finish() if progress else False

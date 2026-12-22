@@ -22,6 +22,7 @@ class Report:
     stopped: bool = False
     refused: bool = False                             # the user answered no to a confirmation
     answer: str = ""                                  # what the brain has to tell the user (a result, a reply)
+    is_answer_unchecked: bool = False                 # it was written before its effect was seen, or its done was sent back
     error: str = ""
     is_unanswered: bool = False                       # the planner's connection was lost for good
     note: str = ""
@@ -48,6 +49,10 @@ class Report:
     def executed(self) -> list[str]:
         """Return the action lines that ran and finished."""
         return [a["line"] for a in self.actions if a["status"] == DONE]
+
+    def tell(self, answer: str, *, is_unchecked: bool = False) -> None:
+        """Keep what the person is told, and whether it still has to be checked against the screen."""
+        self.answer, self.is_answer_unchecked = answer, is_unchecked
 
     def not_run(self, line: str, reason: tuple[str, str], at_ms: float, stale_reason: str = "generation") -> None:
         """Keep a line that was not run, with the status and the detail that say why."""

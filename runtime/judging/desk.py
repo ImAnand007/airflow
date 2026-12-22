@@ -50,7 +50,11 @@ class Desk:
 
     def complete(self, completion: Completion) -> bool:
         """Whether a declared done needs another planner turn."""
-        return should_replan(completion, self.judge())
+        is_sent_back = should_replan(completion, self.judge())
+        if is_sent_back:
+            completion.evidence.report.is_answer_unchecked = True
+
+        return is_sent_back
 
     def record(self, report: Report) -> None:
         """Keep what the judge cost in the session report, without building an unused one."""

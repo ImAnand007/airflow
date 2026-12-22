@@ -203,7 +203,7 @@ class Progress:
             current = readouts.read(snapshot, action, self.report.transcript)
             if self._readouts.ambiguous(current):
                 self.report.error = UNVERIFIED
-                self.report.answer = readouts.question(self.report.lang)
+                self.report.tell(readouts.question(self.report.lang))
                 return False
 
         if self._last is None and is_looping(list(self._attempts), operation, self._fingerprint(), action,

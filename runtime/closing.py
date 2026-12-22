@@ -10,6 +10,7 @@ from . import quoted
 from .actions import VERBS
 from .actiontiming import extract_verb
 from .longtask import NOTHING_CAME
+from .progress.messages import CHANGES_SCREEN
 
 if TYPE_CHECKING:
     from .historyprivacy import PlannerHistory
@@ -54,10 +55,19 @@ def close_report(closing: Closing, write: Callable[[Report], None]) -> None:
 def closing_answer(closing: Closing) -> None:
     """Give the user the planner's own closing words, or the local reason when it may not ask."""
     report = closing.report
+    if report.is_answer_unchecked and not report.finished:
+        report.tell("")
     if report.answer or report.refused:
         return
     if _needs_words(closing):
         report.answer = _reason_or_closing(closing)
+
+
+def is_written_ahead(report: Report, ran: int) -> bool:
+    """Whether an answer follows, in its own reply of `ran` actions, one whose effect nobody has seen yet."""
+    in_this_reply = report.actions[len(report.actions) - ran:]
+
+    return any(action.get("verb") in CHANGES_SCREEN for action in in_this_reply)
 
 
 def _needs_words(closing: Closing) -> bool:
