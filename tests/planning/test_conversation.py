@@ -46,7 +46,7 @@ class FakeClient:
         return FakeResponse(self._lines)
 
 
-def make_brain(monkeypatch, lines, requests, provider="local", **kwargs):
+def make_brain(monkeypatch, lines, requests, provider="vllm", **kwargs):
     monkeypatch.setattr(planner.httpx, "Client", lambda *a, **k: FakeClient(lines, requests))
     return ChatBrain(provider=provider, base_url="http://127.0.0.1", **kwargs)
 
@@ -297,7 +297,7 @@ def test_plan_appends_what_arrived_when_the_stream_is_cut_short(monkeypatch):
             return BrokenResponse([])
 
     monkeypatch.setattr(planner.httpx, "Client", lambda *a, **k: BrokenClient([], []))
-    brain = ChatBrain(provider="local", base_url="http://127.0.0.1")
+    brain = ChatBrain(provider="vllm", base_url="http://127.0.0.1")
     conversation = Conversation("SYS")
 
     with pytest.raises(planner.BrainError):

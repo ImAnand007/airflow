@@ -35,6 +35,10 @@ def test_local_vendors_are_loopback_servers_without_a_key() -> None:
         assert is_trusted_local_endpoint(vendor.base_url)
 
 
+def test_only_the_llama_server_is_sent_a_grammar() -> None:
+    assert [vendor.name for vendor in registry.vendors() if vendor.takes_grammar] == ["local"]
+
+
 def test_a_cloud_vendor_always_names_a_distinct_key() -> None:
     keys = [vendor.key_env for vendor in registry.vendors() if vendor.cloud]
 

@@ -43,7 +43,7 @@ def _chat_brain(bodies: list) -> ChatBrain:
         bodies.append(json.loads(request.content))
         return httpx.Response(200, text=CHAT_STREAM)
 
-    brain = ChatBrain(provider="local", base_url="http://127.0.0.1")
+    brain = ChatBrain(provider="vllm", base_url="http://127.0.0.1")
     brain.http.close()
     brain.http = httpx.Client(transport=httpx.MockTransport(handler))
     brain.log_usage = False

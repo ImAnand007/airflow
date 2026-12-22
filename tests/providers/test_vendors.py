@@ -14,6 +14,8 @@ from runtime.providers.custom import CustomEndpoint
 from runtime.providers.generic import ChatProvider
 from runtime.providers.schema import Vendor
 
+from tests.support.template_server import does_not_know_templates
+
 STREAM = 'data: {"choices":[{"delta":{"content":"done\\n"}}]}\n\ndata: [DONE]\n\n'
 VENDORS = registry.vendors()
 CHAT_VENDORS = tuple(vendor for vendor in VENDORS if vendor.wire == "chat")
@@ -30,6 +32,9 @@ def plan_with(provider: ChatProvider) -> httpx.Request:
     requests: list[httpx.Request] = []
 
     def respond(request: httpx.Request) -> httpx.Response:
+        unknown = does_not_know_templates(request)
+        if unknown is not None:
+            return unknown
         requests.append(request)
 
         return httpx.Response(200, text=STREAM)

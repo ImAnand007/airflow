@@ -72,7 +72,7 @@ def test_a_claude_model_on_another_gateway_keeps_the_plain_string() -> None:
 
 
 def test_a_local_claude_model_keeps_the_plain_string() -> None:
-    _, bodies = plan_once("local", "claude-local")
+    _, bodies = plan_once("vllm", "claude-local")
 
     assert bodies[0]["messages"][0] == {"role": "system", "content": system_prompt()}
 

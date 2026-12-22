@@ -16,6 +16,8 @@ from runtime.measurement import Measurement
 from runtime.metrics import Store
 from runtime.planner import ChatBrain
 
+from tests.support.template_server import does_not_know_templates
+
 
 def month() -> datetime:
     return datetime(2026, 12, 1, tzinfo=timezone.utc)
@@ -30,6 +32,9 @@ class Gateway:
         self.calls = 0
 
     def respond(self, request: httpx.Request) -> httpx.Response:
+        unknown = does_not_know_templates(request)
+        if unknown is not None:
+            return unknown
         self.calls += 1
         text = 'data: {"choices":[{"delta":{"content":"done\\n"}}]}\n'
         usage = 'data: {"usage":{"prompt_tokens":100,"completion_tokens":20}}\n'

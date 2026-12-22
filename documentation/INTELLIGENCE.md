@@ -16,6 +16,16 @@ local planner with normal voice commands, turn **Live conversation** off. A veri
 server on this Mac can still handle requests when the monthly API budget is exhausted. Your
 saved limit applies again when you switch back to a metered API.
 
+A model trained to call tools may call Freefall's verbs as if they were its own tools, and then
+nothing runs. With llama.cpp (the **Local** account) Freefall prevents it: before each request it
+asks the server how the loaded model writes an answer (`/apply-template`, with fixed words and
+nothing of yours) and sends a grammar that only allows action lines, after a thought when the
+model writes one (`runtime/replyframe.py`, `runtime/linegrammar.py`, `grammar` in
+`data/providers.yaml`). The reply goes through the same parser and safety checks as any other. The
+grammar fixes the form of the reply, not what the model decides. The other local servers get the
+request without it. A server that says its model reads no pictures gets the turn again without the
+picture, and that model is no longer told to look.
+
 `data/providers.yaml` is the single list of model vendors: adding a vendor is one entry there and
 no code. The settings menu offers every vendor the file lists, plus the two subscription programs:
 

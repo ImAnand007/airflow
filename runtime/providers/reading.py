@@ -15,7 +15,7 @@ LOCAL_BASE_URL_ERROR = "a local vendor needs a base_url"
 LONGEST_SILENCE_IN_SECONDS = 120
 _KEY_NAME_PATTERN = re.compile(r"[A-Z][A-Z0-9_]*\Z")
 _ENTRY_FIELDS = frozenset({"account", "base_url", "key_env", "cloud", "default_model", "wire",
-                           "models_path", "vision", "silence_s"})
+                           "models_path", "vision", "silence_s", "grammar"})
 _QUIRK_FIELDS = frozenset({"prefixes", "rejects_temperature", "rejects_disabled_reasoning",
                            "minimum_max_tokens", "cache_system", "thinking"})
 _QUIRK_REQUIRED = frozenset({"prefixes", "rejects_temperature", "rejects_disabled_reasoning",
@@ -83,6 +83,7 @@ def _parse_vendor(name: object, entry: object) -> Vendor:
         models_path=_parse_models_path(entry.get("models_path"), name),
         vision=_parse_vision(entry.get("vision"), name),
         silence_in_seconds=_parse_silence(entry.get("silence_s"), name),
+        takes_grammar=_parse_boolean(entry.get("grammar", False), name),
     )
 
 

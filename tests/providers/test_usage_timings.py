@@ -8,6 +8,8 @@ import pytest
 
 from runtime.planner import PROVIDERS, ChatBrain
 
+from tests.support.template_server import does_not_know_templates
+
 DEFAULT_OPENROUTER_MODEL = PROVIDERS["openrouter"]["model"]
 PICTURE = "data:image/jpeg;base64,AAAA"
 STREAM = (
@@ -22,6 +24,9 @@ def plan_exchange(provider: str = "openrouter", *, routing: str = "", model: str
     bodies: list[dict[str, object]] = []
 
     def handler(request: httpx.Request) -> httpx.Response:
+        unknown = does_not_know_templates(request)
+        if unknown is not None:
+            return unknown
         bodies.append(json.loads(request.content))
         return httpx.Response(200, text=STREAM)
 

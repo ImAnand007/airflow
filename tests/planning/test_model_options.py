@@ -11,6 +11,8 @@ from runtime.intelligence.policy import Policy
 from runtime.model_options import DISABLED_REASONING
 from runtime.planner import PROVIDERS, ChatBrain
 
+from tests.support.template_server import does_not_know_templates
+
 PICTURE = "data:image/jpeg;base64,AAAA"
 STREAM = 'data: {"choices":[{"delta":{"content":"done\\n"}}]}\n\ndata: [DONE]\n\n'
 
@@ -49,6 +51,9 @@ def clear_look_model(monkeypatch: pytest.MonkeyPatch) -> None:
 def make_brain(provider: str, model: str, bodies: list[dict[str, object]], *,
                base_url: str | None = None) -> ChatBrain:
     def respond(request: httpx.Request) -> httpx.Response:
+        unknown = does_not_know_templates(request)
+        if unknown is not None:
+            return unknown
         bodies.append(json.loads(request.content))
 
         return httpx.Response(200, text=STREAM)

@@ -19,6 +19,9 @@
 #                 bound and was not measured here, so its value is a cautious one.
 #                 A server on this Mac says nothing while it reads the prompt: 31 s for the first screen of a task
 #                 (2,288 tokens) with a model of 30B parameters.
+# grammar         optional, for a llama.cpp server alone: it tells how its model writes an answer (/apply-template)
+#                 and takes a grammar with each request, so the reply can only be action lines. Without it, a model
+#                 trained to call tools calls the verbs instead of writing the lines, and nothing runs.
 #
 # The empty base_url of "compatible" means the user's own settings supply it (custom_base_url
 # and custom_model in the settings file, or FREEFALL_BASE_URL and FREEFALL_MODEL).
@@ -147,6 +150,7 @@ providers:
     models_path: /models
     vision: unknown
     silence_s: 120
+    grammar: true
   ollama:
     base_url: http://127.0.0.1:11434/v1
     key_env: null

@@ -27,6 +27,7 @@ class Vendor:
     models_path: str
     vision: str
     silence_in_seconds: float | None = None
+    takes_grammar: bool = False
 
     @property
     def is_local(self) -> bool:

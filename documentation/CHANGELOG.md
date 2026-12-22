@@ -70,6 +70,10 @@ All notable changes to Freefall are documented in this file. The format is based
   to copy the text and paste it.
 - **The question a save panel asks about the extension is answered** with the button that keeps the one asked
   for. Any other question is closed and told to the planner, which can change the format and save again.
+- **A local model that calls tools answers with action lines.** With llama.cpp the request carries a grammar
+  that only allows them, so a model that used to call the verbs as its own tools can work as the planner.
+  A server on this Mac also gets up to two minutes to read the screen, and one that reads no pictures gets
+  the turn without them. See [INTELLIGENCE.md](INTELLIGENCE.md#connect-a-planner).
 - **A benchmark any desktop agent can be measured with.** Eighteen local pages, ten games and eight pieces
   of software, judge their own result and write it in the window's title. See [BENCHMARK_PAGES.md](BENCHMARK_PAGES.md).
 

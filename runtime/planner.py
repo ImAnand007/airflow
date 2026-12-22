@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING
 
 import httpx
 
-from . import environment, local_endpoint, model_options, retrying, usage
+from . import environment, local_endpoint, localrequest, model_options, retrying, usage
 from .actions import Action
 from .axtree import Snapshot
 from .completions import CUT_REPLY, ReplyCut, StreamFailure, actions_from_stream
@@ -248,6 +248,7 @@ class ChatBrain:
                                or attempt.reasoning_error is not None),
             is_latency_routed=self.is_latency_routed)
         body = model_options.chat_body(request, self.reasoning_memory)
+        body = localrequest.fitted(body, self, was_refused_picture=attempt.dropped_picture)
         call.effective_route = model_options.effective_route(self.provider, body)
 
         return body

@@ -7,6 +7,8 @@ import pytest
 
 from runtime.planner import PROVIDERS, ChatBrain
 
+from tests.support.template_server import does_not_know_templates
+
 DEFAULT_OPENROUTER_MODEL = PROVIDERS["openrouter"]["model"]
 
 STREAM = (
@@ -21,6 +23,9 @@ def exchange(provider: str = "openrouter", *, routing: str = "", model: str | No
     requests: list[httpx.Request] = []
 
     def handler(request: httpx.Request) -> httpx.Response:
+        unknown = does_not_know_templates(request)
+        if unknown is not None:
+            return unknown
         requests.append(request)
         return httpx.Response(200, text=STREAM)
 
