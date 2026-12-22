@@ -3,6 +3,7 @@ from __future__ import annotations
 from runtime import treediff
 from runtime.axtree import Element, Snapshot
 from runtime.conversation import Conversation
+from runtime.request import user_message
 
 
 def page(elements: list[Element], texts: list[str] | None = None, name: str = "Safari",
@@ -166,3 +167,14 @@ def test_incremental_size_comparison_matches_the_rendered_length_at_the_boundary
     full_length = len(after.render(change.projection))
     for length in (full_length - 1, full_length, full_length + 1):
         assert treediff.worth_it(change, after, ratio=1.0, rendered="x" * length) == (length < full_length)
+
+
+def test_a_browser_with_no_page_open_sends_no_titles_of_its_history() -> None:
+    history = [Element(i, "AXMenuItem", "menu", f"History > Visited {i}") for i in range(2, 90)]
+    new_tab = Element(90, "AXMenuItem", "menu", "File > New Tab", shortcut="cmd+t")
+    start = page([Element(1, "AXTextField", "textfield", "Address"), *history, new_tab])
+
+    message = user_message("en", "open my mail", start, [], values=True)
+
+    assert "Visited" not in message
+    assert '#90 menu "File &gt; New Tab" cmd+t' in message

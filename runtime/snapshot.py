@@ -130,11 +130,12 @@ class Projection:
         return self.values and not self.private
 
     def for_snapshot(self, snapshot: Snapshot) -> Projection:
-        """Narrow this projection for the screen in front: with a page open, only the menu items that
-        carry a shortcut, because the rest (history, bookmarks, window lists) are a third of the
-        prompt."""
-        is_page = snapshot.binding is not None and snapshot.binding.page is not None
-        if self.values and (is_page or any(element.in_web for element in snapshot.elements)):
+        """Narrow this projection for the screen in front: with a page open, or in a browser with none,
+        only the menu items that carry a shortcut, because the rest (history, bookmarks, window lists)
+        are a third of the prompt."""
+        from .surface import is_web_document
+
+        if self.values and is_web_document(snapshot):
             return replace(self, max_menu=PAGE_MENU_LIMIT, menu_shortcuts_only=True)
         return self
 
