@@ -68,6 +68,7 @@ _MENU: dict = {}
 # The menu a secondary click shows hangs from the element it was asked of, outside the window walk.
 # The executor notes that owner; every read lists the menu's items while it stays open.
 _CONTEXT: dict = {}
+ESCAPE_KEYS = frozenset({"escape", "esc"})
 
 
 def note_context_menu(owner, asked=None, window_pid: int | None = None, already: tuple = (),
@@ -76,7 +77,15 @@ def note_context_menu(owner, asked=None, window_pid: int | None = None, already:
     `window_pid` the app whose menu window is on the screen, when it has one: gone, the menu is closed.
     `already` are the menus that were there before it, which are not open over anything, and `pid` its app:
     a page can leave its menu open behind another app, which it does not cover."""
+    _CONTEXT.clear()
     _CONTEXT.update(owner=owner, asked=asked, window_pid=window_pid, already=already, pid=pid)
+
+
+def note_key(combo: str) -> None:
+    """A key was sent: when it was Escape and the next read finds the same menus, they are a part of the page
+    that unfolds in its place, not open over it, and they stop standing for the whole window."""
+    if _CONTEXT and combo.strip().lower() in ESCAPE_KEYS:
+        _CONTEXT["escaped"] = _CONTEXT.get("shown")
 
 
 def forget_context_menu() -> None:
@@ -113,9 +122,10 @@ def _context_items(reader) -> list[tuple]:
     if _CONTEXT.get("owner") is None:
         return []
     menus = _context_menus(reader)
-    if not menus:
+    if not menus or menus == _CONTEXT.pop("escaped", None):
         _CONTEXT.clear()
         return []
+    _CONTEXT["shown"] = menus
 
     try:
         return menucontrols.items(reader.ax, menus)

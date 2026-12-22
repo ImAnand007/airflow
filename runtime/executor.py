@@ -191,6 +191,8 @@ class Executor(CursorActions):
         r.ms = round((time.perf_counter() - t0) * 1e3, 1)
         if not self.dry_run and action.verb not in ("done", "wait", "read", "look", "answer", "draw", "note", "erase", "confirm"):
             axtree.forget_menus(is_in_page=pointfresh.is_in_page(action, snap, self.point_origin))
+            if r.ok and action.verb == "key":
+                axtree.note_key(action.text or "")
             self._ctx.is_after_a_combo = action.verb == "key" and "+" in (action.text or "")
         return r
 

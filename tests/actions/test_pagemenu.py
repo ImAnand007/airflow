@@ -9,6 +9,7 @@ from runtime.actions import parse_line
 from runtime.executor import DONE, Executor
 from runtime.safety import AllowAll
 from runtime.snapshot import Element
+from tests.support.keyfakes import Keyboard
 from tests.support.menufakes import FakeReader, Hands, item, snap
 
 COLOR_FRAME = [40.0, 80.0, 20.0, 20.0]
@@ -78,6 +79,33 @@ def test_a_menu_that_is_always_in_a_page_is_not_the_one_a_press_opens(holder: st
 
     assert result.status == DONE
     assert names(reader) == (["Filas"] if opens_another else [])
+
+
+@pytest.mark.parametrize(("line", "left", "listed"), [
+    ("key escape", ["m", "sub"], []), ("key escape", ["m"], ["Filas"]), ("key down", ["m", "sub"], ["Filas", "Encima"])])
+def test_a_menu_that_escape_leaves_as_it_was_no_longer_stands_for_the_page(
+        line: str, left: list[str], listed: list[str]) -> None:
+    nodes = {"rows": item("Filas"), "above": item("Encima"), "m": menu("rows"), "sub": menu("above")}
+    reader = FakeReader(page("m", "sub", **nodes))
+    axtree.note_context_menu("page")
+    before = names(reader)
+
+    result = Keyboard(reader).run(parse_line(line), snap(), "es")
+    reader.ax.nodes.update(page(*left, **nodes))
+
+    assert result.status == DONE and before == ["Filas", "Encima"]
+    assert names(reader) == listed and axtree.is_context_menu_noted() is bool(listed)
+
+
+def test_a_menu_opened_again_right_after_escape_closed_it_is_listed() -> None:
+    reader = FakeReader(page("m", m=menu("rows"), rows=item("Filas")))
+    axtree.note_context_menu("page")
+    names(reader)
+
+    axtree.note_key("escape")
+    axtree.note_context_menu("page")
+
+    assert names(reader) == ["Filas"]
 
 
 def test_the_items_a_page_puts_in_a_group_or_in_a_submenu_among_them_are_listed_in_their_place() -> None:
