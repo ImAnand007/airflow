@@ -446,8 +446,9 @@ fast:
   # never a search of the whole web. Anything that is not listed is still searched.
   own_things:
     owners: [my]
-    things: [email, emails, inbox, message, messages, "text messages", resume, cv, passport, "passport scan",
-             "tax return", "tax returns", "birth certificate", "boarding pass", "bank statement", "bank statements",
+    things: [mail, email, emails, bill, bills, inbox, message, messages, "text messages",
+             resume, cv, passport, "passport scan", "tax return", "tax returns", "birth certificate",
+             "boarding pass", "bank statement", "bank statements",
              contract, contracts, lease, invoice, invoices, receipt, receipts, spreadsheet, spreadsheets,
              presentation, presentations, document, documents, file, files, folder, folders, downloads,
              photos, pictures, screenshot, screenshots, notes, passwords]

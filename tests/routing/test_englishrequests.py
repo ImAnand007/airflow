@@ -86,6 +86,8 @@ def test_polite_playback_and_volume_requests_press_their_key_with_no_model(
 
 @pytest.mark.parametrize("request_text", [
     "find my email from Ana",
+    "find my mail from Ana",
+    "search for my electricity bill",
     "can you find my tax return",
     "find my latest invoice please",
     "look for my passport scan",
