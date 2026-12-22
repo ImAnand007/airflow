@@ -18,7 +18,8 @@ private let accessibilityPromptKey = "AXTrustedCheckOptionPrompt"
 }
 
 struct SystemAccess: Access {
-    let workspace: NSWorkspace
+    let openSettings: (URL) -> Void
+    var askForScreenRecording: () -> Bool = CGRequestScreenCaptureAccess
     var microphoneState: MicrophoneState { Self.state(of: AVCaptureDevice.authorizationStatus(for: .audio)) }
     var accessibility: Bool { AXIsProcessTrusted() }
     var inputMonitoring: Bool { CGPreflightListenEventAccess() }
@@ -48,6 +49,7 @@ struct SystemAccess: Access {
     }
 
     func openScreenRecording() {
+        _ = askForScreenRecording()
         openPane("ScreenCapture")
     }
 
@@ -61,7 +63,7 @@ struct SystemAccess: Access {
 
     private func openPane(_ name: String) {
         let address = "x-apple.systempreferences:com.apple.preference.security?Privacy_\(name)"
-        if let url = URL(string: address) { workspace.open(url) }
+        if let url = URL(string: address) { openSettings(url) }
     }
 }
 

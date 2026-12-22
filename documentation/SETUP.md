@@ -44,8 +44,8 @@ with Screen Recording as a fourth, optional one. The menu presents any missing o
 opens the matching System Settings pane. Screen Recording is what makes
 looking work: looking is on by default (`data/fast.yaml: look.enabled`), so grant it when you want
 the planner to see the window. Without it no picture is taken, the capture self-test warns, and the
-agent works from control names alone; macOS asks for the permission the first time a window is
-captured. Browser automation is requested on demand, when the core first controls a browser. When
+agent works from control names alone; the app asks macOS for the permission when you press its
+Screen Recording button. Browser automation is requested on demand, when the core first controls a browser. When
 you start from a terminal, macOS asks for the terminal; when you start from the app, it asks for
 "Freefall". If "Freefall" does not appear on its own in System Settings, add it with the plus
 button from `~/Applications/Freefall.app`.

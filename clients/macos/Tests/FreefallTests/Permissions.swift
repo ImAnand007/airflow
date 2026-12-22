@@ -47,3 +47,17 @@ import Testing
     #expect(!guide.needsWelcome(previouslyShown: true))
     #expect(access.requests.isEmpty)
 }
+
+@MainActor @Test func screenRecordingIsAskedForSoTheOpenedPaneListsTheApp() {
+    var steps: [String] = []
+    let access = SystemAccess(
+        openSettings: { steps.append($0.query() ?? "") },
+        askForScreenRecording: {
+            steps.append("asked")
+            return false
+        })
+
+    access.openScreenRecording()
+
+    #expect(steps == ["asked", "Privacy_ScreenCapture"])
+}
