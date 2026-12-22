@@ -39,7 +39,7 @@ def known(world: World, transcript: str, lang: str, bundle: str) -> tuple[Action
 
     Returns:
         The lines with the user's values in them, or None when the sentence is new, asks for anything
-        more, can be read in two ways or needs a skill that is not trusted.
+        more, can be read in two ways or needs a skill that is not proven.
     """
     readings = _readings(world, Prefix(transcript), lang, bundle)
 
@@ -143,7 +143,7 @@ def _is_runnable(line: Action, skill: Skill | None) -> bool:
     if line.verb != "run" or skill is None:
         return False
 
-    return skill.is_trusted and len(line.arguments) == len(skill.parameters)
+    return skill.is_proven and len(line.arguments) == len(skill.parameters)
 
 
 def _is_meant_here(request: Request, world: World, bundle: str) -> bool:

@@ -340,16 +340,17 @@ and `models/`. Local stores that hold anything derived from requests are:
 - Optional local lessons (`lessons.json`, off by default) keep only a failure code, language and
   date, up to 200 entries, to build synthetic regression tasks. See [LESSONS.md](LESSONS.md).
 - `world.yaml` (`runtime/world/`, on by default): what Freefall learned from the tasks it carried out,
-  on this Mac, owner-only and readable. A task that failed only leaves which controls brought up
-  which. It holds app names, the names of controls, key combos, the menu
-  items that have a shortcut (history, recent files and window lists have none, or a numbered one,
-  and are left out) and the wording of requests with the values you said taken out. Typed text, document text, addresses, file
+  on this Mac, owner-only and readable. A task that failed leaves which controls brought up which and
+  the steps that were seen to work, under the same rules as any other, and never the wording of its
+  request. It holds app names, the names of controls, key combos, the menu items that have a shortcut
+  (history, recent files and window lists have none, or a numbered one, and are left out) and the
+  wording of requests with the values you said taken out. Typed text, document text, addresses, file
   names and secure fields are not written to it. The name of a row or link a task went through can be
   kept in a request, when it does not look like a file, an amount, a date or personal data; the name
   of a person in such a row can therefore remain. Words of a request that Freefall could not
-  tell apart as a value can remain in that wording. When a skill is learned, its steps are sent once
-  to the planner account you already use, to give it a readable name; with a local planner nothing
-  leaves. The skills that match a request go to that same planner with it. An export writes the part
+  tell apart as a value can remain in that wording. When a skill is learned from a task that ended
+  well, its steps are sent once to the planner account you already use, to give it a readable name;
+  with a local planner nothing leaves. The skills that match a request go to that same planner with it. An export writes the part
   without personal values to a file you choose, and nothing sends it. Clear the history to
   delete the file, or set `world.enabled: false` in `data/fast.yaml`. See [MEMORY.md](MEMORY.md).
 - `app-notes.json` (`runtime/appnotes/`): short notes the user writes or says about an app (at

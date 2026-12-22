@@ -40,11 +40,11 @@ def repaired(world: World, episode: Episode, said: Collection[str]) -> Repair | 
         said: The names of controls that the user said as values.
 
     Returns:
-        The repair, or None when no skill failed or the steps after it are not surely the rest of that skill.
+        The repair, or None when no skill failed, it was on trial or the steps after it are not surely its rest.
     """
     line = episode.ran[-1] if episode.broken else None
     skill = world.skills.get(line.text or "") if line else None
-    if skill is None or len(line.arguments) != len(skill.parameters):
+    if skill is None or skill.is_on_trial or len(line.arguments) != len(skill.parameters):
         return None
 
     start, stop = episode.broken

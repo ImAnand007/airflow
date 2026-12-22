@@ -50,7 +50,7 @@ class Course:
 
     def begin(self, bundle: str) -> None:
         """Carry out a request that is already known, or the first part of it that is. A small planner chooses among
-        learned skills instead."""
+        the skills that are proven instead."""
         request, lang = self.report.transcript, self.report.lang
         lines = match.known(self.world, request, lang, bundle)
         if lines:
@@ -58,10 +58,11 @@ class Course:
             return
 
         self.skills = match.relevant(self.world, request, bundle)
+        proven = tuple(skill for skill in self.skills if skill.is_proven)
         if self.brain.cloud:
             self._begin_prefix(bundle)
-        elif self.skills:
-            self.follow(choose(self.brain, self.report, self._catalog()))
+        elif proven:
+            self.follow(choose(self.brain, self.report, match.catalog(proven, self.world.apps)))
 
     def notes(self, bundle: str) -> list[str]:
         """What is known about the task and the app in front, for the planner's next turn."""

@@ -266,9 +266,16 @@ skills:
     expects: ['row "{name}"']
 ```
 
-- A skill is learned only from a task that ended well. What the user said becomes a parameter; a
+- A skill is learned from a task that ended well. What the user said becomes a parameter; a
   step whose value cannot be tied to the request, or that carries a risk, is not learned. A list done by
   repeating one item is learned as that item.
+- A task that failed by itself leaves the steps it began with in each app, up to the last one whose
+  effect was seen, as a skill marked `trial: true`. It takes at least two steps, and it ends before a
+  step that may not be stored or that the task took more than once. The planner is shown it when it
+  shares words with a request and can name it, so the next attempt goes on from there; it never runs by
+  itself, is not chosen by a local planner before it reads the screen, and is not exported. Working in a
+  task that ended well makes it a skill like any other, and its first failure removes it. The wording of
+  the request that failed is not kept.
 - `requests` keeps the wording of requests that a skill solves alone, with the values taken out.
   Saying it in other words counts as the same request when only courtesies or the phrases listed in
   `data/lang/<code>.yaml: world.same` differ; any other new word goes to the planner. After "that says"
@@ -278,12 +285,13 @@ skills:
   planner whole when the part could end inside a name, a quotation or a dictated text, when the rest
   does not start with another verb, denies something or points back (`world.refers_back`), and in
   `cloud_sees: controls`, where the planner is not told what ran.
-- `apps` keeps which controls a step brought up. Rows, cells, links and document text are left out. A task
-  that failed by itself leaves only this; one that you stopped or refused teaches nothing.
+- `apps` keeps which controls a step brought up, also in a task that failed by itself. Rows, cells,
+  links and document text are left out. A task that you stopped or refused teaches nothing.
 - When an app changed and the planner finished what a skill could not, the skill keeps the new steps in
   place of the ones that failed.
 - "That was wrong" ("eso estuvo mal") right after a command removes the skill and the request it
-  taught, and the request it ran from. A skill that was already known stays, marked as failed once.
+  taught, and the request it ran from. A skill that was already known stays, marked as failed once,
+  unless it was on trial.
 - A skill whose own steps fail loses half of its wins each time, so one that broke stops being used
   after two failures, or a few more when it had worked often. Delete an entry to forget it, or clear the
   history to delete the whole file. `data/fast.yaml: world.enabled` switches learning and replay off,

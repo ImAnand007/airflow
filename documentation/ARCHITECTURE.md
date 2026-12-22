@@ -521,7 +521,9 @@ README carries the measured table and its conditions.
   names; `hooks.py` ties it to `runtime/session.py`. After a task that ended well, `learn.py` turns
   the steps in each app into a skill, with the values the user said as parameters, and keeps the
   request when it can be solved again without a planner (`requests.py` drops one that ran and was not
-  enough); a task that failed by itself only leaves what its steps brought up;
+  enough); a task that failed by itself leaves what its steps brought up and, as skills on trial, the
+  steps that were seen to work, which only the planner can run until a task ends well with them
+  (`Skill.is_proven`);
   `repair.py` mends a skill whose replay stopped by its own fault: its steps from there on
   become the ones the planner finished with, when they use the same values and either bring up what
   the skill is known by or were all that the request asked for; `detours.py` leaves out the ways

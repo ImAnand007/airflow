@@ -8,7 +8,7 @@ from ..result import Result
 from ..scope import SHEET
 from ..snapshot import Snapshot
 from . import controls, store
-from .learn import learn, learn_effects
+from .learn import learn, learn_from_failure
 from .name import name_skills, renamed
 from .parameters import contents
 from .schema import Episode, Outcome, Performed, Skill, World
@@ -110,8 +110,8 @@ class Trace:
 def keep(report: Report, trace: Trace, brain: Brain, is_whole: bool) -> None:
     """Score the skills that ran and, after a task that ended well, learn what it did.
 
-    The words of a request are kept only when the whole of it was done here. A task that failed by itself only
-    teaches what its steps brought up.
+    The words of a request are kept only when the whole of it was done here, and never from a task that failed by
+    itself: it teaches what its steps brought up, and those that were seen to work as skills on trial.
     """
     learned: tuple[Skill, ...] = ()
 
@@ -120,12 +120,12 @@ def keep(report: Report, trace: Trace, brain: Brain, is_whole: bool) -> None:
         if trace.is_wrong:
             return world
 
-        known, world = world, _scored(world, trace)
+        known, world = world, _scored(world, trace, _ended_well(report))
         if _ended_well(report):
             request = report.transcript if is_whole and not report.answer else ""
             world, learned = learn(world, _episode(request, report.lang, trace))
         elif not (report.stopped or report.refused or trace.is_stopped):
-            world = learn_effects(world, _episode(report.transcript, report.lang, trace))
+            world = learn_from_failure(world, _episode(report.transcript, report.lang, trace))
 
         return trace.changed(known, world)
 
@@ -152,8 +152,12 @@ def _ended_well(report: Report) -> bool:
     return report.finished and not (report.stopped or report.refused or report.error)
 
 
-def _scored(world: World, trace: Trace) -> World:
-    skills = {name: skill.scored(trace.scores[name]) if name in trace.scores else skill
-              for name, skill in world.skills.items()}
+def _scored(world: World, trace: Trace, has_ended_well: bool) -> World:
+    """Count how the skills that ran went. One on trial can only win in a task that ended well."""
+    skills = dict(world.skills)
+    for name in trace.scores.keys() & skills.keys():
+        skill, worked = skills[name], trace.scores[name]
+        if has_ended_well or not (worked and skill.is_on_trial):
+            skills[name] = skill.scored(worked)
 
     return replace(world, skills=skills)

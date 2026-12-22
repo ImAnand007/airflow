@@ -16,16 +16,22 @@ class Skill:
     expects: tuple[str, ...] = ()            # seen once it worked: `row "{name}"`, `checkbox "Bold" on`
     wins: int = 0
     losses: int = 0
+    is_on_trial: bool = False                # from a task that failed, and not yet seen to work in one that ended well
 
     @property
     def is_trusted(self) -> bool:
         """Whether its record allows it to run: a skill that fails more than it works is retired."""
         return self.losses < 2 or self.wins > 2 * self.losses
 
+    @property
+    def is_proven(self) -> bool:
+        """Whether it may also run by itself: one on trial only runs when the planner names it."""
+        return self.is_trusted and not self.is_on_trial
+
     def scored(self, worked: bool) -> Skill:
-        """This skill with one more win, or with one more loss that takes away half of its wins."""
+        """This skill with one more win, which ends a trial, or with one more loss that takes away half of its wins."""
         if worked:
-            return replace(self, wins=self.wins + 1)
+            return replace(self, wins=self.wins + 1, is_on_trial=False)
 
         return replace(self, wins=self.wins // 2, losses=self.losses + 1)
 
