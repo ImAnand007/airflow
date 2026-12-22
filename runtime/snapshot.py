@@ -98,7 +98,6 @@ class Element:
         return s
 
 
-PAGE_WEB_ELEMENTS = 10
 PAGE_MENU_LIMIT = 40
 _CONTENT_KINDS = ("row", "cell", "icon", "link", "button", "menuitem", "column", "table", "outline",
                   "list", "browser", "grid")
@@ -135,8 +134,8 @@ class Projection:
         """Narrow this projection for the screen in front: with a page open, only the menu items that
         carry a shortcut, because the rest (history, bookmarks, window lists) are a third of the
         prompt."""
-        web = (element for element in snapshot.elements if element.in_web)
-        if self.values and next(islice(web, PAGE_WEB_ELEMENTS - 1, None), None) is not None:
+        is_page = snapshot.binding is not None and snapshot.binding.page is not None
+        if self.values and (is_page or any(element.in_web for element in snapshot.elements)):
             return replace(self, max_menu=PAGE_MENU_LIMIT, menu_shortcuts_only=True)
         return self
 
