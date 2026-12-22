@@ -8,6 +8,7 @@ from runtime import hitcheck
 from runtime.actions import Action
 from runtime.binding import Binding
 from runtime.desktopstate.guard import record_revision
+from runtime.perception.regions import regions_for
 from runtime.perception.repaint import Repaint
 from runtime.perception.turn import VisualTurn
 from runtime.result import Result
@@ -32,7 +33,8 @@ def square(number: int, name: str) -> Element:
 
 class Board:
     def __init__(self, uncovered: bool = True) -> None:
-        self.cache = ScreenCache(make_observer=Streams())
+        self.streams = Streams()
+        self.cache = ScreenCache(make_observer=self.streams)
         self.factory = WatchFactory()
         self.turn = VisualTurn(lambda: False, self.factory, self.cache, Repaint(lambda element, snapshot: uncovered))
         self.before = self.read()
@@ -100,6 +102,25 @@ def test_a_click_on_a_point_runs_while_its_place_looks_the_same_on_a_page_that_n
 
     monkeypatch.setenv("AIRFLOW_STRICT", "1")
     assert Noisy().on_point(verb) is not None and Noisy(is_open=False).on_point(verb) is None
+
+
+@pytest.mark.parametrize(("is_strict", "is_redrawn", "runs"), [
+    (False, False, True), (False, True, False), (True, False, False)])
+def test_a_drag_runs_where_the_picture_looks_as_planned_although_the_window_was_renamed(
+        is_strict: bool, is_redrawn: bool, runs: bool, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("AIRFLOW_STRICT", str(int(is_strict)))
+    board = Noisy()
+    record_revision(board.page, board.cache.watch(APP["pid"]))
+    board.turn.arm(board.page, board.cache)
+    board.streams.latest().emit("AXTitleChanged")
+    drag = Action("drag", target=9, start=(20, 20), end=(20, 60))
+    if is_redrawn:
+        board.factory.watches[-1].changed_regions.update(regions_for(drag, board.page))
+
+    ran = board.turn.confirmed(drag, board.page, None, lambda: board.page)
+
+    assert board.turn.reason.startswith("structure_window")
+    assert (ran is board.page) is runs
 
 
 def test_a_click_that_is_asked_for_again_after_a_refusal_runs(monkeypatch: pytest.MonkeyPatch) -> None:

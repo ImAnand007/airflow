@@ -32,6 +32,7 @@ class WatchCreator(Protocol):
 
 FINAL_REASONS = frozenset({"stopped", "query_changed", "selection"})
 UNSETTLED_REASONS = frozenset({"content", "changed_during_read", "changed_during_refresh", "unstable_refresh"})
+RENAMED_REASONS = frozenset({"structure_window", "structure_window_content"})     # a title, or another window
 
 
 @dataclass(frozen=True)
@@ -152,7 +153,8 @@ class VisualTurn:
         if not bound or not is_same_place(bound.context, snapshot):
             return False
         is_unsettled = self.reason in UNSETTLED_REASONS
-        if is_insisted_on(self._refused, action) or is_unsettled and looks_the_same(bound.watch, regions):
+        may_look_the_same = is_unsettled or self.reason in RENAMED_REASONS
+        if is_insisted_on(self._refused, action) or may_look_the_same and looks_the_same(bound.watch, regions):
             return True
         if self.reason == "region":
             return self._repaint.keeps_point(self._last, action, snapshot, origin)
