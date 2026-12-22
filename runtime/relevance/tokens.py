@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import re
 import unicodedata
+from collections.abc import Iterable
 from dataclasses import dataclass
 from functools import lru_cache
 
@@ -87,12 +88,16 @@ def is_named(name: str, commands: tuple[str, ...]) -> bool:
     """Whether the command says a name: every word but the articles, and but one short word of a longer name."""
     fillers = _stop_words().single
     telling = [word for word in words(name) if word not in fillers]
-    unsaid = [word for word in telling
-              if not any(word_overlap(command, word) >= _SAME_WORD for command in commands)]
+    unsaid = [word for word in telling if not is_said(word, commands)]
     if not unsaid:
         return bool(telling)
 
     return len(unsaid) == 1 and len(unsaid[0]) <= _SHORT_WORD and len(telling) > 2
+
+
+def is_said(word: str, said: Iterable[str]) -> bool:
+    """Whether a word is among the said ones, in this form or in another of the same word."""
+    return any(word_overlap(other, word) >= _SAME_WORD for other in said)
 
 
 def _is_matchable(token: str) -> bool:
