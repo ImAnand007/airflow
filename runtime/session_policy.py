@@ -4,13 +4,15 @@ import inspect
 import re
 from dataclasses import asdict, replace
 
-from . import environment, host, vision
+from . import environment, host, me, vision
 from .appnotes import store
 from .session_types import Report
 
 # Quoted action arguments and detail values are payloads. Also matches escaped quotes so a
 # payload with a quote inside cannot leave its tail in the log.
 _QUOTED = re.compile(r'"(?:[^"\\]|\\.)*"')
+_PLACEHOLDER = re.compile(r"\{secret\.\d+\}")
+UNMASKED_SECRET_ERROR = "the request carried an unmasked secret"
 
 
 def load_waits() -> dict:
@@ -48,6 +50,21 @@ def redact_line(line: str) -> str:
 def public_action_line(line: str) -> str:
     """The form of an action line that is safe for default logs and display."""
     return line if keep_words() else redact_line(line)
+
+
+def refuses_unmasked(report: Report) -> bool:
+    """Whether a request for a cloud planner still carries a secret as it was said, which ends it here."""
+    try:
+        masked, secrets = me.mask_secrets(report.transcript, report.lang)
+    except Exception:  # noqa: BLE001  fail closed when masking is unavailable
+        masked, secrets = "", [""]
+    if all(_PLACEHOLDER.fullmatch(value) for value in secrets):
+        return False
+
+    report.transcript, report.stopped = masked, True
+    report.note = report.error = UNMASKED_SECRET_ERROR
+
+    return True
 
 
 def takes_conversation(brain) -> bool:

@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import os
-import re
 import time
 from collections.abc import Callable
 from dataclasses import replace
@@ -41,7 +40,7 @@ from .revision import STALE_READ, SUPERSEDED, Reply, Revision, behind_menu, foll
 from .rows import is_forward_scroll
 from .session_policy import load_app_notes, load_waits as _waits, log_fields, recognize_lines as recognize_lines
 from .session_policy import keep_words as keep_words, public_action_line as public_action_line
-from .session_policy import redact_line as redact_line, should_read_pixels as should_read_pixels
+from .session_policy import redact_line as redact_line, refuses_unmasked, should_read_pixels as should_read_pixels
 from .session_types import FrontContext as FrontContext, Report
 from .sessionfront import SessionFront
 from .taskends import Ending, TaskEnds
@@ -52,7 +51,6 @@ LOG = os.path.join(environment.variable("LOGS") or os.path.join(axtree.ROOT, "lo
 SUPERSEDED_LINE = ("skipped", SUPERSEDED)
 NOT_ALLOWED_LINE = ("skipped", "not allowed for a sentence without a known verb")
 STALE_LINE = (STALE, STALE_READ)
-UNMASKED_SECRET_ERROR = "the request carried an unmasked secret"
 DETAIL_CHARS = 80            # how much of an action's detail the planner history keeps (a copy's first words)
 
 _WATCHES: list = []
@@ -116,18 +114,11 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
         self._settle_seconds = []
         debug = self.debug_trace(LOG)
         is_dry_run = bool(getattr(self.ex, "dry_run", False))
-        if cloud:
-            try:
-                masked, secrets = me.mask_secrets(transcript, lang)
-            except Exception:  # noqa: BLE001  fail closed when masking is unavailable
-                masked, secrets = "", [""]
-            if any(not re.fullmatch(r"\{secret\.\d+\}", value) for value in secrets):
-                rep.transcript, rep.stopped = masked, True
-                rep.note = rep.error = UNMASKED_SECRET_ERROR
-                rep.ms_total = _elapsed_ms(t_start)
-                self._write(rep)
-                debug.end(diagnostics.outcome_status(rep))
-                return rep
+        if cloud and refuses_unmasked(rep):
+            rep.ms_total = _elapsed_ms(t_start)
+            self._write(rep)
+            debug.end(diagnostics.outcome_status(rep))
+            return rep
         single_action = bool(getattr(self.brain, "single_action", False))
         if single_action:
             first_plan = first_picture = None
