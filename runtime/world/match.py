@@ -10,6 +10,7 @@ from ..grounding import words as folded_words
 from ..lang import available
 from ..relevance.tokens import command_words, words
 from ..snapshot import quote_field
+from ..textformat import formats_nothing, names_its_text
 from .commands import item_of
 from .controls import KEYBOARD_VERBS
 from .fields import PLACEHOLDER, fill
@@ -136,9 +137,17 @@ def _can_run(request: Request, skills: Mapping[str, Skill]) -> bool:
     has_place = any(not PLACEHOLDER.search(argument) for line in request.lines for argument in line.arguments)
     if has_place and not request.wins:
         return False                         # a place nobody said is tried once more by the planner
+    if names_its_text(request.ask, request.lang) and formats_nothing(_steps(request.lines, skills)):
+        return False                         # learned from a task that pressed the format with nothing selected
 
     return bool(request.lines) and all(line.verb == "open_app" or _is_runnable(line, skills.get(line.text or ""))
                                        for line in request.lines)
+
+
+def _steps(lines: tuple[Action, ...], skills: Mapping[str, Skill]) -> Iterator[Action]:
+    for line in lines:
+        skill = skills.get(line.text or "") if line.verb == "run" else None
+        yield from (line,) if skill is None else skill.steps
 
 
 def _is_runnable(line: Action, skill: Skill | None) -> bool:

@@ -4,15 +4,18 @@ from collections.abc import Iterator
 
 import pytest
 
-from runtime.actions import Action
+from runtime.actions import Action, parse_line
 from runtime.judging.completion import SELECT_FIRST
 from runtime.result import DONE, Result
 from runtime.snapshot import Element, Snapshot
+from runtime.world import store
+from runtime.world.schema import App, Request, Skill, World
 
 from .desk import NOTES, Desk, DeskSession, Planner, ask
 
 TITLE = "make the title bold"
 BOLD = 'checkbox "Bold (⌘B)"'
+BUNDLE = NOTES["bundle_id"]
 
 
 @pytest.fixture(autouse=True)
@@ -56,6 +59,12 @@ def turns(planner: Planner) -> int:
     return sum(not system for _, _, system in planner.requests)
 
 
+def remember_the_empty_press() -> None:
+    skill = Skill("notes bold on", BUNDLE, (parse_line(f"press {BOLD}"),), expects=(f"{BOLD} on",), wins=2)
+    request = Request(TITLE, "en", (parse_line('run "notes bold on"'),), wins=2)
+    store.update(lambda _: World({BUNDLE: App(BUNDLE, "Notes")}, {skill.name: skill}, (request,)))
+
+
 @pytest.mark.parametrize("press", ["press #1", f"press {BOLD}"])
 def test_a_format_pressed_with_nothing_selected_is_not_taken_for_done(press: str) -> None:
     report, desk, planner = ask(TITLE, [f"{press}\ndone", 'select_text "Trip to Lima"\npress #1', "done"], desk=Editor())
@@ -64,10 +73,41 @@ def test_a_format_pressed_with_nothing_selected_is_not_taken_for_done(press: str
     assert [line.split(" ")[0] for line in desk.ran] == ["press", "select_text", "press"]
 
 
+def test_the_user_may_have_selected_the_text_so_a_second_done_ends_it_and_nothing_is_learned() -> None:
+    report, desk, planner = ask(TITLE, ["press #1", "done", "done"], desk=Editor())
+
+    assert report.finished and desk.is_bold and turns(planner) == 3
+    assert store.load() == World()
+
+
+def test_a_text_that_was_selected_first_ends_at_once_and_is_learned() -> None:
+    report, _, planner = ask(TITLE, ['select_text "Trip to Lima"\npress #1', "done"], desk=Editor())
+
+    assert report.finished and turns(planner) == 2
+    assert store.load().skills
+
+
 def test_turning_a_format_on_ends_at_once() -> None:
     report, _, planner = ask("turn on bold", ["press #1", "done"], desk=Editor())
 
     assert report.finished and turns(planner) == 2
+
+
+def test_an_empty_press_that_was_learned_before_is_neither_run_again_nor_offered() -> None:
+    remember_the_empty_press()
+
+    report, desk, planner = ask(TITLE, ['select_text "Trip to Lima"\npress #1', "done"], desk=Editor())
+
+    assert report.finished and desk.ran[0].startswith("select_text")
+    assert not any("notes bold on" in note for note in planner.requests[0][1])
+
+
+def test_a_learned_press_still_turns_a_format_on() -> None:
+    remember_the_empty_press()
+
+    _, _, planner = ask("please switch bold on", ['run "notes bold on"\ndone'], desk=Editor())
+
+    assert any("notes bold on" in note for note in planner.requests[0][1])
 
 
 def test_the_reason_is_told_to_the_planner_once() -> None:

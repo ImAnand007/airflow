@@ -7,6 +7,7 @@ from ..actions import Action
 from ..result import Result
 from ..scope import SHEET
 from ..snapshot import Snapshot
+from ..textformat import missed_its_text
 from . import controls, layers, store
 from .learn import learn, learn_from_failure
 from .name import name_skills, renamed
@@ -112,12 +113,13 @@ def keep(report: Report, trace: Trace, brain: Brain, is_whole: bool) -> None:
 
     The words of a request are kept only when the whole of it was done here, and never from a task that failed by
     itself: it teaches what its steps brought up, and those that were seen to work as skills on trial.
+    One that pressed a format without selecting the text it was asked for teaches nothing, however it ended.
     """
     learned: tuple[Skill, ...] = ()
 
     def change(world: World) -> World:
         nonlocal learned
-        if trace.is_wrong:
+        if trace.is_wrong or missed_its_text(report):
             return world
 
         known, world = world, _scored(world, trace, _ended_well(report))

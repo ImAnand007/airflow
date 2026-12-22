@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING
 from ..actions import Action
 from ..progress.effectmark import CHOSEN, ENTRY_SEPARATOR
 from ..result import DONE, FAILED, STOPPED, Result
+from ..textformat import formats_nothing, names_its_text
 from . import match
 from .again import repetition
 from .forget import forget
@@ -58,7 +59,9 @@ class Course:
             self.follow(chain(lines, (Action("done"),)), is_known=True)
             return
 
-        self.skills = match.relevant(self.world, request, bundle)
+        needs_a_text = names_its_text(request, lang)
+        self.skills = tuple(skill for skill in match.relevant(self.world, request, bundle)
+                            if not (needs_a_text and formats_nothing(skill.steps)))
         proven = tuple(skill for skill in self.skills if skill.is_proven)
         if self.brain.cloud:
             self._begin_prefix(bundle)
