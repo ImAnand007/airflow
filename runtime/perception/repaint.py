@@ -55,11 +55,11 @@ def follows_a_click(last: Action | None, action: Action) -> bool:
 
 
 def is_insisted_on(refused: Action | None, action: Action) -> bool:
-    """Whether the planner asks again for the click on a point it was just refused, now that it saw the screen again."""
-    if refused is None or strictness.is_strict() or action.verb not in AFTER_A_CLICK or action.start is None:
+    """Whether the planner asks again for the line on a point it was just refused, now that it saw the screen again."""
+    if refused is None or strictness.is_strict():
         return False
 
-    return (refused.verb, refused.start) == (action.verb, action.start)
+    return (refused.verb, refused.start, refused.end) == (action.verb, action.start, action.end)
 
 
 def are_own_keys(last: Action | None, action: Action, snapshot: Snapshot) -> bool:

@@ -116,7 +116,7 @@ def test_a_line_on_a_point_runs_where_its_place_looks_the_same_whatever_else_cha
     assert (board.on_point(line) is board.page) is runs
 
     monkeypatch.setenv("AIRFLOW_STRICT", "1")
-    assert strict.on_point(line) is None
+    assert strict.on_point("drag #9 50 50 80 80") is None
 
 
 @pytest.mark.parametrize(("is_strict", "is_redrawn", "runs"), [
@@ -138,16 +138,25 @@ def test_a_drag_runs_where_the_picture_looks_as_planned_although_the_window_was_
     assert (ran is board.page) is runs
 
 
-@pytest.mark.parametrize("verb", ["press", "menu"])
-def test_a_click_that_is_asked_for_again_after_a_refusal_runs(verb: str, monkeypatch: pytest.MonkeyPatch) -> None:
+@pytest.mark.parametrize("line", ["press #9 50 50", "menu #9 50 50", "drag #9 50 50 80 80"])
+def test_a_line_on_a_point_that_is_asked_for_again_after_a_refusal_runs(
+        line: str, monkeypatch: pytest.MonkeyPatch) -> None:
     board, strict = Noisy(), Noisy()
     for each in (board, strict):
         each.factory.watches[-1].changed_regions.add((26.0, 26.0, 48.0, 48.0))
 
-    assert board.on_point(f"{verb} #9 50 50") is None and board.on_point(f"{verb} #9 50 50") is board.page
-    assert strict.on_point(f"{verb} #9 50 50") is None
+    assert board.on_point(line) is None and board.on_point(line) is board.page
+    assert strict.on_point(line) is None
     monkeypatch.setenv("AIRFLOW_STRICT", "1")
-    assert strict.on_point(f"{verb} #9 50 50") is None
+    assert strict.on_point(line) is None
+
+
+def test_another_line_on_a_point_is_not_the_one_that_was_refused() -> None:
+    board = Noisy()
+    board.factory.watches[-1].changed_regions.add((26.0, 26.0, 48.0, 48.0))
+
+    assert board.on_point("menu #9 50 50") is None
+    assert board.on_point("press #9 50 50") is None
 
 
 def test_a_click_on_a_point_is_refused_when_its_place_changed_too() -> None:
