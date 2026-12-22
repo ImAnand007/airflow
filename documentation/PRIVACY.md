@@ -142,7 +142,11 @@ not using the command later does not retract what was sent (see "Looking at the 
 - on a **long task** only, when the action history exceeds 80 lines the planner is shown the first
   6 and last 74 lines of an 80-line window, with a marker saying how many earlier actions are not
   shown; requests that are not long tasks send their full action history (reduced as described
-  under each `cloud_sees` value).
+  under each `cloud_sees` value);
+- on a request that follows others in the same app, window and page, up to four of those requests
+  from the last three minutes, each cut to 160 characters, with the action lines that ran (reduced
+  like the history under `controls`), so a follow-up can be understood (`runtime/recent.py`). They
+  are kept in memory only.
 
 **`cloud_sees: content` (the default).** The planner is shown what a person looking at the window
 would need in order to act in it:
