@@ -87,3 +87,20 @@ def test_the_picture_of_the_window_is_no_news() -> None:
     note = _watching((0, _shows("Chat")), (1, with_picture), (2, _shows("Chat")))
 
     assert note == "On watch for 2 s. No text appeared or went on the screen since then."
+
+
+def test_a_text_that_a_read_missed_or_a_page_drew_again_is_no_news() -> None:
+    flickers = [(second, _shows("Pending", *(["12 minutes", "00h 03m", f"09:00:{second:02d} UTC"] if second % 2 else [])))
+                for second in range(5, 40)]
+    note = _watching((3, _shows("Pending", "12 minutes", "00h 03m", "09:00:03 UTC")),
+                     (4, _shows("Pending", "12 minutes", "00h 03m", "09:00:04 UTC", "Declined")), *flickers)
+
+    assert note.splitlines()[1:] == ['4 s appeared: "Declined"', '5 s went: "Declined"']
+
+
+def test_what_appeared_is_kept_when_many_texts_go_with_it() -> None:
+    row = [f"Row {'x' * place}" for place in range(1, MOST_SIGHTINGS + 5)]
+
+    note = _watching((0, _shows(*row)), (1, _shows(*row, "Offer")), (9, _shows("Session over")))
+
+    assert '1 s appeared: "Offer"' in note and '9 s appeared: "Session over"' in note

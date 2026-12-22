@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import re
-from collections import deque
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 
@@ -18,6 +17,7 @@ NO_CHANGES = "No text appeared or went on the screen since then."
 NOT_NEWS = frozenset(("menu", "row", SURFACE_KIND))
 
 _NOT_LETTERS = re.compile(r"[\W\d_]+")
+_CLOCK = re.compile(r"\b\d{1,2}:\d{2}(?::\d{2})?\b")
 
 
 @dataclass(frozen=True)
@@ -33,8 +33,7 @@ class Sightings:
         self._clock = clock
         self._began_at_s = 0.0
         self._reads: dict[str, tuple[frozenset[str], frozenset[str]]] = {}
-        self._latest: dict[str, str] = {}
-        self._kept: deque[Sighting] = deque(maxlen=MOST_SIGHTINGS)
+        self._kept: list[Sighting] = []
 
     def begin(self) -> None:
         """Count the seconds from now."""
@@ -69,9 +68,14 @@ class Sightings:
 
     def _keep(self, changes: Iterable[tuple[str, str]]) -> None:
         for change, text in changes:
-            if self._latest.get(text) != change:
-                self._latest[text] = change
+            latest = next((sighting for sighting in reversed(self._kept) if _names_the_same(sighting.text, text)), None)
+            if latest is None or (latest.change == APPEARED and change == WENT):
                 self._kept.append(Sighting(self._seconds(), change, text[:MOST_CHARACTERS]))
+            elif latest.change == WENT and change == APPEARED:
+                self._kept.remove(latest)        # it is back as it was: a page draws again, or a read missed it
+
+        while len(self._kept) > MOST_SIGHTINGS:
+            self._kept.remove(next((sighting for sighting in self._kept if sighting.change == WENT), self._kept[0]))
 
     def _seconds(self) -> int:
         return int(self._clock() - self._began_at_s)
@@ -89,6 +93,11 @@ def _changes(before: frozenset[str], after: frozenset[str]) -> list[tuple[str, s
     went = sorted(text for text in before - after if _wording(text) not in worded_after)
 
     return [(APPEARED, text) for text in came] + [(WENT, text) for text in went]
+
+
+def _names_the_same(kept: str, text: str) -> bool:
+    """Whether two texts are one, whatever hour a clock in them shows."""
+    return _CLOCK.sub("", kept) == _CLOCK.sub("", text[:MOST_CHARACTERS])
 
 
 def _wordings(texts: frozenset[str]) -> frozenset[str]:
