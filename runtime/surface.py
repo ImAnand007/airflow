@@ -60,6 +60,7 @@ def is_passive(role: object, name: str) -> bool:
 
 # A surface is what the page is, not something on it: it takes at least this share of the page.
 SHARE_OF_ITS_PAGE = 0.6
+MANY_NAMED_CONTROLS = 10     # a bar of tools has more; a game or a map has a few buttons
 
 
 def fills_its_page(frame: list, page_area: float) -> bool:
@@ -144,6 +145,14 @@ def unique(snapshot: Snapshot) -> Element | None:
     candidates = [element for element in snapshot.elements
                   if element.kind == SURFACE_KIND and element.frame and not element.offscreen and not element.seen]
     return candidates[0] if len(candidates) == 1 else None
+
+
+def is_alone(snapshot: Snapshot) -> bool:
+    """Whether a drawing is all there is to work with: a page with a toolbar around it is worked on by its names too."""
+    named = [element for element in snapshot.elements if element.in_web and element.kind != SURFACE_KIND
+             and element.label and element.enabled and not element.offscreen]
+
+    return len(named) < MANY_NAMED_CONTROLS
 
 
 # How many elements up from a point a hit test is followed before it is believed to have missed the

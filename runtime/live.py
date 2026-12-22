@@ -48,7 +48,7 @@ from .guide import gate
 from .historyclear import clear_learnt
 from . import addressing, announcing, canvasedit, contextanswer, longtask, orientation
 from . import browserread, localdraft, look, marks, me, negation, outcome, plancontext, proper, recent, surface, surfacewords
-from . import ownplanner, references, screenwords
+from . import ownplanner, quantity, references, screenwords
 from . import routines, statusflags, target as command_target, targetwindow
 from .voice_preparation import VoicePreparation
 from .world import voice as world_voice
@@ -1035,7 +1035,8 @@ class LiveCommand(LiveMemory, ResultNavigation, ScreenNavigation, statusflags.St
         forbid, named = self._clause_forbid(step)
         use = self.recent.use(step.intent, self.pre_snap, planner=self.cloud)
         self._followed_task = use.is_task
-        bypasses_local = step.intent == "task" or self._only_by_sight(step, snap) or use.active
+        bypasses_local = (step.intent == "task" or use.active or self._only_by_sight(step, snap)
+                          or (self.cloud is not None and quantity.is_beyond_a_press(step.text, lang, snap)))
         if bypasses_local:
             from .session import Report
             r = Report(lang=lang, transcript=step.text)       # nothing is asked of the selector: the planner plans it
@@ -1354,10 +1355,9 @@ class LiveCommand(LiveMemory, ResultNavigation, ScreenNavigation, statusflags.St
     def _beyond_local(self, step, r) -> bool:
         """Whether the local brain could not do this clause and the cloud planner should: it
         answered that the command is unfinished, it was not sure, or what it tried did not
-        work. Never after a no or a stop. A sentence whose verb the rules do not know goes too
-        (in the owner's first test of the app, 26 of 46 decisions ended with nothing done and
-        nobody else asked): the planner is told that what is not a command gets no action, and
-        it may still open only what the sentence names."""
+        work. Never after a no or a stop. A sentence whose verb the rules do not know goes too:
+        the planner is told that what is not a command gets no action, and it may still open
+        only what the sentence names."""
         if self.cloud is None or self.ex.dry_run:
             return False
         if r.stopped or getattr(r, "refused", False) or self.ex.stop.is_set():
@@ -1458,10 +1458,8 @@ class LiveCommand(LiveMemory, ResultNavigation, ScreenNavigation, statusflags.St
         self.plans.learn(step.text, place, lang, happened, start_url, end_url, app)
 
     def _only_by_sight(self, step, snap) -> bool:
-        """Whether a clause can only be worked on by seeing the screen: what is in front has no
-        names in it (a surface, a window that is one picture) and the words name none of the few
-        controls that do have one. The selector chooses among names, so it is not asked: on a
-        drawn page it once pressed a button of the browser for "press the black cross"."""
+        """Whether a clause needs the screen seen: what is in front is drawn and the words name none of the few
+        controls that have a name. The selector, which chooses among names, is not asked then."""
         if (self.cloud is None or self._cloud_is_single_action() or snap is None or self.ex.dry_run
                 or not look.is_enabled() or not look.is_needed(snap)):
             return False
@@ -1497,7 +1495,8 @@ class LiveCommand(LiveMemory, ResultNavigation, ScreenNavigation, statusflags.St
                 given.update(first_snap=draft.snap, first_plan=draft.lines())
                 if getattr(self, "drafted_by_sight", False):
                     given["first_observation"] = self._sight.observation
-        if step.intent not in ("task", "answer") and self._only_by_sight(step, given.get("first_snap") or self.pre_snap):
+        seen_first = given.get("first_snap") or self.pre_snap
+        if step.intent not in ("task", "answer") and self._only_by_sight(step, seen_first) and surface.is_alone(seen_first):
             given["sight"] = True             # one clause about what can only be seen: the short instructions
         ahead = self._seen_ahead() if "first_snap" not in given else None
         if ahead is not None:
@@ -1697,7 +1696,8 @@ class LiveCommand(LiveMemory, ResultNavigation, ScreenNavigation, statusflags.St
         # Words that do not even start like a command are usually a sentence still being misheard.
         tasks = self._plans_whole(steps, text, lang)
         by_sight = len(steps) == 1 and steps[0].intent != "none" and self._only_by_sight(steps[0], self.pre_snap)
-        drafts_by_sight = bool(by_sight and settings.get("sight") and not tasks and not activity_like(text, lang))
+        is_drawn = by_sight and settings.get("sight") and surface.is_alone(self.pre_snap)
+        drafts_by_sight = bool(is_drawn and not tasks and not activity_like(text, lang))
         wanted = drafts_by_sight or (tasks and settings.get("enabled") and not config().get("planner_conversation"))
         if (not wanted or not browserread.snapshot_browser_matches(self.pre_snap, self.session.reader)):
             return                 # asked last: it reads the front window, and most sentences are not tasks

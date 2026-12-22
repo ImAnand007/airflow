@@ -1,4 +1,6 @@
 """The sight-only path belongs to a window with nothing to name, not to every turn with a picture."""
+from dataclasses import replace
+
 import pytest
 
 from runtime import look, preferences, surface
@@ -75,3 +77,11 @@ def test_a_named_window_stays_off_the_sight_path_with_looking_on_but_not_every_t
     monkeypatch.setitem(config(), "look", {"enabled": True, "always": False, "strict": False})
 
     assert live._only_by_sight(Step(0, "other", BRAIN, None, SAID), named_window()) is False
+
+
+@pytest.mark.parametrize(("tools", "is_alone"), [(0, True), (4, True), (30, False)])
+def test_a_drawing_with_a_bar_of_tools_around_it_is_worked_on_by_its_names_too(tools: int, is_alone: bool) -> None:
+    window = drawn_window()
+    bar = [Element(number, "AXButton", "button", f"Tool {number}", in_web=True) for number in range(2, tools + 2)]
+
+    assert surface.is_alone(replace(window, elements=[*window.elements, *bar])) is is_alone
