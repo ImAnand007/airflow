@@ -94,8 +94,9 @@ def _only_stop_commands(words: tuple[str, ...], phrases: _Phrases) -> bool:
 
 
 def is_stop_phrase(text: str) -> bool:
-    """Recognize a short stop command after an optional greeting, surrounded only by optional fillers."""
-    words = tuple(_WORDS.findall(fold(_wake().without_address(text or ""))))
+    """Recognize a short stop command, with only a wake phrase before it and fillers around it."""
+    said = text or ""
+    words = tuple(_WORDS.findall(fold(_wake().strip(said, "") or said)))
     if not words or len(words) > LONGEST_STOP_IN_WORDS:
         return False
 

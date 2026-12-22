@@ -38,7 +38,7 @@ confirm:
 stop_phrases: [pará, para, parate, detenete, detente, basta, frená, frena, alto, stop, "ya está", "listo, pará",
                "pará ya", "pará pará", "ya basta", "frená ya",
     detente ahora, detenete ahora, pará ahora, "pará ahora mismo", "pará todo", "detené todo", "frená todo",
-    "basta ya"]
+    "basta ya", cancelá, cancela, parar, detener, "cancelá eso", "cancelá todo", "pará eso"]
 # Words that, in interface labels in this language, mark final actions
 exact_risk_labels:
   pay: [transferir, transferí, transfiere, transferir ahora]
