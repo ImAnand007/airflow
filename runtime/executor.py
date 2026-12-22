@@ -241,8 +241,8 @@ class Executor(CursorActions):
     def _type_text(self, text: str) -> bool:
         pid = self._key_process()
         if pid is None:
-            return keys.type_text(text, chunk=self._typing_chunk(), should_stop=self._is_stopped)
-        return keys.type_text(text, chunk=self._typing_chunk(), should_stop=self._is_stopped, pid=pid)
+            return keys.type_text(text, chunk=livefield.typing_chunk(self), should_stop=self._is_stopped)
+        return keys.type_text(text, chunk=livefield.typing_chunk(self), should_stop=self._is_stopped, pid=pid)
 
     def _opens_in_background(self) -> bool:
         """Whether what is opened must not take the screen from the app the user is in."""
@@ -1381,21 +1381,6 @@ class Executor(CursorActions):
         if DECIMAL not in text:
             return text
         return text.replace(DECIMAL, keys.decimal_separator())
-
-    def _typing_chunk(self) -> int:
-        """How many characters go in one key event. A text field takes sixteen at a time, which is
-        what makes a long text quick. Anything else reads keys one by one (a calculator, a list
-        that selects as one types, a game): given "1234+5678=" in one piece it took the "1"."""
-        if self.dry_run:
-            return 16
-        try:
-            ax = self.reader.ax
-            front = self.reader.front() or {}
-            el = ax.attr_raw(ax.app_element(front["pid"]), "AXFocusedUIElement")
-            role = ax.attr(el, "AXRole") if el is not None else None
-        except Exception:  # noqa: BLE001
-            return 1
-        return 16 if role in ("AXTextField", "AXTextArea", "AXSearchField", "AXComboBox") else 1
 
     @staticmethod
     def _combo(a: Action) -> str | None:
