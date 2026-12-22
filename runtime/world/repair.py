@@ -49,7 +49,8 @@ def repaired(world: World, episode: Episode, said: Collection[str]) -> Repair | 
 
     start, stop = episode.broken
     steps = tuple(takewhile(lambda step: _is_of(skill, step), episode.steps[start:]))
-    is_all = start + len(steps) == len(episode.steps) and is_alone(line, world.requests, episode)
+    is_all = (episode.is_whole and start + len(steps) == len(episode.steps)
+              and is_alone(line, world.requests, episode))
     attempt = _Attempt(skill, line.arguments, stop - start, is_all, said, episode)
     if start and not attempt.done:           # it was started from a place it does not begin at
         return None

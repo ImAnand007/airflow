@@ -240,6 +240,25 @@ def test_a_learned_line_scrolls_the_list_of_the_app_in_front() -> None:
     assert [area.handle for area in session.course.performer.areas_around(["row"])] == ["list"]
 
 
+@pytest.mark.parametrize(("ending", "ran_before"), [
+    ('answer "She called twice"\ndone', []),
+    ("done", ['open_app "Notes"']),
+])
+def test_a_name_the_user_said_stays_out_of_the_file_when_the_words_of_the_request_are_not_kept(
+        ending: str, ran_before: list[str]) -> None:
+    desk = Desk()
+    desk.app, desk.renamed_button = NOTES, "Ana"
+    session = DeskSession(desk, Planner(["press #1", 'type #2 "Taxes"\npress #3', ending, ending]))
+
+    report = session.handle("open the shared folder with Ana and add Taxes", "en", history=ran_before)
+
+    world = store.load()
+    (skill,) = world.skills.values()
+    assert report.finished and desk.rows == ["Taxes"]
+    assert skill.steps[0].line() == 'press button "{button}"'
+    assert world.requests == () and "Ana" not in store.serialized(world).decode()
+
+
 @pytest.mark.parametrize(("numbered", "turns", "rows"), [("press #3", 1, ["Taxes"]), ("press #9", 2, [])])
 def test_a_numbered_line_after_a_named_one_is_checked_on_the_screen_it_left(
         numbered: str, turns: int, rows: list[str]) -> None:

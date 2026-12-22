@@ -80,6 +80,7 @@ class Episode:
     private: tuple[str, ...] = ()            # what is the user's in the steps that could not be kept
     broken: tuple[int, int] | None = None    # where the steps of the last `run` begin and end, when its skill was wrong
     values: tuple[str, ...] = ()             # what `again` lines changed, and into what
+    is_whole: bool = True                    # the steps are all the request asked for: else it only tells what is the user's
 
 
 @dataclass(frozen=True)

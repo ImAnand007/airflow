@@ -122,10 +122,10 @@ def keep(report: Report, trace: Trace, brain: Brain, is_whole: bool) -> None:
 
         known, world = world, _scored(world, trace, _ended_well(report))
         if _ended_well(report):
-            request = report.transcript if is_whole and not report.answer else ""
-            world, learned = learn(world, _episode(request, report.lang, trace))
+            episode = _episode(report, trace)
+            world, learned = learn(world, replace(episode, is_whole=is_whole and not report.answer))
         elif not (report.stopped or report.refused or trace.is_stopped):
-            world = learn_from_failure(world, _episode(report.transcript, report.lang, trace))
+            world = learn_from_failure(world, _episode(report, trace))
 
         return trace.changed(known, world)
 
@@ -135,9 +135,9 @@ def keep(report: Report, trace: Trace, brain: Brain, is_whole: bool) -> None:
         store.update(lambda current: trace.changed(current, renamed(current, names)))
 
 
-def _episode(request: str, lang: str, trace: Trace) -> Episode:
-    return Episode(request, lang, tuple(trace.steps), tuple(trace.ran), tuple(trace.private), trace.broken,
-                   tuple(trace.values))
+def _episode(report: Report, trace: Trace) -> Episode:
+    return Episode(report.transcript, report.lang, tuple(trace.steps), tuple(trace.ran), tuple(trace.private),
+                   trace.broken, tuple(trace.values))
 
 
 def _template(world: World, learned: tuple[Skill, ...]) -> str:

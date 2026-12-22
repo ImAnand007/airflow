@@ -49,8 +49,8 @@ def learn(world: World, episode: Episode) -> tuple[World, tuple[Skill, ...]]:
     lines = [_line_for(part, skills, values) for part in _parts(task, skills)]
 
     is_unclear = repeats_work(steps) or loses_work(steps, episode.request)
-    request = None if is_unclear else template_of(episode, lines, skills)
-    requests = still_right(world.requests, episode, lines)
+    request = None if is_unclear or not episode.is_whole else template_of(episode, lines, skills)
+    requests = still_right(world.requests, episode, lines) if episode.is_whole else world.requests
     if request is not None:
         requests = with_request(requests, request, skills)
 
