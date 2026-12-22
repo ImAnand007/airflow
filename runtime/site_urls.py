@@ -8,6 +8,7 @@ from .site_catalog import (
     _is_search_root,
     _url_host,
     config,
+    search_domain,
 )
 
 _DOMAIN = re.compile(r"(?<![\w@.])((?:[a-z0-9-]+\.)+[a-z]{2,})(?![\w.]*@)\b", re.I)
@@ -32,7 +33,7 @@ def site_search_url(url: str | None, query: str) -> str | None:
     if not host:
         return None
 
-    domain = _domain_match(host, "site_search")
+    domain = search_domain(host)
     if domain is None:
         return None
 

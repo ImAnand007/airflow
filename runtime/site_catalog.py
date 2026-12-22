@@ -3,7 +3,7 @@ from __future__ import annotations
 import os
 import threading
 import urllib.parse
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from functools import cache
 
 import yaml
@@ -62,7 +62,7 @@ def _prepare_configuration(cfg: dict) -> None:
                           for k, v in (cfg.get("site_search") or {}).items()}
     _load_catalogue(cfg)
     cfg["host_indexes"] = {
-        name: hosts.DomainIndex((cfg.get(name) or {}).keys())
+        name: hosts.DomainIndex(_most_specific_first(cfg.get(name) or {}))
         for name in _SITE_HOST_TABLES
     }
     cfg["browser_apps"] = {L.fold(str(n)) for n in (cfg.get("browser_apps") or [])}
@@ -88,6 +88,11 @@ def _prepare_configuration(cfg: dict) -> None:
         rank += 1
 
     cfg["search_roots"] = roots
+
+
+def _most_specific_first(domains: Iterable[str]) -> list[str]:
+    """Order domains so that a site inside another one is found by its own entry."""
+    return sorted(domains, key=lambda domain: domain.count("."), reverse=True)
 
 
 @cache
@@ -154,6 +159,27 @@ def _domain_match(host: str, table_name: str, configuration: dict | None = None)
     return index.find(host)
 
 
+def search_domain(host: str, configuration: dict | None = None) -> str | None:
+    """The domain whose results page searches this host.
+
+    A known site that lives inside a searchable one and has no search of its own gets none: the web
+    search of the outer site knows nothing of what the inner one keeps.
+    """
+    active = config() if configuration is None else configuration
+    domain = _domain_match(host, "site_search", active)
+    if domain is None or hosts.match_key(domain) == hosts.match_key(host):
+        return domain
+
+    return None if host in active["host_sites"] else domain
+
+
+def is_unsearchable_inner_site(url: str) -> bool:
+    """Whether this known site lives inside a searchable one that cannot search it."""
+    host = _url_host(url)
+
+    return bool(host) and search_domain(host) is None and _domain_match(host, "site_search") is not None
+
+
 def _is_search_root(url: str | None, configuration: dict | None = None) -> bool:
     """Whether this root site has its own search results page."""
     active = config() if configuration is None else configuration
@@ -166,4 +192,4 @@ def _is_search_root(url: str | None, configuration: dict | None = None) -> bool:
     if not host:
         return False
 
-    return _domain_match(host, "site_search", active) is not None
+    return search_domain(host, active) is not None
