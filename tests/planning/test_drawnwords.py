@@ -32,9 +32,8 @@ def test_one_word_of_a_box_or_of_a_page_that_is_no_text_document_is_selected_by_
 
 
 @pytest.mark.parametrize("screen", [
-    None, drawn_document(), page(UNDO, REDO, replace(KEYS_ONLY, value="See you there"), PICTURE), page(KEYS_ONLY, PICTURE),
-    drawn_document(NOTES, PICTURE)])
-def test_nothing_is_said_where_the_words_can_be_read_or_clicked_or_no_picture_shows_them(screen: Snapshot | None) -> None:
+    None, drawn_document(), page(UNDO, REDO, replace(KEYS_ONLY, value="See you there"), PICTURE), page(KEYS_ONLY, PICTURE)])
+def test_nothing_is_said_where_the_words_can_be_read_or_no_picture_shows_them(screen: Snapshot | None) -> None:
     assert drawnwords.hint(screen, ERASE, "en") == ""
 
 
@@ -85,3 +84,12 @@ def test_the_words_that_are_left_after_a_change_are_still_found_by_the_document(
     [*FOUND, "key delete   -> failed: a dialog is open"], [*FOUND, "key delete   -> not run: the reply was longer"]])
 def test_a_click_a_selection_or_what_was_taken_back_is_no_change(history: list[str]) -> None:
     assert drawnwords.hint(drawn_document(PICTURE), ERASE, "en", history) == drawnwords.SELECT_BY_FIND
+
+
+@pytest.mark.parametrize(("code", "request_text", "is_told"), [
+    ("es", "poné el título en negrita", True), ("es", "cambiá el título por Nuestra misión", True),
+    ("en", "make the title bold", True), ("en", "delete this image", False), ("es", "agregá una diapositiva", False)])
+def test_the_words_of_one_box_are_selected_from_inside_it(code: str, request_text: str, is_told: bool) -> None:
+    told = user_message(code, request_text, drawn_document(NOTES, PICTURE), [])
+
+    assert (drawnwords.SELECT_IN_A_BOX.format(drawing=9) in told) is is_told

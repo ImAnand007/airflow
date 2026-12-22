@@ -26,6 +26,11 @@ SELECT_BY_FIND = (
     'beside. To erase, replace or format some of them press no point: key cmd+f, type "the words exactly as the picture '
     'shows them, with their punctuation", then key escape, which leaves them selected. Then change only them: one key '
     'delete (a second one erases what is before them), type "the new text" or the format.')
+# Measured on a recorded slide (22 Dec 2026): without this 12 first replies in 12 pressed the title once, and then the
+# format reached every box; with it 12 in 12 opened its words.
+SELECT_IN_A_BOX = (
+    "The words of this document are drawn in boxes. To select all the text of one box: open #{drawing} x y on its words "
+    "(a press is not enough: cmd+a would then take every box), then key cmd+a.")
 COMPARE_FIRST = (
     "This task already ran {step} on words of this document. Compare the request with the picture before any other step: "
     "what is already as asked, such as words to erase that the picture does not show, is done, and doing it again spoils "
@@ -37,10 +42,12 @@ def hint(snapshot: Snapshot | None, request: str, code: str, history: Sequence[s
     """How to select the words a request changes in a document that is only drawn, or an empty text."""
     if snapshot is None:
         return ""
-    if not _is_flowing_text(snapshot):
-        return _select_by_place(snapshot) if names_one_word(request, code) else ""
+    if not _is_flowing_text(snapshot) and names_one_word(request, code):
+        return _select_by_place(snapshot)
     if not changes_words(request, code):
         return ""
+    if not _is_flowing_text(snapshot):
+        return _select_in_a_box(snapshot)
 
     change = _last_change(steps_that_ran(history))
 
@@ -62,6 +69,14 @@ def _select_by_place(snapshot: Snapshot) -> str:
         return ""
 
     return SELECT_BY_PLACE.format(field=field.id, drawing=drawing.id)
+
+
+def _select_in_a_box(snapshot: Snapshot) -> str:
+    """How to select all the words of one box of a drawn document, or an empty text for anything else."""
+    drawing = _drawing(snapshot)
+    is_pictured = drawing is not None and is_drawn_document(snapshot)
+
+    return SELECT_IN_A_BOX.format(drawing=drawing.id) if is_pictured else ""
 
 
 def _drawing(snapshot: Snapshot) -> Element | None:
