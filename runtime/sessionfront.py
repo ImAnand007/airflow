@@ -4,7 +4,7 @@ import os
 from collections.abc import Callable
 from typing import TYPE_CHECKING
 
-from . import axtree, savedialog
+from . import axtree, busycontrol, fast, savedialog
 from .desktopstate.guard import record_revision
 from .pagenote import CONTROLS_PAGE_NOTE, page_note
 from .progress.traversal import Traversal
@@ -24,6 +24,9 @@ class SessionFront:
     watches: ScreenCache | None
     ex: object
     revision: Revision | None
+    generation: int
+    monotonic: Callable[[], float]
+    _stayed_disabled: busycontrol.Handles = ()
 
     def _stop_if_requested(self, report: Report) -> bool:
         """Mark the report stopped and return whether the stop key is held."""
@@ -53,6 +56,21 @@ class SessionFront:
             return (watch, watch.mark()) if watch.alive else None
         except Exception:  # noqa: BLE001  listening is a way to wait less, never a reason to fail
             return None
+
+    def _once_it_answers(self, snap: axtree.Snapshot, pressed: object) -> axtree.Snapshot:
+        """The read the next turn is planned on, waiting while a just-pressed control is shown as busy."""
+        if pressed is None or getattr(self.ex, "dry_run", False):
+            return snap
+        wait = busycontrol.BusyWait(self._read_again, self.reader.pump, self.ex.stop.is_set, self.monotonic,
+                                    float(fast.config().get("busy_wait_s", 3.0)))
+        snap, self._stayed_disabled = wait.until_enabled(snap, pressed, self._stayed_disabled)
+
+        return snap
+
+    def _read_again(self) -> axtree.Snapshot:
+        self.generation += 1
+
+        return self._read_front(None)
 
     def _read_front(self, heard: tuple[Watch, int] | Traversal | None) -> axtree.Snapshot:
         """The app in front; while its watch is listening, its last read is given again when
