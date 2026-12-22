@@ -33,7 +33,10 @@ activity, or a request of several clauses the rules do not all resolve is planne
 than clause by clause, and the place it started (app and window) travels with it so words like
 "here" and "this" have a referent (`runtime/live.py: _plans_whole`, `runtime/request.py: origin_line`).
 A single command the rules can decide still runs by the rules, and a command the local selector
-answers still does not pay for a planner call.
+answers still does not pay for a planner call. In an editor of a page whose work is only drawn, such as
+a slide or a sheet (`runtime/drawndocument.py: is_drawn_work`), the only names are those of the tools around it, so with
+a planner behind it the selector keeps a command there only when the tool it chose has every word that was said, apart
+from the words that say to use a tool and the text to write (`action/naming.py`).
 
 Around the planner loop, three advisory pieces never decide an action on their own:
 `runtime/judging/` asks `runtime/judge/` whether a declared task is finished and whether an early

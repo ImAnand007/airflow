@@ -16,7 +16,7 @@ from runtime.measurement.local import selector
 from runtime.planner import Call
 from runtime.playback import TOKEN
 
-from . import prompt as P
+from . import naming, prompt as P
 from .prefilter import Prefilter, selector_identity
 
 if TYPE_CHECKING:
@@ -83,6 +83,7 @@ class MLXSelector:
     primes_in_background = True
     provider = "mlx"
     measurement: Measurement | None = None
+    has_planner = False         # whether a planner that sees the window takes what is left undone
 
     def __init__(self, model: str | None = None, adapter: str | None = None, max_tokens: int = 48,
                  prefilter: Prefilter | None = None):
@@ -286,7 +287,7 @@ class MLXSelector:
         checked = validate(acts, call.candidates, VERBS, screen_ids=screen_ids)
         if _unexpected_open(lang, transcript, checked) or (
             snap is not None and _missing_match(snap, call.candidates, checked)
-        ):
+        ) or self.has_planner and naming.leaves_out_words(naming.Command(transcript, lang), snap, checked):
             yield Action("wait")
             return
 

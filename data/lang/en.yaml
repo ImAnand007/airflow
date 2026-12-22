@@ -399,6 +399,13 @@ fast:
               photos, drawing, table, chart, row, column, cell, sheet, slide, page, tab, comment, comments,
               file, document, folder, name, background, color, colour, size, font, zoom, language, "on", "off"]
     whole: [all, everything, everywhere]
+  # What says to use a tool beside a drawn document (action/naming.py): its name follows, and the verb need not be in it.
+  # A verb that takes away, moves, selects or changes what is there is never listed: only a tool with it in its name does.
+  tool_verbs: ["click on", "tap on", "press on", click, press, tap, push, hit, choose, pick, open, show, "show me", use, add,
+               insert, create, make, "make it", put, set, "turn on", "turn off", "switch on", "switch off", enable, disable,
+               check, uncheck, tick]
+  # What else is said with the name of a tool: its kind, or the whole document.
+  tool_words: [button, option, menu, field, checkbox, tool, icon, document, presentation, file, spreadsheet, project]
   identifier_numbers:
     zero: 0
     one: 1

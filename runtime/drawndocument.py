@@ -7,6 +7,7 @@ from .lang import available, fold
 from .relevance.tokens import words
 from .risklabels import writes_a_document
 from .snapshot import Element, Snapshot
+from .surface import SURFACE_KIND
 from .world.phrasing import listed_in
 
 
@@ -23,6 +24,13 @@ def is_drawn_document(snapshot: Snapshot) -> bool:
         return False
 
     return is_an_editor(snapshot) and not cellbox.is_in_a_sheet(snapshot)
+
+
+def is_drawn_work(snapshot: Snapshot) -> bool:
+    """Whether an editor of a page only draws what is made in it, so the names in its window are those of the tools."""
+    is_a_surface = any(element.kind == SURFACE_KIND and not element.seen and element.in_web for element in snapshot.elements)
+
+    return is_an_editor(snapshot) and (is_a_surface or cellbox.is_in_a_sheet(snapshot) or is_drawn_document(snapshot))
 
 
 def is_all_text(snapshot: Snapshot) -> bool:

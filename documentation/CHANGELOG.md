@@ -28,6 +28,9 @@ Spreadsheets and documents:
   be deleted.
 - A window that floats over the others, such as an offer, is seen while it has the focus.
 - A request with an amount, such as "cut the video at 5 seconds", is planned instead of pressing the nearest name.
+- With a drawn document, sheet or slide in front, a request that says more than the name of a tool, such as "change the
+  title to Our mission" or "delete the shape", is planned with the picture instead of writing in the field or pressing
+  the tool with the nearest name. "Click on share" still runs without the planner.
 - A format said with the text it is for, such as "make the title bold", is planned: the text is selected first, also one
   word of a drawn document. A press of the format alone is not taken for done, learned or run again.
 - Words of a text document that is only drawn are selected with the find of the document before they are erased,

@@ -1027,8 +1027,7 @@ class LiveCommand(LiveMemory, ResultNavigation, ScreenNavigation, statusflags.St
         if shape is None and not step.control and self._replay(step, lang, t0):
             return                            # asked before, here: straight to where it ended, nobody is asked
         brain = self.session.brain
-        if hasattr(brain, "min_confidence"):
-            brain.min_confidence = self._selector_confidence(step)
+        self._prepare_selector(step)
         if shape is not None:
             self._pointed_clause(step, lang, t0, done, shape)
             return
@@ -1732,8 +1731,7 @@ class LiveCommand(LiveMemory, ResultNavigation, ScreenNavigation, statusflags.St
                 if (snap is None or not self.local_drafts.is_current(generation)
                         or not self._pre_read_usable()):
                     return None
-                if hasattr(brain, "min_confidence"):
-                    brain.min_confidence = self._selector_confidence(step)
+                self._prepare_selector(step)
                 lines = list(brain.plan(lang, step.text, snap, []))
                 if lines or self._is_clean_empty_selector_answer(brain):
                     return lines
@@ -1755,12 +1753,14 @@ class LiveCommand(LiveMemory, ResultNavigation, ScreenNavigation, statusflags.St
             return False
         return 0 <= needed <= confidence <= 1
 
-    def _selector_confidence(self, step) -> float:
-        """How sure the selector has to be for this clause: words the rules do not even recognise
-        are only acted on when it is sure, and with the cloud behind it the selector leaves what it
-        is not sure of to the cloud."""
-        sure = config().get("min_selector_confidence_cloud", 0.0) if self.cloud is not None else 0.0
-        return config().get("min_selector_confidence_unknown", 0.9) if step.intent == "none" else sure
+    def _prepare_selector(self, step) -> None:
+        """How sure the selector has to be for this clause (more so with words the rules do not even recognise) and
+        whether the cloud is behind it, to which it then leaves what it is not sure of or has no name for."""
+        brain, unknown = self.session.brain, step.intent == "none"
+        if hasattr(brain, "min_confidence"):
+            brain.has_planner = self.cloud is not None
+            sure = config().get("min_selector_confidence_cloud", 0.0) if brain.has_planner else 0.0
+            brain.min_confidence = config().get("min_selector_confidence_unknown", 0.9) if unknown else sure
 
     def _clause_forbid(self, step, is_planner: bool = False) -> tuple:
         """(the verbs this clause may not use, how an open it names is allowed through).

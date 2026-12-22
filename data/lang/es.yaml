@@ -453,6 +453,18 @@ fast:
               comentario, comentarios, archivo, documento, carpeta, nombre, fondo, color, tamaño, fuente, zoom,
               idioma]
     whole: [todo, toda, todos, todas]
+  # What says to use a tool beside a drawn document (action/naming.py): its name follows, and the verb need not be in it.
+  # A verb that takes away, moves, selects or changes what is there is never listed: only a tool with it in its name does.
+  tool_verbs: ["hacé clic en", "hace clic en", "haz clic en", "hacer clic en", "hacé click en", "hace click en", "haz click en",
+               "hacer click en", "dale clic a", "dale click a", "dar clic a", "dar click a", "clic en", "click en", "dale a", clic,
+               click, cliqueá, clickeá, clicá, tocá, toca, tocar, apretá, aprieta, apretar, presioná, presiona, presionar,
+               pulsá, pulsa, pulsar, oprimí, oprime, oprimir, elegí, elige, elegir, abrí, abre, abrir, abrime, mostrá, mostrar,
+               muestra, mostrame, usá, usa, usar, agregá, agrega, agregar, agregame, añadí, añade, añadir, insertá, inserta,
+               insertar, insertame, creá, crea, crear, hacé, haz, hacer, haceme, poné, pon, poner, poneme, ponelo, ponela,
+               activá, activa, activar, desactivá, desactiva, desactivar, marcá, marca, marcar, desmarcá, desmarcar]
+  # What else is said with the name of a tool: its kind, or the whole document.
+  tool_words: [botón, opción, menú, campo, casilla, herramienta, icono, ícono, documento, presentación, archivo, planilla,
+               proyecto]
   identifier_numbers:
     cero: 0
     uno: 1
