@@ -1,3 +1,7 @@
+import math
+
+import pytest
+
 from runtime import axtree, surface
 
 
@@ -51,3 +55,10 @@ def test_a_large_picture_that_is_only_part_of_its_page_is_not_a_surface():
 
     assert [e.kind for e in axtree._window_read(article, max_offscreen=10).elements] == ["button"]
     assert [e.kind for e in axtree._window_read(board, max_offscreen=10).elements] == ["canvas", "button"]
+
+
+@pytest.mark.parametrize("size", [(math.inf, 800), (1200, math.inf), (math.nan, 800)])
+def test_a_picture_with_no_end_is_not_a_surface(size: tuple[float, float]):
+    node = {"role": "AXImage", "in_web": True, "frame": [0, 0, *size]}
+
+    assert not surface.is_surface(node, "")

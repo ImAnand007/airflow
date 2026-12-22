@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import math
+
 import pytest
 
 from runtime import treediff
@@ -11,8 +13,8 @@ PLANNER = Projection(values=True)
 WINDOW, SIDE = [100, 50, 1200, 800], 50
 
 
-def board(names: list[str], top: int = 150, **window: object) -> Snapshot:
-    """Read a page that draws one button for each name, eight in each row."""
+def board(names: list[str], top: int = 150, first: list[float] | None = None, **window: object) -> Snapshot:
+    """Read a page that draws one button for each name, eight in each row, the first one at `first` when given."""
     squares = [f"square {index}" for index in range(len(names))]
     nodes = {
         "app": {"AXFocusedWindow": "window", "AXMenuBar": None},
@@ -22,6 +24,8 @@ def board(names: list[str], top: int = 150, **window: object) -> Snapshot:
     for index, name in enumerate(names):
         nodes[squares[index]] = {"AXRole": "AXButton", "AXTitle": name,
                                  "AXFrame": [200 + SIDE * (index % 8), top + SIDE * (index // 8), SIDE, SIDE]}
+    if first is not None:
+        nodes[squares[0]]["AXFrame"] = first
 
     return capture(FakeReader(CountingAX(nodes)), menus=False)
 
@@ -54,3 +58,11 @@ def test_a_board_that_only_moved_says_its_new_places() -> None:
     shown = treediff.render(treediff.diff(before, after), after)
 
     assert '~ #1 button "empty" at x 125 y 225' in shown and "(was: at x 125 y 125)" in shown
+
+
+@pytest.mark.parametrize("frame", [[200, 150, math.inf, SIDE], [200, 150, SIDE, math.inf]])
+def test_a_square_with_no_end_has_no_place_and_the_others_keep_theirs(frame: list[float]) -> None:
+    shown = lines(board(["empty"] * 32, first=frame))
+
+    assert shown[0] == '#1 button "empty"'
+    assert shown[9] == '#10 button "empty" at x 175 y 175'

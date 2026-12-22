@@ -3,8 +3,7 @@ from __future__ import annotations
 from collections import defaultdict
 from collections.abc import Iterable
 
-from vendor.opendive.mac.tree import has_area
-
+from ..ground import is_frame
 from ..placed import WINDOW_ROLE
 from ..snapshot import Element
 
@@ -21,7 +20,7 @@ def cells(elements: Iterable[Element]) -> frozenset[int]:
     """
     by_size: dict[tuple[int, int], list[Element]] = defaultdict(list)
     for element in elements:
-        if element.in_web and not element.offscreen and has_area(element.frame):
+        if element.in_web and not element.offscreen and is_frame(element.frame):
             by_size[round(element.frame[2]), round(element.frame[3])].append(element)
 
     return frozenset(cell.id for size, group in by_size.items() if _is_grid(size, group) for cell in group)
@@ -30,7 +29,7 @@ def cells(elements: Iterable[Element]) -> frozenset[int]:
 def place_cells(elements: list[Element], window: dict) -> None:
     """Give each cell of a grid its place when cells share a name, by the rulers of the window's picture."""
     frame = window.get("frame")
-    if window.get("role") != WINDOW_ROLE or not has_area(frame):
+    if window.get("role") != WINDOW_ROLE or not is_frame(frame):
         return
 
     grid = cells(elements)

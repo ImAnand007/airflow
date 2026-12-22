@@ -50,7 +50,7 @@ def is_surface(node: dict, label: str) -> bool:
     frame = node.get("frame")
     if label or node.get("role") not in SURFACE_ROLES or not node.get("in_web") or node.get("offscreen"):
         return False
-    return bool(frame) and frame[2] >= MINIMUM_WIDTH_IN_POINTS and frame[3] >= MINIMUM_HEIGHT_IN_POINTS
+    return ground.is_frame(frame) and frame[2] >= MINIMUM_WIDTH_IN_POINTS and frame[3] >= MINIMUM_HEIGHT_IN_POINTS
 
 
 def is_passive(role: object, name: str) -> bool:
