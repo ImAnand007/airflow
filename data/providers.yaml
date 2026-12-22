@@ -185,6 +185,15 @@ providers:
 # minimum_max_tokens          reasoning tokens count against max_tokens, so never ask for less.
 # cache_system                mark the stable system instructions for prompt caching, as an
 #                             ephemeral cache-control block on the request's first message.
+# thinking                    optional, read by the native Messages API alone: how the family thinks. A turn with
+#                             something to work out raises its effort (data/anthropic.yaml: thinking_effort) and:
+#                               effort         the default: it always thinks, and its effort is the only control.
+#                               disabled       it thinks unless told this value, which every other turn is.
+#                               between_tools  the same, for the one model that takes this value instead.
+#                               adaptive       it thinks only when told this value, on the turn that needs it.
+#                               budget         it thinks within a number of tokens, and it takes no effort.
+#                             The values each model takes are in the documentation of the Messages API, under
+#                             "Thinking types by model"; a value it does not take fails the whole request.
 quirks:
   claude:
     prefixes:
@@ -202,6 +211,34 @@ quirks:
     rejects_disabled_reasoning: false
     minimum_max_tokens: 4096
     cache_system: true
+    thinking: disabled
+  claude-haiku-4.5:
+    prefixes:
+      - claude-haiku-4-5
+    rejects_temperature: true
+    rejects_disabled_reasoning: false
+    minimum_max_tokens: 4096
+    cache_system: true
+    thinking: budget
+  claude-sonnet-5.5:
+    prefixes:
+      - claude-sonnet-5-5
+    rejects_temperature: true
+    rejects_disabled_reasoning: true
+    minimum_max_tokens: 4096
+    cache_system: true
+    thinking: between_tools
+  claude-4:
+    prefixes:
+      - claude-opus-4-6
+      - claude-opus-4-7
+      - claude-opus-4-8
+      - claude-sonnet-4-6
+    rejects_temperature: true
+    rejects_disabled_reasoning: true
+    minimum_max_tokens: 4096
+    cache_system: true
+    thinking: adaptive
   gpt-6:
     prefixes:
       - openai/gpt-6

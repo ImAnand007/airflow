@@ -11,7 +11,7 @@ from ..actions import Action
 from ..errors import Interrupted
 from ..snapshot import Snapshot
 from ..planner import BrainError, Call, ChatBrain
-from ..providers.base import Brain
+from ..providers.base import Brain, RoutedBrain
 from ..revision import Revision, Ticket
 from .budget import Allowance
 from .catalog import FAST, THINKING
@@ -114,7 +114,7 @@ class Dispatch:
             request.conversation.reset()
         return request.conversation
 
-    def _route(self, brain: ChatBrain, request: Request) -> None:
+    def _route(self, brain: RoutedBrain, request: Request) -> None:
         account = account_for(brain.provider)
         routing = Routing(self.controls.policy, self.controls.allowance.path, brain.model, account,
                           brain.provider)
@@ -148,7 +148,7 @@ class Dispatch:
         is_local = _is_local_chat_brain(brain)
         if hasattr(brain, "log_usage"):
             brain.log_usage = False
-        if isinstance(brain, ChatBrain):
+        if isinstance(brain, RoutedBrain):
             if provider is self.primary:
                 self._route(brain, request)
             if request.picture:

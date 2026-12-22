@@ -104,9 +104,16 @@ Claude's short catalog names (`haiku`, `sonnet`, `opus`) are resolved to real mo
 
 The tier chooses the model only: a task round is not asked to think, except an activity, which asks
 for low reasoning from its first round. Reasoning is requested otherwise only when the advanced
-option below asks for it, or on a recovery round. A measured task round on a thinking model spent
-400 to 1150 reasoning tokens and 4 to 13 seconds to produce one action line; the same model answers
-in about a second without reasoning.
+option below asks for it, on a recovery round, or on a turn whose last step came to nothing
+(`runtime/afterthought.py`). A measured task round on a thinking model spent 400 to 1150 reasoning
+tokens and 4 to 13 seconds to produce one action line; the same model answers in about a second
+without reasoning.
+
+An Anthropic key follows the same rule on its own API. A turn that needs to think is sent with
+`thinking_effort` instead of `effort` (`data/anthropic.yaml`), and every other turn has thinking off
+on the models that allow it. How each family is told is in `data/providers.yaml` (`thinking`). That
+account has no models by tier in the menu, so every turn keeps the model you chose. The extra
+quality and time of these turns have not been measured against the service.
 
 **Fast** and **Precise** pick the catalog recommendation of that name for a command; a task uses the
 fast one unless the priority is **Precise**, which uses the precise one for tasks too.
