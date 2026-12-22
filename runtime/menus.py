@@ -103,7 +103,7 @@ def _note_first(lookup: MenuLookup, candidates: list[object]) -> object | None:
     """Note the menu a candidate shows; the app may move it while it opens, so look again each time."""
     for handle in candidates:
         if any(menu not in lookup.already for menu in _readable_menus(lookup.reader, handle)):
-            note_context_menu(handle, _asked(lookup.handles), _window_pid(lookup), lookup.already)
+            note_context_menu(handle, _asked(lookup.handles), _window_pid(lookup), lookup.already, lookup.pid)
             return handle
 
     return None

@@ -103,6 +103,16 @@ def test_an_open_context_menu_is_all_that_is_read():
     assert ax.calls_for("web") == 0
 
 
+@pytest.mark.parametrize(("of_the_app_in_front", "is_read"), [(True, True), (False, False)])
+def test_a_menu_left_open_in_another_app_does_not_cover_the_one_in_front(of_the_app_in_front, is_read):
+    axtree.note_context_menu(F.MENU_OWNER, pid=F.APP["pid"] if of_the_app_in_front else 77)
+
+    snap, _ = read(F.with_context_menu(F.heavy_page()))
+
+    assert snap.context_menu is is_read and ("Result 0" in labels(snap)) is not is_read
+    assert axtree.is_context_menu_noted()
+
+
 def test_a_palette_in_the_menu_a_page_draws_is_read_with_its_items():
     nodes = F.with_context_menu(F.heavy_page())
     nodes["context menu"]["AXChildren"] = ["yellow", *nodes["context menu"]["AXChildren"]]

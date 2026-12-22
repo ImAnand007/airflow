@@ -70,11 +70,13 @@ _MENU: dict = {}
 _CONTEXT: dict = {}
 
 
-def note_context_menu(owner, asked=None, window_pid: int | None = None, already: tuple = ()) -> None:
+def note_context_menu(owner, asked=None, window_pid: int | None = None, already: tuple = (),
+                      pid: int | None = None) -> None:
     """`owner` is the live element an open menu hangs from, `asked` the one it was asked of and
     `window_pid` the app whose menu window is on the screen, when it has one: gone, the menu is closed.
-    `already` are the menus that were there before it, which are not open over anything."""
-    _CONTEXT.update(owner=owner, asked=asked, window_pid=window_pid, already=already)
+    `already` are the menus that were there before it, which are not open over anything, and `pid` its app:
+    a page can leave its menu open behind another app, which it does not cover."""
+    _CONTEXT.update(owner=owner, asked=asked, window_pid=window_pid, already=already, pid=pid)
 
 
 def forget_context_menu() -> None:
@@ -102,10 +104,13 @@ def _context_menus(reader) -> list[object]:
         return []
 
 
+def _is_menu_of(pid: int) -> bool:
+    return bool(_CONTEXT) and _CONTEXT.get("pid") in (None, pid)
+
+
 def _context_items(reader) -> list[tuple]:
     """(path, handle, enabled, marked) per open context menu item; [] when closed; one submenu level."""
-    owner = _CONTEXT.get("owner")
-    if owner is None:
+    if _CONTEXT.get("owner") is None:
         return []
     menus = _context_menus(reader)
     if not menus:
@@ -183,7 +188,7 @@ def capture(reader, app: dict | None = None, menus: bool = True, max_nodes: int 
         return Snapshot(app=app, taken=time.time(), stats={"error": "no front app"})
 
     set_ax_flags(reader, app)
-    context = _context_items(reader) if _CONTEXT else []
+    context = _context_items(reader) if _is_menu_of(app["pid"]) else []
     # While a context menu is open it is all there is to act on: of its window only the title is read.
     info, wstats = (undermenu.read_window(reader, int(app["pid"])) if context else
                     reader.window(app["pid"], Limits(max_nodes=max_nodes, budget_s=budget_s)))
