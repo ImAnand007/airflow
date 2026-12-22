@@ -4,7 +4,7 @@ from collections.abc import Iterator
 
 import pytest
 
-from runtime import axtree, menucontrols
+from runtime import axtree, menucontrols, menus
 from runtime.actions import parse_line
 from runtime.executor import DONE, Executor
 from runtime.safety import AllowAll
@@ -63,6 +63,26 @@ def test_a_submenu_a_page_draws_beside_its_menu_is_listed_with_it(owner: str) ->
     axtree.note_context_menu(owner)
 
     assert names(reader) == ["Filas ►", "Insertar 1 fila encima"]
+
+
+@pytest.mark.parametrize(("announced", "waits_for_it"), [
+    ({}, False), ({"AXHasPopup": False}, False), ({"AXHasPopup": True}, True), ({"AXExpanded": False}, True)])
+def test_a_menu_that_is_slow_to_open_is_waited_for_when_its_header_announces_it(
+        announced: dict[str, bool], waits_for_it: bool) -> None:
+    reader = FakeReader(page())
+    reader.ax.nodes["insert"].update(announced)
+
+    lookup = menus.for_press(menus.MenuLookup(reader, ["insert"], 7, 5.0, 0.0, lambda: False), header())
+
+    assert lookup is not None and lookup.wait_s == (5.0 if waits_for_it else menus.UNANNOUNCED_WAIT_S)
+
+
+def test_the_menu_of_a_header_is_looked_for_at_once() -> None:
+    reader = FakeReader(page())
+    lookup = menus.for_press(menus.MenuLookup(reader, ["insert"], 7, 0.0, 0.0, lambda: False), header())
+    reader.ax.nodes.update(page("m", m=menu("rows"), rows=item("Filas")))
+
+    assert lookup is not None and menus.note_open_menu(lookup) == "page"
 
 
 @pytest.mark.parametrize("holder", ["bar", "insert", "page"])
