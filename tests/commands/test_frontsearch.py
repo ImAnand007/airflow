@@ -141,3 +141,25 @@ def test_a_search_after_a_step_that_already_ran_is_left_to_the_planner(start: St
 
     assert PLACE_RESULTS not in command.ex.ran
     assert [text for text, _ in command.cloud.calls] == [SCROLL_FIRST]
+
+
+ADDRESS_BOX = Element(id=1, role="AXTextField", kind="textfield", label="", value="A1", handle="box", in_web=True)
+NOTE_LINES = ('open_app "/Applications/Notes.app"', "key cmd+n")
+
+
+@pytest.mark.parametrize(("said", "code", "front", "is_planned"), [
+    ("anotá los gastos: lunes 1200, martes 800", "es", _window(BROWSER, ADDRESS_BOX), True),
+    ("che, anotame los gastos: lunes 1200", "es", _window(BROWSER, ADDRESS_BOX), True),
+    ("jot down the expenses: monday 1200", "en", _window(BROWSER, ADDRESS_BOX), True),
+    ("creá una nota que diga lunes 1200", "es", _window(BROWSER, ADDRESS_BOX), False),
+    ("anotá comprar leche", "es", _window(BROWSER, BUTTON), False),
+])
+def test_what_is_noted_down_over_a_sheet_goes_to_the_planner(
+        start: Start, said: str, code: str, front: Snapshot, is_planned: bool) -> None:
+    command = start(front)
+    command.router._apps_index = lambda: {"notas": "/Applications/Notes.app", "notes": "/Applications/Notes.app"}
+
+    command.finish(said, code)
+
+    assert bool(command.cloud.calls) is is_planned
+    assert any(line.startswith("open_app") for line in command.ex.ran) is not is_planned

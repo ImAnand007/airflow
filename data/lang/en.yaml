@@ -256,6 +256,8 @@ fast:
     other: [draw, sketch, diagram, type, write, close, send, delete, create, make, turn, switch, select, copy, paste, save,
             add, click, press, pause, mute, set, change, enable, disable, put,
             calculate, compute, subtract, multiply, divide, show, check, uncheck, tick, tap, choose, pick, start, stop, download, share, rename, duplicate, export, import, print, undo, redo, refresh, reload, sort, filter, toggle, remove, insert, edit, move, resize]
+  # A note said this way names no place for it: with a sheet in front it is written there.
+  jot_words: [note down, jot down]
   # Tasks that are always done the same way: the whole sentence ({text} at the end for what is dictated) and its lines.
   recipes:
     - say: ["find on this page {text}", "find in this page {text}", "search this page for {text}", "find the word {text} on this page", "look for {text} on this page"]

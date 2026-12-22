@@ -9,7 +9,7 @@ from dataclasses import dataclass
 import yaml
 
 from . import aboutsearch, apps, environment, negation, ownsearch, playback, quoted, references, routing
-from . import lang as L, searchgrammar, visible
+from . import jotted, lang as L, searchgrammar, visible
 from .pack import (
     PackSource,
     _Pack,
@@ -70,7 +70,7 @@ class Step:
     repeat: bool = False   # said with "until I tell you to stop": the line runs again and again (runtime/repetition.py)
     control: routing.Request | None = None
     reference: references.Reference | None = None
-    is_unplaced: bool = False                      # a web search whose request names no web, engine or site
+    is_unplaced: bool = False                      # a web search or a note whose request names no place for it
 
 
 def _near(word: str, verb: str) -> bool:
@@ -940,7 +940,7 @@ class Router:
                     return [Step(0, "recipe", BRAIN, None, text)]
                 lines = (_app_line(path), *lines[1:])
             if lines:
-                return [Step(0, "recipe", READY, None, text, recipe=lines)]
+                return [Step(0, "recipe", READY, None, text, recipe=lines, is_unplaced=jotted.is_jotted(p, text))]
         if reference := references.detect(p, cl, text):
             return [Step(0, "reference", BRAIN if final else WAIT, None, text, reference=reference)]
         if final:

@@ -278,6 +278,7 @@ class _Pack:
                 words = tuple(L.fold(w) for w in _TOKEN.findall(before))
                 tail = tuple(L.fold(w) for w in _TOKEN.findall(after))      # "go back to the {text} page"
                 self.recipes.append((words, bool(free), tuple(str(x) for x in r.get("do") or []), tail))
+        self.jot_words = _phrases(f.get("jot_words"))
         self.recipes.sort(key=lambda x: len(x[0]) + len(x[3]), reverse=True)
         self.scroll = _scroll_index((source.scroll.get(code) if source.scroll else None), self.fillers, self.articles)
         self.window = _window_index(f.get("window_words"), self.fillers, self.articles)

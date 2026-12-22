@@ -300,6 +300,8 @@ fast:
             calculá, calcula, calcular, sumá, suma, sumar, restá, resta, restar, multiplicá, multiplica, multiplicar, dividí, divide, dividir, mostrá, mostrame, muestra, mostrar, marcá, marca, marcar, tildá, tilda, tildar, desmarcá, desmarcar,
             presioná, presiona, presionar, cliqueá, clickeá, clic, seleccionar, selecciona, copiar, copia, pegar, pega, guardar, guarda, cerrar, borrar, mandar, enviá, envía, enviar, iniciá, inicia, iniciar, detené, detener, frená, frenar,
             descargá, descarga, descargar, compartí, comparte, compartir, renombrá, renombrar, duplicá, duplicar, exportá, exportar, importá, importar, imprimí, imprimir, deshacé, deshacer, rehacé, rehacer, actualizá, actualizar, recargá, recargar]
+  # A note said this way names no place for it: with a sheet in front it is written there.
+  jot_words: [anotá, anotame, anotar]
   # Tasks that are always done the same way: the whole sentence (with {text} at the end for what
   # is dictated) and its lines.
   recipes:
