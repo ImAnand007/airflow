@@ -47,7 +47,7 @@ readout_question: "Какое значение нужно изменить и д
 answers:
   no_evidence: 'на экране не видно того, о чём говорилось: возможно, сначала нужно прочитать или
     посмотреть экран'
-wake: [эй freefall, привет freefall]
+wake: [эй airflow, привет airflow]
 fast:
   hearing_question: "Повтори название, пожалуйста."
   topic_modifiers: ["этот", "эта", "это", "эту", "этом", "этой"]

@@ -45,7 +45,7 @@ class FakeMeasurement:
 
 @pytest.fixture(autouse=True)
 def clear_look_model(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.delenv("FREEFALL_LOOK_MODEL", raising=False)
+    monkeypatch.delenv("AIRFLOW_LOOK_MODEL", raising=False)
 
 
 def make_brain(provider: str, model: str, bodies: list[dict[str, object]], *,
@@ -200,7 +200,7 @@ def test_direct_picture_for_a_known_text_only_model_is_sent_without_it() -> None
 def test_a_text_only_look_override_drops_the_picture_and_keeps_the_element_list(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setenv("FREEFALL_LOOK_MODEL", "deepseek/deepseek-v4-pro")
+    monkeypatch.setenv("AIRFLOW_LOOK_MODEL", "deepseek/deepseek-v4-pro")
     bodies: list[dict[str, object]] = []
     brain = make_brain("openrouter", PROVIDERS["openrouter"]["model"], bodies)
     try:

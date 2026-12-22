@@ -124,10 +124,10 @@ are the core.
 nice -n 19 python tools/packaging/build_runtime.py --out DIR
 ```
 
-Without a mode it builds the folder, signs every Mach-O file when `FREEFALL_SIGN_IDENTITY` is set
+Without a mode it builds the folder, signs every Mach-O file when `AIRFLOW_SIGN_IDENTITY` is set
 (hardened runtime, timestamp and `runtime.entitlements`) and writes the archive. `--prepare` builds
 the unsigned folder `DIR/runtime` and stops without signing or archiving. `--package` requires
-`FREEFALL_SIGN_IDENTITY` and a prepared `DIR/runtime`, signs it and writes the archive. `torch` is
+`AIRFLOW_SIGN_IDENTITY` and a prepared `DIR/runtime`, signs it and writes the archive. `torch` is
 left out by default (`release.py`: `RUNTIME_EXCLUDES`); `--without NAME` adds to that list, and a
 package named there stays out even when another package requires it. `--python 3.13` builds against
 another interpreter version. An archive build prints `archive`, `sha256` and `bytes` at the end;
@@ -157,33 +157,33 @@ archives found in `DIR` are listed, and a model the app cannot start without tha
 fails the build. `--models FOLDER` archives every model folder under `FOLDER` into `DIR` first.
 
 **5. The disk image.** Builds the Swift app with `clients/macos/scripts/build-app.sh`, writes the
-release, the manifest address (`FreefallSetupURL`, the key the client reads) and the English and
+release, the manifest address (`AirflowSetupURL`, the key the client reads) and the English and
 Spanish usage strings into the app bundle, signs it with a hardened runtime, timestamp and
 `app.entitlements`, draws the disk image window background with the cloud motif and makes
-`DIR/Freefall-X.dmg` with `dmgbuild`. With a signing identity and notary profile, the build
+`DIR/Airflow-X.dmg` with `dmgbuild`. With a signing identity and notary profile, the build
 submits a temporary ZIP of the app and staples the app before assembling the disk image. It then
 signs, notarizes and staples the image.
 
 ```sh
-FREEFALL_SETUP_URL="https://<host>/freefall/0.2.0/" \
-FREEFALL_SIGN_IDENTITY="Developer ID Application: Your Name (ABCDE12345)" \
-FREEFALL_NOTARY_PROFILE=freefall-release \
+AIRFLOW_SETUP_URL="https://<host>/airflow/0.2.0/" \
+AIRFLOW_SIGN_IDENTITY="Developer ID Application: Your Name (ABCDE12345)" \
+AIRFLOW_NOTARY_PROFILE=airflow-release \
 nice -n 19 python tools/packaging/build_dmg.py --out DIR --release X
 ```
 
-`--setup-url` also sets the address instead of `FREEFALL_SETUP_URL`; the workflow passes it
+`--setup-url` also sets the address instead of `AIRFLOW_SETUP_URL`; the workflow passes it
 explicitly. `--dry-run` prints every command and runs none. A notary profile requires a signing
-identity. `FREEFALL_SETUP_URL` points to the folder containing `manifest.json`. Local signing
+identity. `AIRFLOW_SETUP_URL` points to the folder containing `manifest.json`. Local signing
 settings are described under [Signing credentials and secrets](#signing-credentials-and-secrets).
 
 ### Local disk image builds with the Makefile
 
 The Makefile provides an ad hoc local disk image setup that builds only the client image, not the
 runtime, core, manifest or checksum list. It reads `VERSION` from `pyproject.toml` and defaults
-`FREEFALL_SETUP_URL` to `https://github.com/galfrevn/airflow/releases/download/v$(VERSION)`; set the
+`AIRFLOW_SETUP_URL` to `https://github.com/galfrevn/airflow/releases/download/v$(VERSION)`; set the
 variable in the environment to point the app elsewhere.
 
-- `make dmg-plan` unsets `FREEFALL_SIGN_IDENTITY` and `FREEFALL_NOTARY_PROFILE` and runs
+- `make dmg-plan` unsets `AIRFLOW_SIGN_IDENTITY` and `AIRFLOW_NOTARY_PROFILE` and runs
   `.venv/bin/python tools/packaging/build_dmg.py --dry-run --release "$(VERSION)"`. It prints
   every command and runs none.
 - `make dmg` runs `uv run --locked --group release python tools/packaging/build_dmg.py --release
@@ -207,12 +207,12 @@ environment with `tools/packaging/locked_tools.py`, which reads `uv.lock`:
 ```sh
 uv run --no-project --python 3.12 python tools/packaging/locked_tools.py \
     --environment <environment> --python 3.12 \
-    --venv "$RUNNER_TEMP/freefall-tools/<environment>"
+    --venv "$RUNNER_TEMP/airflow-tools/<environment>"
 ```
 
 `locked_tools.py` resolves the requested packages and their dependencies from `uv.lock`, requires
 every package to have a valid `sha256` hash, writes
-`$RUNNER_TEMP/freefall-tools/<environment>.requirements.txt` with every matching `--hash`, creates
+`$RUNNER_TEMP/airflow-tools/<environment>.requirements.txt` with every matching `--hash`, creates
 the virtual environment with `uv venv --python 3.12`, and installs with
 `uv pip install --require-hashes --no-deps --only-binary :all:`. It refuses the project's `.venv`
 and any Python version other than 3.12, and fails closed when a package or hash is missing or
@@ -224,7 +224,7 @@ malformed. The four environments are:
 - `manifest`: `packaging` and `pyyaml`.
 
 Each packaging script runs from its environment's interpreter
-(`$RUNNER_TEMP/freefall-tools/<environment>/bin/python`). `verification.py` runs with
+(`$RUNNER_TEMP/airflow-tools/<environment>/bin/python`). `verification.py` runs with
 `uv run --no-project --python 3.12 python tools/packaging/verification.py` and needs only the
 standard library. Quality checks pin ruff 0.17.8 and actionlint v1.7.12.
 
@@ -291,7 +291,7 @@ This checkout does not contain `data/models.release.json`, so `preflight` curren
 release workflow and no draft can be created by this workflow until the owner publishes the model
 packs and commits that file. The release disk image carries only the Swift client; first launch
 needs a published release's `manifest.json`, runtime, core and every required model, all reachable
-from the app's `FreefallSetupURL`. A local `make dmg` build or a draft release is not a standalone
+from the app's `AirflowSetupURL`. A local `make dmg` build or a draft release is not a standalone
 installation. For a self-contained local image that embeds the payload, see
 [OFFLINE_IMAGE.md](OFFLINE_IMAGE.md); it needs no published model release.
 
@@ -301,18 +301,18 @@ Local builds read signing settings from the checkout or the environment; the rel
 `galfrevn/airflow` reads five repository secrets. None of them is committed: `.secrets/` and `*.p12`,
 `*.p8`, `*.key` and `*.pem` are gitignored.
 
-Locally, `.secrets/freefall-signing-identity` holds only the 40-character fingerprint of one
+Locally, `.secrets/airflow-signing-identity` holds only the 40-character fingerprint of one
 `Developer ID Application` identity; the private key stays in the login Keychain. Use the
 fingerprint from `security find-identity -v -p codesigning`. Both the standalone app script and
-the disk image builder read this file. `FREEFALL_SIGN_IDENTITY` takes precedence and accepts the
+the disk image builder read this file. `AIRFLOW_SIGN_IDENTITY` takes precedence and accepts the
 identity string used by `codesign` (the workflow uses the certificate common name).
 `verification.py` does not read the `.secrets` file: for its signed checks, set
-`FREEFALL_SIGN_IDENTITY` to the certificate common name (`Developer ID Application: Your Name
+`AIRFLOW_SIGN_IDENTITY` to the certificate common name (`Developer ID Application: Your Name
 (TEAMID)`), because it compares that string with the leaf `Authority` printed by `codesign -dvvv`
 and requires the certificate's Team ID in parentheses to match `TeamIdentifier`.
-`FREEFALL_NOTARY_PROFILE` names a `notarytool` profile, normally `freefall-release`, created in
-the local Keychain with `xcrun notarytool store-credentials freefall-release --key <path>
---key-id "$NOTARY_KEY_ID" --issuer "$NOTARY_ISSUER_ID"`. `FREEFALL_KEYCHAIN` is optional locally;
+`AIRFLOW_NOTARY_PROFILE` names a `notarytool` profile, normally `airflow-release`, created in
+the local Keychain with `xcrun notarytool store-credentials airflow-release --key <path>
+--key-id "$NOTARY_KEY_ID" --issuer "$NOTARY_ISSUER_ID"`. `AIRFLOW_KEYCHAIN` is optional locally;
 when set, `build_dmg.py` passes `--keychain` to `notarytool submit` and to `codesign` for the disk
 image. The workflow sets it to its temporary keychain; local builds leave it unset and use the
 login Keychain. A malformed fingerprint or unavailable signing key stops the build. With no
@@ -332,15 +332,15 @@ temporary keychain at `$RUNNER_TEMP/release.keychain-db` with a random password,
 certificate with `security import ... -t cert -f pkcs12 -T /usr/bin/codesign -k "$keychain"`, sets
 its partition list, and sets the user keychain search list to that keychain plus
 `/Library/Keychains/System.keychain` and
-`/System/Library/Keychains/SystemRootCertificates.keychain`. It sets `FREEFALL_SIGN_IDENTITY` to
+`/System/Library/Keychains/SystemRootCertificates.keychain`. It sets `AIRFLOW_SIGN_IDENTITY` to
 the first `Developer ID Application` common name reported by
-`security find-identity -v -p codesigning "$keychain"` and exports `FREEFALL_KEYCHAIN` to later
+`security find-identity -v -p codesigning "$keychain"` and exports `AIRFLOW_KEYCHAIN` to later
 steps. The notary key is decoded to `$RUNNER_TEMP/notary.p8` with `umask 077` and a trap that
-removes it on exit, and `xcrun notarytool store-credentials freefall-release --key "$notary_file"
+removes it on exit, and `xcrun notarytool store-credentials airflow-release --key "$notary_file"
 --key-id "$NOTARY_KEY_ID" --issuer "$NOTARY_ISSUER_ID" --keychain "$keychain"` stores the profile
-in the temporary keychain and sets `FREEFALL_NOTARY_PROFILE=freefall-release`. The final cleanup
+in the temporary keychain and sets `AIRFLOW_NOTARY_PROFILE=airflow-release`. The final cleanup
 step in both `engine` and `app` runs even when the job fails: it resolves
-`keychain="${FREEFALL_KEYCHAIN:-$RUNNER_TEMP/release.keychain-db}"`, deletes the keychain with
+`keychain="${AIRFLOW_KEYCHAIN:-$RUNNER_TEMP/release.keychain-db}"`, deletes the keychain with
 `security delete-keychain "$keychain" || true` when it exists, and removes the keychain file,
 `$RUNNER_TEMP/certificate.p12` and `$RUNNER_TEMP/notary.p8`.
 
@@ -350,21 +350,21 @@ Five secrets are required; `preflight` blocks the workflow when any is absent.
   certificate *with its private key* as a `.p12` with a password, then
   `base64 -i DeveloperID.p12 | pbcopy`. The signing action decodes it to
   `$RUNNER_TEMP/certificate.p12` (removed on exit), imports it into the temporary keychain, and
-  sets `FREEFALL_SIGN_IDENTITY` and `FREEFALL_KEYCHAIN` as described above.
+  sets `AIRFLOW_SIGN_IDENTITY` and `AIRFLOW_KEYCHAIN` as described above.
 - **`MACOS_CERTIFICATE_PASSWORD`**. The password chosen for that `.p12` export.
 - **`NOTARY_KEY_ID`**. App Store Connect, Users and Access, Integrations, App Store Connect API:
   the ten-character Key ID of an API key with the Developer role.
 - **`NOTARY_ISSUER_ID`**. The Issuer ID shown on the same page.
 - **`NOTARY_KEY_P8_BASE64`**. The `AuthKey_<KEY_ID>.p8` file that page lets you download once,
   `base64 -i AuthKey_XXXXXXXXXX.p8 | pbcopy`. The signing action decodes it to
-  `$RUNNER_TEMP/notary.p8` (removed on exit), stores the `freefall-release` profile in the
-  temporary keychain, and sets `FREEFALL_NOTARY_PROFILE=freefall-release`. The `engine` job
+  `$RUNNER_TEMP/notary.p8` (removed on exit), stores the `airflow-release` profile in the
+  temporary keychain, and sets `AIRFLOW_NOTARY_PROFILE=airflow-release`. The `engine` job
   receives only the two certificate secrets; the `app` job receives all five.
 
 ## Where the files go
 
 The workflow attaches the release folder to the draft GitHub release `v<version>`. The app is
-built with `FreefallSetupURL` set to
+built with `AirflowSetupURL` set to
 `https://github.com/galfrevn/airflow/releases/download/v<version>`, which the Makefile also uses as
 its default. The draft must be published before that address serves the assets, and the workflow
 never publishes it. No public app release has been published yet, so neither that address nor the
@@ -378,14 +378,14 @@ except the models, which it names by their absolute address on the models releas
   manifest.json
   runtime-<key>-macos-arm64.tar.xz
   core-0.2.0.tar.xz
-  Freefall-0.2.0.dmg
+  Airflow-0.2.0.dmg
   SHA256SUMS
 ```
 
 Installed, the two archives live side by side:
 
 ```
-~/Library/Application Support/Freefall/
+~/Library/Application Support/Airflow/
   runtime/            the interpreter and the third-party packages
   core/               the project's packages, data/ and VERSION
   models/<name>/      each model the manifest lists
@@ -402,11 +402,11 @@ under `core/`.
 
 The workflow's `verify` job runs the same checks on the exact files before the draft is created.
 It downloads the engine and app artifacts, writes `manifest.json` with `build_manifest.py`, writes
-`SHA256SUMS` with `shasum -a 256 Freefall-*.dmg runtime-*.tar.xz core-*.tar.xz manifest.json`, and
+`SHA256SUMS` with `shasum -a 256 Airflow-*.dmg runtime-*.tar.xz core-*.tar.xz manifest.json`, and
 runs `verification.py --folder dist --release "$VERSION" --require-signed` with
-`FREEFALL_SIGN_IDENTITY` set from the identity recorded by `app`. It checks that the release folder
+`AIRFLOW_SIGN_IDENTITY` set from the identity recorded by `app`. It checks that the release folder
 holds exactly one `runtime-*-macos-arm64.tar.xz`, one `core-<release>.tar.xz` and one
-`Freefall-<release>.dmg`, all regular files; that `manifest.json` is version 1, names this release,
+`Airflow-<release>.dmg`, all regular files; that `manifest.json` is version 1, names this release,
 lists the runtime and core archives with matching SHA-256 digests and byte sizes, has unique ids
 and non-overlapping destinations, and that every local file it names matches its declared digest
 and size; and that `SHA256SUMS` lists exactly the manifest, disk image, runtime archive and core
@@ -421,11 +421,11 @@ for HTTPS syntax and not fetched.
 Run it by hand on a release folder with:
 
 ```sh
-FREEFALL_SIGN_IDENTITY="Developer ID Application: Your Name (ABCDE12345)" \
+AIRFLOW_SIGN_IDENTITY="Developer ID Application: Your Name (ABCDE12345)" \
     python tools/packaging/verification.py --folder DIR --release 0.2.0 --require-signed
 ```
 
-The workflow sets `FREEFALL_SIGN_IDENTITY` in the `verify` job from the identity recorded by the
+The workflow sets `AIRFLOW_SIGN_IDENTITY` in the `verify` job from the identity recorded by the
 `app` job. Without `--require-signed` and with no signing identity in the environment, an unsigned
 build is still checked against its own manifest and checksums, and the Apple checks are skipped:
 the developer case. If an identity is set, the Apple checks run even without `--require-signed`.
@@ -433,28 +433,28 @@ The individual commands stay useful when reading one file:
 
 ```sh
 # the disk image
-codesign --verify --strict Freefall-0.2.0.dmg
-xcrun stapler validate Freefall-0.2.0.dmg
-spctl --assess --type open --context context:primary-signature -v Freefall-0.2.0.dmg
-hdiutil verify Freefall-0.2.0.dmg
-codesign -dvvv Freefall-0.2.0.dmg
+codesign --verify --strict Airflow-0.2.0.dmg
+xcrun stapler validate Airflow-0.2.0.dmg
+spctl --assess --type open --context context:primary-signature -v Airflow-0.2.0.dmg
+hdiutil verify Airflow-0.2.0.dmg
+codesign -dvvv Airflow-0.2.0.dmg
 
 # the app inside the mounted image
-codesign --verify --deep --strict --verbose=2 "/Volumes/Freefall/Freefall.app"
-xcrun stapler validate "/Volumes/Freefall/Freefall.app"
-spctl -a -vvv -t exec "/Volumes/Freefall/Freefall.app"
-codesign -dvvv "/Volumes/Freefall/Freefall.app"
+codesign --verify --deep --strict --verbose=2 "/Volumes/Airflow/Airflow.app"
+xcrun stapler validate "/Volumes/Airflow/Airflow.app"
+spctl -a -vvv -t exec "/Volumes/Airflow/Airflow.app"
+codesign -dvvv "/Volumes/Airflow/Airflow.app"
 
 # the SHA-256 digests in SHA256SUMS, then manifest.json, runtime and core (no Apple checks)
 (cd DIR && shasum -a 256 -c SHA256SUMS)
 python tools/packaging/verification.py --folder DIR --release 0.2.0
 
 # the runtime answers the core protocol, run from the core
-mkdir -p /tmp/freefall-runtime /tmp/freefall-core
-tar -xJf DIR/runtime-<key>-macos-arm64.tar.xz -C /tmp/freefall-runtime
-tar -xJf DIR/core-0.2.0.tar.xz -C /tmp/freefall-core
+mkdir -p /tmp/airflow-runtime /tmp/airflow-core
+tar -xJf DIR/runtime-<key>-macos-arm64.tar.xz -C /tmp/airflow-runtime
+tar -xJf DIR/core-0.2.0.tar.xz -C /tmp/airflow-core
 echo '{"v":1,"type":"hello","client":"release","client_version":"0"}' | \
-    (cd /tmp/freefall-core && /tmp/freefall-runtime/bin/python3 -m runtime.server)
+    (cd /tmp/airflow-core && /tmp/airflow-runtime/bin/python3 -m runtime.server)
 ```
 
 A local build without a notary profile skips notarization. An ad hoc signature is for development

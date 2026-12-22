@@ -41,7 +41,7 @@ def test_clear_drops_one_scope_or_every_fact(tmp_path):
 
 def test_the_command_line_uses_the_transaction_lock_and_leaves_no_lock_file(tmp_path, monkeypatch):
     path = tmp_path / "recall.json"
-    monkeypatch.setenv("FREEFALL_RECALL", str(path))
+    monkeypatch.setenv("AIRFLOW_RECALL", str(path))
 
     assert main(["update", "favorite drink", "flat white"]) == 0
     assert main(["forget", "favorite drink"]) == 0
@@ -84,7 +84,7 @@ def test_a_linked_lock_file_fails_closed_without_writing(tmp_path):
 
 def test_simultaneous_command_line_and_service_writers_keep_every_fact(tmp_path, monkeypatch):
     path = tmp_path / "recall.json"
-    monkeypatch.setenv("FREEFALL_RECALL", str(path))
+    monkeypatch.setenv("AIRFLOW_RECALL", str(path))
     workers = 8
     barrier = threading.Barrier(workers)
 

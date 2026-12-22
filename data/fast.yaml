@@ -176,14 +176,14 @@ frames:
 # the user's own choice (runtime/preferences.py speak_replies) still has to allow it. max_chars:
 # how many characters of an answer are spoken at most. rate: the synthesizer's speed on the
 # system's 0 to 1 scale. while_capturing: whether a reply may be spoken while the microphone is
-# still capturing the command (off, so Freefall never talks over the person).
+# still capturing the command (off, so Airflow never talks over the person).
 speech:
   enabled: true
   max_chars: 220
   rate: 0.5
   while_capturing: false
 
-# Where the keys and clicks Freefall makes enter the system (runtime/keys.py): `session` (past other
+# Where the keys and clicks Airflow makes enter the system (runtime/keys.py): `session` (past other
 # programs' taps on the hardware's events) or `hid` (the hardware's level).
 input:
   tap: session
@@ -270,14 +270,14 @@ play_site: "https://www.youtube.com"
 routines:
   voice: false
 
-# What Freefall learns from its tasks (runtime/world): the steps that worked, kept as world.yaml in the
+# What Airflow learns from its tasks (runtime/world): the steps that worked, kept as world.yaml in the
 # application support folder, so a task done once is not planned again. A task that failed by itself
 # leaves those seen to work on trial: only the planner may run them until a task that uses them ends
 # well. The file is owner-only and can be read and edited by hand; clearing the history deletes it.
-# FREEFALL_WORLD=1 or 0 decides it for one run, and FREEFALL_WORLD_FILE names another file.
+# AIRFLOW_WORLD=1 or 0 decides it for one run, and AIRFLOW_WORLD_FILE names another file.
 # bundled: also know the skills in data/world, seen to work before they shipped. What the person's own file
 # holds comes first, and a skill from there moves to that file when it is used. The choice saved in
-# Settings > Learned wins (runtime/preferences.py: shipped_skills). FREEFALL_WORLD_BASE names another
+# Settings > Learned wins (runtime/preferences.py: shipped_skills). AIRFLOW_WORLD_BASE names another
 # folder for one run.
 world:
   enabled: true
@@ -350,11 +350,11 @@ cloud_sees: content
 # again before it is sent. The exact process, window and document are always verified, in both
 # modes, and a secure field's value is never read. The allowance is one picture per turn, shared
 # with sight drafts (data/fast.yaml: long_task.pictures is the least a task may take). A picture
-# turn uses the planner's own model unless look.model or FREEFALL_LOOK_MODEL overrides it on
+# turn uses the planner's own model unless look.model or AIRFLOW_LOOK_MODEL overrides it on
 # OpenRouter. A connected planner on a server of this Mac can be given the picture too, and it stays
 # on the Mac. A dry run never sends one.
 # The user turns looking on or off in the app's settings (saved with the other preferences);
-# FREEFALL_LOOK=1 or 0 decides it for one run, over both preferences and the shipped default.
+# AIRFLOW_LOOK=1 or 0 decides it for one run, over both preferences and the shipped default.
 look:
   enabled: true
   always: true

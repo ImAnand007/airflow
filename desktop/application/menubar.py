@@ -1,4 +1,4 @@
-"""The menu bar item: the only way Freefall runs from a click (`python -m desktop.application.menubar`).
+"""The menu bar item: the only way Airflow runs from a click (`python -m desktop.application.menubar`).
 
 This module draws and nothing else. `app.controller` holds the state machine, the wording and
 the choices; here they become an `NSStatusItem` whose title is the state glyph and an `NSMenu`

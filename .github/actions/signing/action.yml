@@ -48,8 +48,8 @@ runs:
         identity="$(security find-identity -v -p codesigning "$keychain" \
           | awk -F'"' '/Developer ID Application/ {print $2; exit}')"
         test -n "$identity"
-        echo "FREEFALL_SIGN_IDENTITY=$identity" >> "$GITHUB_ENV"
-        echo "FREEFALL_KEYCHAIN=$keychain" >> "$GITHUB_ENV"
+        echo "AIRFLOW_SIGN_IDENTITY=$identity" >> "$GITHUB_ENV"
+        echo "AIRFLOW_KEYCHAIN=$keychain" >> "$GITHUB_ENV"
     - name: Store the notary key
       if: inputs.notary-key != '' && inputs.certificate != ''
       shell: bash
@@ -60,14 +60,14 @@ runs:
       run: |
         notary_file="$RUNNER_TEMP/notary.p8"
         trap 'rm -f "$notary_file"' EXIT
-        keychain="${FREEFALL_KEYCHAIN:-$RUNNER_TEMP/release.keychain-db}"
+        keychain="${AIRFLOW_KEYCHAIN:-$RUNNER_TEMP/release.keychain-db}"
         umask 077
         printf '%s' "$NOTARY_KEY" | base64 --decode > "$notary_file"
-        xcrun notarytool store-credentials freefall-release --key "$notary_file" \
+        xcrun notarytool store-credentials airflow-release --key "$notary_file" \
           --key-id "$NOTARY_KEY_ID" --issuer "$NOTARY_ISSUER" --keychain "$keychain"
-        echo "FREEFALL_NOTARY_PROFILE=freefall-release" >> "$GITHUB_ENV"
+        echo "AIRFLOW_NOTARY_PROFILE=airflow-release" >> "$GITHUB_ENV"
     - name: Say what the build will be
       shell: bash
       run: |
-        if [ -n "${FREEFALL_SIGN_IDENTITY:-}" ]; then echo "::notice::Signing as $FREEFALL_SIGN_IDENTITY"; else echo "::warning::No certificate in the secrets: this build is not signed"; fi
-        if [ -z "${FREEFALL_NOTARY_PROFILE:-}" ]; then echo "::warning::No notary key in the secrets: this build is not notarized"; fi
+        if [ -n "${AIRFLOW_SIGN_IDENTITY:-}" ]; then echo "::notice::Signing as $AIRFLOW_SIGN_IDENTITY"; else echo "::warning::No certificate in the secrets: this build is not signed"; fi
+        if [ -z "${AIRFLOW_NOTARY_PROFILE:-}" ]; then echo "::warning::No notary key in the secrets: this build is not notarized"; fi

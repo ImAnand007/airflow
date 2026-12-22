@@ -202,7 +202,7 @@ def is_marked(turn: dict) -> bool:
 @pytest.fixture(autouse=True)
 def clean_looking(monkeypatch: pytest.MonkeyPatch):
     preferences.reset()
-    monkeypatch.setenv("FREEFALL_LOOK", "1")
+    monkeypatch.setenv("AIRFLOW_LOOK", "1")
     monkeypatch.setitem(config(), "look", {"enabled": True, "always": True, "strict": True})
     yield
     preferences.reset()

@@ -150,7 +150,7 @@ def test_changing_a_runtime_packaging_script_changes_the_key(script):
 
 def test_the_signing_identity_does_not_change_the_key(monkeypatch):
     original = build_runtime.runtime_key("3.12.11", ("torch",))
-    monkeypatch.setenv("FREEFALL_SIGN_IDENTITY", IDENTITY)
+    monkeypatch.setenv("AIRFLOW_SIGN_IDENTITY", IDENTITY)
 
     assert build_runtime.runtime_key("3.12.11", ("torch",)) == original
 
@@ -210,7 +210,7 @@ def test_the_key_flag_uses_the_interpreter_contents_and_uv_version_once(tmp_path
 
 
 def test_the_key_flag_does_not_print_the_signing_identity(tmp_path, capsys, monkeypatch):
-    monkeypatch.setenv("FREEFALL_SIGN_IDENTITY", IDENTITY)
+    monkeypatch.setenv("AIRFLOW_SIGN_IDENTITY", IDENTITY)
     prefix = make_python_prefix(tmp_path / "python")
 
     build_runtime.main(["--key"], run=FakeCommandRun(prefix))
@@ -390,13 +390,13 @@ def test_without_codesign_on_path_signing_says_so(tmp_path, monkeypatch):
 
 
 def test_without_an_identity_nothing_is_signed(tmp_path, monkeypatch):
-    monkeypatch.delenv("FREEFALL_SIGN_IDENTITY", raising=False)
+    monkeypatch.delenv("AIRFLOW_SIGN_IDENTITY", raising=False)
 
     assert build_runtime.sign_runtime(str(tmp_path), None) == []
 
 
 def test_preparing_a_runtime_leaves_it_unsigned_even_with_a_signing_identity(tmp_path, capsys, monkeypatch):
-    monkeypatch.setenv("FREEFALL_SIGN_IDENTITY", IDENTITY)
+    monkeypatch.setenv("AIRFLOW_SIGN_IDENTITY", IDENTITY)
     prefix = make_python_prefix(tmp_path / "python")
     signed = []
     work = tmp_path / "dist"
@@ -411,7 +411,7 @@ def test_preparing_a_runtime_leaves_it_unsigned_even_with_a_signing_identity(tmp
 
 
 def test_packaging_signs_the_prepared_runtime_without_printing_the_identity(tmp_path, capsys, monkeypatch):
-    monkeypatch.setenv("FREEFALL_SIGN_IDENTITY", IDENTITY)
+    monkeypatch.setenv("AIRFLOW_SIGN_IDENTITY", IDENTITY)
     prefix = make_python_prefix(tmp_path / "python")
     work = tmp_path / "dist"
     runtime = work / "runtime"
@@ -436,7 +436,7 @@ def test_packaging_signs_the_prepared_runtime_without_printing_the_identity(tmp_
 
 
 def test_packaging_without_a_signing_identity_fails_before_signing(tmp_path, capsys, monkeypatch):
-    monkeypatch.delenv("FREEFALL_SIGN_IDENTITY", raising=False)
+    monkeypatch.delenv("AIRFLOW_SIGN_IDENTITY", raising=False)
     prefix = make_python_prefix(tmp_path / "python")
     work = tmp_path / "dist"
     (work / "runtime" / "bin").mkdir(parents=True)
@@ -447,7 +447,7 @@ def test_packaging_without_a_signing_identity_fails_before_signing(tmp_path, cap
                               sign=lambda runtime, identity: signed.append(identity) or [])
 
     assert code == 1 and signed == []
-    assert "--package needs FREEFALL_SIGN_IDENTITY" in capsys.readouterr().err
+    assert "--package needs AIRFLOW_SIGN_IDENTITY" in capsys.readouterr().err
 
 
 # ---------------------------------------------------------------- the import check

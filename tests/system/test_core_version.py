@@ -78,7 +78,7 @@ def test_a_malformed_installed_version_does_not_fall_back_to_project_metadata(tm
 def test_environment_variables_do_not_override_the_version(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setenv("FREEFALL_VERSION", "9.9.9")
+    monkeypatch.setenv("AIRFLOW_VERSION", "9.9.9")
 
     assert version.read_version(tmp_path) == version.UNKNOWN_VERSION
 
@@ -86,8 +86,8 @@ def test_environment_variables_do_not_override_the_version(
 @pytest.mark.parametrize(
     "text",
     [
-        "[tool]\nname = 'freefall'\n",
-        "[project]\nname = 'freefall'\n",
+        "[tool]\nname = 'airflow'\n",
+        "[project]\nname = 'airflow'\n",
         "[project]\nversion = 2\n",
         "[project]\nversion = 'latest'\n",
         '[project]\nversion = "0.2.0\\nextra"\n',

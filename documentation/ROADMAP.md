@@ -31,7 +31,7 @@ or changing time and cost ceilings.
 
 ### M0: Reliable core (target 2026-12-31)
 
-Goal: Freefall never acts after a stop, approvals match the exact action, local privacy defaults
+Goal: Airflow never acts after a stop, approvals match the exact action, local privacy defaults
 fail closed, and speed numbers are honest. No new platform starts before this foundation holds.
 Reliability additions already in the tree have automated tests but still need live verification.
 
@@ -110,7 +110,7 @@ the Mac before any number or claim about them is published.
 | Judge | Typed questions with a time limit and a local fallback (`runtime/judge/`, `runtime/judging/`). | The thresholds and the model's answers against the live services. See [JUDGE.md](JUDGE.md). |
 | Background | Working in a window that is not in front, now on by default (`background.enabled: true`). | The background task battery with the witness, in both app orders. |
 | App notes | Standing per-app preferences the planner follows (`runtime/appnotes/`). | The planner following them in a real app. |
-| MCP server | Driving Freefall from another agent (`runtime/mcp/`, [MCP.md](MCP.md)). | A client session on the real Mac. |
+| MCP server | Driving Airflow from another agent (`runtime/mcp/`, [MCP.md](MCP.md)). | A client session on the real Mac. |
 
 ## Recommended order now
 

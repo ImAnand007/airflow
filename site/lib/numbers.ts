@@ -1,4 +1,4 @@
-/** Historical Freefall results from documentation/CHANGELOG.md (18 dec 2026). */
+/** Historical Airflow results from documentation/CHANGELOG.md (18 dec 2026). */
 export type RowId = "spoken" | "spanish" | "english" | "written" | "run1" | "run2" | "run3" | "run4" | "finderFirst" | "ownOrder";
 export type ChoiceId = "spoken" | "apps" | "web" | "sight" | "clicks" | "difficult" | "background";
 export type ResultRow = { id: RowId; passed: number; total: number };

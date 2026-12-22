@@ -60,7 +60,7 @@ def make_context(tmp_path: Path, tools: FakeHarnessTools) -> verify_offline_dmg.
     harness = root / verify_offline_dmg.HARNESS_SOURCE
     harness.parent.mkdir(parents=True)
     harness.write_text("", encoding="utf-8")
-    image = tmp_path / "Freefall-0.2.0-offline.dmg"
+    image = tmp_path / "Airflow-0.2.0-offline.dmg"
     image.write_bytes(b"disk image")
     parent = tmp_path / "scratch"
     parent.mkdir()
@@ -74,7 +74,7 @@ def test_successful_verification_forwards_exact_sanitized_metrics(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     output = "\n".join([
-        "/Volumes/private-bundle/Freefall.app/Contents/Resources/model.bin",
+        "/Volumes/private-bundle/Airflow.app/Contents/Resources/model.bin",
         *METRICS,
         "bundle_path=/tmp/private-workspace",
     ]) + "\n"
@@ -122,7 +122,7 @@ def test_malformed_or_untrusted_metric_output_is_not_forwarded(
 def test_failed_harness_does_not_print_untrusted_stdout_or_metric_values(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    output = "/Volumes/private-bundle/Freefall.app\n" + "\n".join(METRICS) + "\n"
+    output = "/Volumes/private-bundle/Airflow.app\n" + "\n".join(METRICS) + "\n"
     tools = FakeHarnessTools(harness_output=output, harness_returncode=7)
     context = make_context(tmp_path, tools)
 

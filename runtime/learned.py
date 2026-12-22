@@ -31,7 +31,7 @@ def _shared(request: LearnedRequest) -> int | None:
 
 def _known(shared: int | None) -> wire.Learned:
     """How many skills of the person can run in each app, the app with more of them first, and how many more can run
-    because they came with Freefall."""
+    because they came with Airflow."""
     from .world import layers, store
 
     world = store.load()

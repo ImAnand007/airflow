@@ -5,8 +5,8 @@ from runtime.session import MAX_LOG_BYTES, append_jsonl
 
 
 def test_malformed_max_bytes_falls_back_to_the_default_limit(monkeypatch, tmp_path):
-    monkeypatch.setenv("FREEFALL_LOG_MAX_BYTES", "not-a-number")
-    monkeypatch.setenv("FREEFALL_LOG_BACKUPS", "1")
+    monkeypatch.setenv("AIRFLOW_LOG_MAX_BYTES", "not-a-number")
+    monkeypatch.setenv("AIRFLOW_LOG_BACKUPS", "1")
     path = tmp_path / "decisions.jsonl"
     oversized = {"i": 0, "pad": "x" * (MAX_LOG_BYTES + 1)}
 
@@ -18,8 +18,8 @@ def test_malformed_max_bytes_falls_back_to_the_default_limit(monkeypatch, tmp_pa
 
 
 def test_malformed_backups_falls_back_and_keeps_rotation(monkeypatch, tmp_path):
-    monkeypatch.setenv("FREEFALL_LOG_MAX_BYTES", "120")
-    monkeypatch.setenv("FREEFALL_LOG_BACKUPS", "many")
+    monkeypatch.setenv("AIRFLOW_LOG_MAX_BYTES", "120")
+    monkeypatch.setenv("AIRFLOW_LOG_BACKUPS", "many")
     path = tmp_path / "decisions.jsonl"
 
     for index in range(20):
@@ -31,8 +31,8 @@ def test_malformed_backups_falls_back_and_keeps_rotation(monkeypatch, tmp_path):
 
 
 def test_huge_backups_is_bounded_to_the_safe_default(monkeypatch, tmp_path):
-    monkeypatch.setenv("FREEFALL_LOG_MAX_BYTES", "120")
-    monkeypatch.setenv("FREEFALL_LOG_BACKUPS", "9" * 5000)
+    monkeypatch.setenv("AIRFLOW_LOG_MAX_BYTES", "120")
+    monkeypatch.setenv("AIRFLOW_LOG_BACKUPS", "9" * 5000)
     path = tmp_path / "decisions.jsonl"
 
     for index in range(8):
@@ -44,8 +44,8 @@ def test_huge_backups_is_bounded_to_the_safe_default(monkeypatch, tmp_path):
 
 
 def test_negative_backups_falls_back_without_disabling_rotation(monkeypatch, tmp_path):
-    monkeypatch.setenv("FREEFALL_LOG_MAX_BYTES", "120")
-    monkeypatch.setenv("FREEFALL_LOG_BACKUPS", "-5")
+    monkeypatch.setenv("AIRFLOW_LOG_MAX_BYTES", "120")
+    monkeypatch.setenv("AIRFLOW_LOG_BACKUPS", "-5")
     path = tmp_path / "decisions.jsonl"
 
     for index in range(12):
@@ -57,8 +57,8 @@ def test_negative_backups_falls_back_without_disabling_rotation(monkeypatch, tmp
 
 
 def test_zero_backups_removes_older_rotations(monkeypatch, tmp_path):
-    monkeypatch.setenv("FREEFALL_LOG_MAX_BYTES", "120")
-    monkeypatch.setenv("FREEFALL_LOG_BACKUPS", "0")
+    monkeypatch.setenv("AIRFLOW_LOG_MAX_BYTES", "120")
+    monkeypatch.setenv("AIRFLOW_LOG_BACKUPS", "0")
     path = tmp_path / "decisions.jsonl"
     rotation = tmp_path / "decisions.jsonl.1"
     path.write_text("old\n", encoding="utf-8")
@@ -72,8 +72,8 @@ def test_zero_backups_removes_older_rotations(monkeypatch, tmp_path):
 
 
 def test_append_preserves_an_unrelated_unicode_suffix_file(monkeypatch, tmp_path):
-    monkeypatch.setenv("FREEFALL_LOG_MAX_BYTES", "1000")
-    monkeypatch.setenv("FREEFALL_LOG_BACKUPS", "2")
+    monkeypatch.setenv("AIRFLOW_LOG_MAX_BYTES", "1000")
+    monkeypatch.setenv("AIRFLOW_LOG_BACKUPS", "2")
     path = tmp_path / "decisions.jsonl"
     unrelated = tmp_path / "decisions.jsonl.\u00b2"
     unrelated.write_text("keep\n", encoding="utf-8")

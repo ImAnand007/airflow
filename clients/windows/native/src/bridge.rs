@@ -24,7 +24,7 @@ struct RawRequest {
 
 /// Run one operation and write its answer into `reply`.
 ///
-/// The caller owns a successful answer and must release it with `freefall_reply_free`.
+/// The caller owns a successful answer and must release it with `airflow_reply_free`.
 /// A non-zero status means nothing was written.
 ///
 /// # Safety
@@ -32,7 +32,7 @@ struct RawRequest {
 /// `operation` and `payload` must point to readable memory of the given lengths, and `reply`
 /// must be null or point to writable memory for one `Reply`.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn freefall_call(
+pub unsafe extern "C" fn airflow_call(
     operation: *const u8,
     operation_length: usize,
     payload: *const u8,
@@ -60,7 +60,7 @@ pub unsafe extern "C" fn freefall_call(
     }
 }
 
-/// Release the answer of one successful `freefall_call`.
+/// Release the answer of one successful `airflow_call`.
 ///
 /// The reply is cleared before its bytes are dropped, so releasing it again does nothing.
 ///
@@ -68,7 +68,7 @@ pub unsafe extern "C" fn freefall_call(
 ///
 /// `reply` must be null or the reply of a successful call that was never freed.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn freefall_reply_free(reply: *mut Reply) {
+pub unsafe extern "C" fn airflow_reply_free(reply: *mut Reply) {
     if reply.is_null() {
         return;
     }
@@ -152,7 +152,7 @@ mod tests {
 
     fn raw_call(operation: &[u8], payload: &[u8], reply: *mut Reply) -> i32 {
         unsafe {
-            freefall_call(
+            airflow_call(
                 operation.as_ptr(),
                 operation.len(),
                 payload.as_ptr(),
@@ -166,7 +166,7 @@ mod tests {
         let mut reply = empty_reply();
         let status = raw_call(operation, payload, &mut reply);
 
-        unsafe { freefall_reply_free(&mut reply) };
+        unsafe { airflow_reply_free(&mut reply) };
 
         status
     }
@@ -180,7 +180,7 @@ mod tests {
             _ => Vec::new(),
         };
 
-        unsafe { freefall_reply_free(&mut reply) };
+        unsafe { airflow_reply_free(&mut reply) };
 
         (status, answer)
     }
@@ -222,7 +222,7 @@ mod tests {
         let operation = b"system.version";
 
         let status = unsafe {
-            freefall_call(
+            airflow_call(
                 operation.as_ptr(),
                 MAXIMUM_MESSAGE_BYTES + 1,
                 b"{}".as_ptr(),
@@ -241,7 +241,7 @@ mod tests {
         let operation = b"system.version";
 
         let status = unsafe {
-            freefall_call(
+            airflow_call(
                 operation.as_ptr(),
                 operation.len(),
                 b"{}".as_ptr(),
@@ -259,7 +259,7 @@ mod tests {
         let operation = b"system.version";
 
         let status = unsafe {
-            freefall_call(
+            airflow_call(
                 operation.as_ptr(),
                 operation.len(),
                 ptr::null(),
@@ -276,15 +276,15 @@ mod tests {
         let mut reply = empty_reply();
         assert_eq!(raw_call(b"system.version", b"{}", &mut reply), STATUS_OK);
 
-        unsafe { freefall_reply_free(&mut reply) };
+        unsafe { airflow_reply_free(&mut reply) };
         assert!(reply.data.is_null());
         assert_eq!(reply.length, 0);
 
-        unsafe { freefall_reply_free(&mut reply) };
+        unsafe { airflow_reply_free(&mut reply) };
     }
 
     #[test]
     fn freeing_a_null_reply_does_nothing() {
-        unsafe { freefall_reply_free(ptr::null_mut()) };
+        unsafe { airflow_reply_free(ptr::null_mut()) };
     }
 }

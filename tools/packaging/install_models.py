@@ -280,7 +280,7 @@ def main(argv: Sequence[str] | None = None,
         if arguments.archives is not None:
             installed = install_models(missing, arguments.archives, arguments.root)
         else:
-            with tempfile.TemporaryDirectory(prefix="freefall-models-download-") as folder:
+            with tempfile.TemporaryDirectory(prefix="airflow-models-download-") as folder:
                 _download_packs(tag, missing, folder, run)
                 installed = install_models(missing, folder, arguments.root)
     except (InstallError, OSError) as error:

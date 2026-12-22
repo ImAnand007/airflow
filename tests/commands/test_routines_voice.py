@@ -43,7 +43,7 @@ def save_routine(name, *steps, app="com.apple.Notes", place=None):
 
 
 def test_a_saved_step_without_its_execution_snapshot_hands_back(tmp_path, monkeypatch):
-    monkeypatch.setenv("FREEFALL_ROUTINES", str(tmp_path / "routines.json"))
+    monkeypatch.setenv("AIRFLOW_ROUTINES", str(tmp_path / "routines.json"))
     text = "clear the list"
     command, executor, session = make_live({text: [(0, "other", BRAIN, None, text)]}, actions=[action("press #1")])
     command.site = "https://example.test/"
@@ -59,7 +59,7 @@ def test_a_saved_step_without_its_execution_snapshot_hands_back(tmp_path, monkey
 
 
 def test_typing_without_its_execution_snapshot_is_not_recorded_as_a_target(tmp_path, monkeypatch):
-    monkeypatch.setenv("FREEFALL_ROUTINES", str(tmp_path / "routines.json"))
+    monkeypatch.setenv("AIRFLOW_ROUTINES", str(tmp_path / "routines.json"))
     text = "search coffee"
     command, executor, session = make_live({text: [(0, "other", BRAIN, None, text)]},
                                            actions=[action('type #2 "coffee"')])
@@ -80,7 +80,7 @@ def test_typing_without_its_execution_snapshot_is_not_recorded_as_a_target(tmp_p
 
 
 def test_a_routine_called_clear_everything_is_not_consumed_as_memory(tmp_path, monkeypatch, screen):
-    monkeypatch.setenv("FREEFALL_ROUTINES", str(tmp_path / "routines.json"))
+    monkeypatch.setenv("AIRFLOW_ROUTINES", str(tmp_path / "routines.json"))
     save_routine("clear everything", RoutineStep("open_app", text="Notes"), place="Notes")
     screen.app["pid"] = 123
     screen.binding = Binding("window")
@@ -92,7 +92,7 @@ def test_a_routine_called_clear_everything_is_not_consumed_as_memory(tmp_path, m
 
 
 def test_a_risky_task_is_not_saved(tmp_path, monkeypatch):
-    monkeypatch.setenv("FREEFALL_ROUTINES", str(tmp_path / "routines.json"))
+    monkeypatch.setenv("AIRFLOW_ROUTINES", str(tmp_path / "routines.json"))
     text = "clear everything"
     command, executor, session = make_live({text: [(0, "other", BRAIN, None, text)]},
                                            actions=[action("key cmd+delete")])
@@ -106,7 +106,7 @@ def test_a_risky_task_is_not_saved(tmp_path, monkeypatch):
 
 
 def test_saving_with_nothing_finished_says_so(tmp_path, monkeypatch):
-    monkeypatch.setenv("FREEFALL_ROUTINES", str(tmp_path / "routines.json"))
+    monkeypatch.setenv("AIRFLOW_ROUTINES", str(tmp_path / "routines.json"))
     command, executor, session = make_live()
 
     command.start()
@@ -117,7 +117,7 @@ def test_saving_with_nothing_finished_says_so(tmp_path, monkeypatch):
 
 
 def test_saving_in_spanish_confirms_in_spanish(tmp_path, monkeypatch):
-    monkeypatch.setenv("FREEFALL_ROUTINES", str(tmp_path / "routines.json"))
+    monkeypatch.setenv("AIRFLOW_ROUTINES", str(tmp_path / "routines.json"))
     text = "abrí notas"
     command, executor, session = make_live({text: [(0, "open", READY, NOTES, "abrí notas")]})
     command.site = "https://example.test/"
@@ -132,7 +132,7 @@ def test_saving_in_spanish_confirms_in_spanish(tmp_path, monkeypatch):
 
 
 def test_running_an_unknown_name_says_so(tmp_path, monkeypatch):
-    monkeypatch.setenv("FREEFALL_ROUTINES", str(tmp_path / "routines.json"))
+    monkeypatch.setenv("AIRFLOW_ROUTINES", str(tmp_path / "routines.json"))
     command, executor, session = make_live()
 
     command.start()
@@ -143,7 +143,7 @@ def test_running_an_unknown_name_says_so(tmp_path, monkeypatch):
 
 
 def test_a_routine_of_another_app_is_left_to_the_planner(tmp_path, monkeypatch):
-    monkeypatch.setenv("FREEFALL_ROUTINES", str(tmp_path / "routines.json"))
+    monkeypatch.setenv("AIRFLOW_ROUTINES", str(tmp_path / "routines.json"))
     save_routine("notes opener", RoutineStep("open_app", text="Notes"), app="com.apple.Other")
     cloud = Cloud([action("press #1")])
     command, executor, session = make_live(cloud=cloud)
@@ -157,7 +157,7 @@ def test_a_routine_of_another_app_is_left_to_the_planner(tmp_path, monkeypatch):
 
 
 def test_a_step_that_no_longer_matches_hands_the_rest_to_the_planner(tmp_path, monkeypatch, screen):
-    monkeypatch.setenv("FREEFALL_ROUTINES", str(tmp_path / "routines.json"))
+    monkeypatch.setenv("AIRFLOW_ROUTINES", str(tmp_path / "routines.json"))
     save_routine("save note", RoutineStep("open_app", text="Notes"), RoutineStep("press", "button", "Save"),
                  place="Notes")
     screen.app["pid"] = 123
@@ -177,7 +177,7 @@ def test_a_step_that_no_longer_matches_hands_the_rest_to_the_planner(tmp_path, m
 
 
 def test_the_stop_flag_ends_a_replay_at_once(tmp_path, monkeypatch):
-    monkeypatch.setenv("FREEFALL_ROUTINES", str(tmp_path / "routines.json"))
+    monkeypatch.setenv("AIRFLOW_ROUTINES", str(tmp_path / "routines.json"))
     save_routine("notes twice", RoutineStep("open_app", text="Notes"), RoutineStep("open_app", text="Notes"))
     command, executor, session = make_live()
 
@@ -189,7 +189,7 @@ def test_the_stop_flag_ends_a_replay_at_once(tmp_path, monkeypatch):
 
 
 def test_a_stopped_save_does_not_write_a_routine(tmp_path, monkeypatch):
-    monkeypatch.setenv("FREEFALL_ROUTINES", str(tmp_path / "routines.json"))
+    monkeypatch.setenv("AIRFLOW_ROUTINES", str(tmp_path / "routines.json"))
     text = "open notes"
     command, executor, session = make_live({text: [(0, "open", READY, NOTES, text)]})
     command.finish(text, "en")
@@ -202,7 +202,7 @@ def test_a_stopped_save_does_not_write_a_routine(tmp_path, monkeypatch):
 
 
 def test_voice_save_preserves_routines_added_after_an_earlier_save(tmp_path, monkeypatch):
-    monkeypatch.setenv("FREEFALL_ROUTINES", str(tmp_path / "routines.json"))
+    monkeypatch.setenv("AIRFLOW_ROUTINES", str(tmp_path / "routines.json"))
     text = "open notes"
     command, executor, session = make_live({text: [(0, "open", READY, NOTES, text)]})
     command.site = "https://example.test/"
@@ -220,7 +220,7 @@ def test_voice_save_preserves_routines_added_after_an_earlier_save(tmp_path, mon
 
 
 def test_a_planner_marker_hands_back_the_routine_name(tmp_path, monkeypatch):
-    monkeypatch.setenv("FREEFALL_ROUTINES", str(tmp_path / "routines.json"))
+    monkeypatch.setenv("AIRFLOW_ROUTINES", str(tmp_path / "routines.json"))
     save_routine("organize folders", RoutineStep("planner"))
     cloud = Cloud([action("press #1")])
     command, executor, session = make_live(cloud=cloud)
@@ -232,7 +232,7 @@ def test_a_planner_marker_hands_back_the_routine_name(tmp_path, monkeypatch):
 
 
 def test_a_routine_request_reconciles_before_draining_superseded_actions(tmp_path, monkeypatch):
-    monkeypatch.setenv("FREEFALL_ROUTINES", str(tmp_path / "routines.json"))
+    monkeypatch.setenv("AIRFLOW_ROUTINES", str(tmp_path / "routines.json"))
     text = "run saved task"
     save_routine("saved task", RoutineStep("planner"))
     cloud = Cloud([action("press #1")])
@@ -253,7 +253,7 @@ def test_a_routine_request_reconciles_before_draining_superseded_actions(tmp_pat
 
 
 def test_a_routine_does_not_replay_on_a_different_site(tmp_path, monkeypatch, screen):
-    monkeypatch.setenv("FREEFALL_ROUTINES", str(tmp_path / "routines.json"))
+    monkeypatch.setenv("AIRFLOW_ROUTINES", str(tmp_path / "routines.json"))
     routine = Routine("visit", "com.apple.Notes", "https://first.test/", "en",
                       (RoutineStep("key", text="enter"),))
     store.RoutineStore().put(routine)
@@ -269,7 +269,7 @@ def test_a_routine_does_not_replay_on_a_different_site(tmp_path, monkeypatch, sc
 
 
 def test_a_routine_stops_if_the_window_changes_between_steps(tmp_path, monkeypatch, screen):
-    monkeypatch.setenv("FREEFALL_ROUTINES", str(tmp_path / "routines.json"))
+    monkeypatch.setenv("AIRFLOW_ROUTINES", str(tmp_path / "routines.json"))
     routine = Routine("visit", "com.apple.Notes", "https://first.test/", "en",
                       (RoutineStep("key", text="enter"), RoutineStep("key", text="cmd+l")))
     store.RoutineStore().put(routine)

@@ -1,5 +1,5 @@
 # Benchmarks
-Freefall's task benchmark runs one request and checks the state it leaves on the Mac or in a local
+Airflow's task benchmark runs one request and checks the state it leaves on the Mac or in a local
 page. `benchmark/tasks.py` holds the runner, the checks and the loader. The checked-in task sets
 are:
 
@@ -153,7 +153,7 @@ timings for 48,160 button screens with the same twelve synthetic actions repeate
 language). It is limited to smoke testing and in-memory simulated inputs.
 
 ## Offline speed benchmark
-`benchmark/speed/` measures how long Freefall itself takes, from the end of speech to the first
+`benchmark/speed/` measures how long Airflow itself takes, from the end of speech to the first
 action and to done, with the parts that are slow and outside its code simulated. It runs the real
 session loop, action parser and safety rules, and replaces only the brain, the app and the
 executor with stand-ins (`benchmark/speed/fakes.py`); no Mac is driven, no model or network is
@@ -351,7 +351,7 @@ rows by provider, model, routing and modality (`text` or `picture`). It reports 
 are never treated as zero. It does not read the metrics database and does not measure task success
 or action validity.
 
-Direct HTTP planner calls append metadata-only rows to `logs/usage.jsonl` (`FREEFALL_LOGS` changes
+Direct HTTP planner calls append metadata-only rows to `logs/usage.jsonl` (`AIRFLOW_LOGS` changes
 the directory). In the normal runtime path, `Dispatch` copies each planner, disables its direct
 usage-log write and records metadata events in the local metrics database (`usage.sqlite3`) when
 recording is enabled. The database events use `first_ms` for first-token or first-action time,

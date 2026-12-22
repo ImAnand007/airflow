@@ -1,6 +1,6 @@
 # Security
 
-Freefall controls the mouse, keyboard and files, and can potentially spend money. A security
+Airflow controls the mouse, keyboard and files, and can potentially spend money. A security
 failure could send a message, delete files or pay for something on the user's behalf. The controls
 below reduce that risk; no safeguard guarantees that an unintended action can never happen.
 
@@ -76,15 +76,15 @@ tab than requested, and using credentials or tokens the app should not touch.
 - **Explicit egress.** The cloud planner, including a subscription CLI chosen by the user, is
   opt-in. A saved `"cloud": false` keeps planning local even if an account is named or a stored key
   exists; with no saved cloud choice, naming an account is consent, while the terminal `auto`
-  account needs `OPENROUTER_API_KEY` in Freefall's keychain and the Mac app requires an explicit
+  account needs `OPENROUTER_API_KEY` in Airflow's keychain and the Mac app requires an explicit
   account choice. An account names a vendor from `data/providers.yaml` (or a `vendor:model` spec),
   validated before use. Stored API
   keys live in the login keychain, not in a project file; usage logs keep
   timings, tokens and cost without payloads. Runtime JSONL logs are owner-only and reject symlinks,
   hard links, special files and foreign ownership; trace files are created owner-only with
-  exclusive creation and no symlink following. Opt-in `FREEFALL_LOG=full` and `FREEFALL_TRACE` can
+  exclusive creation and no symlink following. Opt-in `AIRFLOW_LOG=full` and `AIRFLOW_TRACE` can
   contain payloads. [PRIVACY.md](PRIVACY.md) lists every field, setting and logging path.
-- **Partial and draft requests.** With the cloud planner enabled, Freefall can send a request
+- **Partial and draft requests.** With the cloud planner enabled, Airflow can send a request
   while the user is still speaking. A text task draft (`draft.enabled`, off as shipped and
   suppressed while `planner_conversation` is on) sends the current partial transcript and the
   screen read taken when speech began, after unchanged-screen and sensitive-content
@@ -141,7 +141,7 @@ tab than requested, and using credentials or tokens the app should not touch.
   point, or the accessibility name for an icon with no text. Ambiguous or out-of-window points are
   refused. Direct mode rejects unreadable points. A readable area can have no text, so a visual
   action can still miss the intended object. The executor checks the point again before acting.
-- **A live conversation.** With `conversation` set to `gemini` or `openai`, Freefall streams the
+- **A live conversation.** With `conversation` set to `gemini` or `openai`, Airflow streams the
   microphone audio to that provider and follows the turn as it happens. While its `look_always`
   setting is on (the default) it sends the provider pictures of the front window through the same
   picture gate as above (governed by `look.strict`), and the short answers
@@ -174,7 +174,7 @@ tab than requested, and using credentials or tokens the app should not touch.
   credentials or sign in on its own; connecting a subscription runs the official CLI login flow
   only when the user asks for it. The planner CLI receives only an allowlisted subset of the
   inherited environment: `HOME`, `PATH`, `USER`, `TMPDIR`, locale variables, proxy and certificate
-  variables, and `CLAUDE_CONFIG_DIR` or `CODEX_HOME` when present. Other variables from Freefall's
+  variables, and `CLAUDE_CONFIG_DIR` or `CODEX_HOME` when present. Other variables from Airflow's
   environment are not passed; the allowlist limits what the child inherits, not the CLI's own
   network access.
 
@@ -188,7 +188,7 @@ guard cannot be installed, as described above. Microphone is required for listen
 Recording is optional and is used only by local OCR and the picture path. Automation is requested
 when a browser is scripted, and a denied request falls back to opening the page in a new tab.
 The macOS client and `--doctor` report missing permissions, and the client opens the matching
-System Settings pane; macOS grants and revokes them, not Freefall.
+System Settings pane; macOS grants and revokes them, not Airflow.
 
 These are access checks, not a sandbox. A granted permission lets the process use the ability macOS
 allows, which can be attributed to the terminal or app that launched it, and the safety gate and

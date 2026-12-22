@@ -60,7 +60,7 @@ class AliasRouter(FakeRouter):
 def recall_file(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[str]:
     """Point recall at a temporary file for one test."""
     path = tmp_path / "recall.json"
-    monkeypatch.setenv("FREEFALL_RECALL", str(path))
+    monkeypatch.setenv("AIRFLOW_RECALL", str(path))
     yield str(path)
 
 

@@ -81,7 +81,7 @@ class BoardSession(Session):
 
 def sight_command(monkeypatch, request, brain, table=None):
     """Build a live command over the pinned board with a picture taken during speech."""
-    monkeypatch.setenv("FREEFALL_LOOK", "1")
+    monkeypatch.setenv("AIRFLOW_LOOK", "1")
     monkeypatch.setattr(session_mod, "watches", lambda: None)
     draft = {"enabled": False, "sight": True, "quiet_ms": 120, "max_calls": 3}
     monkeypatch.setattr(live_mod, "config", lambda: {"soft_close_ms": 160, "min_word_confidence": 0.85,

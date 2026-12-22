@@ -39,7 +39,7 @@ langid_words: [ja, 'on', ei, se, joka, tämä, minun, sinun, kun, avaa, soita, h
 readout_question: "Mitä arvoa pitäisi muuttaa ja mikä on tavoitearvo?"
 answers:
   no_evidence: 'näyttö ei näytä sitä, mitä väitettiin: se on ehkä luettava tai katsottava ensin'
-wake: [hei freefall]
+wake: [hei airflow]
 fast:
   hearing_question: "Voitko toistaa nimen?"
   topic_modifiers: ["tätä", "tuota", "tästä", "siitä"]

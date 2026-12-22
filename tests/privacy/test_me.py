@@ -18,12 +18,12 @@ from tests.support.providers_fakes import FakeProcess, FakeRunner
 
 @pytest.fixture(autouse=True)
 def no_me(monkeypatch):
-    """Every test starts with no file: the ones that need one point FREEFALL_ME at it."""
-    monkeypatch.delenv("FREEFALL_ME", raising=False)
+    """Every test starts with no file: the ones that need one point AIRFLOW_ME at it."""
+    monkeypatch.delenv("AIRFLOW_ME", raising=False)
     monkeypatch.delenv("CHE_ME", raising=False)
     me.reload()
     yield
-    monkeypatch.delenv("FREEFALL_ME", raising=False)
+    monkeypatch.delenv("AIRFLOW_ME", raising=False)
     monkeypatch.delenv("CHE_ME", raising=False)
     me.reload()
 
@@ -107,7 +107,7 @@ def test_renumber_keeps_a_remembered_secret_number():
 
 
 def test_keys_lists_names_only_and_a_missing_file_has_none(tmp_path, monkeypatch):
-    monkeypatch.setenv("FREEFALL_ME", str(tmp_path / "me.yaml"))
+    monkeypatch.setenv("AIRFLOW_ME", str(tmp_path / "me.yaml"))
     me.reload()
     assert me.keys() == []
 
@@ -129,7 +129,7 @@ def test_a_profile_only_in_the_older_folder_is_still_read(tmp_path, monkeypatch)
 
 
 def test_a_numeric_value_is_read_as_its_text(tmp_path, monkeypatch):
-    monkeypatch.setenv("FREEFALL_ME", str(tmp_path / "me.yaml"))
+    monkeypatch.setenv("AIRFLOW_ME", str(tmp_path / "me.yaml"))
     (tmp_path / "me.yaml").write_text("phone: 1234\n", encoding="utf-8")
     me.reload()
     assert me.profile() == {"phone": "1234"}

@@ -53,10 +53,10 @@ def test_two_prompt_files_with_the_same_signature_keep_their_own_text() -> None:
 
 
 def test_system_prompt_reapplies_the_look_filter_without_caching_the_result(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("FREEFALL_LOOK", "1")
+    monkeypatch.setenv("AIRFLOW_LOOK", "1")
     with_look = system_prompt()
 
-    monkeypatch.setenv("FREEFALL_LOOK", "0")
+    monkeypatch.setenv("AIRFLOW_LOOK", "0")
     without_look = system_prompt()
 
     assert system_prompt() == without_look
@@ -65,7 +65,7 @@ def test_system_prompt_reapplies_the_look_filter_without_caching_the_result(monk
 
 
 def test_every_line_about_pictures_is_left_out_when_none_is_sent(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("FREEFALL_LOOK", "1")
+    monkeypatch.setenv("AIRFLOW_LOOK", "1")
     with_look, without_look = system_prompt(), system_prompt(allow_picture=False)
 
     assert all(any(line.startswith(start) for line in with_look.splitlines()) for start in PICTURE_LINES)

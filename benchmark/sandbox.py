@@ -3,7 +3,7 @@ from __future__ import annotations
 import os
 import shutil
 
-NAME = "freefall-benchmark-sandbox"
+NAME = "airflow-benchmark-sandbox"
 SEED_FILES = ("alpha.txt", "beta.txt", "gamma.txt")
 
 

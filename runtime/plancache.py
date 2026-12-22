@@ -219,7 +219,7 @@ def _from_dict(data) -> Plan | None:
 
 
 def configured_path() -> str:
-    """The plans file path: FREEFALL_PLANS when set, else the Freefall app-support file."""
+    """The plans file path: AIRFLOW_PLANS when set, else the Airflow app-support file."""
     chosen = environment.variable("PLANS")
     if chosen:
         return os.path.expanduser(chosen)
@@ -228,7 +228,7 @@ def configured_path() -> str:
 
 
 class PlanCache:
-    """The plans of one Mac, at `path` or FREEFALL_PLANS or the app-support default.
+    """The plans of one Mac, at `path` or AIRFLOW_PLANS or the app-support default.
 
     The plans are held in recency order: the most recently learnt or used last, so the least
     recently used are the ones dropped when the cache is full and `forget_last` is a pop.

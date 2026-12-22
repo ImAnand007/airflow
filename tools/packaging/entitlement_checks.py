@@ -11,7 +11,7 @@ from xml.parsers.expat import ExpatError
 
 from tools.packaging.runtime_archive import RuntimeBinary
 
-APP_NAME = "Freefall.app"
+APP_NAME = "Airflow.app"
 CODESIGN = "/usr/bin/codesign"
 PACKAGING = os.path.dirname(os.path.abspath(__file__))
 APP_ENTITLEMENTS = os.path.join(PACKAGING, "app.entitlements")

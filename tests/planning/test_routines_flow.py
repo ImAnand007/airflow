@@ -6,7 +6,7 @@ SEARCH = Element(1, "AXSearchField", "searchfield", "Buscar")
 
 
 def test_a_saved_task_replays_from_its_name(tmp_path, monkeypatch):
-    monkeypatch.setenv("FREEFALL_ROUTINES", str(tmp_path / "routines.json"))
+    monkeypatch.setenv("AIRFLOW_ROUTINES", str(tmp_path / "routines.json"))
     name = request.save_request("Che, guardá esto como comprar café", "es")
     assert name == "comprar cafe"
 

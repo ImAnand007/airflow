@@ -4,7 +4,7 @@ use std::sync::mpsc::channel;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use freefall_transport::{RecordSink, RecordSource, Transport};
+use airflow_transport::{RecordSink, RecordSource, Transport};
 
 const WAIT: Duration = Duration::from_secs(5);
 

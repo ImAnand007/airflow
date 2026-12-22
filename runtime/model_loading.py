@@ -28,7 +28,7 @@ def _load_in_parallel(loaders: list[tuple[str, Callable[[], object]]]) -> dict[s
         except BaseException as error:  # noqa: BLE001  kept here, raised once every thread has ended
             errors[name] = error
 
-    threads = [threading.Thread(target=run, args=(name, loader), name=f"freefall-load-{name}", daemon=True)
+    threads = [threading.Thread(target=run, args=(name, loader), name=f"airflow-load-{name}", daemon=True)
                for name, loader in loaders]
     for thread in threads:
         thread.start()

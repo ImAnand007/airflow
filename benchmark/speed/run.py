@@ -49,7 +49,7 @@ def summarize(timings: list[Timings]) -> dict:
 def main(argv: list[str] | None = None) -> int:
     """Run every scenario, write the raw runs and print the two summary tables."""
     args = _parse_args(argv)
-    os.environ["FREEFALL_WORLD"] = "0"       # made-up tasks teach nothing to this Mac
+    os.environ["AIRFLOW_WORLD"] = "0"       # made-up tasks teach nothing to this Mac
     reports = {scenario.name: measure(scenario, runs=args.runs, seed=args.seed,
                                       first_line_ms=args.first_line_ms, line_gap_ms=args.line_gap_ms,
                                       app_delay_ms=args.app_delay_ms)

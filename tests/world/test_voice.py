@@ -39,8 +39,8 @@ class Command:
 
 @pytest.fixture(autouse=True)
 def world_file(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    monkeypatch.setenv("FREEFALL_WORLD", "1")
-    monkeypatch.setenv("FREEFALL_WORLD_FILE", str(tmp_path / "world.yaml"))
+    monkeypatch.setenv("AIRFLOW_WORLD", "1")
+    monkeypatch.setenv("AIRFLOW_WORLD_FILE", str(tmp_path / "world.yaml"))
 
 
 def learn(app: Settings) -> str:

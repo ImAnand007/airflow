@@ -1,6 +1,6 @@
 # Checking results with a fast model
 
-Freefall can ask a small model a typed question about the screen, with a time limit and a
+Airflow can ask a small model a typed question about the screen, with a time limit and a
 deterministic local answer when the model is too slow or unavailable. It is on by default.
 
 ## Questions

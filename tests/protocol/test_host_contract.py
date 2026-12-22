@@ -93,6 +93,6 @@ def test_factory_refuses_a_platform_without_a_host(platform: str) -> None:
         host._make(platform)
 
     message = str(raised.value)
-    assert "Freefall" in message
+    assert "Airflow" in message
     assert platform in message
     assert "PORTING.md" in message

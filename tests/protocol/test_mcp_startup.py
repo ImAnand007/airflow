@@ -35,7 +35,7 @@ def observe_error(error: Exception) -> dict:
 
 
 @pytest.mark.parametrize("error", [PermissionError(MISSING_PERMISSION), BrainError("the local selector is missing")])
-def test_the_agent_is_told_what_is_missing_when_freefall_cannot_start(error: Exception) -> None:
+def test_the_agent_is_told_what_is_missing_when_airflow_cannot_start(error: Exception) -> None:
     assert observe_error(error) == {"code": wire.INTERNAL_ERROR, "message": str(error)}
 
 

@@ -41,7 +41,7 @@ def make_checkout(tmp_path: Path) -> Path:
 
 
 def make_app_binary(root: Path) -> Path:
-    binary = root / "clients/macos/build/development/Freefall.app/Contents/MacOS/Freefall"
+    binary = root / "clients/macos/build/development/Airflow.app/Contents/MacOS/Airflow"
     write_executable(binary)
     return binary
 
@@ -51,18 +51,18 @@ def test_checkout_environment_sets_checkout_core_and_removes_setup_addresses() -
 
     environment = dev_launch.checkout_environment(
         root,
-        {"FREEFALL_SETUP_URL": "https://example.test/setup", "CHE_SETUP_URL": "https://example.test/old", "KEEP": "1"},
+        {"AIRFLOW_SETUP_URL": "https://example.test/setup", "CHE_SETUP_URL": "https://example.test/old", "KEEP": "1"},
     )
 
-    assert environment["FREEFALL_CORE_DIR"] == str(root)
-    assert environment["FREEFALL_CORE_PYTHON"] == str(root / ".venv/bin/python")
+    assert environment["AIRFLOW_CORE_DIR"] == str(root)
+    assert environment["AIRFLOW_CORE_PYTHON"] == str(root / ".venv/bin/python")
     assert environment["KEEP"] == "1"
-    assert "FREEFALL_SETUP_URL" not in environment and "CHE_SETUP_URL" not in environment
+    assert "AIRFLOW_SETUP_URL" not in environment and "CHE_SETUP_URL" not in environment
 
 
 def test_build_plan_uses_the_development_bundle_direct_binary_and_ad_hoc_signing(tmp_path: Path) -> None:
     root = make_checkout(tmp_path)
-    bundle = root / "clients/macos/build/development/Freefall.app"
+    bundle = root / "clients/macos/build/development/Airflow.app"
 
     plan = dev_launch.build_plan(root, {})
 
@@ -73,9 +73,9 @@ def test_build_plan_uses_the_development_bundle_direct_binary_and_ad_hoc_signing
         "--development",
     )
     assert plan.sign_command == ("/usr/bin/codesign", "--force", "--sign", "-", str(bundle))
-    assert plan.launch_command == (str(bundle / "Contents/MacOS/Freefall"),)
-    assert plan.environment["FREEFALL_CORE_DIR"] == str(root.resolve())
-    assert plan.environment["FREEFALL_CORE_PYTHON"] == str(root.resolve() / ".venv/bin/python")
+    assert plan.launch_command == (str(bundle / "Contents/MacOS/Airflow"),)
+    assert plan.environment["AIRFLOW_CORE_DIR"] == str(root.resolve())
+    assert plan.environment["AIRFLOW_CORE_PYTHON"] == str(root.resolve() / ".venv/bin/python")
     assert plan.missing_prerequisites == ()
 
 
@@ -85,7 +85,7 @@ def test_build_plan_never_uses_the_production_bundle_or_installed_paths(tmp_path
     plan = dev_launch.build_plan(root, {})
 
     commands = " ".join(plan.build_command + plan.sign_command + plan.launch_command)
-    assert "build/Freefall.app" not in commands
+    assert "build/Airflow.app" not in commands
     assert "Library/Application Support" not in commands
     for forbidden in ("open ", "osascript", "dmg", "rm ", "mv "):
         assert forbidden not in commands
@@ -114,7 +114,7 @@ def test_run_plan_refuses_missing_prerequisites_before_running_any_command(tmp_p
 def test_run_plan_builds_signs_and_launches_the_direct_binary_with_environment(tmp_path: Path) -> None:
     root = make_checkout(tmp_path)
     make_app_binary(root)
-    environment = {"FREEFALL_SETUP_URL": "https://example.test/setup", "HOME": "/tmp/home"}
+    environment = {"AIRFLOW_SETUP_URL": "https://example.test/setup", "HOME": "/tmp/home"}
     plan = dev_launch.build_plan(root, environment)
     runner = FakeRunner()
 
@@ -128,8 +128,8 @@ def test_run_plan_builds_signs_and_launches_the_direct_binary_with_environment(t
     ]
     launch_options = runner.calls[2][1]
     assert launch_options["env"] == plan.environment
-    assert "FREEFALL_SETUP_URL" not in launch_options["env"]
-    assert plan.environment["FREEFALL_CORE_DIR"] == str(root.resolve())
+    assert "AIRFLOW_SETUP_URL" not in launch_options["env"]
+    assert plan.environment["AIRFLOW_CORE_DIR"] == str(root.resolve())
 
 
 def test_run_plan_stops_when_the_build_fails(tmp_path: Path) -> None:
@@ -166,7 +166,7 @@ def test_dry_run_prints_the_plan_without_running_any_command(tmp_path: Path, cap
     output = capsys.readouterr().out
     assert code == 0
     assert "build-app.sh --defer-signing --development" in output
-    assert "build/development/Freefall.app" in output
+    assert "build/development/Airflow.app" in output
     assert "setup downloads disabled" in output
     assert "ready: development app uses only the checkout core" in output
     assert runner.calls == []
@@ -198,14 +198,14 @@ def test_default_environment_leaves_offline_variables_as_inherited(tmp_path: Pat
 
     plan = dev_launch.build_plan(
         root,
-        {"KEEP": "1", "FREEFALL_CLOUD": "1", "FREEFALL_MODELS_OFFLINE": "0"},
+        {"KEEP": "1", "AIRFLOW_CLOUD": "1", "AIRFLOW_MODELS_OFFLINE": "0"},
     )
 
     assert plan.is_offline is False
     assert "HF_HUB_OFFLINE" not in plan.environment
     assert "TRANSFORMERS_OFFLINE" not in plan.environment
-    assert plan.environment["FREEFALL_CLOUD"] == "1"
-    assert plan.environment["FREEFALL_MODELS_OFFLINE"] == "0"
+    assert plan.environment["AIRFLOW_CLOUD"] == "1"
+    assert plan.environment["AIRFLOW_MODELS_OFFLINE"] == "0"
     assert plan.environment["KEEP"] == "1"
 
 
@@ -215,19 +215,19 @@ def test_offline_environment_sets_offline_variables_and_keeps_other_options(tmp_
         "KEEP": "1",
         "HF_HUB_OFFLINE": "0",
         "TRANSFORMERS_OFFLINE": "0",
-        "FREEFALL_CLOUD": "1",
-        "FREEFALL_MODELS_OFFLINE": "0",
-        "FREEFALL_SETUP_URL": "https://example.test/setup",
+        "AIRFLOW_CLOUD": "1",
+        "AIRFLOW_MODELS_OFFLINE": "0",
+        "AIRFLOW_SETUP_URL": "https://example.test/setup",
     }
 
     environment = dev_launch.checkout_environment(root, inherited, is_offline=True)
 
     assert environment["HF_HUB_OFFLINE"] == "1"
     assert environment["TRANSFORMERS_OFFLINE"] == "1"
-    assert environment["FREEFALL_CLOUD"] == "0"
-    assert environment["FREEFALL_MODELS_OFFLINE"] == "1"
+    assert environment["AIRFLOW_CLOUD"] == "0"
+    assert environment["AIRFLOW_MODELS_OFFLINE"] == "1"
     assert environment["KEEP"] == "1"
-    assert "FREEFALL_SETUP_URL" not in environment
+    assert "AIRFLOW_SETUP_URL" not in environment
 
 
 def test_offline_sets_variables_only_in_the_launched_child_environment(tmp_path: Path) -> None:
@@ -252,8 +252,8 @@ def test_offline_sets_variables_only_in_the_launched_child_environment(tmp_path:
     launch_environment = runner.calls[2][1]["env"]
     assert launch_environment["HF_HUB_OFFLINE"] == "1"
     assert launch_environment["TRANSFORMERS_OFFLINE"] == "1"
-    assert launch_environment["FREEFALL_CLOUD"] == "0"
-    assert launch_environment["FREEFALL_MODELS_OFFLINE"] == "1"
+    assert launch_environment["AIRFLOW_CLOUD"] == "0"
+    assert launch_environment["AIRFLOW_MODELS_OFFLINE"] == "1"
     assert launch_environment["KEEP"] == "1"
 
 
@@ -267,8 +267,8 @@ def test_dry_run_with_offline_prints_the_offline_environment_and_limits(tmp_path
     assert code == 0
     assert "HF_HUB_OFFLINE=1" in output
     assert "TRANSFORMERS_OFFLINE=1" in output
-    assert "FREEFALL_CLOUD=0" in output
-    assert "FREEFALL_MODELS_OFFLINE=1" in output
+    assert "AIRFLOW_CLOUD=0" in output
+    assert "AIRFLOW_MODELS_OFFLINE=1" in output
     assert "project pack downloads" in output
     assert "not process network isolation or OS navigation" in output
     assert "runtime/models.py" in output

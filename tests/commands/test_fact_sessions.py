@@ -23,7 +23,7 @@ Builder = Callable[..., tuple[LiveCommand, FakeExecutor, FakeSession]]
 def support_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Path]:
     monkeypatch.setenv("HOME", str(tmp_path))
     monkeypatch.setenv("APPDATA", str(tmp_path))
-    for variable_name in ("FREEFALL_RECALL", "CHE_RECALL", "FREEFALL_MEMORY", "CHE_MEMORY"):
+    for variable_name in ("AIRFLOW_RECALL", "CHE_RECALL", "AIRFLOW_MEMORY", "CHE_MEMORY"):
         monkeypatch.delenv(variable_name, raising=False)
     preferences.reset()
     assert all(Path(path).is_relative_to(tmp_path) for path in (store.default_path(), memory.default_path()))

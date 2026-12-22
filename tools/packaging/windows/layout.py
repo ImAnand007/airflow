@@ -7,7 +7,7 @@ from tools.packaging.windows.links import is_link_or_reparse_point
 PYTHON_FOLDER = "python"
 CORE_FOLDER = "core"
 INTERPRETER_NAME = "python.exe"
-NATIVE_LIBRARY_NAME = "freefall_native.dll"
+NATIVE_LIBRARY_NAME = "airflow_native.dll"
 SITE_PACKAGES_FOLDERS = ("Lib", "site-packages")
 VERSION_FILE = "VERSION"
 RELEASE_FILES = ("LICENSE", "NOTICE")

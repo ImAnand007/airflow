@@ -13,7 +13,7 @@ from tools.packaging.archives import digest_and_size
 MANIFEST = "manifest.json"
 CHECKSUMS = "SHA256SUMS"
 RUNTIME_PATTERN = "runtime-*-macos-arm64.tar.xz"
-DMG_GLOB = "Freefall-*.dmg"
+DMG_GLOB = "Airflow-*.dmg"
 CORE_GLOB = "core-*.tar.xz"
 MAXIMUM_SIZE = (1 << 63) - 1
 RELATIVE_PATH = re.compile(r"[A-Za-z0-9_.+@-]+(?:/[A-Za-z0-9_.+@-]+)*\Z")
@@ -60,7 +60,7 @@ def is_remote_address(address: object) -> bool:
 
 def asset_problems(folder: str, release: str) -> list[str]:
     """Check the release contains exactly the named regular assets."""
-    wanted = (("disk image", DMG_GLOB, f"Freefall-{release}.dmg"),
+    wanted = (("disk image", DMG_GLOB, f"Airflow-{release}.dmg"),
               ("runtime archive", RUNTIME_PATTERN, None),
               ("core archive", CORE_GLOB, f"core-{release}.tar.xz"))
     problems: list[str] = []

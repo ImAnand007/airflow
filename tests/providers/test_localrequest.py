@@ -17,7 +17,7 @@ NO_PICTURES = {"error": {"code": 500, "message": "image input is not supported -
 
 @pytest.fixture(autouse=True)
 def looking_is_on(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("FREEFALL_LOOK", "1")
+    monkeypatch.setenv("AIRFLOW_LOOK", "1")
 
 
 def a_brain(server: TemplateServer, provider: str = "local", model: str = "any") -> ChatBrain:
@@ -92,7 +92,7 @@ def test_a_model_that_reads_no_pictures_is_not_told_to_look_and_cannot() -> None
 
 
 def test_a_local_model_is_not_told_to_look_while_looking_is_off(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("FREEFALL_LOOK", "0")
+    monkeypatch.setenv("AIRFLOW_LOOK", "0")
     server = TemplateServer(with_channels)
 
     planned(a_brain(server))

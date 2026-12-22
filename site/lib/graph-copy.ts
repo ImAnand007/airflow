@@ -6,7 +6,7 @@ type Words = { about: string; hint: string; sides?: [string, string]; stages: Re
 
 const en: Record<Graph["id"], Words> = {
   pipeline: {
-    about: "Freefall tries rules and a local model first. Cloud planning is optional; you can enable a cloud planner for the rest.",
+    about: "Airflow tries rules and a local model first. Cloud planning is optional; you can enable a cloud planner for the rest.",
     hint: "click any stage",
     stages: {
       voice: ["your voice", "microphone audio is transcribed on your mac · only a live conversation, off by default, sends it to the provider you choose"],
@@ -64,7 +64,7 @@ const en: Record<Graph["id"], Words> = {
     },
   },
   sight: {
-    about: "Freefall reads control names first, then visible text on your Mac. With cloud planning enabled, an API or gateway planner that accepts images also gets a picture of the window in front on every turn by default, and a partial transcript and picture can go out while you still speak, which cancelling later does not retract. You can turn pictures off in Settings > Screen. Subscriptions stay text-only, and controls mode reads no page text and sends no picture.",
+    about: "Airflow reads control names first, then visible text on your Mac. With cloud planning enabled, an API or gateway planner that accepts images also gets a picture of the window in front on every turn by default, and a partial transcript and picture can go out while you still speak, which cancelling later does not retract. You can turn pictures off in Settings > Screen. Subscriptions stay text-only, and controls mode reads no page text and sends no picture.",
     hint: "click any stage",
     stages: {
       words: ["your words", "it reads names first · that is what makes it fast"],
@@ -85,7 +85,7 @@ const en: Record<Graph["id"], Words> = {
 
 const es: typeof en = {
   pipeline: {
-    about: "Freefall primero prueba con reglas y un modelo local. El planificador en la nube es opcional; podés activarlo para el resto.",
+    about: "Airflow primero prueba con reglas y un modelo local. El planificador en la nube es opcional; podés activarlo para el resto.",
     hint: "tocá cualquier etapa",
     stages: {
       voice: ["tu voz", "el audio del micrófono se transcribe en tu mac · solo una conversación en vivo, que viene apagada, lo manda al proveedor que elijas"],
@@ -143,7 +143,7 @@ const es: typeof en = {
     },
   },
   sight: {
-    about: "Freefall primero usa los nombres de los controles y después lee el texto visible en tu Mac. Con el planificador en la nube activado, un planificador de API o gateway que acepta imágenes recibe además, por defecto, una imagen de la ventana de adelante en cada turno, y mientras todavía hablás pueden salir una transcripción parcial y una imagen, que cancelar después no retira. Podés apagar las imágenes en Ajustes > Pantalla. Las suscripciones siguen siendo solo texto, y el modo controles no lee texto de página ni envía imágenes.",
+    about: "Airflow primero usa los nombres de los controles y después lee el texto visible en tu Mac. Con el planificador en la nube activado, un planificador de API o gateway que acepta imágenes recibe además, por defecto, una imagen de la ventana de adelante en cada turno, y mientras todavía hablás pueden salir una transcripción parcial y una imagen, que cancelar después no retira. Podés apagar las imágenes en Ajustes > Pantalla. Las suscripciones siguen siendo solo texto, y el modo controles no lee texto de página ni envía imágenes.",
     hint: "tocá cualquier etapa",
     stages: {
       words: ["tus palabras", "primero lee nombres · por eso es rápido"],

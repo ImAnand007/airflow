@@ -134,7 +134,7 @@ class PlanningSession(Session):
 
 
 def test_a_session_never_counts_a_turn_whose_picture_was_left_out(monkeypatch) -> None:
-    monkeypatch.setenv("FREEFALL_LOOK", "1")
+    monkeypatch.setenv("AIRFLOW_LOOK", "1")
     monkeypatch.setitem(config(), "look", {"enabled": True, "always": True, "strict": True})
     snapshot = board()
     reader = PictureReader(snapshot)

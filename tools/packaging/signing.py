@@ -7,15 +7,15 @@ from collections.abc import Mapping
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-IDENTITY_FILE = ROOT / ".secrets" / "freefall-signing-identity"
-APP_BUNDLE = str(ROOT / "clients" / "macos" / "build" / "Freefall.app")
+IDENTITY_FILE = ROOT / ".secrets" / "airflow-signing-identity"
+APP_BUNDLE = str(ROOT / "clients" / "macos" / "build" / "Airflow.app")
 ENTITLEMENTS = str(ROOT / "tools" / "packaging" / "app.entitlements")
 CODESIGN = "/usr/bin/codesign"
 
 
 def signing_identity(environment: Mapping[str, str], setting: Path = IDENTITY_FILE) -> str | None:
     """Prefer a release override, then the certificate fingerprint pinned to this checkout."""
-    if identity := environment.get("FREEFALL_SIGN_IDENTITY"):
+    if identity := environment.get("AIRFLOW_SIGN_IDENTITY"):
         return identity
 
     try:

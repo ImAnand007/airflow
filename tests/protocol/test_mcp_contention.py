@@ -147,7 +147,7 @@ def test_the_act_tool_serializes_the_whole_batch_and_its_observation() -> None:
     facade = RecordingFacade()
 
     result = build_tools(facade).call({
-        "name": "freefall_act",
+        "name": "airflow_act",
         "arguments": {"lines": ["press #1", "key enter"], "observe_after": True},
     })
 
@@ -159,7 +159,7 @@ def test_the_act_tool_serializes_a_failed_batch_without_observing() -> None:
     facade = RecordingFacade()
 
     result = build_tools(facade).call({
-        "name": "freefall_act",
+        "name": "airflow_act",
         "arguments": {"lines": ["explode"], "observe_after": True, "include_picture": True},
     })
 
@@ -191,7 +191,7 @@ def test_a_whole_blocked_batch_and_its_observation_finish_before_a_task_starts()
 
     def run_act() -> None:
         results.append(build_tools(facade).call({
-            "name": "freefall_act",
+            "name": "airflow_act",
             "arguments": {"lines": ["press #1", "key enter"], "observe_after": True},
         }))
 

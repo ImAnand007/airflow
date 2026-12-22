@@ -416,15 +416,15 @@
 
 - id: ui-dialog-page-prompt
   say:
-    es: 'tocá el botón Click for JS Prompt, escribí freefall en el cuadro que aparece y aceptalo'
-    en: 'press Click for JS Prompt, type freefall in the box that appears and accept it'
+    es: 'tocá el botón Click for JS Prompt, escribí airflow en el cuadro que aparece y aceptalo'
+    en: 'press Click for JS Prompt, type airflow in the box that appears and accept it'
   start:
     - 'open_url "https://the-internet.herokuapp.com/javascript_alerts"'
   expect:
     - url_contains: "javascript_alerts"
     - any_of:
-        - text_on_screen: "You entered: freefall"
-        - page_text_contains: "You entered: freefall"
+        - text_on_screen: "You entered: airflow"
+        - page_text_contains: "You entered: airflow"
   max_seconds: 60
   # The browser's own prompt dialog; the page writes back what was typed once it is accepted.
   tags: [interface, dialog]

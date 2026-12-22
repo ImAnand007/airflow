@@ -65,7 +65,7 @@ def test_a_stop_of_the_person_before_or_after_the_one_of_the_agent_stays() -> No
 def test_the_server_marks_a_request_when_it_is_read_not_when_its_turn_comes() -> None:
     with Harness() as harness:
         harness.facade.block_tasks = True
-        harness.call_tool(1, "freefall_run_task", {"text": "open the notes"})
+        harness.call_tool(1, "airflow_run_task", {"text": "open the notes"})
         assert harness.facade.running.wait(2.0)
         harness.call_tool(2, ACT_TOOL, ACT["arguments"])
 

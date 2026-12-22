@@ -11,7 +11,7 @@ from runtime.service import Service
 from tests.support.server_harness import Harness
 
 ROOT = Path(__file__).resolve().parents[2]
-TRANSLATIONS = ROOT / "clients" / "macos" / "Sources" / "FreefallUI" / "Failures.swift"
+TRANSLATIONS = ROOT / "clients" / "macos" / "Sources" / "AirflowUI" / "Failures.swift"
 OPENING = re.compile(r'^        "([a-z][^"]+)":', re.MULTILINE)
 
 

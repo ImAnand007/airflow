@@ -169,10 +169,10 @@ def test_export_of_an_empty_store_writes_an_empty_file(tmp_path):
 # --- the path -------------------------------------------------------------------------------
 
 def test_the_path_is_the_argument_then_the_environment(tmp_path, monkeypatch):
-    monkeypatch.setenv("FREEFALL_LESSONS_FILE", str(tmp_path / "env.json"))
+    monkeypatch.setenv("AIRFLOW_LESSONS_FILE", str(tmp_path / "env.json"))
     assert lessonsstore.LessonStore().path == str(tmp_path / "env.json")
     assert lessonsstore.LessonStore(str(tmp_path / "given.json")).path == str(tmp_path / "given.json")
-    monkeypatch.delenv("FREEFALL_LESSONS_FILE")
+    monkeypatch.delenv("AIRFLOW_LESSONS_FILE")
     monkeypatch.delenv("CHE_LESSONS_FILE", raising=False)
     monkeypatch.setenv("HOME", str(tmp_path))
-    assert lessonsstore.LessonStore().path == str(tmp_path / "Library/Application Support/Freefall/lessons.json")
+    assert lessonsstore.LessonStore().path == str(tmp_path / "Library/Application Support/Airflow/lessons.json")

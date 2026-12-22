@@ -142,7 +142,7 @@ def main(argv: Sequence[str] | None = None, packer: Callable[[str], dict[str, st
     parser.add_argument("--dry-run", action="store_true", help="print every command and write nothing")
     arguments = parser.parse_args(argv)
 
-    work = tempfile.mkdtemp(prefix="freefall-models-")
+    work = tempfile.mkdtemp(prefix="airflow-models-")
     try:
         folders = packer(work)
         if not folders:

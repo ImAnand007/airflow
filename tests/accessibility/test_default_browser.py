@@ -28,7 +28,7 @@ class UnsupportedHost:
 
 @pytest.fixture(autouse=True)
 def clean_browser_environment(monkeypatch):
-    monkeypatch.delenv("FREEFALL_BROWSER", raising=False)
+    monkeypatch.delenv("AIRFLOW_BROWSER", raising=False)
     monkeypatch.delenv("CHE_BROWSER", raising=False)
     yield
     host.set_host(None)
@@ -45,7 +45,7 @@ def test_default_browser_asks_the_host_for_the_system_default():
 def test_forced_browser_wins_over_the_system_default(monkeypatch):
     apps = FakeApps(default="/Applications/Safari.app")
     host.set_host(FakeHost(apps))
-    monkeypatch.setenv("FREEFALL_BROWSER", "Firefox")
+    monkeypatch.setenv("AIRFLOW_BROWSER", "Firefox")
     monkeypatch.setattr(fast.apps, "resolve", lambda name: ("/Applications/Firefox.app", "exact"))
 
     assert fast.default_browser() == "/Applications/Firefox.app"
@@ -55,7 +55,7 @@ def test_forced_browser_wins_over_the_system_default(monkeypatch):
 def test_unknown_forced_browser_falls_back_to_the_system_default(monkeypatch):
     apps = FakeApps(default="/Applications/Safari.app")
     host.set_host(FakeHost(apps))
-    monkeypatch.setenv("FREEFALL_BROWSER", "Missing")
+    monkeypatch.setenv("AIRFLOW_BROWSER", "Missing")
     monkeypatch.setattr(fast.apps, "resolve", lambda name: None)
 
     assert fast.default_browser() == "/Applications/Safari.app"

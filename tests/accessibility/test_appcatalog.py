@@ -68,7 +68,7 @@ class _Host:
 
 @pytest.fixture(autouse=True)
 def clean_browser_environment(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.delenv("FREEFALL_BROWSER", raising=False)
+    monkeypatch.delenv("AIRFLOW_BROWSER", raising=False)
     monkeypatch.delenv("CHE_BROWSER", raising=False)
 
 
@@ -153,7 +153,7 @@ def test_a_forced_browser_name_resolves_against_the_injected_inventory(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     catalog = _Catalog({"firefox": "/Applications/Firefox.app"}, "/Applications/Safari.app")
-    monkeypatch.setenv("FREEFALL_BROWSER", "Firefox")
+    monkeypatch.setenv("AIRFLOW_BROWSER", "Firefox")
     previous = appcatalog.use(catalog)
     try:
         assert fast.default_browser() == "/Applications/Firefox.app"
@@ -166,7 +166,7 @@ def test_an_unknown_forced_browser_uses_the_injected_default_browser(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     catalog = _Catalog({}, "/Applications/Safari.app")
-    monkeypatch.setenv("FREEFALL_BROWSER", "Missing")
+    monkeypatch.setenv("AIRFLOW_BROWSER", "Missing")
     previous = appcatalog.use(catalog)
     try:
         assert fast.default_browser() == "/Applications/Safari.app"

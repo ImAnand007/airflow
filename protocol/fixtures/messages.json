@@ -1,6 +1,6 @@
 {
   "client_to_core": [
-    {"v": 1, "type": "hello", "client": "freefall-macos", "client_version": "0.2.0"},
+    {"v": 1, "type": "hello", "client": "airflow-macos", "client_version": "0.2.0"},
     {"v": 1, "type": "start"},
     {"v": 1, "type": "stop"},
     {"v": 1, "type": "cancel"},
@@ -63,8 +63,8 @@
     {"v": 1, "type": "warning", "message": "the trained selector is not installed"},
     {"v": 1, "type": "error", "message": "the microphone could not be opened", "fatal": false},
     {"v": 1, "type": "history_cleared", "entries": 7},
-    {"v": 1, "type": "learned", "file": "/Users/ana/Library/Application Support/Freefall/world.yaml", "apps": []},
-    {"v": 1, "type": "learned", "file": "/Users/ana/Library/Application Support/Freefall/world.yaml", "apps": [{"name": "Finder", "skills": 4}, {"name": "Notas", "skills": 1}], "shipped": 12, "shared": 2},
+    {"v": 1, "type": "learned", "file": "/Users/ana/Library/Application Support/Airflow/world.yaml", "apps": []},
+    {"v": 1, "type": "learned", "file": "/Users/ana/Library/Application Support/Airflow/world.yaml", "apps": [{"name": "Finder", "skills": 4}, {"name": "Notas", "skills": 1}], "shipped": 12, "shared": 2},
     {"v": 1, "type": "level", "value": 0.42},
     {"v": 1, "type": "looked", "app": "Google Chrome", "surface": true},
     {"v": 1, "type": "looked", "app": "iPhone Mirroring", "surface": false},

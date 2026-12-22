@@ -51,17 +51,17 @@ def test_a_key_stored_only_under_the_older_service_is_still_read():
 
 def test_the_new_service_wins_and_the_older_one_is_not_asked():
     seen = []
-    run = keychain({("freefall", "K"): "new", ("che", "K"): "old"}, seen)
+    run = keychain({("airflow", "K"): "new", ("che", "K"): "old"}, seen)
 
     assert secrets.get("K", run=run, environ={}) == "new"
-    assert [argv[argv.index("-s") + 1] for argv in seen] == ["freefall"]
+    assert [argv[argv.index("-s") + 1] for argv in seen] == ["airflow"]
 
 
 def test_a_new_key_is_stored_under_the_new_service_only():
     seen = []
 
     assert secrets.store("K", "v", run=fake(seen=seen)) is True
-    assert len(seen) == 1 and seen[0][seen[0].index("-s") + 1] == "freefall"
+    assert len(seen) == 1 and seen[0][seen[0].index("-s") + 1] == "airflow"
 
 
 def test_a_timed_out_store_fails_without_the_key_reaching_any_output(capsys, caplog):

@@ -1,6 +1,6 @@
-# Porting Freefall to Windows and Linux
+# Porting Airflow to Windows and Linux
 
-Freefall drives a Mac. Windows and Linux are not implemented and are not supported yet: the
+Airflow drives a Mac. Windows and Linux are not implemented and are not supported yet: the
 engine (the rules, the pack parser, the listening loop, the command life cycle, the session
 loop, the selector, the planner) has no business knowing the operating system, and
 `runtime/host/` is the boundary where the operating system is named. This document describes
@@ -321,7 +321,7 @@ macOS facts. They should be keyed by platform, with the neutral parts staying at
 | `data/safety.yaml` | `terminal_bundles`, `messaging_bundles` (macOS bundle ids); `ax_flags` (AX attribute names); `secure_subroles` (AX subroles); `risky_keys` (`cmd+...`) | Bundles become per-platform app identifiers (bundle id / exe name / `.desktop` id); `ax_flags` and `secure_subroles` become per-platform attribute names (UIA properties, AT-SPI roles); `risky_keys` become per-platform shortcut names (`cmd` -> `ctrl`) |
 | `data/lang/<code>.yaml` | `recipes.do` holds action lines with `key cmd+n` | Resolve the shortcut token per platform (`cmd` -> `ctrl`), or have the recipe name an intent that the platform maps |
 | `data/prompts/*.txt`, `data/capture_plan.yaml`, `data/eval/*` | Examples and expected action lines use macOS shortcuts such as `key cmd+n` | Resolve shortcut tokens per platform, or generate platform-specific prompt and evaluation text when porting |
-| `runtime/support.py:APPLICATION_SUPPORT` (settings, memory, plans, lessons, `me.yaml`) | `~/Library/Application Support/Freefall/...`, with a legacy fallback folder still read | One path per platform (`%APPDATA%`, `$XDG_CONFIG_HOME`), behind the same helper. `runtime/models.py:_system_folder` already chooses `LOCALAPPDATA` and `XDG_DATA_HOME` for fetched models |
+| `runtime/support.py:APPLICATION_SUPPORT` (settings, memory, plans, lessons, `me.yaml`) | `~/Library/Application Support/Airflow/...`, with a legacy fallback folder still read | One path per platform (`%APPDATA%`, `$XDG_CONFIG_HOME`), behind the same helper. `runtime/models.py:_system_folder` already chooses `LOCALAPPDATA` and `XDG_DATA_HOME` for fetched models |
 
 Other data files stay neutral, including `data/sites.yaml` (URLs), `data/scroll.yaml` (phrases),
 `data/memory.yaml` (phrases), `data/app.yaml` (menu strings), `data/stt.yaml` (model names) and

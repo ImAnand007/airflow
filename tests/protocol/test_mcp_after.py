@@ -27,7 +27,7 @@ class RaisingFacade(FakeFacade):
 
 
 def call_act(facade: FakeFacade, arguments: dict) -> dict:
-    return build_tools(facade).call({"name": "freefall_act", "arguments": arguments})
+    return build_tools(facade).call({"name": "airflow_act", "arguments": arguments})
 
 
 def test_act_without_observe_after_keeps_the_default_result_shape() -> None:
@@ -168,7 +168,7 @@ def test_an_invalid_chain_lines_setting_fails_before_any_action(monkeypatch: pyt
 
 def test_the_act_schema_advertises_observe_after_and_its_picture() -> None:
     tools = build_tools(FakeFacade()).descriptions()
-    act_schema = next(tool["inputSchema"] for tool in tools if tool["name"] == "freefall_act")
+    act_schema = next(tool["inputSchema"] for tool in tools if tool["name"] == "airflow_act")
 
     assert set(act_schema["properties"]) == {"lines", "language", "observe_after", "include_picture"}
     assert act_schema["properties"]["observe_after"]["type"] == "boolean"

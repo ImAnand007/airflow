@@ -44,7 +44,7 @@ readout_question: "Kura vērtība jāmaina, un kādai tai jābūt?"
 answers:
   no_evidence: 'ekrānā nav redzams tas, kas tika apgalvots: to vispirms var būt nepieciešams nolasīt
     vai apskatīt'
-wake: [hey freefall]
+wake: [hey airflow]
 fast:
   hearing_question: "Vai vari atkārtot nosaukumu?"
   topic_modifiers: ["šo", "to", "tā"]

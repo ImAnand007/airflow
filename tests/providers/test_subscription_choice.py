@@ -149,9 +149,9 @@ def test_selected_claude_provider_does_not_reuse_the_waiting_default_process(tmp
 def test_fallback_never_uses_the_primary_selected_model(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     policy = Policy(primary="claude", fallback="chatgpt", model=OTHER_CLAUDE)
     (tmp_path / "intelligence.json").write_text(json.dumps(asdict(policy)))
-    monkeypatch.setenv("FREEFALL_CLOUD", "1")
-    monkeypatch.setenv("FREEFALL_PLANNER", "claude")
-    monkeypatch.setenv("FREEFALL_PLANS", str(tmp_path / "plans.json"))
+    monkeypatch.setenv("AIRFLOW_CLOUD", "1")
+    monkeypatch.setenv("AIRFLOW_PLANNER", "claude")
+    monkeypatch.setenv("AIRFLOW_PLANS", str(tmp_path / "plans.json"))
     registry = {account: provider_for(account, FakeRunner(FakeProcess()), tmp_path)
                 for account in ("claude", "chatgpt")}
     stop = StopFlag()

@@ -20,7 +20,7 @@ from .lease import (
 )
 from .reader import MAXIMUM_LAST_ROWS, LogFollower, RawRow, RowProjector, read_recent
 
-DEFAULT_LOGS_DIRECTORY = "~/Library/Application Support/Freefall/core/logs"
+DEFAULT_LOGS_DIRECTORY = "~/Library/Application Support/Airflow/core/logs"
 DEFAULT_LAST_ROWS = 10
 MAXIMUM_FOLLOW_SECONDS = 3600.0
 FOLLOW_POLL_SECONDS = 0.2
@@ -95,7 +95,7 @@ def _parse_seconds(value: str) -> float:
 def parse_arguments(arguments: Sequence[str] | None = None) -> Configuration:
     """Parse and validate command line options."""
     parser = _Parser(prog="python -m tools.debug", add_help=True)
-    parser.add_argument("--logs", default=DEFAULT_LOGS_DIRECTORY, help="Freefall logs directory")
+    parser.add_argument("--logs", default=DEFAULT_LOGS_DIRECTORY, help="Airflow logs directory")
     parser.add_argument("--last", type=_parse_last, default=DEFAULT_LAST_ROWS, help="recent rows to show")
     parser.add_argument("--follow", action="store_true", help="stream appended rows")
     parser.add_argument("--seconds", type=_parse_seconds, default=None, help="bounded follow duration")

@@ -58,7 +58,7 @@ def _run_session(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> tuple[S.Rep
 
 
 def test_default_log_omits_touched_element_label(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    monkeypatch.delenv("FREEFALL_LOG", raising=False)
+    monkeypatch.delenv("AIRFLOW_LOG", raising=False)
     monkeypatch.delenv("CHE_LOG", raising=False)
 
     report, rows = _run_session(monkeypatch, tmp_path)
@@ -72,7 +72,7 @@ def test_default_log_omits_touched_element_label(monkeypatch: pytest.MonkeyPatch
 def test_full_log_keeps_touched_element_label_when_explicitly_requested(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    monkeypatch.setenv("FREEFALL_LOG", "full")
+    monkeypatch.setenv("AIRFLOW_LOG", "full")
 
     report, rows = _run_session(monkeypatch, tmp_path)
 

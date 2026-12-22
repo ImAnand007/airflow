@@ -256,7 +256,7 @@ def test_the_release_workflow_prepares_locked_tools_before_signing() -> None:
         environment = next(name for name in locked_tools.TOOL_ENVIRONMENTS
                            if f"--environment {name}" in run)
         assert "--python 3.12" in run
-        assert f'--venv "$RUNNER_TEMP/freefall-tools/{environment}"' in run
+        assert f'--venv "$RUNNER_TEMP/airflow-tools/{environment}"' in run
         used.add(environment)
     assert used == set(locked_tools.TOOL_ENVIRONMENTS)
 
@@ -281,7 +281,7 @@ def test_every_packaging_step_uses_its_prepared_environment_and_flags() -> None:
     for run in runs:
         for script, environment in expected.items():
             if script in run:
-                assert f"$RUNNER_TEMP/freefall-tools/{environment}/bin/python" in run
+                assert f"$RUNNER_TEMP/airflow-tools/{environment}/bin/python" in run
 
     joined = "\n".join(runs)
     assert "build_runtime.py --python 3.12 --key" in joined

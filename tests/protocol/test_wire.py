@@ -12,7 +12,7 @@ from runtime import wire
 
 ROOT = Path(__file__).resolve().parent.parent.parent
 FIXTURES = json.loads((ROOT / "protocol" / "fixtures" / "messages.json").read_text(encoding="utf-8"))
-SCHEMA = json.loads((ROOT / "protocol" / "freefall-protocol.v1.json").read_text(encoding="utf-8"))
+SCHEMA = json.loads((ROOT / "protocol" / "airflow-protocol.v1.json").read_text(encoding="utf-8"))
 
 EXAMPLES = FIXTURES["client_to_core"] + FIXTURES["core_to_client"]
 KEPT_EXAMPLES = EXAMPLES

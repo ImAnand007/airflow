@@ -41,7 +41,7 @@ langid_words: [și, a, al, ale, de, la, în, pe, pentru, cu, este, sunt, el, ea,
 readout_question: "Ce valoare trebuie să modific și la cât trebuie să ajungă?"
 answers:
   no_evidence: 'ecranul nu arată ce s-a afirmat: poate trebuie citit sau privit mai întâi'
-wake: [hey freefall]
+wake: [hey airflow]
 fast:
   hearing_question: "Poți repeta numele?"
   topic_modifiers: ["acest", "aceasta", "acestui"]

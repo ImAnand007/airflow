@@ -27,8 +27,8 @@ def test_saved_switches_are_loaded_for_the_menu_service(tmp_path, monkeypatch):
         "show_targets": False,
         "look": True,
     })
-    monkeypatch.setenv("FREEFALL_SETTINGS", str(path))
-    monkeypatch.delenv("FREEFALL_LOOK", raising=False)
+    monkeypatch.setenv("AIRFLOW_SETTINGS", str(path))
+    monkeypatch.delenv("AIRFLOW_LOOK", raising=False)
 
     menubar.load_preferences()
 
@@ -40,7 +40,7 @@ def test_saved_switches_are_loaded_for_the_menu_service(tmp_path, monkeypatch):
 
 def test_loading_keeps_settings_already_changed_in_this_process(tmp_path, monkeypatch):
     path = tmp_path / "settings.json"
-    monkeypatch.setenv("FREEFALL_SETTINGS", str(path))
+    monkeypatch.setenv("AIRFLOW_SETTINGS", str(path))
     preferences.save(preferences.Preferences(background=True, look=False), str(path))
     write_settings(path, {"background": False, "look": True})
 
@@ -52,7 +52,7 @@ def test_loading_keeps_settings_already_changed_in_this_process(tmp_path, monkey
 
 def test_loading_again_does_not_reread_the_file(tmp_path, monkeypatch):
     path = tmp_path / "settings.json"
-    monkeypatch.setenv("FREEFALL_SETTINGS", str(path))
+    monkeypatch.setenv("AIRFLOW_SETTINGS", str(path))
     write_settings(path, {"show_targets": True, "look": True})
     menubar.load_preferences()
     write_settings(path, {"show_targets": False, "look": False})
@@ -64,7 +64,7 @@ def test_loading_again_does_not_reread_the_file(tmp_path, monkeypatch):
 
 
 def test_a_missing_file_leaves_the_defaults(tmp_path, monkeypatch):
-    monkeypatch.setenv("FREEFALL_SETTINGS", str(tmp_path / "missing.json"))
+    monkeypatch.setenv("AIRFLOW_SETTINGS", str(tmp_path / "missing.json"))
 
     menubar.load_preferences()
 

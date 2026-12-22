@@ -25,8 +25,8 @@ PYTEST_ARGUMENTS = (
     "-W", "error::pytest.PytestUnraisableExceptionWarning",
 )
 OFFLINE_ENVIRONMENT = {
-    "PYTHONDONTWRITEBYTECODE": "1", "FREEFALL_CLOUD": "0",
-    "HF_HUB_OFFLINE": "1", "TRANSFORMERS_OFFLINE": "1", "FREEFALL_MODELS_OFFLINE": "1",
+    "PYTHONDONTWRITEBYTECODE": "1", "AIRFLOW_CLOUD": "0",
+    "HF_HUB_OFFLINE": "1", "TRANSFORMERS_OFFLINE": "1", "AIRFLOW_MODELS_OFFLINE": "1",
 }
 
 Runner = Callable[..., subprocess.CompletedProcess[str]]

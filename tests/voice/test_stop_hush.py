@@ -123,7 +123,7 @@ def test_the_watch_does_not_keep_the_announcer_alive() -> None:
 
 def test_the_settings_revision_changes_when_the_saved_file_is_written(tmp_path, monkeypatch) -> None:
     settings_path = str(tmp_path / "settings.json")
-    monkeypatch.setenv("FREEFALL_SETTINGS", settings_path)
+    monkeypatch.setenv("AIRFLOW_SETTINGS", settings_path)
     preferences.save(preferences.Preferences(speak_replies=True), settings_path)
     before = announcing.settings_revision()
     preferences.save(preferences.Preferences(speak_replies=False), settings_path)
@@ -134,6 +134,6 @@ def test_the_settings_revision_changes_when_the_saved_file_is_written(tmp_path, 
 
 
 def test_the_settings_revision_is_none_before_the_file_exists(tmp_path, monkeypatch) -> None:
-    monkeypatch.setenv("FREEFALL_SETTINGS", str(tmp_path / "missing.json"))
+    monkeypatch.setenv("AIRFLOW_SETTINGS", str(tmp_path / "missing.json"))
 
     assert announcing.settings_revision() is None

@@ -3,7 +3,7 @@
 The menu itself is a shell: everything that can be decided without AppKit lives here, and
 `menubar.py` only turns `menu_model()` into `NSMenuItem`s and calls the methods below. The
 brief for this slice asks for a menu bar item that starts and stops listening and shows what
-state Freefall is in; the state machine, the wording and the choices are all in this file.
+state Airflow is in; the state machine, the wording and the choices are all in this file.
 
 Two rules shape it:
 
@@ -16,12 +16,12 @@ Two rules shape it:
 
 `service_factory(lang=..., brain=..., on_event=..., activation=...)` returns an object with
 `start()`, `stop()` and a `running` property, the contract of `runtime.service.Service`. The
-activation settings (how Freefall is woken: a held key, a wake phrase, or always) come from a
+activation settings (how Airflow is woken: a held key, a wake phrase, or always) come from a
 `settings_store`, by default `runtime.activation`; that import happens on use, so this module
 never needs it and a missing runtime still leaves a menu that draws. Everything the user reads
 comes from `data/app.yaml`, keyed by interface language; this file holds no word a person sees.
 
-The four macOS permissions Freefall needs are read through a `permissions` object with `status()`,
+The four macOS permissions Airflow needs are read through a `permissions` object with `status()`,
 `request(name)` and `settings_url(name)`, by default `runtime.permissions` (imported on use for
 the same reason). A missing permission becomes a grant line; a permission that cannot be read is
 hidden; a healthy setup shows nothing. Accessibility is the one that gates the rest, so while it
@@ -45,7 +45,7 @@ FALLBACK_INTERFACE = "en"
 STATES = ("idle", "listening", "thinking", "acting")
 # The engine choices: a local model here, or the cloud planner.
 ENGINES = ("auto", "mlx")      # automatic (the cloud by itself when a request needs it) or only on this Mac
-# How Freefall is woken: while a key is held, after a wake phrase, or all the time. The values are
+# How Airflow is woken: while a key is held, after a wake phrase, or all the time. The values are
 # the ones `runtime.activation.MODES` defines; they are repeated here because the menu has to
 # offer them even when that module is missing (the store only reports the keys, not the modes).
 ACTIVATION_MODES = ("hold", "wake", "always")
@@ -207,7 +207,7 @@ class Controller:
 
     @property
     def glyph(self) -> str:
-        """The status item's title: one symbol for what Freefall is doing (idle when stopped)."""
+        """The status item's title: one symbol for what Airflow is doing (idle when stopped)."""
         return STATE_GLYPHS.get(self._shown_state(), STATE_GLYPHS["idle"])
 
     def _shown_state(self) -> str:
@@ -243,7 +243,7 @@ class Controller:
     def refresh_permissions(self) -> None:
         """Re-read the state of every permission. Never raises.
 
-        macOS is the only authority on this and its answer changes while Freefall runs (the user
+        macOS is the only authority on this and its answer changes while Airflow runs (the user
         grants a permission in System Settings), so the menu reads it again whenever it opens.
         A source that fails, or an answer that is not a dict, leaves the state empty, which the
         menu draws as "nothing to show".
@@ -360,7 +360,7 @@ class Controller:
     def set_activation(self, mode: str) -> None:
         """Be woken this way from now on; a running service is restarted to pick it up.
 
-        An unknown mode is ignored, so a stale menu or a corrupted file cannot put Freefall in a
+        An unknown mode is ignored, so a stale menu or a corrupted file cannot put Airflow in a
         state the runtime does not know.
         """
         if mode == self.settings.mode or mode not in ACTIVATION_MODES:
@@ -448,7 +448,7 @@ class Controller:
         return code
 
     def _status_text(self, running: bool, state: str, mode: str, hold_key: str) -> str:
-        """The status line: while Freefall is up and waiting, how to talk to it.
+        """The status line: while Airflow is up and waiting, how to talk to it.
 
         "Waiting" is the idle or listening state: the service rests in `idle` between commands
         and in `listening` while it captures speech, and either way the useful thing to show is

@@ -8,7 +8,7 @@ from .facade import Facade
 
 
 def observe(facade: Facade, arguments: dict) -> ToolResult:
-    """Run freefall_observe: the screen as text and, when asked for, its picture."""
+    """Run airflow_observe: the screen as text and, when asked for, its picture."""
     only(arguments, frozenset({"include_picture"}))
     include_picture = optional_boolean(arguments, "include_picture")
 

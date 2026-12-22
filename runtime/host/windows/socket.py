@@ -25,7 +25,7 @@ from ..websocket import (
 OPEN_TIMEOUT_SECONDS = 8.0
 CLOSE_TIMEOUT_SECONDS = 1.0
 INSECURE_URL_MESSAGE = "websocket url must use wss"
-LOGGER_NAME = "freefall.windows.websocket"
+LOGGER_NAME = "airflow.windows.websocket"
 
 
 @dataclass(eq=False)

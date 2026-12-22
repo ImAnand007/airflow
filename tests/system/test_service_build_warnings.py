@@ -47,9 +47,9 @@ def test_a_warning_found_while_the_models_load_reaches_the_client() -> None:
 def test_an_unavailable_planner_is_told_once_for_each_choice_of_account(
         tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("HOME", str(tmp_path))
-    monkeypatch.setenv("FREEFALL_CLOUD", "1")
-    monkeypatch.setenv("FREEFALL_PLANNER", "retired-vendor")
-    monkeypatch.setenv("FREEFALL_PLANS", str(tmp_path / "plans.json"))
+    monkeypatch.setenv("AIRFLOW_CLOUD", "1")
+    monkeypatch.setenv("AIRFLOW_PLANNER", "retired-vendor")
+    monkeypatch.setenv("AIRFLOW_PLANS", str(tmp_path / "plans.json"))
     service = Service(overlay=False)
     service.live = FakeLive()
     records = attach_client(service)
@@ -72,9 +72,9 @@ def test_an_unavailable_planner_is_told_once_for_each_choice_of_account(
 def test_an_unavailable_planner_is_told_in_the_persons_language(
         tmp_path: Path, monkeypatch: pytest.MonkeyPatch, language: str, warning: str) -> None:
     monkeypatch.setenv("HOME", str(tmp_path))
-    monkeypatch.setenv("FREEFALL_CLOUD", "1")
-    monkeypatch.setenv("FREEFALL_PLANNER", "retired-vendor")
-    monkeypatch.setenv("FREEFALL_PLANS", str(tmp_path / "plans.json"))
+    monkeypatch.setenv("AIRFLOW_CLOUD", "1")
+    monkeypatch.setenv("AIRFLOW_PLANNER", "retired-vendor")
+    monkeypatch.setenv("AIRFLOW_PLANS", str(tmp_path / "plans.json"))
     service = Service(lang=language, overlay=False)
     service.live = FakeLive()
     records = attach_client(service)

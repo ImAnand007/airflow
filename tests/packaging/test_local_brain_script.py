@@ -35,7 +35,7 @@ def option(arguments: list[str], name: str) -> str | None:
     return arguments[arguments.index(name) + 1] if name in arguments else None
 
 
-def test_the_server_starts_with_the_model_it_is_given_where_freefall_looks_for_it(tmp_path: Path) -> None:
+def test_the_server_starts_with_the_model_it_is_given_where_airflow_looks_for_it(tmp_path: Path) -> None:
     (tmp_path / "my models").mkdir()
     (tmp_path / "my models" / "any.gguf").touch()
 

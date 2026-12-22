@@ -111,13 +111,13 @@ def payload(tmp_path: Path) -> PayloadFixture:
 
 
 def make_app_bundle(root: Path) -> Path:
-    bundle = root / "production" / "Freefall.app"
+    bundle = root / "production" / "Airflow.app"
     contents = bundle / "Contents"
     (contents / "Resources").mkdir(parents=True)
     with (contents / "Info.plist").open("wb") as file:
         plistlib.dump({
-            "CFBundleIdentifier": "app.freefall.mac",
-            "FreefallSetupURL": "https://example.invalid/manifest.json",
+            "CFBundleIdentifier": "app.airflow.mac",
+            "AirflowSetupURL": "https://example.invalid/manifest.json",
         }, file)
     return bundle
 
@@ -245,7 +245,7 @@ def test_prepare_app_does_not_overwrite_an_existing_sizes_file(tmp_path: Path) -
     with pytest.raises(FileExistsError, match="refusing to overwrite"):
         prepare_with_stager(tmp_path, stager)
 
-    payload_folder = tmp_path / "work" / "Freefall.app" / "Contents" / "Resources" / "Payload"
+    payload_folder = tmp_path / "work" / "Airflow.app" / "Contents" / "Resources" / "Payload"
     assert (payload_folder / "sizes.json").read_text(encoding="utf-8") == "keep"
     assert (payload_folder / "manifest.json").read_text(encoding="utf-8") == "{}"
 

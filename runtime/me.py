@@ -24,7 +24,7 @@ class Missing(LookupError):
 
 
 def path() -> str:
-    """The file the user edits, or the one FREEFALL_ME points at (tests and the benchmark)."""
+    """The file the user edits, or the one AIRFLOW_ME points at (tests and the benchmark)."""
     chosen = environment.variable("ME")
 
     return os.path.expanduser(chosen) if chosen else support.user_file(FILE_NAME)
@@ -51,7 +51,7 @@ def profile() -> dict[str, str]:
 
 
 def reload() -> None:
-    """Read the file again: the user edited it, or a test points FREEFALL_ME somewhere else."""
+    """Read the file again: the user edited it, or a test points AIRFLOW_ME somewhere else."""
     global _PROFILE
     _PROFILE = None
 

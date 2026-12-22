@@ -38,7 +38,7 @@ def clean_preferences():
 
 def command(monkeypatch: pytest.MonkeyPatch, request: pytest.FixtureRequest) -> LiveCommand:
     """A command whose cloud planner is given a picture on every turn."""
-    monkeypatch.setenv("FREEFALL_LOOK", "1")
+    monkeypatch.setenv("AIRFLOW_LOOK", "1")
     monkeypatch.setitem(config(), "look", {"enabled": True, "always": True, "strict": False})
     live = LiveCommand(FakeSession([]), FakeExecutor(), router=FakeRouter({}), log=lambda *_: None,
                        cloud=FakeSession([]))

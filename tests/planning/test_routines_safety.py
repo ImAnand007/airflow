@@ -5,7 +5,7 @@ from tests.support.live_fakes import screen as screen
 
 
 def test_a_halted_save_does_not_write_a_routine(tmp_path, monkeypatch):
-    monkeypatch.setenv("FREEFALL_ROUTINES", str(tmp_path / "routines.json"))
+    monkeypatch.setenv("AIRFLOW_ROUTINES", str(tmp_path / "routines.json"))
     text = "open notes"
     command, executor, session = make_live({text: [(0, "open", READY, NOTES, text)]})
     command.finish(text, "en")
@@ -18,7 +18,7 @@ def test_a_halted_save_does_not_write_a_routine(tmp_path, monkeypatch):
 
 
 def test_voice_save_does_not_restore_a_routine_removed_elsewhere(tmp_path, monkeypatch):
-    monkeypatch.setenv("FREEFALL_ROUTINES", str(tmp_path / "routines.json"))
+    monkeypatch.setenv("AIRFLOW_ROUTINES", str(tmp_path / "routines.json"))
     text = "open notes"
     command, executor, session = make_live({text: [(0, "open", READY, NOTES, text)]})
     command.site = "https://example.test/"

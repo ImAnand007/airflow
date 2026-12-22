@@ -26,7 +26,7 @@ Adding a language requires no code changes: it is a set of data files plus train
      reads the pack's verbs, articles, fillers, conjunctions and folder words.
    - `stop_phrases`: short spoken phrases (at most six words) that, said on their own with fillers
      aside, stop a running long task. `stop_names` (in the Spanish and English packs, for every
-     language) is how the product name may be written right before one of them ("Freefall, stop").
+     language) is how the product name may be written right before one of them ("Airflow, stop").
 2. **Scroll phrases.** Add the language's ways of asking for a scroll to `data/scroll.yaml` under
    `<code>`, with `down`, `up`, `top` and `bottom` lists. The router matches a whole clause
    against them after dropping the pack's fillers and articles. A clause that moves the viewport

@@ -1,12 +1,12 @@
 [package]
-name = "freefall-native"
+name = "airflow-native"
 version = "0.1.0"
 edition = "2024"
 rust-version = "1.100"
 publish = false
 
 [lib]
-name = "freefall_native"
+name = "airflow_native"
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]

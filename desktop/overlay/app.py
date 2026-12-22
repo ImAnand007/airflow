@@ -1,5 +1,5 @@
 """The visual layer itself: one borderless, click-through window per display, showing what
-Freefall hears and about to touch.
+Airflow hears and about to touch.
 
 Runs as its own process (`python -m desktop.overlay.app`) because AppKit wants the main thread and
 the runtime's main thread is busy with audio. The runtime writes JSON lines to our stdin

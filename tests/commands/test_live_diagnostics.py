@@ -91,7 +91,7 @@ BuildCommand = Callable[..., BuiltCommand]
 
 @pytest.fixture(autouse=True)
 def default_log(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.delenv("FREEFALL_LOG", raising=False)
+    monkeypatch.delenv("AIRFLOW_LOG", raising=False)
     monkeypatch.delenv("CHE_LOG", raising=False)
 
 

@@ -43,7 +43,7 @@ readout_question: "Kurią reikšmę pakeisti ir kokia ji turėtų būti?"
 answers:
   no_evidence: 'ekranas nerodo to, kas buvo teigiama: gali tekti pirmiausia tai perskaityti arba
     pažiūrėti'
-wake: [hey freefall]
+wake: [hey airflow]
 fast:
   hearing_question: "Gal gali pakartoti pavadinimą?"
   topic_modifiers: ["šis", "ši", "tą"]

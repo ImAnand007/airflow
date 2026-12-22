@@ -1,6 +1,6 @@
 mod support;
 
-use freefall_wire::{decode_event, encode_command};
+use airflow_wire::{decode_event, encode_command};
 
 use support::{group, normalized, parse, record, to_bytes};
 
@@ -63,11 +63,11 @@ fn a_record_of_an_unknown_type_is_refused_so_the_caller_can_skip_it() {
 
         assert_eq!(
             decode_event(&bytes),
-            Err(freefall_wire::WireError::UnknownType)
+            Err(airflow_wire::WireError::UnknownType)
         );
         assert_eq!(
             encode_command(&bytes),
-            Err(freefall_wire::WireError::UnknownType)
+            Err(airflow_wire::WireError::UnknownType)
         );
     }
 }

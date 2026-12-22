@@ -148,12 +148,12 @@ def test_cli_dry_run_blocks_untrusted_local_endpoint(
     monkeypatch: pytest.MonkeyPatch,
     url: str,
 ) -> None:
-    monkeypatch.setenv("FREEFALL_BASE_URL", url)
+    monkeypatch.setenv("AIRFLOW_BASE_URL", url)
 
     assert cli._dry_run_brain_error("local") == cli._DRY_RUN_BRAIN_ERROR
 
 
 def test_cli_dry_run_accepts_loopback_local_endpoint(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("FREEFALL_BASE_URL", "http://127.0.0.1:8177/v1")
+    monkeypatch.setenv("AIRFLOW_BASE_URL", "http://127.0.0.1:8177/v1")
 
     assert cli._dry_run_brain_error("local") is None

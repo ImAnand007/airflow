@@ -153,7 +153,7 @@ def test_a_family_that_does_not_cache_its_system_block_says_so() -> None:
     assert quirk is not None and quirk.cache_system is False
 
 
-def test_every_key_name_can_be_stored_and_read_through_freefalls_entry() -> None:
+def test_every_key_name_can_be_stored_and_read_through_airflows_entry() -> None:
     from runtime import secrets
 
     entries: dict[str, str] = {}

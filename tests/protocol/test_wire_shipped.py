@@ -18,8 +18,8 @@ from tests.world.shipping import LABELLED, SHORTCUTS, ship
 @pytest.fixture(autouse=True)
 def settings_path(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Path]:
     path = tmp_path / "settings.json"
-    monkeypatch.setenv("FREEFALL_SETTINGS", str(path))
-    monkeypatch.setenv("FREEFALL_CLOUD", "off")
+    monkeypatch.setenv("AIRFLOW_SETTINGS", str(path))
+    monkeypatch.setenv("AIRFLOW_CLOUD", "off")
     ship(monkeypatch, tmp_path, LABELLED, SHORTCUTS)
     preferences.reset()
     yield path

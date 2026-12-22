@@ -92,7 +92,7 @@ def look(default: bool) -> bool:
 
 
 def mode() -> str:
-    """Whether Freefall acts (`act`) or only explains and points (`guide`)."""
+    """Whether Airflow acts (`act`) or only explains and points (`guide`)."""
     value = current().mode
     return DEFAULT_MODE if value is None else value
 

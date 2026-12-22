@@ -17,8 +17,8 @@ from .desk import LEARNING, NAMING, NOTES, Desk, DeskSession, Planner, ask, lear
 @pytest.fixture(autouse=True)
 def world_file(monkeypatch: pytest.MonkeyPatch, tmp_path) -> str:
     path = str(tmp_path / "world.yaml")
-    monkeypatch.setenv("FREEFALL_WORLD", "1")
-    monkeypatch.setenv("FREEFALL_WORLD_FILE", path)
+    monkeypatch.setenv("AIRFLOW_WORLD", "1")
+    monkeypatch.setenv("AIRFLOW_WORLD_FILE", path)
     return path
 
 

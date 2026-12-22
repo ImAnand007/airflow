@@ -21,7 +21,7 @@ class RecordingStore:
 
 
 def test_a_failed_secure_input_probe_keeps_a_failure_report_private(monkeypatch) -> None:
-    monkeypatch.setenv("FREEFALL_LESSONS", "1")
+    monkeypatch.setenv("AIRFLOW_LESSONS", "1")
     service = UnreadableSecureService(overlay=False)
     store = RecordingStore()
     service.lessons = store

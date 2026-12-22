@@ -1,4 +1,4 @@
-# Guide mode: Freefall explains how to do something and points at the controls, and never acts
+# Guide mode: Airflow explains how to do something and points at the controls, and never acts
 # (runtime/guide/policy.py). `showing_verbs` are the verbs of runtime/actions.py that only draw on
 # the overlay or answer, so they change nothing on the Mac: each one must be a verb the runtime
 # already counts as having no effect (runtime/actiontiming.py). `refused` is the line the planner

@@ -2,7 +2,7 @@
 
 This is the catalogue of spoken commands behind `data/eval/phrases.es.jsonl` and
 `data/eval/phrases.en.jsonl`, and the current coverage of the fast path. It exists so that
-"what should Freefall do?" is a file of sentences, not a guess.
+"what should Airflow do?" is a file of sentences, not a guess.
 
 - **The catalogue** (`data/eval/phrases.<lang>.jsonl`): one command per line, written the way a
   speech recogniser writes it (lowercase, missing accents, `che`/`dale`/`hey` fillers, voseo and

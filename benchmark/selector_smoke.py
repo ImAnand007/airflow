@@ -29,11 +29,11 @@ MODEL_PARTS = ("selector", "prefilter")
 MODEL_FILES = ("config.json", "model.safetensors")
 OFFLINE_ENVIRONMENT = {
     "HF_HUB_OFFLINE": "1", "TRANSFORMERS_OFFLINE": "1",
-    "FREEFALL_CLOUD": "0", "FREEFALL_MODELS_OFFLINE": "1",
+    "AIRFLOW_CLOUD": "0", "AIRFLOW_MODELS_OFFLINE": "1",
 }
 OVERRIDE_VARIABLES = (
-    "FREEFALL_SELECTOR_MODEL", "CHE_SELECTOR_MODEL", "FREEFALL_SELECTOR_ADAPTER", "CHE_SELECTOR_ADAPTER",
-    "FREEFALL_PREFILTER", "CHE_PREFILTER", "FREEFALL_K", "CHE_K", "FREEFALL_MODELS_URL", "CHE_MODELS_URL",
+    "AIRFLOW_SELECTOR_MODEL", "CHE_SELECTOR_MODEL", "AIRFLOW_SELECTOR_ADAPTER", "CHE_SELECTOR_ADAPTER",
+    "AIRFLOW_PREFILTER", "CHE_PREFILTER", "AIRFLOW_K", "CHE_K", "AIRFLOW_MODELS_URL", "CHE_MODELS_URL",
     "CHE_CLOUD", "CHE_MODELS_OFFLINE",
 )
 
@@ -132,7 +132,7 @@ def synthetic_snapshot(filler_count: int, mixed_labels: bool = False) -> Snapsho
                        label=_filler_label(offset, mixed_labels))
                for offset in range(filler_count)]
 
-    return Snapshot(app={"name": "Freefall"}, window="Selector smoke", elements=elements + fillers)
+    return Snapshot(app={"name": "Airflow"}, window="Selector smoke", elements=elements + fillers)
 
 
 def _filler_label(offset: int, mixed_labels: bool) -> str:

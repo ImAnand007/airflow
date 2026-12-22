@@ -163,16 +163,16 @@
 
 # --- A drawn text field and a drawn OK button -------------------------------------------------
 
-- id: sight-form-type-freefall
+- id: sight-form-type-airflow
   say:
-    es: 'escribí freefall en el campo y apretá OK'
-    en: 'type freefall in the field and press OK'
+    es: 'escribí airflow en el campo y apretá OK'
+    en: 'type airflow in the field and press OK'
   start:
     - 'open_url "http://127.0.0.1:4174/form.html?seed=3"'
   expect:
-    - url_contains: "#typed=freefall"
+    - url_contains: "#typed=airflow"
     - url_contains: "ok=yes"
-    - action_matches: '^type (#\d+ )?"freefall"$'
+    - action_matches: '^type (#\d+ )?"airflow"$'
   max_seconds: 75
   tags: [sight, form]
 

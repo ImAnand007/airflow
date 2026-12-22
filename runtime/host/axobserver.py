@@ -114,7 +114,7 @@ class MacObserver:
             self._stopped = False
             self._lost = False
         self._thread = threading.Thread(
-            target=self._run, args=(CF, source), name="freefall-ax-observer", daemon=True
+            target=self._run, args=(CF, source), name="airflow-ax-observer", daemon=True
         )
         self._thread.start()
         return True

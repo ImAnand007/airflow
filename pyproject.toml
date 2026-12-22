@@ -1,7 +1,7 @@
 [project]
-name = "freefall"
+name = "airflow"
 version = "0.2.0"
-description = "Freefall: a multilingual, fully local, real-time voice computer-use agent for macOS"
+description = "Airflow: a multilingual, fully local, real-time voice computer-use agent for macOS"
 readme = "README.md"
 license = "Apache-2.0"
 requires-python = ">=3.12,<3.14"

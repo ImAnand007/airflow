@@ -3,7 +3,7 @@
 version = 4
 
 [[package]]
-name = "freefall-wire"
+name = "airflow-wire"
 version = "0.1.0"
 dependencies = [
  "serde",

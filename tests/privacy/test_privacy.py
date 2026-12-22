@@ -24,7 +24,7 @@ from training import public as pub
 
 # --------------------------------------------------------------------- fail closed local
 def test_missing_local_model_and_no_config_does_no_http(monkeypatch):
-    monkeypatch.delenv("FREEFALL_BRAIN", raising=False)
+    monkeypatch.delenv("AIRFLOW_BRAIN", raising=False)
     monkeypatch.delenv("CHE_BRAIN", raising=False)
     monkeypatch.setattr(selector, "trained", lambda: False)
     created = []
@@ -49,7 +49,7 @@ def test_missing_local_model_and_no_config_does_no_http(monkeypatch):
 
 
 def test_explicit_cloud_provider_is_still_an_opt_in(monkeypatch):
-    monkeypatch.setenv("FREEFALL_BRAIN", "openrouter")
+    monkeypatch.setenv("AIRFLOW_BRAIN", "openrouter")
     monkeypatch.setattr(secrets, "get", lambda name: "test-key")
     streams = []
 
@@ -68,7 +68,7 @@ def test_explicit_cloud_provider_is_still_an_opt_in(monkeypatch):
 
 # --------------------------------------------------------------------- payload-free logs
 def test_default_session_log_has_timings_and_outcomes_but_no_payload(monkeypatch, tmp_path):
-    monkeypatch.delenv("FREEFALL_LOG", raising=False)
+    monkeypatch.delenv("AIRFLOW_LOG", raising=False)
     monkeypatch.delenv("CHE_LOG", raising=False)
     log = tmp_path / "session.jsonl"
     monkeypatch.setattr(S, "LOG", str(log))
@@ -95,7 +95,7 @@ def test_default_session_log_has_timings_and_outcomes_but_no_payload(monkeypatch
 
 
 def test_full_log_keeps_words_only_when_explicitly_requested(monkeypatch, tmp_path):
-    monkeypatch.setenv("FREEFALL_LOG", "full")
+    monkeypatch.setenv("AIRFLOW_LOG", "full")
     log = tmp_path / "session.jsonl"
     monkeypatch.setattr(S, "LOG", str(log))
     rep = Report(lang="es", transcript="abrí notas", actions=[{"line": 'type #1 "hola"', "status": DONE,
@@ -106,14 +106,14 @@ def test_full_log_keeps_words_only_when_explicitly_requested(monkeypatch, tmp_pa
 
 
 def test_the_older_variable_still_asks_for_the_full_log(monkeypatch):
-    monkeypatch.delenv("FREEFALL_LOG", raising=False)
+    monkeypatch.delenv("AIRFLOW_LOG", raising=False)
     monkeypatch.setenv("CHE_LOG", "full")
 
     assert S.keep_words() is True
 
 
 def test_the_log_callback_also_gets_redacted_lines(monkeypatch):
-    monkeypatch.delenv("FREEFALL_LOG", raising=False)
+    monkeypatch.delenv("AIRFLOW_LOG", raising=False)
     monkeypatch.delenv("CHE_LOG", raising=False)
     snap = Snapshot(app={"name": "X", "bundle_id": "x", "pid": 1},
                     elements=[Element(1, "AXTextField", "textfield", "Campo", handle="h")])
@@ -149,8 +149,8 @@ def test_the_log_callback_also_gets_redacted_lines(monkeypatch):
 
 
 def test_log_retention_is_bounded(monkeypatch, tmp_path):
-    monkeypatch.setenv("FREEFALL_LOG_MAX_BYTES", "200")
-    monkeypatch.setenv("FREEFALL_LOG_BACKUPS", "2")
+    monkeypatch.setenv("AIRFLOW_LOG_MAX_BYTES", "200")
+    monkeypatch.setenv("AIRFLOW_LOG_BACKUPS", "2")
     path = tmp_path / "decisions.jsonl"
     for i in range(30):
         S.append_jsonl(str(path), {"i": i, "pad": "x" * 40})

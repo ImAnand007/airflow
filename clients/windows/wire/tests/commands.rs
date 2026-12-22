@@ -1,6 +1,6 @@
 mod support;
 
-use freefall_wire::{WireError, encode_command};
+use airflow_wire::{WireError, encode_command};
 
 fn encoded(line: &str) -> String {
     let bytes = encode_command(line.as_bytes()).expect("the command encodes");

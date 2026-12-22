@@ -1,6 +1,6 @@
 # Research
 
-Research notes behind Freefall's design. Measurements were taken on an Apple M3 Pro with 36 GB
+Research notes behind Airflow's design. Measurements were taken on an Apple M3 Pro with 36 GB
 and macOS 26.3.1 unless stated. Dates mark when a finding was recorded; external claims that were
 not reproduced here are marked as such. Current decisions are in [DECISIONS.md](DECISIONS.md),
 benchmarks in [BENCHMARKS.md](BENCHMARKS.md) and [PERFORMANCE_RESEARCH.md](PERFORMANCE_RESEARCH.md),

@@ -7,7 +7,7 @@ from tools.packaging import build_dmg
 
 
 def test_without_the_two_variables_the_plan_signs_for_this_mac_only_and_notarizes_nothing(tmp_path):
-    target = build_dmg.DmgTarget(str(tmp_path / "s.py"), str(tmp_path / "Freefall.dmg"))
+    target = build_dmg.DmgTarget(str(tmp_path / "s.py"), str(tmp_path / "Airflow.dmg"))
     plan = build_dmg.command_plan(target, None, None)
     flat = " ".join(shlex.join(command) for command in plan)
 
@@ -18,7 +18,7 @@ def test_without_the_two_variables_the_plan_signs_for_this_mac_only_and_notarize
 
 
 def test_the_signature_is_checked_after_the_property_list_is_written_and_before_the_image(tmp_path):
-    target = build_dmg.DmgTarget(str(tmp_path / "s.py"), str(tmp_path / "Freefall.dmg"))
+    target = build_dmg.DmgTarget(str(tmp_path / "s.py"), str(tmp_path / "Airflow.dmg"))
 
     for identity in (None, "Developer ID Application: Example (TEAM)"):
         plan = build_dmg.command_plan(target, identity, None)
@@ -30,8 +30,8 @@ def test_the_signature_is_checked_after_the_property_list_is_written_and_before_
 
 
 def test_with_the_two_variables_the_plan_signs_and_notarizes(tmp_path):
-    target = build_dmg.DmgTarget(str(tmp_path / "s.py"), str(tmp_path / "Freefall.dmg"))
-    plan = build_dmg.command_plan(target, "Developer ID Application: Example (TEAM)", "freefall-notary")
+    target = build_dmg.DmgTarget(str(tmp_path / "s.py"), str(tmp_path / "Airflow.dmg"))
+    plan = build_dmg.command_plan(target, "Developer ID Application: Example (TEAM)", "airflow-notary")
 
     signing = next(command for command in plan if command[0] == build_dmg.CODESIGN)
     assert "--options" in signing and "runtime" in signing
@@ -39,22 +39,22 @@ def test_with_the_two_variables_the_plan_signs_and_notarizes(tmp_path):
     assert signing[signing.index("--entitlements") + 1].endswith("app.entitlements")
 
     notary = [command for command in plan if command[0] == build_dmg.NOTARYTOOL]
-    assert notary[-2][1:3] == ["notarytool", "submit"] and "freefall-notary" in notary[-2]
+    assert notary[-2][1:3] == ["notarytool", "submit"] and "airflow-notary" in notary[-2]
     assert notary[-1][1:3] == ["stapler", "staple"]
 
 
 def test_the_info_plist_gets_the_release_the_url_and_the_usage_strings(tmp_path):
     plist = tmp_path / "Info.plist"
     with open(plist, "wb") as file:
-        plistlib.dump({"CFBundleName": "Freefall", "CFBundleShortVersionString": "0.1.0"}, file)
+        plistlib.dump({"CFBundleName": "Airflow", "CFBundleShortVersionString": "0.1.0"}, file)
 
-    build_dmg.write_info_plist(str(plist), "0.2.0", "https://example.org/freefall/manifest.json")
+    build_dmg.write_info_plist(str(plist), "0.2.0", "https://example.org/airflow/manifest.json")
 
     info = plistlib.load(open(plist, "rb"))
     assert info["CFBundleShortVersionString"] == "0.2.0" and info["CFBundleVersion"] == "0.2.0"
-    assert info["FreefallSetupURL"] == "https://example.org/freefall/manifest.json"
+    assert info["AirflowSetupURL"] == "https://example.org/airflow/manifest.json"
     for key in ("NSMicrophoneUsageDescription", "NSAppleEventsUsageDescription", "NSAccessibilityUsageDescription"):
-        assert key in info and info[key] and "Freefall" in info[key]
+        assert key in info and info[key] and "Airflow" in info[key]
 
 
 def test_the_background_is_a_light_png_at_double_pixels_for_a_retina_screen(tmp_path):
@@ -190,33 +190,33 @@ def test_the_cloud_is_transparent_around_the_silhouette():
 
 
 def test_the_dmg_settings_place_the_app_and_an_applications_link(tmp_path):
-    content = build_dmg.dmg_settings("/elsewhere/Freefall.app", "/elsewhere/background.png")
+    content = build_dmg.dmg_settings("/elsewhere/Airflow.app", "/elsewhere/background.png")
 
     assert "files = [app]" in content
     assert "'Applications': '/Applications'" in content
-    assert "icon_locations" in content and "Freefall.app" in content
+    assert "icon_locations" in content and "Airflow.app" in content
     assert "background" in content and "icon_size" in content
     assert f"volume_name = {build_dmg.VOLUME_NAME!r}" in content
 
 
 def test_the_dry_run_prints_every_command_and_creates_no_image(tmp_path, monkeypatch, capsys):
-    monkeypatch.delenv("FREEFALL_SIGN_IDENTITY", raising=False)
-    monkeypatch.delenv("FREEFALL_NOTARY_PROFILE", raising=False)
+    monkeypatch.delenv("AIRFLOW_SIGN_IDENTITY", raising=False)
+    monkeypatch.delenv("AIRFLOW_NOTARY_PROFILE", raising=False)
 
-    code = build_dmg.main(["--dry-run", "--setup-url", "https://example.org/freefall/", "--out", str(tmp_path)],
+    code = build_dmg.main(["--dry-run", "--setup-url", "https://example.org/airflow/", "--out", str(tmp_path)],
                           identity_file=tmp_path / "no-local-identity")
 
     output = capsys.readouterr().out
     assert code == 0 and "dmgbuild" in output
     assert "codesign --force --sign - " in output and "--options runtime" not in output      # signed for this Mac only
-    assert "Freefall-0.2.0.dmg" in output
+    assert "Airflow-0.2.0.dmg" in output
     assert not list(tmp_path.glob("*.dmg"))
 
 
 def test_the_dry_run_signs_when_an_identity_is_given(tmp_path, monkeypatch, capsys):
-    monkeypatch.setenv("FREEFALL_SIGN_IDENTITY", "Developer ID Application: Example (TEAM)")
+    monkeypatch.setenv("AIRFLOW_SIGN_IDENTITY", "Developer ID Application: Example (TEAM)")
 
-    code = build_dmg.main(["--dry-run", "--setup-url", "https://example.org/freefall/", "--out", str(tmp_path)],
+    code = build_dmg.main(["--dry-run", "--setup-url", "https://example.org/airflow/", "--out", str(tmp_path)],
                           identity_file=tmp_path / "no-local-identity")
 
     output = capsys.readouterr().out
@@ -224,7 +224,7 @@ def test_the_dry_run_signs_when_an_identity_is_given(tmp_path, monkeypatch, caps
 
 
 def test_a_build_without_a_setup_address_says_so(tmp_path, monkeypatch, capsys):
-    monkeypatch.delenv("FREEFALL_SETUP_URL", raising=False)
+    monkeypatch.delenv("AIRFLOW_SETUP_URL", raising=False)
 
     code = build_dmg.main(["--dry-run", "--out", str(tmp_path)])
 
@@ -234,17 +234,17 @@ def test_a_build_without_a_setup_address_says_so(tmp_path, monkeypatch, capsys):
 def test_the_questions_macos_asks_are_written_in_both_languages(tmp_path):
     import plistlib
 
-    contents = tmp_path / "Freefall.app" / "Contents"
+    contents = tmp_path / "Airflow.app" / "Contents"
     contents.mkdir(parents=True)
     with open(contents / "Info.plist", "wb") as file:
-        plistlib.dump({"CFBundleIdentifier": "app.freefall.mac"}, file)
+        plistlib.dump({"CFBundleIdentifier": "app.airflow.mac"}, file)
 
-    build_dmg.write_info_plist(str(contents / "Info.plist"), "9.9.9", "https://example.org/freefall/")
+    build_dmg.write_info_plist(str(contents / "Info.plist"), "9.9.9", "https://example.org/airflow/")
 
     spanish = (contents / "Resources" / "es.lproj" / "InfoPlist.strings").read_text(encoding="utf-8")
     english = (contents / "Resources" / "en.lproj" / "InfoPlist.strings").read_text(encoding="utf-8")
-    assert '"NSMicrophoneUsageDescription" = "Freefall escucha' in spanish and "solo en una conversación en vivo" in spanish
-    assert '"NSMicrophoneUsageDescription" = "Freefall listens' in english
+    assert '"NSMicrophoneUsageDescription" = "Airflow escucha' in spanish and "solo en una conversación en vivo" in spanish
+    assert '"NSMicrophoneUsageDescription" = "Airflow listens' in english
     assert set(build_dmg.USAGE_STRINGS) == set(build_dmg.USAGE_STRINGS_ES)
     with open(contents / "Info.plist", "rb") as file:
         assert plistlib.load(file)["CFBundleLocalizations"] == ["en", "es"]

@@ -138,7 +138,7 @@ def explore(reader, name: str, path: str, n: int, log) -> int:
         el = next((e for e in now.elements if e.label == label and e.kind in ("tab", "radio", "row")), None)
         if el is None:
             continue
-        os.environ["FREEFALL_POINTER"] = "0"
+        os.environ["AIRFLOW_POINTER"] = "0"
         if ex.run(parse_line(f"press #{el.id}"), now, "en").status != "done":
             continue
         reader.pump(1.0)
@@ -165,7 +165,7 @@ def capture_web(reader, limit: int, log) -> int:
     todo = [s for s in sites if f"web-{s['id']}" not in have and f"site-{s['id']}" not in have][:limit]
     safari = "/Applications/Safari.app"
     was = safari in running()
-    os.environ["FREEFALL_BROWSER"] = "Safari"
+    os.environ["AIRFLOW_BROWSER"] = "Safari"
     ex = Executor(reader, DenyAll(), StopFlag())
     subprocess.run(["/usr/bin/open", "-a", safari], capture_output=True, timeout=30)
     wait_front(reader, safari, "Safari", 10.0)

@@ -16,9 +16,9 @@ def test_the_bundle_has_a_plist_and_the_compiled_launcher_and_asks_for_the_micro
     b = load()
     launcher = tmp_path / "launcher"
     launcher.write_bytes(b"\xcf\xfa\xed\xfe compiled")
-    app, changed = b.build_app(str(tmp_path / "Freefall.app"), str(launcher))
+    app, changed = b.build_app(str(tmp_path / "Airflow.app"), str(launcher))
     info = plistlib.load(open(os.path.join(app, "Contents", "Info.plist"), "rb"))
-    assert changed and info["CFBundleIdentifier"] == "app.freefall.launcher" and info["LSUIElement"] is True
+    assert changed and info["CFBundleIdentifier"] == "app.airflow.launcher" and info["LSUIElement"] is True
     assert "NSMicrophoneUsageDescription" in info and "NSAppleEventsUsageDescription" in info
     exe = os.path.join(app, "Contents", "MacOS", info["CFBundleExecutable"])
     assert os.access(exe, os.X_OK) and open(exe, "rb").read() == launcher.read_bytes()
@@ -28,9 +28,9 @@ def test_a_rebuild_that_changes_nothing_leaves_the_app_and_its_permissions_alone
     b = load()
     launcher = tmp_path / "launcher"
     launcher.write_bytes(b"one")
-    app, _ = b.build_app(str(tmp_path / "Freefall.app"), str(launcher))
+    app, _ = b.build_app(str(tmp_path / "Airflow.app"), str(launcher))
     stamp = os.stat(os.path.join(app, "Contents", "Info.plist")).st_mtime_ns
-    with open(os.path.join(app, "Contents", "MacOS", "freefall"), "ab") as f:
+    with open(os.path.join(app, "Contents", "MacOS", "airflow"), "ab") as f:
         f.write(b" signed")                                        # what signing does to the copy in the bundle
     assert b.build_app(app, str(launcher)) == (app, False)
     assert os.stat(os.path.join(app, "Contents", "Info.plist")).st_mtime_ns == stamp
@@ -41,8 +41,8 @@ def test_a_rebuild_that_changes_nothing_leaves_the_app_and_its_permissions_alone
 def test_the_launcher_starts_python_as_its_child_from_the_runtime():
     src = open(os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "tools", "packaging", "launcher.c"), encoding="utf-8").read()
     assert "posix_spawn(" in src and "waitpid(" in src and "execv" not in src      # a child: the app stays responsible
-    assert "Application Support/Freefall/runtime" in src and '"%s/freefall", runtime' in src
-    assert '"desktop.application.menubar"' in src and "FREEFALL_LOGS" in src
+    assert "Application Support/Airflow/runtime" in src and '"%s/airflow", runtime' in src
+    assert '"desktop.application.menubar"' in src and "AIRFLOW_LOGS" in src
 
 
 def test_the_runtime_gets_the_code_and_the_data_but_not_the_training_material(tmp_path):

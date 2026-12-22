@@ -26,7 +26,7 @@ def run_trace(trace: Trace, prompt: str, answer: str, barrier: threading.Barrier
 
 
 def test_trace_start_writes_a_paired_request_and_answer_with_one_id(tmp_path: Path) -> None:
-    trace = Trace.start(request_messages("hello"), environ={"FREEFALL_TRACE": str(tmp_path)})
+    trace = Trace.start(request_messages("hello"), environ={"AIRFLOW_TRACE": str(tmp_path)})
 
     trace.answer("world")
 
@@ -39,7 +39,7 @@ def test_trace_start_writes_a_paired_request_and_answer_with_one_id(tmp_path: Pa
     assert answers[0].read_text(encoding="utf-8") == "world"
 
 
-@pytest.mark.parametrize("environ", [{}, {"FREEFALL_TRACE": ""}])
+@pytest.mark.parametrize("environ", [{}, {"AIRFLOW_TRACE": ""}])
 def test_trace_start_writes_nothing_without_opt_in(environ: dict[str, str], tmp_path: Path) -> None:
     trace = Trace.start(request_messages("hello"), environ=environ)
 
@@ -137,7 +137,7 @@ def test_trace_creation_does_not_follow_a_symlink_target(tmp_path: Path) -> None
 def test_trace_write_failure_does_not_crash_the_command(tmp_path: Path) -> None:
     occupied = tmp_path / "occupied"
     occupied.write_text("not a directory", encoding="utf-8")
-    trace = Trace.start(request_messages("hello"), environ={"FREEFALL_TRACE": str(occupied)})
+    trace = Trace.start(request_messages("hello"), environ={"AIRFLOW_TRACE": str(occupied)})
 
     trace.answer("world")
 

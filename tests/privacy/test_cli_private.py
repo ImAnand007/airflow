@@ -13,7 +13,7 @@ from runtime.safety import StopFlag
 
 @pytest.fixture(autouse=True)
 def clear_cli_environment(monkeypatch: pytest.MonkeyPatch) -> None:
-    for name in ("FREEFALL_BRAIN", "CHE_BRAIN", "FREEFALL_BASE_URL", "CHE_BASE_URL", "FREEFALL_LOG", "CHE_LOG"):
+    for name in ("AIRFLOW_BRAIN", "CHE_BRAIN", "AIRFLOW_BASE_URL", "CHE_BASE_URL", "AIRFLOW_LOG", "CHE_LOG"):
         monkeypatch.delenv(name, raising=False)
 
 
@@ -123,7 +123,7 @@ class ServiceCommandLine(cli.CommandLine):
         ([], {}),
         (["--brain", "mlx"], {}),
         (["--brain", "local"], {}),
-        (["--brain", "local"], {"FREEFALL_BASE_URL": "http://127.0.0.1:8177/v1"}),
+        (["--brain", "local"], {"AIRFLOW_BASE_URL": "http://127.0.0.1:8177/v1"}),
         (["--brain", "local"], {"CHE_BASE_URL": "http://localhost:8177/v1"}),
     ],
 )
@@ -148,14 +148,14 @@ def test_dry_run_text_permits_local_brain_choices(
     "extra, environment",
     [
         (["--brain", "openrouter"], {}),
-        ([], {"FREEFALL_BRAIN": "openrouter"}),
+        ([], {"AIRFLOW_BRAIN": "openrouter"}),
         ([], {"CHE_BRAIN": "openrouter"}),
         (["--brain", "gemini"], {}),
-        (["--brain", "openrouter"], {"FREEFALL_BRAIN": "local"}),
-        (["--brain", "local"], {"FREEFALL_BASE_URL": "https://example.com/v1"}),
+        (["--brain", "openrouter"], {"AIRFLOW_BRAIN": "local"}),
+        (["--brain", "local"], {"AIRFLOW_BASE_URL": "https://example.com/v1"}),
         (["--brain", "local"], {"CHE_BASE_URL": "http://192.168.1.10:8177/v1"}),
-        (["--brain", "local"], {"FREEFALL_BASE_URL": "http://localhost.example.com/v1"}),
-        (["--brain", "local"], {"FREEFALL_BASE_URL": "file:///tmp/local.sock"}),
+        (["--brain", "local"], {"AIRFLOW_BASE_URL": "http://localhost.example.com/v1"}),
+        (["--brain", "local"], {"AIRFLOW_BASE_URL": "file:///tmp/local.sock"}),
     ],
 )
 def test_dry_run_text_blocks_remote_brain_choices(
@@ -183,9 +183,9 @@ def test_dry_run_text_blocks_remote_brain_choices(
     "extra, environment",
     [
         (["--brain", "openrouter"], {}),
-        ([], {"FREEFALL_BRAIN": "openrouter"}),
+        ([], {"AIRFLOW_BRAIN": "openrouter"}),
         ([], {"CHE_BRAIN": "openrouter"}),
-        (["--brain", "local"], {"FREEFALL_BASE_URL": "https://example.com/v1"}),
+        (["--brain", "local"], {"AIRFLOW_BASE_URL": "https://example.com/v1"}),
     ],
 )
 def test_dry_run_service_path_blocks_remote_brain_choices(
@@ -238,7 +238,7 @@ def test_full_cli_report_keeps_words_only_when_explicitly_requested(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    monkeypatch.setenv("FREEFALL_LOG", "full")
+    monkeypatch.setenv("AIRFLOW_LOG", "full")
     report = LiveReport(
         lang="es",
         transcript="abrí la cuenta privada de Ana con clave tucan42",
@@ -280,7 +280,7 @@ def test_service_error_event_is_redacted_at_the_cli_boundary(capsys: pytest.Capt
 
 def test_activation_error_emitted_by_the_service_is_not_printed_twice(capsys: pytest.CaptureFixture[str]) -> None:
     message = (
-        "the key to talk could not be watched. Allow Freefall in "
+        "the key to talk could not be watched. Allow Airflow in "
         "System Settings > Privacy & Security > Input Monitoring, then start again"
     )
     service = FakeService(emitted_error=message, raised_error=PermissionError(message))

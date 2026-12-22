@@ -623,7 +623,7 @@ def test_words_that_can_only_be_worked_on_by_sight_are_drafted_with_the_picture_
 
 
 def drafted_by_sight(monkeypatch, settings=None):
-    monkeypatch.setenv("FREEFALL_LOOK", "1")
+    monkeypatch.setenv("AIRFLOW_LOOK", "1")
     said = "press the black cross"
     brain = SeeingBrain(["press #1 300 200", "done"])
     draft = {"enabled": False, "sight": True, "quiet_ms": 120, "max_calls": 3, **(settings or {})}
@@ -684,7 +684,7 @@ def test_words_that_do_not_start_like_a_command_are_not_drafted_by_sight(monkeyp
     lc, ex, local, cloud, _ = planned_live(monkeypatch, brain, table={said: [(0, "none", BRAIN, None, said)]},
                                            settings={"draft": {"enabled": False, "sight": True, "quiet_ms": 120, "max_calls": 3}})
     lc.router.tasks = False
-    monkeypatch.setenv("FREEFALL_LOOK", "1")
+    monkeypatch.setenv("AIRFLOW_LOOK", "1")
     prepare_board(lc, request)
     assert lc.pre_sight[0].result(timeout=2) is not None
 

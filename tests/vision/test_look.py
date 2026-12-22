@@ -48,7 +48,7 @@ def pixels_for(snapshot: Snapshot) -> WindowPixels:
 @pytest.fixture
 def seeing(monkeypatch: pytest.MonkeyPatch) -> None:
     """Enable picture consent for this test."""
-    monkeypatch.setenv("FREEFALL_LOOK", "1")
+    monkeypatch.setenv("AIRFLOW_LOOK", "1")
 
 
 @pytest.fixture(autouse=True)
@@ -118,18 +118,18 @@ def test_no_picture_when_the_screen_may_not_be_looked_at(seeing):
 
 
 def test_looking_is_on_by_default_and_the_environment_decides_for_one_run(monkeypatch):
-    monkeypatch.delenv("FREEFALL_LOOK", raising=False)
+    monkeypatch.delenv("AIRFLOW_LOOK", raising=False)
     monkeypatch.delenv("CHE_LOOK", raising=False)
     assert look.is_enabled() is True
-    monkeypatch.setenv("FREEFALL_LOOK", "0")
+    monkeypatch.setenv("AIRFLOW_LOOK", "0")
     assert look.is_enabled() is False
-    monkeypatch.setenv("FREEFALL_LOOK", "1")
+    monkeypatch.setenv("AIRFLOW_LOOK", "1")
     assert look.is_enabled() is True
 
 
 def test_the_environment_decides_over_the_persons_choice(monkeypatch, tmp_path):
     preferences.save(preferences.Preferences(look=True), str(tmp_path / "settings.json"))
-    monkeypatch.delenv("FREEFALL_LOOK", raising=False)
+    monkeypatch.delenv("AIRFLOW_LOOK", raising=False)
     monkeypatch.setenv("CHE_LOOK", "0")
 
     assert look.is_enabled() is False
@@ -333,7 +333,7 @@ def test_a_window_that_says_almost_nothing_is_shown_without_being_asked(monkeypa
 
 
 def test_with_looking_off_no_picture_is_ever_taken(monkeypatch):
-    monkeypatch.setenv("FREEFALL_LOOK", "0")
+    monkeypatch.setenv("AIRFLOW_LOOK", "0")
     session, planner = session_on(monkeypatch, bare_window, ["look", "done"])
 
     report = session.handle("open settings", "en")
@@ -370,7 +370,7 @@ def test_a_planner_that_is_shown_the_window_is_not_also_given_the_words_read_fro
 
 
 def test_with_looking_off_the_words_of_a_bare_window_are_still_read(monkeypatch):
-    monkeypatch.setenv("FREEFALL_LOOK", "0")
+    monkeypatch.setenv("AIRFLOW_LOOK", "0")
     session, planner = session_on(monkeypatch, bare_window, ["done"])
 
     session.handle("open settings", "en")
@@ -438,7 +438,7 @@ def test_a_turn_by_sight_alone_is_told_like_any_other_picture(monkeypatch, seein
 
 
 def test_nothing_is_told_when_no_picture_is_taken(monkeypatch):
-    monkeypatch.setenv("FREEFALL_LOOK", "0")
+    monkeypatch.setenv("AIRFLOW_LOOK", "0")
     session, planner = session_on(monkeypatch, bare_window, ["look", "done"])
     told = told_pictures(session, planner)
 

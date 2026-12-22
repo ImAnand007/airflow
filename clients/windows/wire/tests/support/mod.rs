@@ -18,7 +18,7 @@ pub fn group(name: &str) -> Vec<Value> {
 
 pub fn schema() -> Value {
     let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../../protocol/freefall-protocol.v1.json");
+        .join("../../../protocol/airflow-protocol.v1.json");
     let text = std::fs::read_to_string(path).expect("the shared schema is readable");
 
     serde_json::from_str(&text).expect("the shared schema is JSON")

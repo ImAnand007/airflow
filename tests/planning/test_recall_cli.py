@@ -11,7 +11,7 @@ GLOBAL = global_scope()
 @pytest.fixture
 def recall_file(tmp_path, monkeypatch):
     path = tmp_path / "recall.json"
-    monkeypatch.setenv("FREEFALL_RECALL", str(path))
+    monkeypatch.setenv("AIRFLOW_RECALL", str(path))
     return path
 
 

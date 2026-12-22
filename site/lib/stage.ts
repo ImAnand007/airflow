@@ -128,7 +128,7 @@ export function carry(command: Command, lang: Lang, noteLabel: string): boolean 
     case "size": history.push(scale(command.step)); return true;
     case "go": go(command.to); return true;
     case "tab":
-      window.dispatchEvent(new CustomEvent("freefall:tab", { detail: { group: command.group, index: command.index } }));
+      window.dispatchEvent(new CustomEvent("airflow:tab", { detail: { group: command.group, index: command.index } }));
       go(command.group === "bench" ? "benchmarks" : "how");
       return true;
     case "sound": {

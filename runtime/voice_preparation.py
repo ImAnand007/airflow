@@ -39,7 +39,7 @@ class VoicePreparation:
                 return
             self._pending = _PrimeTask(prime, snapshot, generation, self._clear_epoch)
             if self._worker is None:
-                self._worker = threading.Thread(target=self._work, name="freefall-prime", daemon=True)
+                self._worker = threading.Thread(target=self._work, name="airflow-prime", daemon=True)
                 self._worker.start()
             self._condition.notify()
 

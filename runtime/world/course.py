@@ -29,7 +29,7 @@ FOR_THE_SESSION = frozenset(("done", "look", "read", "wait", "long", "confirm"))
 
 def in_background(work: Callable[[], None]) -> None:
     """Run work that must not hold the user's next command."""
-    Thread(target=work, name="freefall-world", daemon=True).start()
+    Thread(target=work, name="airflow-world", daemon=True).start()
 
 
 @dataclass

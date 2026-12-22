@@ -39,7 +39,7 @@ _LOCK_FLAGS = os.O_RDWR | os.O_CREAT | getattr(os, "O_NOFOLLOW", 0) | getattr(os
 
 
 def default_path() -> str:
-    """Where the routines live: FREEFALL_ROUTINES, else the Freefall app-support file."""
+    """Where the routines live: AIRFLOW_ROUTINES, else the Airflow app-support file."""
     chosen = environment.variable("ROUTINES")
     return os.path.expanduser(chosen) if chosen else support.user_file(FILE_NAME)
 

@@ -41,7 +41,7 @@ readout_question: "Ποια τιμή πρέπει να αλλάξει και π�
 answers:
   no_evidence: 'η οθόνη δεν δείχνει αυτό που ειπώθηκε: ίσως χρειάζεται να διαβαστεί ή να κοιταχτεί
     πρώτα'
-wake: [hey freefall]
+wake: [hey airflow]
 fast:
   hearing_question: "Μπορείς να επαναλάβεις το όνομα;"
   topic_modifiers: ["αυτό", "αυτή", "εκείνο"]

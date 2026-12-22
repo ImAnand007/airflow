@@ -108,7 +108,7 @@ def _settings_choice(path: str | None) -> bool | None:
 
 
 def enabled(environ=None, path: str | None = None) -> bool:
-    """Whether the user turned lessons on: `FREEFALL_LESSONS`, else the setting, else off."""
+    """Whether the user turned lessons on: `AIRFLOW_LESSONS`, else the setting, else off."""
     env = os.environ if environ is None else environ
     said = (environment.variable("LESSONS", env) or "").strip().lower()
     if said in ON:

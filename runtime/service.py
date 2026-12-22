@@ -186,7 +186,7 @@ class Service:
             if now - self._last_warm < PLANNER_WARM_INTERVAL_IN_SECONDS:
                 return
             self._last_warm = now
-        threading.Thread(target=brain.warm, name="freefall-warm-planner", daemon=True).start()
+        threading.Thread(target=brain.warm, name="airflow-warm-planner", daemon=True).start()
 
     def _warn(self, message: str) -> None:
         """Tell the client a warning it has not been told yet."""
@@ -595,7 +595,7 @@ class Service:
                         self._emit("state", {"value": "stopped"})
                         return
 
-            self._thread = threading.Thread(target=target, name="freefall-service", daemon=True)
+            self._thread = threading.Thread(target=target, name="airflow-service", daemon=True)
             self._thread.start()
 
     def stop(self) -> None:

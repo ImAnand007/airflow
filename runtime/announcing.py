@@ -72,7 +72,7 @@ def start_watch(announcer: speak.Announcer,
     """
     start = weakref.ref(announcer)
     threading.Thread(target=watch_disabled, args=(start, interval_in_seconds, wait),
-                     name="freefall-speech-watch", daemon=True).start()
+                     name="airflow-speech-watch", daemon=True).start()
 
 
 class Replies:

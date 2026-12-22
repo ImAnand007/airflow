@@ -147,21 +147,21 @@ def _context_items(reader) -> list[tuple]:
 
 
 def forget_menus(is_in_page: bool = False) -> None:
-    """Forget what was read before Freefall acted: any kept read of a window (runtime/reuse.py) through the count of
+    """Forget what was read before Airflow acted: any kept read of a window (runtime/reuse.py) through the count of
     actions, and the menus, which stay after an action inside a page: a page does not change its app's menus."""
     if not is_in_page:
         _MENU.clear()
     _ACTIONS[0] += 1
 
 
-# How many times Freefall has acted (each time forget_menus was called). A read kept to be reused is
+# How many times Airflow has acted (each time forget_menus was called). A read kept to be reused is
 # good only while this count is the one it was read under: an action can change a window
 # without its app saying so.
 _ACTIONS = [0]
 
 
 def actions_count() -> int:
-    """How many times Freefall has acted so far, to tell whether a read predates an action."""
+    """How many times Airflow has acted so far, to tell whether a read predates an action."""
     return _ACTIONS[0]
 
 

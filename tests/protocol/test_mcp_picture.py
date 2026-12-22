@@ -59,7 +59,7 @@ class SilentService:
 def clean_looking(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
     preferences.reset()
     host.set_host(None)
-    monkeypatch.delenv("FREEFALL_LOOK", raising=False)
+    monkeypatch.delenv("AIRFLOW_LOOK", raising=False)
     monkeypatch.delenv("CHE_LOOK", raising=False)
     monkeypatch.setitem(config(), "look", {"enabled": True, "always": True, "strict": False})
     yield
@@ -84,10 +84,10 @@ def call_tool(facade: ServiceFacade, is_act: bool) -> dict:
     if is_act:
         facade.observe(False)
         return build_tools(facade).call({
-            "name": "freefall_act",
+            "name": "airflow_act",
             "arguments": {"lines": ["press #2"], "observe_after": True, "include_picture": True},
         })
-    return build_tools(facade).call({"name": "freefall_observe", "arguments": {"include_picture": True}})
+    return build_tools(facade).call({"name": "airflow_observe", "arguments": {"include_picture": True}})
 
 
 def images_in(result: dict) -> list[dict]:
@@ -111,7 +111,7 @@ def test_a_verified_picture_is_released_through_both_tools(is_act: bool) -> None
 @pytest.mark.parametrize("is_act", [False, True])
 def test_without_consent_both_tools_return_no_picture_and_touch_no_pixels(monkeypatch: pytest.MonkeyPatch,
                                                                          is_act: bool) -> None:
-    monkeypatch.setenv("FREEFALL_LOOK", "0")
+    monkeypatch.setenv("AIRFLOW_LOOK", "0")
     pixels = LimitedPixels()
     facade, _ = make_facade(pixels)
 

@@ -70,7 +70,7 @@ class GatedDrafter(Drafter):
 
 def text_command(monkeypatch: pytest.MonkeyPatch, request: pytest.FixtureRequest,
                  brain: TextBrain | None = None) -> tuple[LiveCommand, TextBrain, FakeSession]:
-    monkeypatch.setenv("FREEFALL_LOOK", "0")
+    monkeypatch.setenv("AIRFLOW_LOOK", "0")
     draft = {"enabled": True, "sight": False, "quiet_ms": 120, "max_calls": 3}
     monkeypatch.setattr(live_mod, "config", lambda: {"soft_close_ms": 160, "min_word_confidence": 0.85,
                                                      "scroll_search_pages": 0, "draft": draft})

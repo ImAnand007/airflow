@@ -43,7 +43,7 @@ def outgrows_a_step(steps: list[Step], is_addressed: bool) -> bool:
     """Whether what the rules leave open is more than one step: one of several clauses, or a long one.
 
     What an opening, a search or a playback takes is a name or a query of any length, and a sentence
-    with no known verb counts only when it was said to Freefall on purpose.
+    with no known verb counts only when it was said to Airflow on purpose.
     """
     left = [step for step in steps if step.status != READY]
     if left and len(steps) > 1:

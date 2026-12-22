@@ -15,7 +15,7 @@ from tests.support.live_fakes import screen as screen
 
 
 def test_a_task_without_a_saved_place_is_not_saved(tmp_path, monkeypatch):
-    monkeypatch.setenv("FREEFALL_ROUTINES", str(tmp_path / "routines.json"))
+    monkeypatch.setenv("AIRFLOW_ROUTINES", str(tmp_path / "routines.json"))
     text = "open notes"
     command, executor, session = make_live({text: [(0, "open", READY, NOTES, "open notes")]})
 
@@ -28,7 +28,7 @@ def test_a_task_without_a_saved_place_is_not_saved(tmp_path, monkeypatch):
 
 
 def test_a_task_with_a_window_place_is_saved_and_replays(tmp_path, monkeypatch, screen):
-    monkeypatch.setenv("FREEFALL_ROUTINES", str(tmp_path / "routines.json"))
+    monkeypatch.setenv("AIRFLOW_ROUTINES", str(tmp_path / "routines.json"))
     text = "open notes"
     command, executor, session = make_live({text: [(0, "open", READY, NOTES, "open notes")]})
     screen.app["pid"] = 123
@@ -54,7 +54,7 @@ def test_a_task_with_a_window_place_is_saved_and_replays(tmp_path, monkeypatch, 
 
 
 def test_an_action_with_its_element_identity_is_recorded_as_a_step(tmp_path, monkeypatch):
-    monkeypatch.setenv("FREEFALL_ROUTINES", str(tmp_path / "routines.json"))
+    monkeypatch.setenv("AIRFLOW_ROUTINES", str(tmp_path / "routines.json"))
     text = "save the note"
     acted = action("press #1") | {"kind": "button", "label": "Save"}
     command, executor, session = make_live({text: [(0, "other", BRAIN, None, text)]}, actions=[acted])
@@ -71,7 +71,7 @@ def test_an_action_with_its_element_identity_is_recorded_as_a_step(tmp_path, mon
 
 
 def test_a_replayed_step_that_became_risky_hands_back_without_running(tmp_path, monkeypatch, screen):
-    monkeypatch.setenv("FREEFALL_ROUTINES", str(tmp_path / "routines.json"))
+    monkeypatch.setenv("AIRFLOW_ROUTINES", str(tmp_path / "routines.json"))
     save_routine("send it", RoutineStep("key", text="enter"), app="com.apple.MobileSMS", place="Inbox")
     screen.app["bundle_id"] = "com.apple.MobileSMS"
     screen.app["pid"] = 123
@@ -87,7 +87,7 @@ def test_a_replayed_step_that_became_risky_hands_back_without_running(tmp_path, 
 
 
 def test_a_typed_step_replays_the_word_as_the_user_said_it(tmp_path, monkeypatch, screen):
-    monkeypatch.setenv("FREEFALL_ROUTINES", str(tmp_path / "routines.json"))
+    monkeypatch.setenv("AIRFLOW_ROUTINES", str(tmp_path / "routines.json"))
     save_routine("comprar cafe",
                  RoutineStep("type", ordinal=2, target_role="textfield", target_label="Buscar"),
                  place="Notes")
@@ -109,7 +109,7 @@ class NotAddressed:
 
 
 def test_an_unaddressed_routine_request_is_ignored_in_always_listening(tmp_path, monkeypatch):
-    monkeypatch.setenv("FREEFALL_ROUTINES", str(tmp_path / "routines.json"))
+    monkeypatch.setenv("AIRFLOW_ROUTINES", str(tmp_path / "routines.json"))
     text = "open notes"
     command, executor, session = make_live({text: [(0, "open", READY, NOTES, text)]})
     command.finish(text, "en")
@@ -163,7 +163,7 @@ class SaveCommand:
 
 
 def test_a_stop_before_the_write_does_not_save_the_routine(tmp_path, monkeypatch):
-    monkeypatch.setenv("FREEFALL_ROUTINES", str(tmp_path / "routines.json"))
+    monkeypatch.setenv("AIRFLOW_ROUTINES", str(tmp_path / "routines.json"))
     finished = record.Finished(request="open notes", lang="en", app="com.example.app",
                                place="https://example.test/",
                                actions=(record.SessionAction('open_app "Notes"', "done"),), elements=())

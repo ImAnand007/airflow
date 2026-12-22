@@ -44,5 +44,5 @@ def _make(platform: str) -> Host:
         from .mac import MacHost
         return MacHost()
     raise NotImplementedError(
-        f"Freefall has no host for {platform!r} yet: only macOS (darwin) is implemented. "
+        f"Airflow has no host for {platform!r} yet: only macOS (darwin) is implemented. "
         "Write one for Windows (UI Automation) or Linux (AT-SPI); see documentation/PORTING.md.")

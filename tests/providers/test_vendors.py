@@ -24,7 +24,7 @@ CUSTOM = CustomEndpoint("https://compatible.example/v1", "compatible-model")
 
 @pytest.fixture(autouse=True)
 def clear_model_environment(monkeypatch: pytest.MonkeyPatch) -> None:
-    for name in ("FREEFALL_MODEL", "CHE_MODEL", "FREEFALL_BASE_URL", "CHE_BASE_URL"):
+    for name in ("AIRFLOW_MODEL", "CHE_MODEL", "AIRFLOW_BASE_URL", "CHE_BASE_URL"):
         monkeypatch.delenv(name, raising=False)
 
 
@@ -156,7 +156,7 @@ def test_an_explicit_model_wins_over_the_vendors_default() -> None:
 
 
 def test_the_model_environment_variable_still_wins_over_the_default(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("FREEFALL_MODEL", "from-the-environment")
+    monkeypatch.setenv("AIRFLOW_MODEL", "from-the-environment")
     provider = ChatProvider(registry.vendor_for("gemini"), api_key="fake")
 
     assert provider.brain().model == "from-the-environment"

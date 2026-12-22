@@ -60,7 +60,7 @@ def test_an_explicit_lookup_does_not_probe_the_default_installed_root(
 ) -> None:
     default_root = tmp_path / "default-models"
     write_complete_model(default_root / INSTALLED_FOLDER_NAME)
-    monkeypatch.setenv("FREEFALL_MODELS", str(default_root))
+    monkeypatch.setenv("AIRFLOW_MODELS", str(default_root))
     lookup = RecordingLookup(CACHE_FOLDER)
 
     assert cached_model(REPOSITORY, lookup) == lookup.folder

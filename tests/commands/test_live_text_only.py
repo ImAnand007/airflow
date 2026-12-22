@@ -63,7 +63,7 @@ def configured_command(monkeypatch: pytest.MonkeyPatch, request: pytest.FixtureR
 
 def armed_text_command(monkeypatch: pytest.MonkeyPatch, request: pytest.FixtureRequest,
                        brain: SingleActionBrain) -> LiveCommand:
-    monkeypatch.setenv("FREEFALL_LOOK", "0")
+    monkeypatch.setenv("AIRFLOW_LOOK", "0")
     command, _ = configured_command(monkeypatch, request, brain)
     arm(command)
     return command
@@ -71,7 +71,7 @@ def armed_text_command(monkeypatch: pytest.MonkeyPatch, request: pytest.FixtureR
 
 def board_command(monkeypatch: pytest.MonkeyPatch, request: pytest.FixtureRequest,
                   brain: SingleActionBrain) -> tuple[LiveCommand, Snapshot, Pixels, Watch]:
-    monkeypatch.setenv("FREEFALL_LOOK", "1")
+    monkeypatch.setenv("AIRFLOW_LOOK", "1")
     command, local = configured_command(monkeypatch, request, brain)
     reader, watch = BoardReader(), Watch(False)
     local.reader = reader

@@ -104,7 +104,7 @@ jobs:
           tests/voice/test_empty_recording.py
           tests/planning/test_escalation.py
           tests/routing/test_fast.py
-          tests/voice/test_freefall_wake.py
+          tests/voice/test_airflow_wake.py
           tests/training/test_gold.py
           tests/voice/test_held_epoch.py
           tests/voice/test_held_inactive.py

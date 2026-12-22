@@ -1,6 +1,6 @@
 mod support;
 
-use freefall_wire::{Command, KeySet, MAX_RECORD_BYTES, WireError, decode_event, encode_command};
+use airflow_wire::{Command, KeySet, MAX_RECORD_BYTES, WireError, decode_event, encode_command};
 
 fn text(bytes: &[u8]) -> String {
     String::from_utf8(bytes.to_vec()).expect("an encoded line is UTF-8")

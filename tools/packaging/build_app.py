@@ -1,27 +1,27 @@
 """Build the agent as an app you open from Finder or Spotlight.
 
-    python tools/packaging/build_app.py            # then: open ~/Applications/Freefall.app
+    python tools/packaging/build_app.py            # then: open ~/Applications/Airflow.app
 
 Two things are made:
 
-- `~/Library/Application Support/Freefall/runtime/`: a copy of the code, its data and the models,
+- `~/Library/Application Support/Airflow/runtime/`: a copy of the code, its data and the models,
   and a Python environment of its own with the packages the running app imports and nothing else.
   The models are copied as APFS clones and the packages are linked from uv's cache, so this takes
   seconds and almost no extra disk.
-- `~/Applications/Freefall.app`: a small signed launcher that starts the menu bar app from that
+- `~/Applications/Airflow.app`: a small signed launcher that starts the menu bar app from that
   runtime.
 
 Why not run the project where it is: a project folder usually lives under Documents, Desktop
 or Downloads, and macOS does not let an app read those without one more permission (the first
 build did exactly that and died reading its own environment). Application Support has no such
 gate. Why a launcher and not Python itself as the app: the launcher (tools/packaging/launcher.c, a
-small compiled program: a shell script was tried first and macOS then saw /bin/sh, not Freefall)
+small compiled program: a shell script was tried first and macOS then saw /bin/sh, not Airflow)
 runs Python as its child, so macOS holds the app responsible for what Python does, and
 Accessibility, Input Monitoring, Microphone, Screen Recording and Automation are asked for
-and remembered as "Freefall".
+and remembered as "Airflow".
 
 Run it again after the code or the models change: the runtime is replaced, the environment is
-rebuilt only when the list of packages changed. Logs: ~/Library/Logs/Freefall/.
+rebuilt only when the list of packages changed. Logs: ~/Library/Logs/Airflow/.
 
 A build from before the rename (`~/Applications/Che.app`, its runtime in `Application Support/che`
 and its logs in `~/Library/Logs/che`) is left where it is: nothing here moves or deletes it.
@@ -50,29 +50,29 @@ from runtime import environment, version
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 HOME = os.path.expanduser("~")
-RUNTIME = os.path.join(HOME, "Library", "Application Support", "Freefall", "runtime")
-APP = os.path.join(HOME, "Applications", "Freefall.app")
+RUNTIME = os.path.join(HOME, "Library", "Application Support", "Airflow", "runtime")
+APP = os.path.join(HOME, "Applications", "Airflow.app")
 VERSION = version.CORE_VERSION
 CODE = ("runtime", "action", "transcription", "desktop", "vendor")
-CODE_FOLDER = "freefall"
+CODE_FOLDER = "airflow"
 MODELS = ("selector", "prefilter")
 # data/ without what is only for training and evaluation (and may hold the owner's screens)
 DATA_SKIP = {"screens", "train", "public", "eval", "public.staging"}
 
 INFO = {
-    "CFBundleName": "Freefall",
-    "CFBundleDisplayName": "Freefall",
-    "CFBundleIdentifier": "app.freefall.launcher",     # the Mac client is app.freefall.mac, a different app
-    "CFBundleExecutable": "freefall",
+    "CFBundleName": "Airflow",
+    "CFBundleDisplayName": "Airflow",
+    "CFBundleIdentifier": "app.airflow.launcher",     # the Mac client is app.airflow.mac, a different app
+    "CFBundleExecutable": "airflow",
     "CFBundlePackageType": "APPL",
     "CFBundleShortVersionString": VERSION,
     "CFBundleVersion": VERSION,
     "LSMinimumSystemVersion": "14.0",
     "LSUIElement": True,                       # lives in the menu bar: no Dock icon, no menu of its own
     "NSHighResolutionCapable": True,
-    "NSMicrophoneUsageDescription": "Freefall listens to what you ask it to do. The audio is transcribed on this Mac, and goes to your provider only in a live conversation.",
-    "NSAppleEventsUsageDescription": "Freefall asks your browser to go to the page you name, in the tab that is open.",
-    "NSSpeechRecognitionUsageDescription": "Freefall transcribes your voice on this Mac.",
+    "NSMicrophoneUsageDescription": "Airflow listens to what you ask it to do. The audio is transcribed on this Mac, and goes to your provider only in a live conversation.",
+    "NSAppleEventsUsageDescription": "Airflow asks your browser to go to the page you name, in the tab that is open.",
+    "NSSpeechRecognitionUsageDescription": "Airflow transcribes your voice on this Mac.",
 }
 
 
@@ -109,7 +109,7 @@ def light_problems(root: str = ROOT) -> str:
 
 
 def copy_runtime(root: str, runtime: str, models: bool = True) -> str:
-    """The code, the data the agent reads and the models, in `runtime/freefall`. models=False is the
+    """The code, the data the agent reads and the models, in `runtime/airflow`. models=False is the
     light build: the app carries the list of its models (data/models.lock.json) and fetches them
     the first time it starts (runtime/models.py)."""
     dest = os.path.join(runtime, CODE_FOLDER)
@@ -360,7 +360,7 @@ def main(argv=None) -> int:
     else:
         print(f"app      {app}" + ("" if sign(app) else "   (not signed: codesign failed)"))
         print("         the app is new to macOS: it will ask for its permissions again")
-    print(f"open it with:  open {app!r}      log: ~/Library/Logs/Freefall/freefall.log")
+    print(f"open it with:  open {app!r}      log: ~/Library/Logs/Airflow/airflow.log")
     return 0
 
 

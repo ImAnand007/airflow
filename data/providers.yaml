@@ -1,4 +1,4 @@
-# Every vendor Freefall can plan with. Adding a vendor is one entry here and no code.
+# Every vendor Airflow can plan with. Adding a vendor is one entry here and no code.
 #
 # base_url        root of the OpenAI-compatible API, without a trailing slash.
 # key_env         environment variable and keychain account name of the key; null when the
@@ -27,7 +27,7 @@
 #                 reject it, and that max_completion_tokens replaces it with the same meaning.
 #
 # The empty base_url of "compatible" means the user's own settings supply it (custom_base_url
-# and custom_model in the settings file, or FREEFALL_BASE_URL and FREEFALL_MODEL).
+# and custom_model in the settings file, or AIRFLOW_BASE_URL and AIRFLOW_MODEL).
 providers:
   openrouter:
     account: key

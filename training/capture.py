@@ -29,7 +29,7 @@ def main(argv=None) -> int:
     ap.add_argument("--only", action="append")
     ap.add_argument("--page-wait", type=float, default=5.0)
     a = ap.parse_args(argv)
-    os.environ["FREEFALL_BROWSER"] = "Safari"
+    os.environ["AIRFLOW_BROWSER"] = "Safari"
     with open(os.path.join(axtree.ROOT, "data", "capture_plan.yaml"), encoding="utf-8") as f:
         plan = yaml.safe_load(f)["screens"]
     if a.only:

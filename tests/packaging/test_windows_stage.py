@@ -60,7 +60,7 @@ def checkout(tmp_path):
                        (".hidden.yaml", "x")):
         write(root / "data" / name, text)
     write(root / "LICENSE", "Apache-2.0")
-    write(root / "NOTICE", "Freefall")
+    write(root / "NOTICE", "Airflow")
     return root
 
 
@@ -78,7 +78,7 @@ def interpreter(tmp_path):
 
 @pytest.fixture
 def native(tmp_path):
-    path = tmp_path / "freefall_native.dll"
+    path = tmp_path / "airflow_native.dll"
     path.write_bytes(b"native")
     return path
 
@@ -97,7 +97,7 @@ def test_staging_places_the_interpreter_its_native_and_its_sidecars(checkout, in
     out = staged(checkout, interpreter, native, tmp_path)
 
     assert (out / "python" / "python.exe").read_text() == "MZ"
-    assert (out / "python" / "freefall_native.dll").read_bytes() == b"native"
+    assert (out / "python" / "airflow_native.dll").read_bytes() == b"native"
     assert (out / "python" / "python312.dll").is_file()
     assert (out / "python" / "DLLs" / "x.pyd").is_file()
     assert sorted(os.listdir(out)) == ["LICENSE", "NOTICE", "core", "python"]
@@ -117,7 +117,7 @@ def test_staging_copies_the_release_files_to_the_payload_root(checkout, interpre
     out = staged(checkout, interpreter, native, tmp_path)
 
     assert (out / "LICENSE").read_text() == "Apache-2.0"
-    assert (out / "NOTICE").read_text() == "Freefall"
+    assert (out / "NOTICE").read_text() == "Airflow"
 
 
 def test_staging_installs_binary_windows_cpu_wheels(checkout, interpreter, native, tmp_path):
@@ -201,7 +201,7 @@ def test_staging_refuses_an_unsafe_output_folder(checkout, interpreter, native, 
 
 @pytest.mark.parametrize("name", ["libnative.dll", None])
 def test_staging_refuses_a_bad_native_library(checkout, interpreter, tmp_path, name):
-    path = tmp_path / (name or "freefall_native.dll")
+    path = tmp_path / (name or "airflow_native.dll")
     if name:
         path.write_bytes(b"native")
     bad = stage.StageRequest(str(interpreter), str(path), str(tmp_path / "payload"), str(checkout), "0.2.0")

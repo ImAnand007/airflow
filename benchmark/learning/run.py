@@ -49,9 +49,9 @@ def main(argv: list[str] | None = None) -> int:
 
 def _compared(task: Task, condition: Condition, turn_seconds: float) -> Comparison:
     asked = _asked(task, condition)
-    with _environment({"FREEFALL_WORLD": "0"}):
+    with _environment({"AIRFLOW_WORLD": "0"}):
         without = measure(asked, turn_seconds)
-    with _environment({"FREEFALL_WORLD": "1"}):
+    with _environment({"AIRFLOW_WORLD": "1"}):
         learned = measure(asked, turn_seconds)
 
     return Comparison(task.name, condition, without, learned)
@@ -71,8 +71,8 @@ def _asked(task: Task, condition: Condition) -> Asked:
 
 def _own_files(folder: Path) -> dict[str, str]:
     """Files of this run, so it neither reads nor changes what the person's Mac keeps."""
-    names = {"FREEFALL_WORLD_FILE": "world.yaml", "FREEFALL_WORLD_BASE": "base", "FREEFALL_RECALL": "recall.json",
-             "FREEFALL_APP_NOTES": "notes.json"}
+    names = {"AIRFLOW_WORLD_FILE": "world.yaml", "AIRFLOW_WORLD_BASE": "base", "AIRFLOW_RECALL": "recall.json",
+             "AIRFLOW_APP_NOTES": "notes.json"}
 
     return {variable: str(folder / name) for variable, name in names.items()}
 

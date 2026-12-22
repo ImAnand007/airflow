@@ -7,7 +7,7 @@
  */
 export type Sound = "tab" | "tick" | "pop" | "drop" | "chime" | "hold" | "strike" | "check" | "thud" | "ink" | "settle";
 
-const STORAGE_KEY = "freefall:sound";
+const STORAGE_KEY = "airflow:sound";
 const SCALE = [293.66, 329.63, 369.99, 440.0, 493.88, 587.33, 659.25, 739.99, 880.0, 987.77];
 const SUB_HERTZ = 49;
 const SILENCE = 0.0001;

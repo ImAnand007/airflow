@@ -1,6 +1,6 @@
 # Later
 
-Ideas and work in Freefall that are intentionally deferred past the first Mac release.
+Ideas and work in Airflow that are intentionally deferred past the first Mac release.
 
 ## Deferred ideas
 

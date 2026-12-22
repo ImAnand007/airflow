@@ -201,7 +201,7 @@ def test_release_jobs_require_signing_before_drafting() -> None:
 
     for job in ("app", "engine"):
         assert "preflight" in jobs[job]["needs"] and job in jobs["draft"]["needs"]
-        assert "${FREEFALL_SIGN_IDENTITY:?" in str(jobs[job]["steps"])
+        assert "${AIRFLOW_SIGN_IDENTITY:?" in str(jobs[job]["steps"])
 
-    assert "${FREEFALL_NOTARY_PROFILE:?" in str(jobs["app"]["steps"])
+    assert "${AIRFLOW_NOTARY_PROFILE:?" in str(jobs["app"]["steps"])
     assert "--draft" in jobs["draft"]["steps"][-1]["run"]

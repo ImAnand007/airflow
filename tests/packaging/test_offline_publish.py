@@ -46,11 +46,11 @@ class FakeBuild:
 
 
 def make_app_bundle(root: Path) -> Path:
-    bundle = root / "production" / "Freefall.app"
+    bundle = root / "production" / "Airflow.app"
     contents = bundle / "Contents"
     (contents / "Resources").mkdir(parents=True)
     with (contents / "Info.plist").open("wb") as file:
-        plistlib.dump({"CFBundleIdentifier": "app.freefall.mac"}, file)
+        plistlib.dump({"CFBundleIdentifier": "app.airflow.mac"}, file)
 
     return bundle
 

@@ -17,7 +17,7 @@ LINE = 'open_url "https://calendar.google.com"'
 @pytest.fixture(autouse=True)
 def screen(monkeypatch, tmp_path):
     install_screen(monkeypatch)
-    monkeypatch.setenv("FREEFALL_RECALL", str(tmp_path / "recall.json"))
+    monkeypatch.setenv("AIRFLOW_RECALL", str(tmp_path / "recall.json"))
 
 
 class FakeMemory:

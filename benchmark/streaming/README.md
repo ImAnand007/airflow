@@ -1,4 +1,4 @@
-# Freefall streaming experiments
+# Airflow streaming experiments
 
 These optional benchmarks use synthetic windows. They never capture the desktop,
 dispatch actions, train a model or call a planner. Run them from the repository

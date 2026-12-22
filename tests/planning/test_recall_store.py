@@ -71,18 +71,18 @@ def test_the_file_is_owner_only(tmp_path):
     assert stat.S_IMODE(path.stat().st_mode) == store.FILE_MODE
 
 
-def test_default_path_uses_freefall_recall_then_the_app_support_file(tmp_path, monkeypatch):
-    monkeypatch.setenv("FREEFALL_RECALL", str(tmp_path / "env.json"))
+def test_default_path_uses_airflow_recall_then_the_app_support_file(tmp_path, monkeypatch):
+    monkeypatch.setenv("AIRFLOW_RECALL", str(tmp_path / "env.json"))
     assert store.default_path() == str(tmp_path / "env.json")
 
-    monkeypatch.delenv("FREEFALL_RECALL")
+    monkeypatch.delenv("AIRFLOW_RECALL")
     monkeypatch.delenv("CHE_RECALL", raising=False)
     monkeypatch.setenv("HOME", str(tmp_path))
-    assert store.default_path() == str(tmp_path / "Library/Application Support/Freefall/recall.json")
+    assert store.default_path() == str(tmp_path / "Library/Application Support/Airflow/recall.json")
 
 
 def test_the_older_che_recall_variable_is_read_when_the_new_one_is_absent(tmp_path, monkeypatch):
-    monkeypatch.delenv("FREEFALL_RECALL", raising=False)
+    monkeypatch.delenv("AIRFLOW_RECALL", raising=False)
     monkeypatch.setenv("CHE_RECALL", str(tmp_path / "legacy.json"))
 
     assert store.default_path() == str(tmp_path / "legacy.json")

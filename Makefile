@@ -1,8 +1,8 @@
-# Freefall development shortcuts. Uses uv (https://docs.astral.sh/uv/).
+# Airflow development shortcuts. Uses uv (https://docs.astral.sh/uv/).
 .DEFAULT_GOAL := help
 
 VERSION := $(shell sed -n 's/^version = "\(.*\)"/\1/p' pyproject.toml | head -1)
-export FREEFALL_SETUP_URL ?= https://github.com/galfrevn/airflow/releases/download/v$(VERSION)
+export AIRFLOW_SETUP_URL ?= https://github.com/galfrevn/airflow/releases/download/v$(VERSION)
 
 .PHONY: help setup demo test doctor dry-run app app-plan dev-app bench bench-learn stress clean ci lint swift-test site-check dmg-plan dmg offline-dmg-plan offline-dmg verify-offline-dmg
 
@@ -65,7 +65,7 @@ site-check: ## Lint, generate types, typecheck and build the static site
 	npm --prefix site run build
 
 dmg-plan: ## Print the disk image build plan without signing
-	env -u FREEFALL_SIGN_IDENTITY -u FREEFALL_NOTARY_PROFILE \
+	env -u AIRFLOW_SIGN_IDENTITY -u AIRFLOW_NOTARY_PROFILE \
 		.venv/bin/python tools/packaging/build_dmg.py --dry-run \
 		--release "$(VERSION)"
 

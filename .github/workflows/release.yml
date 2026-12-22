@@ -1,7 +1,7 @@
 name: release
 
 # A tag v<version> builds a release and leaves it as a draft for the owner to publish:
-#   Freefall-<version>.dmg            the signed and notarized app
+#   Airflow-<version>.dmg            the signed and notarized app
 #   runtime-<key>-macos-arm64.tar.xz  the interpreter and the packages; rebuilt only when they change
 #   core-<version>.tar.xz           the project's own code and data, a megabyte
 #   manifest.json                   what the app downloads on its first run, with sizes and hashes
@@ -97,7 +97,7 @@ jobs:
         run: |
           uv run --no-project --python 3.12 python tools/packaging/locked_tools.py \
             --environment preflight --python 3.12 \
-            --venv "$RUNNER_TEMP/freefall-tools/preflight"
+            --venv "$RUNNER_TEMP/airflow-tools/preflight"
       - name: Check the release is signed for and every required model is published
         env:
           GH_TOKEN: ${{ github.token }}
@@ -106,7 +106,7 @@ jobs:
           NOTARY_KEY_P8_BASE64: ${{ secrets.NOTARY_KEY_P8_BASE64 != '' }}
           NOTARY_KEY_ID: ${{ secrets.NOTARY_KEY_ID != '' }}
           NOTARY_ISSUER_ID: ${{ secrets.NOTARY_ISSUER_ID != '' }}
-        run: '"$RUNNER_TEMP/freefall-tools/preflight/bin/python" tools/packaging/preflight.py'
+        run: '"$RUNNER_TEMP/airflow-tools/preflight/bin/python" tools/packaging/preflight.py'
 
   engine:
     name: engine
@@ -130,7 +130,7 @@ jobs:
         run: |
           uv run --no-project --python 3.12 python tools/packaging/locked_tools.py \
             --environment runtime --python 3.12 \
-            --venv "$RUNNER_TEMP/freefall-tools/runtime"
+            --venv "$RUNNER_TEMP/airflow-tools/runtime"
       - uses: ./.github/actions/signing
         with:
           certificate: ${{ secrets.MACOS_CERTIFICATE_P12_BASE64 }}
@@ -138,7 +138,7 @@ jobs:
       - name: Name the runtime by what it is made of
         id: key
         run: |
-          key="$("$RUNNER_TEMP/freefall-tools/runtime/bin/python" tools/packaging/build_runtime.py --python 3.12 --key)"
+          key="$("$RUNNER_TEMP/airflow-tools/runtime/bin/python" tools/packaging/build_runtime.py --python 3.12 --key)"
           echo "key=$key" >> "$GITHUB_OUTPUT"
       - name: Restore the unsigned runtime
         id: runtime
@@ -148,7 +148,7 @@ jobs:
           key: runtime-${{ steps.key.outputs.key }}-unsigned
       - name: Build the unsigned runtime
         if: steps.runtime.outputs.cache-hit != 'true'
-        run: '"$RUNNER_TEMP/freefall-tools/runtime/bin/python" tools/packaging/build_runtime.py --python 3.12 --out dist --prepare'
+        run: '"$RUNNER_TEMP/airflow-tools/runtime/bin/python" tools/packaging/build_runtime.py --python 3.12 --out dist --prepare'
       - name: Save the unsigned runtime
         if: steps.runtime.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -157,15 +157,15 @@ jobs:
           key: runtime-${{ steps.key.outputs.key }}-unsigned
       - name: Sign and archive the runtime
         run: |
-          : "${FREEFALL_SIGN_IDENTITY:?The runtime requires a signing identity}"
-          "$RUNNER_TEMP/freefall-tools/runtime/bin/python" tools/packaging/build_runtime.py --python 3.12 --out dist --package
+          : "${AIRFLOW_SIGN_IDENTITY:?The runtime requires a signing identity}"
+          "$RUNNER_TEMP/airflow-tools/runtime/bin/python" tools/packaging/build_runtime.py --python 3.12 --out dist --package
       - name: Unpack the runtime to check the core against it
         run: |
           rm -rf dist/runtime
           mkdir -p dist/runtime
           tar -xJf dist/runtime-*.tar.xz -C dist/runtime
       - name: Build the core
-        run: '"$RUNNER_TEMP/freefall-tools/runtime/bin/python" tools/packaging/build_core.py --out dist --release "$VERSION" --runtime dist/runtime'
+        run: '"$RUNNER_TEMP/airflow-tools/runtime/bin/python" tools/packaging/build_core.py --out dist --release "$VERSION" --runtime dist/runtime'
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: engine
@@ -178,7 +178,7 @@ jobs:
         if: always()
         shell: bash
         run: |
-          keychain="${FREEFALL_KEYCHAIN:-$RUNNER_TEMP/release.keychain-db}"
+          keychain="${AIRFLOW_KEYCHAIN:-$RUNNER_TEMP/release.keychain-db}"
           if [ -e "$keychain" ]; then
             security delete-keychain "$keychain" || true
           fi
@@ -232,7 +232,7 @@ jobs:
         run: |
           uv run --no-project --python 3.12 python tools/packaging/locked_tools.py \
             --environment dmg --python 3.12 \
-            --venv "$RUNNER_TEMP/freefall-tools/dmg"
+            --venv "$RUNNER_TEMP/airflow-tools/dmg"
       - name: Restore the build
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -249,26 +249,26 @@ jobs:
           notary-issuer: ${{ secrets.NOTARY_ISSUER_ID }}
       - name: Record the signing identity for the verify job
         id: identity
-        run: echo "identity=${FREEFALL_SIGN_IDENTITY}" >> "$GITHUB_OUTPUT"
+        run: echo "identity=${AIRFLOW_SIGN_IDENTITY}" >> "$GITHUB_OUTPUT"
       - name: Build, sign and notarize the disk image
         run: |
-          : "${FREEFALL_SIGN_IDENTITY:?The app requires a signing identity}"
-          : "${FREEFALL_NOTARY_PROFILE:?The app requires a notary profile}"
-          "$RUNNER_TEMP/freefall-tools/dmg/bin/python" tools/packaging/build_dmg.py \
+          : "${AIRFLOW_SIGN_IDENTITY:?The app requires a signing identity}"
+          : "${AIRFLOW_NOTARY_PROFILE:?The app requires a notary profile}"
+          "$RUNNER_TEMP/airflow-tools/dmg/bin/python" tools/packaging/build_dmg.py \
             --out dist --release "$VERSION" \
             --setup-url "https://github.com/${GITHUB_REPOSITORY}/releases/download/v${VERSION}"
-          xcrun stapler validate dist/Freefall-*.dmg
+          xcrun stapler validate dist/Airflow-*.dmg
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: app
-          path: dist/Freefall-*.dmg
+          path: dist/Airflow-*.dmg
           compression-level: 0
           if-no-files-found: error
       - name: Remove the temporary signing keychain
         if: always()
         shell: bash
         run: |
-          keychain="${FREEFALL_KEYCHAIN:-$RUNNER_TEMP/release.keychain-db}"
+          keychain="${AIRFLOW_KEYCHAIN:-$RUNNER_TEMP/release.keychain-db}"
           if [ -e "$keychain" ]; then
             security delete-keychain "$keychain" || true
           fi
@@ -281,7 +281,7 @@ jobs:
     timeout-minutes: 20
     env:
       VERSION: ${{ needs.version.outputs.version }}
-      FREEFALL_SIGN_IDENTITY: ${{ needs.app.outputs.identity }}
+      AIRFLOW_SIGN_IDENTITY: ${{ needs.app.outputs.identity }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -294,15 +294,15 @@ jobs:
         run: |
           uv run --no-project --python 3.12 python tools/packaging/locked_tools.py \
             --environment manifest --python 3.12 \
-            --venv "$RUNNER_TEMP/freefall-tools/manifest"
+            --venv "$RUNNER_TEMP/airflow-tools/manifest"
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           path: dist
           merge-multiple: true
       - name: Write the manifest and the checksums
         run: |
-          "$RUNNER_TEMP/freefall-tools/manifest/bin/python" tools/packaging/build_manifest.py --folder dist --release "$VERSION"
-          cd dist && shasum -a 256 Freefall-*.dmg runtime-*.tar.xz core-*.tar.xz manifest.json > SHA256SUMS
+          "$RUNNER_TEMP/airflow-tools/manifest/bin/python" tools/packaging/build_manifest.py --folder dist --release "$VERSION"
+          cd dist && shasum -a 256 Airflow-*.dmg runtime-*.tar.xz core-*.tar.xz manifest.json > SHA256SUMS
       - name: Verify the exact assets before the draft is created
         run: uv run --no-project --python 3.12 python tools/packaging/verification.py --folder dist --release "$VERSION" --require-signed
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -346,5 +346,5 @@ jobs:
         run: |
           : "${GITHUB_SHA:?The draft requires the exact commit}"
           gh release create "v$VERSION" --draft --verify-tag --target "$GITHUB_SHA" \
-            --title "Freefall $VERSION" --generate-notes \
-            dist/Freefall-*.dmg dist/runtime-*.tar.xz dist/core-*.tar.xz dist/manifest.json dist/SHA256SUMS
+            --title "Airflow $VERSION" --generate-notes \
+            dist/Airflow-*.dmg dist/runtime-*.tar.xz dist/core-*.tar.xz dist/manifest.json dist/SHA256SUMS

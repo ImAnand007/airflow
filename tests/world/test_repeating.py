@@ -38,11 +38,11 @@ def test_an_item_is_repeated_where_nothing_may_be_learned(monkeypatch: pytest.Mo
         with untrusted():
             report = DeskSession(desk, planner).handle(REQUEST, "en")
     else:
-        monkeypatch.setenv("FREEFALL_WORLD", "0")
+        monkeypatch.setenv("AIRFLOW_WORLD", "0")
         report = DeskSession(desk, planner).handle(REQUEST, "en")
 
     assert report.finished and desk.rows == ["Taxes", "Trips", "Work"]
-    monkeypatch.setenv("FREEFALL_WORLD", "1")
+    monkeypatch.setenv("AIRFLOW_WORLD", "1")
     assert store.load().skills == {}
 
 

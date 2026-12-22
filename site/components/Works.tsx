@@ -19,8 +19,8 @@ export function Works({ copy, lang }: { copy: Copy; lang: Lang }) {
       const detail = (event as CustomEvent<{ group: string; index: number }>).detail;
       if (detail.group === "works") setTab(detail.index);
     };
-    window.addEventListener("freefall:tab", asked);
-    return () => window.removeEventListener("freefall:tab", asked);
+    window.addEventListener("airflow:tab", asked);
+    return () => window.removeEventListener("airflow:tab", asked);
   }, []);
 
   const show = (index: number) => {

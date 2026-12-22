@@ -6,11 +6,11 @@ from typing import Protocol
 from .audio import MicrophoneUnavailable
 
 ACTIVATION_ERROR_MESSAGE = (
-    "the key to talk could not be watched. Allow Freefall in "
+    "the key to talk could not be watched. Allow Airflow in "
     "System Settings > Privacy & Security > Input Monitoring, then start again"
 )
 MICROPHONE_ERROR_MESSAGE = (
-    "the microphone could not be opened. Allow Freefall in "
+    "the microphone could not be opened. Allow Airflow in "
     "System Settings > Privacy & Security > Microphone, then start again"
 )
 ACTIVATION_STOP_DIAGNOSTIC = "the activation watcher could not be stopped"

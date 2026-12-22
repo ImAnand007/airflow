@@ -26,14 +26,14 @@ this page disagree, the code wins and an issue should be opened.
   to a local llama.cpp server on `127.0.0.1`.
 
 The listening buffers keep audio in memory and never write it to disk. With second hearing off,
-Freefall tracks the sample count without keeping a replay copy. With second hearing on, it keeps
+Airflow tracks the sample count without keeping a replay copy. With second hearing on, it keeps
 the current utterance, including pre-roll, up to 60 seconds or 4,096 non-empty chunks. Exceeding
 either limit drops the entire replay and skips the second hearing for that utterance. Primary
-streaming transcription continues. Freefall releases the replay buffer at the end of the utterance.
+streaming transcription continues. Airflow releases the replay buffer at the end of the utterance.
 
-While a command runs, Freefall keeps at most 250 chunks for later commands. The stop listener gets
+While a command runs, Airflow keeps at most 250 chunks for later commands. The stop listener gets
 each chunk first and what it hears is dropped, except a press of the key to talk still held when the
-long phase ends, which is heard whole as the next command. On overflow, Freefall discards audio
+long phase ends, which is heard whole as the next command. On overflow, Airflow discards audio
 through the last quiet interval or key release in the backlog. If it finds no such boundary, it
 discards incoming audio until the next one. This prevents a fragment of an earlier command from
 becoming a new request. The microphone has its own 250-chunk capture queue. If that queue fills, the
@@ -45,25 +45,25 @@ stream stops.
   weights are missing (`models/selector` is absent or empty), it raises `BrainError` instead of
   downloading a remote base model, choosing OpenRouter, or making any HTTP request.
 - `ChatBrain()` and `ChatBrain.from_env()` require a provider to be named explicitly. With no
-  `FREEFALL_BRAIN` (or no argument) they raise `BrainError`; they never default to OpenRouter.
+  `AIRFLOW_BRAIN` (or no argument) they raise `BrainError`; they never default to OpenRouter.
 - Automatic escalation from the default `auto` path is the user's explicit choice
   (`runtime/cloud.py`), in this order:
-  - `FREEFALL_CLOUD` when it is set (`1`, `true`, `yes`, `on`, `auto` enable; `0`, `false`, `no`,
+  - `AIRFLOW_CLOUD` when it is set (`1`, `true`, `yes`, `on`, `auto` enable; `0`, `false`, `no`,
     `off` disable);
   - otherwise the saved choice in the settings file (`"cloud": true` or `"cloud": false`; the Python
     menu bar app names them "Automatic" and "Only on this Mac", and in the Mac app choosing a
     provider turns it on and disconnecting the one in use turns it off); an explicit `"cloud":
     false` keeps planning local even when an account is named or a key is stored;
   - otherwise, if the user never chose, naming an account in the settings file or
-    `FREEFALL_PLANNER` counts as consent (except `none` and unknown values); when the account is
-    `auto`, `OPENROUTER_API_KEY` must be stored in Freefall's keychain entry (a key only in the
+    `AIRFLOW_PLANNER` counts as consent (except `none` and unknown values); when the account is
+    `auto`, `OPENROUTER_API_KEY` must be stored in Airflow's keychain entry (a key only in the
     shell environment is not enough), the terminal accepts it that way, and the Mac app requires
     an explicit account choice. Automatic escalation also requires the trained local selector
     installed. Without that consent the service stays local.
   - Changing only the account in a settings patch keeps an explicit `"cloud": false`; setting
     `account` to `none` saves `"cloud": false`.
 - Which planner is asked is the user's account choice (`runtime/providers/`, `runtime/cloud.py`:
-  `"account"` in the settings file, or `FREEFALL_PLANNER`). `data/providers.yaml` is the single list
+  `"account"` in the settings file, or `AIRFLOW_PLANNER`). `data/providers.yaml` is the single list
   of vendors; an account names one of them, or a `vendor:model` spec. `key` is the account name for
   OpenRouter, `gemini` and `vercel` are API keys, and `claude` or `chatgpt` run the `claude` or
   `codex` program the user is already signed in to with their subscription; `none` and `auto` are
@@ -75,9 +75,9 @@ stream stops.
   `data/model_menu.json` locally and can discover a vendor's own model list. Subscription defaults
   live in `data/planners.yaml`. Only the selected primary receives a model override. See
   [Intelligence](INTELLIGENCE.md).
-- For a subscription, Freefall runs the installed program unmodified, as the user would from a
+- For a subscription, Airflow runs the installed program unmodified, as the user would from a
   terminal, in an empty temporary folder, with tools disabled or sandboxed read-only, no saved
-  session and none of the user's settings. It receives text only, never a picture. Freefall itself
+  session and none of the user's settings. It receives text only, never a picture. Airflow itself
   never reads, copies or opens the program's credential files or settings, and never signs in on
   its own: connecting a subscription runs the official CLI login flow only when the user asks for
   it in the Mac app. What the program is shown is the same text request as for an API planner,
@@ -85,25 +85,25 @@ stream stops.
   instead of the API gateway. It only plans, and every proposed action still passes the local safety
   gate.
 - API keys are kept in the login keychain (`runtime/secrets.py`, `python -m runtime.secrets`), never
-  in a project file: service `freefall`, account names are the `key_env` variables in
+  in a project file: service `airflow`, account names are the `key_env` variables in
   `data/providers.yaml` (`OPENROUTER_API_KEY`, `GEMINI_API_KEY`, `AI_GATEWAY_API_KEY` and the rest).
   `secrets.get` reads a key from the environment first, then the login keychain; a key that is only
   in the shell is not consent and does not enable cloud use. In the CLI path, storing
-  `OPENROUTER_API_KEY` in Freefall's keychain entry enables cloud use under the `auto` account
+  `OPENROUTER_API_KEY` in Airflow's keychain entry enables cloud use under the `auto` account
   unless the user has saved an explicit cloud choice (such as `"cloud": false`);
   a stored key for another vendor is not consent by itself. Naming an account in the settings file
-  or `FREEFALL_PLANNER` is also consent when no cloud choice is saved, as described above.
+  or `AIRFLOW_PLANNER` is also consent when no cloud choice is saved, as described above.
 
 ## What can leave, and when
 
-[Gemini Live text planning](LIVE_PLANNING.md) requires a separate opt-in. Freefall sends permitted
+[Gemini Live text planning](LIVE_PLANNING.md) requires a separate opt-in. Airflow sends permitted
 text over an encrypted WebSocket to the Gemini Live Interactions API. A request to use a tool can
 propose one action. The next permitted observation goes back over the same connection. The
 connection closes when the command ends. This option sends no
 recordings, camera frames or screenshots, even when image sharing is enabled elsewhere.
 
 **A live conversation** (`conversation`: `gemini` or `openai`) is a separate opt-in session. While
-it is on, Freefall streams the microphone audio to that provider (Gemini Live or the OpenAI
+it is on, Airflow streams the microphone audio to that provider (Gemini Live or the OpenAI
 Realtime API) and follows the turn as it happens. While its `look_always` setting is on (the
 default) it sends the provider pictures of the front window, governed by `look.strict` (the
 sensitive-content and pixel checks). It also sends the short answers its tools
@@ -194,7 +194,7 @@ page text from `read`, do not work with this value.
 **Looking at the screen (on by default).** The `data/fast.yaml` default is `look.enabled: true` and
 `look.always: true`, so a picture of the window in front is attached to every turn of a
 picture-capable planner, not only a turn with no names. The runtime reads the saved app setting and
-`FREEFALL_LOOK`, with `FREEFALL_LOOK=1` turning looking on for one run and any other value turning
+`AIRFLOW_LOOK`, with `AIRFLOW_LOOK=1` turning looking on for one run and any other value turning
 it off for that run (the environment overrides the saved setting). In the Mac app, turn off **Look
 only when it is needed** in Settings > Screen to send no picture at all; turning off only **Always
 show the screen to the model** keeps the pictures a turn cannot do without. A picture can leave only when
@@ -246,7 +246,7 @@ receives the request, up to 20 recent action lines, the text of the window and t
 when there is one, with the text cut to 6,000 characters. A `me.yaml` value that the window shows is
 not replaced with its placeholder there. When a search opens its results, it receives the words of
 the request. In always-listening mode it also receives each sentence that no rule matched, with up
-to three earlier ones, to decide whether you were speaking to Freefall, so words said near the Mac
+to three earlier ones, to decide whether you were speaking to Airflow, so words said near the Mac
 and not meant for it can leave as text. The question goes to the planner's provider, or stays on the
 Mac when the planner is on it. A model of another vendor chosen as **Model that checks**
 (`judge_model`) receives it instead, also when the planner is on this Mac. Turn off **Check the
@@ -270,10 +270,10 @@ withdrawn, any rolling conversation that received it is reset. The full memory a
 
 - `me.yaml` is a small file you write yourself, one flat `key: value` per line (`name`, `email`,
   `username`, `phone`, `birthday`, `city`...), at
-  `~/Library/Application Support/Freefall/me.yaml`. `FREEFALL_ME` points somewhere else;
+  `~/Library/Application Support/Airflow/me.yaml`. `AIRFLOW_ME` points somewhere else;
   `data/eval/me.example.yaml` is an invented one to copy. It is read on this Mac and never
   uploaded.
-- Freefall fills it in for you: a plan writes `type #5 "{me.email}"` and the executor types the
+- Airflow fills it in for you: a plan writes `type #5 "{me.email}"` and the executor types the
   value on this Mac just before the keys go in. `{me.key}` names your data and `{secret.N}` names
   a recognized password you said out loud in that request. A value with no placeholder listed is
   never guessed.
@@ -296,7 +296,7 @@ Runtime JSONL logs (`session.jsonl`, `decisions.jsonl` and `usage.jsonl`) are wr
 have mode `0700`; existing directory modes are left as they are. Existing log files are tightened
 to `0600`, and the writer refuses a symlink, hard link, FIFO or file owned by another user. Write
 failures are ignored without printing or writing the payload. `usage.sqlite3` and its directory
-are restricted to owner-only modes (`0600` and `0700`). `FREEFALL_TRACE` files are created `0600`
+are restricted to owner-only modes (`0600` and `0700`). `AIRFLOW_TRACE` files are created `0600`
 with a fresh opaque ID and do not overwrite existing files or follow symlinks.
 
 Default logs keep metadata, timings, action verbs, element ids and kinds, and app names, not
@@ -313,30 +313,30 @@ transcripts, generated text, action details, target labels or quoted action argu
 - `logs/usage.jsonl` is written by direct HTTP planner runs and keeps provider/model/language,
   timings, tokens and cost; no prompts or output. It is written only while usage recording is on,
   and clearing recorded metrics removes it and its rotations. The app records its own metadata in
-  `usage.sqlite3` (below). `FREEFALL_LOGS` changes the folder for these runtime JSONL logs.
-- `FREEFALL_LOG=full` is the only way to keep the words and target labels (transcript, quoted
+  `usage.sqlite3` (below). `AIRFLOW_LOGS` changes the folder for these runtime JSONL logs.
+- `AIRFLOW_LOG=full` is the only way to keep the words and target labels (transcript, quoted
   arguments, details, generated text and element labels) in session logs; it is off by default and
   writes to the same owner-only log files.
-- `FREEFALL_TRACE=<folder>` is off unless set. It is a development and debugging option for HTTP
+- `AIRFLOW_TRACE=<folder>` is off unless set. It is a development and debugging option for HTTP
   planner runs (including the local server); subscription CLI planners do not use it. It writes
   each turn's user-message text and full response to that folder, with a picture recorded only as
   `[a picture is attached]`. The request text can contain the transcript, screen text, action
   history and notes, and the response is the planner's full text, so treat the folder as sensitive.
   Trace files are not rotated automatically.
 - Retention is bounded by size: `session.jsonl`, `decisions.jsonl` and `usage.jsonl` rotate to
-  `.1`, `.2`, ... when a file exceeds `FREEFALL_LOG_MAX_BYTES` (default 2,000,000 bytes), keeping
-  `FREEFALL_LOG_BACKUPS` backups (default 3). Cloud call records in session logs add
+  `.1`, `.2`, ... when a file exceeds `AIRFLOW_LOG_MAX_BYTES` (default 2,000,000 bytes), keeping
+  `AIRFLOW_LOG_BACKUPS` backups (default 3). Cloud call records in session logs add
   provider/model, route, tier, timings, tokens (cached tokens included), cost, elements sent and
   dropped, whether the picture was left out and whether the reply was cut, and no words
   (`runtime/callrecord.py`, `runtime/usage_log.py`).
 
-Models, weights, adapters and preferences live locally under `~/Library/Application Support/Freefall/`
+Models, weights, adapters and preferences live locally under `~/Library/Application Support/Airflow/`
 and `models/`. Local stores that hold anything derived from requests are:
 
 - `memory.json` (`runtime/memory.py`): only taught aliases and their destination lines, counts and
   dates; no transcripts.
-- `recall.json` (`runtime/recall/`): saved facts the user explicitly asked Freefall to remember,
-  at `~/Library/Application Support/Freefall/recall.json` or `FREEFALL_RECALL`. Each fact is a
+- `recall.json` (`runtime/recall/`): saved facts the user explicitly asked Airflow to remember,
+  at `~/Library/Application Support/Airflow/recall.json` or `AIRFLOW_RECALL`. Each fact is a
   cleaned key and value scoped globally or to one app bundle id. Storage holds at most 200 facts
   and 512,000 bytes, with keys up to 80 characters and values up to 500 (200 for voice or typed
   commands). The file is `0600` in a `0700` folder, written atomically under `recall.json.lock`,
@@ -363,7 +363,7 @@ and `models/`. Local stores that hold anything derived from requests are:
   policy preferences. See [INTELLIGENCE.md](INTELLIGENCE.md).
 - Optional local lessons (`lessons.json`, off by default) keep only a failure code, language and
   date, up to 200 entries, to build synthetic regression tasks. See [LESSONS.md](LESSONS.md).
-- `world.yaml` (`runtime/world/`, on by default): what Freefall learned from the tasks it carried out,
+- `world.yaml` (`runtime/world/`, on by default): what Airflow learned from the tasks it carried out,
   on this Mac, owner-only and readable. A task that failed leaves which controls brought up which and
   the steps that were seen to work, under the same rules as any other, and never the wording of its
   request. It holds app names, the names of controls, key combos, the menu items that have a shortcut
@@ -371,7 +371,7 @@ and `models/`. Local stores that hold anything derived from requests are:
   wording of requests with the values you said taken out. Typed text, document text, addresses, file
   names and secure fields are not written to it. The name of a row or link a task went through can be
   kept in a request, when it does not look like a file, an amount, a date or personal data; the name
-  of a person in such a row can therefore remain. Words of a request that Freefall could not
+  of a person in such a row can therefore remain. Words of a request that Airflow could not
   tell apart as a value can remain in that wording. When a skill is learned from a task that ended
   well, its steps are sent once to the planner account you already use, to give it a readable name;
   with a local planner nothing leaves. The skills that match a request go to that same planner with it. An export writes the part
@@ -432,17 +432,17 @@ Earlybird-29M (MIT), Moonshine Streaming Tiny Spanish (MIT), Qwen3.5-2B and Qwen
 (MIT), UI-Venus 1.5 2B (Apache 2.0) and Holo 3.1 0.8B (Apache 2.0). Vendored code is unchanged in `vendor/` with its notices preserved. See
 [THIRD_PARTY.md](THIRD_PARTY.md) and [README.md](../README.md).
 
-Freefall does not include telemetry or analytics. Its own network paths are account connection and
+Airflow does not include telemetry or analytics. Its own network paths are account connection and
 key verification when the user chooses them, the explicit cloud planner (including its keyless
 connection warm-up), a model-discovered vendor's model listing, the judge when it asks the
 planner's own model or the one chosen to check, the opt-in live conversation, and fetching missing model files during setup or
 first start. Subscription planners run the provider's own program, which makes its own network
 requests under its terms. While that account is selected, the `claude` program may be started when
-you begin to speak, with Freefall's instructions alone; it receives your request only if a planner
+you begin to speak, with Airflow's instructions alone; it receives your request only if a planner
 turn needs it, and it is stopped after 20 seconds without one.
 Opening a browser or app, or running setup scripts, can also use the network. Passing `--offline`
-to `tools/checks/dev_launch.py` adds the Hugging Face offline variables, `FREEFALL_MODELS_OFFLINE=1`
-and `FREEFALL_CLOUD=0` only to the launched child environment: model hub and project pack
+to `tools/checks/dev_launch.py` adds the Hugging Face offline variables, `AIRFLOW_MODELS_OFFLINE=1`
+and `AIRFLOW_CLOUD=0` only to the launched child environment: model hub and project pack
 downloads are disabled, missing required packs fail closed, and cloud planning stays local.
 Existing local packs are still used. It is not process network isolation, a firewall or OS-level
 network isolation. The `runtime` command has no `--offline` switch.

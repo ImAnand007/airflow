@@ -40,9 +40,9 @@ def test_bridge_sends_the_operation_and_a_compact_json_object() -> None:
 
 
 def test_bridge_decodes_a_native_object_into_a_dictionary() -> None:
-    native = FakeNativeLibrary(bridge.STATUS_OK, b'{"window":"Freefall"}')
+    native = FakeNativeLibrary(bridge.STATUS_OK, b'{"window":"Airflow"}')
 
-    assert FakeBridge(native).call("screen.window", {"pid": 7}) == {"window": "Freefall"}
+    assert FakeBridge(native).call("screen.window", {"pid": 7}) == {"window": "Airflow"}
 
 
 def test_bridge_raises_oserror_when_the_native_call_is_rejected() -> None:
@@ -103,17 +103,17 @@ def test_message_limit_counts_the_operation_and_the_payload() -> None:
 def test_library_path_uses_the_interpreter_folder() -> None:
     folder = os.path.dirname(os.path.abspath(sys.executable))
 
-    assert bridge.library_path() == os.path.join(folder, "freefall_native.dll")
+    assert bridge.library_path() == os.path.join(folder, "airflow_native.dll")
 
 
 def test_load_library_refuses_a_missing_file(tmp_path: Path) -> None:
     with pytest.raises(OSError):
-        bridge.load_library(str(tmp_path / "freefall_native.dll"))
+        bridge.load_library(str(tmp_path / "airflow_native.dll"))
 
 
 def test_load_library_refuses_a_relative_path() -> None:
     with pytest.raises(OSError):
-        bridge.load_library("freefall_native.dll")
+        bridge.load_library("airflow_native.dll")
 
 
 def _is_transport(bridge_transport: Transport) -> str:

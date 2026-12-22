@@ -679,7 +679,7 @@ def _real(args: argparse.Namespace) -> dict:
     elif args.brain in (None, "auto"):
         try:
             from runtime import cloud as cloud_choice
-            cloud = Session(cloud_choice.planner(), ex, reader, log=lambda *_: None)     # FREEFALL_PLANNER=claude measures that one
+            cloud = Session(cloud_choice.planner(), ex, reader, log=lambda *_: None)     # AIRFLOW_PLANNER=claude measures that one
         except BrainError as e:
             print(f"no cloud planner ({e}): measuring the local selector alone", file=sys.stderr)
     live = LiveCommand(session, ex, router=Router(), log=lambda *_: None, cloud=cloud)
@@ -747,7 +747,7 @@ class RealHost:
         self.ctx, self.sandbox = ctx, create_sandbox()
         # The tasks that fill a form do it with an invented person, never with the owner's own data.
         from runtime import me
-        os.environ["FREEFALL_ME"] = os.path.join(ROOT, "data", "eval", "me.example.yaml")
+        os.environ["AIRFLOW_ME"] = os.path.join(ROOT, "data", "eval", "me.example.yaml")
         me.reload()
         self.baseline = self._running()
         self.window = self._own_browser_window()
@@ -933,7 +933,7 @@ def main(argv=None) -> int:
         print(listing(_select(load(a.file), a)))
         return 0
     if a.browser != "default":
-        os.environ["FREEFALL_BROWSER"] = a.browser
+        os.environ["AIRFLOW_BROWSER"] = a.browser
     tasks = _select(load(a.file), a)
     kinds = {task.background is not None for task in tasks}
     if len(kinds) > 1:

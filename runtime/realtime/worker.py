@@ -13,7 +13,7 @@ _log = logging.getLogger(__name__)
 
 class Worker:
     def __init__(self, capacity: int = MAXIMUM_PENDING_JOBS,
-                 name: str = "freefall-realtime") -> None:
+                 name: str = "airflow-realtime") -> None:
         self._capacity = capacity
         self._condition = threading.Condition()
         self._pending: deque[tuple[int, Callable[[int], None], bool]] = deque()

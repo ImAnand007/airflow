@@ -10,7 +10,7 @@ from tools.packaging import archives, entitlement_checks, verification
 RELEASE = "0.2.0"
 RUNTIME = "runtime-0f0f0f0f0f0f-macos-arm64.tar.xz"
 CORE = "core-0.2.0.tar.xz"
-DMG = "Freefall-0.2.0.dmg"
+DMG = "Airflow-0.2.0.dmg"
 IDENTITY = "Developer ID Application: Example (TEAM123456)"
 TEAM = "TEAM123456"
 MACHO = b"\xcf\xfa\xed\xfe" + b"runtime"

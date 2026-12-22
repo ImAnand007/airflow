@@ -3,7 +3,7 @@
 ## Connect a planner
 
 Open **Settings > Providers**. Click a connected subscription or a provider with a saved key to
-switch accounts. If the provider has no default model, choose a model the first time. Freefall
+switch accounts. If the provider has no default model, choose a model the first time. Airflow
 remembers that choice on the Mac. Right-click a provider to manage its connection. For a separate
 voice session, see [Live conversation](CONVERSATION.md).
 
@@ -16,8 +16,8 @@ local planner with normal voice commands, turn **Live conversation** off. A veri
 server on this Mac can still handle requests when the monthly API budget is exhausted. Your
 saved limit applies again when you switch back to a metered API.
 
-A model trained to call tools may call Freefall's verbs as if they were its own tools, and then
-nothing runs. With llama.cpp (the **Local** account) Freefall prevents it: before each request it
+A model trained to call tools may call Airflow's verbs as if they were its own tools, and then
+nothing runs. With llama.cpp (the **Local** account) Airflow prevents it: before each request it
 asks the server how the loaded model writes an answer (`/apply-template`, with fixed words and
 nothing of yours) and sends a grammar that only allows action lines, after a thought when the
 model writes one (`runtime/replyframe.py`, `runtime/linegrammar.py`, `grammar` in
@@ -38,10 +38,10 @@ no code. The settings menu offers every vendor the file lists, plus the two subs
 | Vercel AI Gateway | An [AI Gateway key](https://vercel.com/dashboard/ai-gateway) | Paste and verify the key. |
 | Anthropic, OpenAI, DeepSeek, Groq, xAI, Mistral, Together, Fireworks, Cerebras, NVIDIA, Hugging Face | An API key for that vendor | Paste and verify the key. |
 | Compatible | A base URL and key for an OpenAI-compatible endpoint | Enter the endpoint and paste the key. |
-| Local, Ollama, LM Studio, vLLM | A server running on this Mac | Point Freefall at the loopback endpoint; no key is needed. |
+| Local, Ollama, LM Studio, vLLM | A server running on this Mac | Point Airflow at the loopback endpoint; no key is needed. |
 
-The subscription programs manage their own sign-in. Freefall checks their reported status and never
-reads their credential files. Disconnecting from Freefall leaves their sessions signed in. Key
+The subscription programs manage their own sign-in. Airflow checks their reported status and never
+reads their credential files. Disconnecting from Airflow leaves their sessions signed in. Key
 verification uses provider metadata; a successful check does not guarantee model access or
 remaining credits. See [Privacy](PRIVACY.md) for what can leave the Mac.
 
@@ -65,14 +65,14 @@ Vercel AI Gateway, Claude and ChatGPT. For another provider with a saved key, ri
 **Settings > Providers** and pick **Choose model**. Anthropic has no model menu in the app: it uses
 the `default_model` of `data/providers.yaml`.
 
-For Claude and ChatGPT, Freefall passes the selection to the installed program. Access depends
+For Claude and ChatGPT, Airflow passes the selection to the installed program. Access depends
 on your plan and CLI version. Claude's `haiku`, `sonnet`, and `opus` aliases follow the CLI's
 current choices. Select an explicit version to keep requesting that version. Both subscription
 connections receive text only.
 
 The app and runtime share `data/model_menu.json`, and the picker can ask the vendor for its own
-model list. Freefall asks a local server for a fresh list each time you open its model picker.
-A remote listing is kept for a day in Freefall's support folder, so opening the menu again
+model list. Airflow asks a local server for a fresh list each time you open its model picker.
+A remote listing is kept for a day in Airflow's support folder, so opening the menu again
 makes no request, and the shipped menu is used when the vendor cannot be reached. A model that
 rejects temperature is sent without it, and a model that rejects a request that disables reasoning
 is sent with reasoning at low effort and remembered for the session once the retry is accepted
@@ -83,7 +83,7 @@ and a turn that already had that room, is an error, not a silent success. Every 
 of a turn is charged to the turn, so a retried turn counts both.
 A reply that cannot be read (a damaged stream, a page of a network's own instead of the answer, or a
 stream that closed before any action line) is asked for once more, only before any action has run.
-If the second one cannot be read either, Freefall says that the model did not answer.
+If the second one cannot be read either, Airflow says that the model did not answer.
 **Automatic** preserves the provider defaults independently of recommendation labels. **Priority**
 applies while **Model** is **Automatic**. **Balanced** can use recorded successful calls to prefer a
 faster model in the same family when its observed average cost is no higher. It compares time to the first complete action
@@ -146,7 +146,7 @@ With **OpenRouter** selected, open **Settings > Account and model**, set **Model
 and choose **Balanced** under **Priority**. DeepSeek V4.1 Flash remains the default. The settings
 window has the first three options of the table. The last two have no switch there: with the app
 closed, set `"reasoning": true` or `"adaptive": true` in
-`~/Library/Application Support/Freefall/intelligence.json`, which the app writes the first time you
+`~/Library/Application Support/Airflow/intelligence.json`, which the app writes the first time you
 change something on that page.
 
 A fixed model or a different priority suspends these routing preferences. Switching accounts clears
@@ -172,7 +172,7 @@ switch starts a fresh conversation containing the current request, relevant acti
 permitted window context. All proposed actions still pass through the same local safety checks.
 Reasoning and learning are off by default, and no trial calls are made to collect samples.
 
-With learning and usage recording enabled, Freefall keeps verified successes over
+With learning and usage recording enabled, Airflow keeps verified successes over
 scored attempts by model and role. Only a visible goal can confirm success. A stalled loop or
 unverified effect counts as failure. Cancellation, refusal, and a planner's unsupported claim of
 success are never counted as success. Only the final uninterrupted model and role phase receives
@@ -197,7 +197,7 @@ When on, OpenRouter requests to the default endpoint sort providers by latency a
 `:nitro` from the model name on the wire. Selected or escalated models and picture turns on that
 endpoint follow the same option; accounting keeps the configured model name, and other request
 options, safety checks, accounts and custom endpoints are unchanged.
-[Latency and model selection](LATENCY.md) gives the exact request changes, the `FREEFALL_ROUTING`
+[Latency and model selection](LATENCY.md) gives the exact request changes, the `AIRFLOW_ROUTING`
 environment override, timing definitions and previous measurements.
 
 Provider selection can change which provider answers and therefore the first response, but it
@@ -215,12 +215,12 @@ reasoning tokens are included in their corresponding totals where reported. Spee
 includes captured silence. Missing counts and prices can make totals incomplete. Subscription
 calls have no assigned API charge.
 
-The dashboard reads local records from `~/Library/Application Support/Freefall/usage.sqlite3`.
+The dashboard reads local records from `~/Library/Application Support/Airflow/usage.sqlite3`.
 They contain route, provider, and model identifiers, timestamps, counts, durations, outcomes, and
 costs. They exclude audio, transcripts, window contents, image data, and credentials. Export an
 aggregate CSV, pause recording, or clear recorded metrics from this screen.
 
-Direct HTTP planner runs also append metadata-only rows to `logs/usage.jsonl` (`FREEFALL_LOGS`
+Direct HTTP planner runs also append metadata-only rows to `logs/usage.jsonl` (`AIRFLOW_LOGS`
 changes the folder), with the same fields and no prompts or replies. Pausing recording stops those
 rows as well as the database events. Clearing recorded metrics must remove this file and its
 rotations, not only the database: the core exposes `runtime.usage_log.clear()` for that.
@@ -229,15 +229,15 @@ rotations, not only the database: the core exposes `runtime.usage_log.clear()` f
 
 Under **Monthly API budget** in **Settings > Account and model**, set a USD amount and a warning
 percentage. The same card shows what the month has used. Zero disables the limit. The budget counts
-metered API calls made through Freefall while enabled, starting at activation. It uses reported costs where
+metered API calls made through Airflow while enabled, starting at activation. It uses reported costs where
 available and estimates supported Gemini prices from tokens. Provider invoices can differ.
 
-Freefall checks the limit before each metered API call. One call can take the total over the limit.
+Airflow checks the limit before each metered API call. One call can take the total over the limit.
 A pending call or unknown charge pauses further API calls while a limit is set. A call that never
 reached the service, or that it refused, counts as no charge and pauses nothing. A reply that was
 stopped, or lost, before its usage came counts as the most that request could have cost, so the
 limit holds and the planner keeps working: every byte sent counts as a token, a picture as 2,240
-tokens (the most Gemini documents for one) and the reply as its whole token limit. Freefall can do
+tokens (the most Gemini documents for one) and the reply as its whole token limit. Airflow can do
 this only for the Gemini models whose prices it knows (`runtime/intelligence/pricing.py`), directly
 or through Vercel AI Gateway or OpenRouter. With any other model the charge stays unknown and pauses
 the calls. The counter resets at the start of the next local calendar month. Clearing or pausing

@@ -12,9 +12,9 @@ from runtime import preferences, server, wire
 @pytest.fixture(autouse=True)
 def settings_path(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Path]:
     path = tmp_path / "settings.json"
-    monkeypatch.setenv("FREEFALL_SETTINGS", str(path))
-    monkeypatch.delenv("FREEFALL_PLANNER", raising=False)
-    monkeypatch.delenv("FREEFALL_CLOUD", raising=False)
+    monkeypatch.setenv("AIRFLOW_SETTINGS", str(path))
+    monkeypatch.delenv("AIRFLOW_PLANNER", raising=False)
+    monkeypatch.delenv("AIRFLOW_CLOUD", raising=False)
     preferences.reset()
     yield path
     preferences.reset()

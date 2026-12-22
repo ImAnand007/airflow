@@ -12,7 +12,7 @@ from tools.packaging import archives, verification
 RELEASE = "0.2.0"
 RUNTIME = "runtime-0f0f0f0f0f0f-macos-arm64.tar.xz"
 CORE = "core-0.2.0.tar.xz"
-DMG = "Freefall-0.2.0.dmg"
+DMG = "Airflow-0.2.0.dmg"
 IDENTITY = "Developer ID Application: Example (TEAM123456)"
 TEAM = "TEAM123456"
 MACHO = b"\xcf\xfa\xed\xfe" + b"runtime"
@@ -101,7 +101,7 @@ def test_a_signed_release_verifies_every_runtime_macho_with_the_app_team(folder:
     assert problems == []
     verified = [command for command in runner.commands
                 if command[:4] == [verification.CODESIGN, "--verify", "--strict", "--verbose=2"]
-                and "/freefall-runtime-" in command[-1]]
+                and "/airflow-runtime-" in command[-1]]
     assert len(verified) == 2
     assert {Path(command[-1]).name for command in verified} == {"python3.12", "libpython.dylib"}
     assert not any("notes.txt" in command[-1] for command in runner.commands)
@@ -152,7 +152,7 @@ def test_a_signed_release_with_a_malformed_runtime_archive_is_refused(folder: Pa
     problems = _run(folder, runner)
 
     assert any("runtime archive" in problem for problem in problems)
-    assert not any("/freefall-runtime-" in command[-1] for command in runner.commands)
+    assert not any("/airflow-runtime-" in command[-1] for command in runner.commands)
 
 
 def test_a_signed_release_fails_when_a_runtime_binary_is_not_validly_signed(folder: Path) -> None:
@@ -160,7 +160,7 @@ def test_a_signed_release_fails_when_a_runtime_binary_is_not_validly_signed(fold
     runner.fail_verify_for = "python3.12"
 
     code = verification.main(["--folder", str(folder), "--release", RELEASE, "--require-signed"],
-                             runner=runner, environment={"FREEFALL_SIGN_IDENTITY": IDENTITY})
+                             runner=runner, environment={"AIRFLOW_SIGN_IDENTITY": IDENTITY})
 
     assert code == 1
 

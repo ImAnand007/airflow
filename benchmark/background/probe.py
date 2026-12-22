@@ -151,9 +151,9 @@ def _load_observer_runtime() -> ObserverRuntime:
 
 
 def _define_observer_class(runtime: ObserverRuntime) -> type:
-    class FreefallWitnessActivationObserver(runtime.base_class):
+    class AirflowWitnessActivationObserver(runtime.base_class):
         def initWithCallback_(self, callback: Callable[[object], None]) -> object:
-            self = runtime.objective_c.super(FreefallWitnessActivationObserver, self).init()
+            self = runtime.objective_c.super(AirflowWitnessActivationObserver, self).init()
             if self is None:
                 return None
             self.callback = callback
@@ -162,4 +162,4 @@ def _define_observer_class(runtime: ObserverRuntime) -> type:
         def applicationActivated_(self, notification: object) -> None:
             self.callback(notification)
 
-    return FreefallWitnessActivationObserver
+    return AirflowWitnessActivationObserver

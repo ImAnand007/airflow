@@ -105,7 +105,7 @@ def test_the_stop_key_pressed_while_the_task_of_a_replaced_conversation_ends_kee
     assert not service.conversations.acquire(blocking=False)
 
 
-def test_stopping_freefall_while_the_task_of_a_replaced_conversation_ends_keeps_it_stopped(
+def test_stopping_airflow_while_the_task_of_a_replaced_conversation_ends_keeps_it_stopped(
         service: TalkingService) -> None:
     service.restart()
     assert is_eventually(service.stop_flag.is_set)

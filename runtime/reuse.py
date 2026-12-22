@@ -41,7 +41,7 @@ def capture(reader, reads: Reads, menus: bool) -> Snapshot:
     """The app in front, read, or given again from its last read when nothing can have changed.
 
     A read is given again only while its app, which has been heard before, has sent no
-    accessibility notification since the read began (runtime/screencache.py), Freefall has not acted, the same window is pinned and the read
+    accessibility notification since the read began (runtime/screencache.py), Airflow has not acted, the same window is pinned and the read
     is young enough. Then it costs no call to the app. An open context menu, and a read of a whole
     page, are always read.
 

@@ -69,7 +69,7 @@ def test_build_fixture_returns_app_path_inside_existing_folder(tmp_path: Path) -
 
     application = build_fixture(tmp_path)
 
-    assert application == tmp_path / "Freefall.app"
+    assert application == tmp_path / "Airflow.app"
     assert application.is_dir()
     assert sentinel.read_text(encoding="utf-8") == "keep"
 
@@ -82,8 +82,8 @@ def test_info_plist_marks_the_bundled_payload_for_the_release(tmp_path: Path) ->
 
     assert info["CFBundleShortVersionString"] == RELEASE
     assert info["CFBundleVersion"] == RELEASE
-    assert info["FreefallBundledPayload"] is True
-    assert "FreefallSetupURL" not in info
+    assert info["AirflowBundledPayload"] is True
+    assert "AirflowSetupURL" not in info
 
 
 def test_manifest_declares_exactly_the_five_required_relative_archives(tmp_path: Path) -> None:

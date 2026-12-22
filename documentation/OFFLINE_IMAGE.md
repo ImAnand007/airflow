@@ -20,7 +20,7 @@ model archives, and `manifest.json`; any extra model archives must be optional.
 `make offline-dmg-plan` runs the builder in dry-run mode: it validates those embedded local archive
 inputs and prints the planned commands without building, signing or overwriting anything.
 `make offline-dmg` builds the image only when
-`dist/Freefall-<release>-offline.dmg` does not already exist; an existing image is never
+`dist/Airflow-<release>-offline.dmg` does not already exist; an existing image is never
 overwritten.
 
 ## Preparing the payload
@@ -148,27 +148,27 @@ manifest's compressed bytes plus, when `sizes.json` lists the destination, that 
 saturating sums at the signed 64-bit maximum. Unselected optional items wait and are not counted.
 If capacity is short, setup fails with a space issue reporting the shortfall.
 
-The offline builder produces a fresh `dist/Freefall-<release>-offline.dmg` only. It ad hoc signs
+The offline builder produces a fresh `dist/Airflow-<release>-offline.dmg` only. It ad hoc signs
 the app it embeds and uses no signing identity. It is never signed or notarized as a distribution
 build; it does not replace the release workflow or its Developer ID signed image.
 
 The embedded installer only removes the payload download from setup, so setup itself uses the
 bundled payload offline. Launching the app from a bundled payload sets
-`FREEFALL_MODELS_OFFLINE=1`, `HF_HUB_OFFLINE=1`, `TRANSFORMERS_OFFLINE=1` and
+`AIRFLOW_MODELS_OFFLINE=1`, `HF_HUB_OFFLINE=1`, `TRANSFORMERS_OFFLINE=1` and
 `HF_HUB_DISABLE_TELEMETRY=1` on the Python child process. Missing required project packs then fail
 closed instead of being fetched, libraries that honor the Hugging Face offline variables do not
 download models, and Hugging Face Hub telemetry is disabled.
 
-That launch environment does not set `FREEFALL_CLOUD=0`, so it does not disable the opt-in cloud
+That launch environment does not set `AIRFLOW_CLOUD=0`, so it does not disable the opt-in cloud
 planner or ordinary network actions. Cloud planning stays off until the user enables it by choosing
 a provider. To go back to local planning, disconnect that provider in **Settings > Providers**
-(saved as `"cloud": false`), or start the core with `FREEFALL_CLOUD=0`, which forces local planning
+(saved as `"cloud": false`), or start the core with `AIRFLOW_CLOUD=0`, which forces local planning
 for one run even after consent is saved. Looking is on by default; turn **Look only when it is
-needed** off in **Settings > Screen**, or set `FREEFALL_LOOK=0`, to prevent screen pictures from being sent when
+needed** off in **Settings > Screen**, or set `AIRFLOW_LOOK=0`, to prevent screen pictures from being sent when
 cloud planning is enabled. These controls do not isolate the
 network: the offline image is not an offline runtime switch or sandbox, and opening a browser or
 app can still use the network. For a checkout run, `tools/checks/dev_launch.py --offline` also sets
-`FREEFALL_CLOUD=0` on its child, but it is still not process network isolation.
+`AIRFLOW_CLOUD=0` on its child, but it is still not process network isolation.
 
 The optional pointer model is not part of the offline DMG. Its runtime archive excludes `torch`,
 and the pointer model (default `inclusionAI/UI-Venus-1.5-2B`, or `Hcompany/Holo-3.1-0.8B` when
@@ -184,25 +184,25 @@ The offline setup check is opt-in and runs against a locally built offline disk 
 `IMAGE` with the path of a trusted local image, then run the target:
 
 ```sh
-export IMAGE=/absolute/path/to/Freefall-0.2.0-offline.dmg
+export IMAGE=/absolute/path/to/Airflow-0.2.0-offline.dmg
 make verify-offline-dmg
 ```
 
 `IMAGE` must name an existing nonempty regular `.dmg` file, not a symlink; relative paths and `~`
 are resolved when read. The target verifies the image with `hdiutil verify`, mounts it read-only
-with `-readonly -nobrowse -noautoopen`, checks the mounted `Freefall.app` with `codesign --verify
+with `-readonly -nobrowse -noautoopen`, checks the mounted `Airflow.app` with `codesign --verify
 --strict`, compiles the checkout's `Setup` sources and `tools/checks/VerifyOfflineSetup.swift` with
 `swiftc` for `arm64-apple-macos14.0`, and runs the harness against the mounted app. It requires an
 Apple Silicon Mac with macOS 14 or later. It transfers no data over the network and does not launch
-`Freefall.app` or show any app or GUI. `python3 tools/checks/verify_offline_dmg.py --dry-run` with
+`Airflow.app` or show any app or GUI. `python3 tools/checks/verify_offline_dmg.py --dry-run` with
 `IMAGE` exported prints the planned commands and environment without mounting the image or
 creating a workspace.
 
-The outer check creates a private `freefall-verify-offline-<random>` workspace (mode `0700`) under
+The outer check creates a private `airflow-verify-offline-<random>` workspace (mode `0700`) under
 the system temporary directory with `mount`, `home`, `tmp` and `module-cache` subdirectories (each
-mode `0700`). The harness creates its own `freefall-offline-verify-<UUID>` installation root (mode
+mode `0700`). The harness creates its own `airflow-offline-verify-<UUID>` installation root (mode
 `0700`) under the workspace `tmp` directory, which is its `TMPDIR`; it runs with `HOME` inside the
-workspace and sets `FREEFALL_CLOUD=0`, `FREEFALL_MODELS_OFFLINE=1` and `HF_HUB_OFFLINE=1`.
+workspace and sets `AIRFLOW_CLOUD=0`, `AIRFLOW_MODELS_OFFLINE=1` and `HF_HUB_OFFLINE=1`.
 
 Before installing, setup checks available capacity for important usage on the installation volume
 for the pending required items: their compressed manifest bytes plus, when `sizes.json` lists the
@@ -234,7 +234,7 @@ remove the workspace, keeping it with a reported error when detach fails or the 
 still mounted; its own failures print `verify-offline-dmg: <problem>`.
 
 The check reads the mounted app's `Info.plist`, payload and code signature, and the checkout's
-Swift setup sources and harness. It never launches `Freefall.app` or executes the installed
+Swift setup sources and harness. It never launches `Airflow.app` or executes the installed
 runtime or model programs, although `Setup` uses `/usr/bin/tar` to unpack archives. Signature
 checks verify the mounted bundle's code signature only; they do not require a Developer ID
 signature, check an identity or Apple team, or verify notarization or Gatekeeper acceptance. The
@@ -251,7 +251,7 @@ On an Apple Silicon Mac with macOS 14 or later, without a disk image, run from t
 python3 -m tools.checks.smoke_offline_setup
 ```
 
-It compiles the checkout's `clients/macos/Sources/FreefallSetup` sources and
+It compiles the checkout's `clients/macos/Sources/AirflowSetup` sources and
 `tools/checks/VerifyOfflineSetup.swift`, builds three synthetic app fixtures in isolated temporary
 workspaces, and runs the compiled harness against each: a valid fixture must print all four
 metrics, a fixture whose `core/VERSION` does not match the release must fail with

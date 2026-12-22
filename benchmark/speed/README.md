@@ -1,6 +1,6 @@
 # Speed benchmark: the loop's own cost, offline
 
-This benchmark answers one question: how long does Freefall itself take, from the end of speech
+This benchmark answers one question: how long does Airflow itself take, from the end of speech
 to the first action and to done, when the parts that are slow and outside our code are simulated?
 
 It runs the real loop (`runtime/session.py: Session`), the real action parser
@@ -40,7 +40,7 @@ The first table is what the loop saw, before any subtraction:
 - `first`: from the end of speech to the first action the executor ran.
 - `done`: from the end of speech until the loop returned.
 
-The second table is Freefall's own overhead: the same two clocks with the simulated model time
+The second table is Airflow's own overhead: the same two clocks with the simulated model time
 and app delay removed. Its `done` column for the scenarios that span more than one turn is the
 loop's own settling between turns (`runtime/settling.py`): after an action the cheap screen
 signature is read again and again until it has changed and then held still, or the settle budget
@@ -49,7 +49,7 @@ read back is not waited for at all.
 
 ## One run on this machine
 
-Apple silicon Mac, macOS, `/Users/galfrevn/Documents/ideas/freefall/.venv/bin/python`,
+Apple silicon Mac, macOS, `/Users/galfrevn/Documents/ideas/airflow/.venv/bin/python`,
 `python -m benchmark.speed --runs 30 --seed 1 --first-line-ms 600 --line-gap-ms 40 --app-delay-ms 20`:
 
     scenario                 first p50 first p95  done p50  done p95 calls  acts    ok

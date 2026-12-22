@@ -41,7 +41,7 @@ readout_question: "Ktorú hodnotu mám zmeniť a na koľko?"
 answers:
   no_evidence: 'obrazovka neukazuje to, čo sa tvrdilo: možno ju treba najprv prečítať alebo sa na
     ňu pozrieť'
-wake: [hej freefall]
+wake: [hej airflow]
 fast:
   hearing_question: "Zopakuješ názov?"
   topic_modifiers: ["ten", "tá", "to", "tom"]

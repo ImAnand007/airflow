@@ -41,7 +41,7 @@ readout_question: "Welke waarde moet veranderen en wat moet de nieuwe waarde zij
 answers:
   no_evidence: 'het scherm toont niet wat werd beweerd: het moet misschien eerst worden gelezen
     of bekeken'
-wake: [hey freefall]
+wake: [hey airflow]
 fast:
   hearing_question: "Kun je de naam herhalen?"
   topic_modifiers: ["dit", "dat", "die", "deze"]

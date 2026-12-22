@@ -84,7 +84,7 @@ def make_brain(brains: list[ChatBrain], provider: str = "openrouter",
 
 @pytest.fixture(autouse=True)
 def clear_routing_environment(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.delenv("FREEFALL_ROUTING", raising=False)
+    monkeypatch.delenv("AIRFLOW_ROUTING", raising=False)
     monkeypatch.delenv("CHE_ROUTING", raising=False)
 
 
@@ -93,9 +93,9 @@ def connect(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Callable[[Policy
     def connect(policy: Policy, choose: Choose | None = None) -> Connection:
         path = tmp_path / "intelligence.json"
         path.write_text(json.dumps(asdict(policy)))
-        monkeypatch.setenv("FREEFALL_CLOUD", "1")
-        monkeypatch.setenv("FREEFALL_PLANNER", "key")
-        monkeypatch.setenv("FREEFALL_PLANS", str(tmp_path / "plans.json"))
+        monkeypatch.setenv("AIRFLOW_CLOUD", "1")
+        monkeypatch.setenv("AIRFLOW_PLANNER", "key")
+        monkeypatch.setenv("AIRFLOW_PLANS", str(tmp_path / "plans.json"))
         live = FakeLive()
         connection = Connection(live, tmp_path, lambda message: None, choose=choose)
         connection.refresh()
@@ -166,11 +166,11 @@ def test_saved_latency_routing_reaches_primary_and_backup_openrouter_planners(
 @pytest.mark.parametrize(("is_saved", "routing", "expected"), [
     (True, "", False), (True, "default", False), (False, "latency", True), (True, " LATENCY ", True),
 ])
-def test_freefall_routing_takes_precedence_over_saved_policy(
+def test_airflow_routing_takes_precedence_over_saved_policy(
     connect: Callable[[Policy, Choose | None], Connection], brains: list[ChatBrain],
     monkeypatch: pytest.MonkeyPatch, is_saved: bool, routing: str, expected: bool,
 ) -> None:
-    monkeypatch.setenv("FREEFALL_ROUTING", routing)
+    monkeypatch.setenv("AIRFLOW_ROUTING", routing)
     providers = {"key": FakeProvider(lambda: make_brain(brains))}
     policy = Policy(primary="key", latency_routing=is_saved)
 

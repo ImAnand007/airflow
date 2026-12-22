@@ -16,7 +16,7 @@ const CLIP_WORDS: Record<Lang, ClipWords> = {
     pause: "pause",
     play: "play",
     descriptions: {
-      hold: "A short looping animation shows the Option key held down while speech appears, then a check mark confirming that Freefall hears you.",
+      hold: "A short looping animation shows the Option key held down while speech appears, then a check mark confirming that Airflow hears you.",
       act: "A short looping animation shows a voice request to open Wikipedia, which opens in a browser tab before the sentence ends.",
       stop: "A short looping animation shows two quick presses of Escape stopping an action in progress without touching anything else.",
     },

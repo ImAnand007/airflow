@@ -10,7 +10,7 @@ empty and is reported as missing by the comparison; it is never written as zero.
 
 ## Before the first run
 
-- [ ] Quit Freefall.app. Its own overlay and commands would be counted as disturbances.
+- [ ] Quit Airflow.app. Its own overlay and commands would be counted as disturbances.
 - [ ] The terminal that runs the benchmark has Accessibility permission and Automation permission
       for the default browser.
 - [ ] The Mac is on AC power, no app is in full screen, and the default browser is the one the tasks

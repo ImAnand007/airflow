@@ -21,7 +21,7 @@ def accounts() -> tuple[str, ...]:
 
 
 def key_names() -> tuple[str, ...]:
-    """Every key name the vendors read from the environment or Freefall's own storage."""
+    """Every key name the vendors read from the environment or Airflow's own storage."""
     return tuple(vendor.key_env for vendor in vendors() if vendor.key_env is not None)
 
 

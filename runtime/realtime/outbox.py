@@ -33,7 +33,7 @@ class Outbox:
         self._abort = threading.Event()
         self._failed = False
         self._active = False
-        self._thread = threading.Thread(target=self._run, name="freefall-outbound", daemon=True)
+        self._thread = threading.Thread(target=self._run, name="airflow-outbound", daemon=True)
         self._thread.start()
 
     @property

@@ -78,7 +78,7 @@ class Facade(Protocol):
         ...
 
     def resume(self, arrival: CancellationMark) -> None:
-        """Let actions that arrived after freefall_stop run again."""
+        """Let actions that arrived after airflow_stop run again."""
         ...
 
     def set_mode(self, mode: str) -> None:
@@ -135,7 +135,7 @@ class ServiceFacade:
             return record.identifier
 
         thread = threading.Thread(target=self._run_task, args=(record.identifier, command),
-                                  name="freefall-mcp-task", daemon=True)
+                                  name="airflow-mcp-task", daemon=True)
         thread.start()
         return record.identifier
 
@@ -189,7 +189,7 @@ class ServiceFacade:
         return self._cancellation.capture(self._live_stop())
 
     def resume(self, arrival: CancellationMark) -> None:
-        """Clear an older freefall_stop once what it stopped has ended; a stop of the person stays."""
+        """Clear an older airflow_stop once what it stopped has ended; a stop of the person stays."""
         with self._lock:
             self._cancellation.release(arrival, self._live_stop())
 

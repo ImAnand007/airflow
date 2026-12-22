@@ -101,7 +101,7 @@ def changed_window() -> Image.Image:
 
 def test_every_turn_consent_follows_picturebudget_and_looking_off_wins(
         monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    monkeypatch.delenv("FREEFALL_LOOK", raising=False)
+    monkeypatch.delenv("AIRFLOW_LOOK", raising=False)
     monkeypatch.delenv("CHE_LOOK", raising=False)
     monkeypatch.setitem(config(), "look", {"enabled": True, "always": True, "strict": True})
     path = str(tmp_path / "settings.json")
@@ -111,7 +111,7 @@ def test_every_turn_consent_follows_picturebudget_and_looking_off_wins(
     preferences.save(preferences.Preferences(look=False, look_always=True), path)
     assert pictures_allowed() is False
 
-    monkeypatch.setenv("FREEFALL_LOOK", "0")
+    monkeypatch.setenv("AIRFLOW_LOOK", "0")
     preferences.save(preferences.Preferences(look=True, look_always=True), path)
     assert pictures_allowed() is False
 

@@ -88,9 +88,9 @@ def test_the_signing_action_never_appends_the_temporary_keychain_to_user_keychai
 def test_the_signing_action_stores_the_notary_profile_in_the_temporary_keychain() -> None:
     script = _step_script(_action_steps(), "Store the notary key")
 
-    assert 'xcrun notarytool store-credentials freefall-release' in script
+    assert 'xcrun notarytool store-credentials airflow-release' in script
     assert '--keychain "$keychain"' in script
-    assert "FREEFALL_KEYCHAIN" in script
+    assert "AIRFLOW_KEYCHAIN" in script
 
 
 def test_a_successful_certificate_import_removes_the_decoded_certificate(tmp_path: Path) -> None:
@@ -107,8 +107,8 @@ def test_a_successful_certificate_import_removes_the_decoded_certificate(tmp_pat
     runner_temp = Path(environment["RUNNER_TEMP"])
     assert not (runner_temp / "certificate.p12").exists()
     exported = Path(environment["GITHUB_ENV"]).read_text(encoding="utf-8")
-    assert "FREEFALL_SIGN_IDENTITY=Developer ID Application: Example (TEAM)" in exported
-    assert f"FREEFALL_KEYCHAIN={runner_temp / 'release.keychain-db'}" in exported
+    assert "AIRFLOW_SIGN_IDENTITY=Developer ID Application: Example (TEAM)" in exported
+    assert f"AIRFLOW_KEYCHAIN={runner_temp / 'release.keychain-db'}" in exported
 
 
 def test_a_failed_certificate_import_still_removes_the_decoded_certificate(tmp_path: Path) -> None:
@@ -133,7 +133,7 @@ def test_a_successful_notary_store_removes_the_decoded_key(tmp_path: Path) -> No
         NOTARY_KEY="ZmFrZQ==",
         NOTARY_KEY_ID="KEYID",
         NOTARY_ISSUER="issuer",
-        FREEFALL_KEYCHAIN=str(keychain),
+        AIRFLOW_KEYCHAIN=str(keychain),
     )
     script = _step_script(_action_steps(), "Store the notary key")
 
@@ -142,7 +142,7 @@ def test_a_successful_notary_store_removes_the_decoded_key(tmp_path: Path) -> No
     assert result.returncode == 0
     assert not (Path(environment["RUNNER_TEMP"]) / "notary.p8").exists()
     assert f"--keychain {keychain}" in _calls(tmp_path)
-    assert "FREEFALL_NOTARY_PROFILE=freefall-release" in Path(environment["GITHUB_ENV"]).read_text()
+    assert "AIRFLOW_NOTARY_PROFILE=airflow-release" in Path(environment["GITHUB_ENV"]).read_text()
 
 
 def test_a_failed_notary_store_still_removes_the_decoded_key(tmp_path: Path) -> None:
@@ -152,7 +152,7 @@ def test_a_failed_notary_store_still_removes_the_decoded_key(tmp_path: Path) -> 
         NOTARY_KEY="ZmFrZQ==",
         NOTARY_KEY_ID="KEYID",
         NOTARY_ISSUER="issuer",
-        FREEFALL_KEYCHAIN=str(keychain),
+        AIRFLOW_KEYCHAIN=str(keychain),
         FAIL_COMMAND="notarytool",
     )
     script = _step_script(_action_steps(), "Store the notary key")
@@ -194,30 +194,30 @@ def test_the_release_cleanup_removes_the_keychain_and_secret_files(tmp_path: Pat
 
 
 def test_local_notarization_without_a_keychain_keeps_its_commands_unchanged(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.delenv("FREEFALL_KEYCHAIN", raising=False)
-    build = ["dmgbuild", "settings.py", "Freefall.dmg"]
+    monkeypatch.delenv("AIRFLOW_KEYCHAIN", raising=False)
+    build = ["dmgbuild", "settings.py", "Airflow.dmg"]
 
-    commands = signed_image_commands(build, ("identity", "profile"), ("Freefall.app", "Freefall.zip"))
+    commands = signed_image_commands(build, ("identity", "profile"), ("Airflow.app", "Airflow.zip"))
 
     assert commands == [
-        ["/usr/bin/ditto", "-c", "-k", "--keepParent", "Freefall.app", "Freefall.zip"],
-        ["/usr/bin/xcrun", "notarytool", "submit", "Freefall.zip", "--keychain-profile", "profile", "--wait"],
-        ["/usr/bin/xcrun", "stapler", "staple", "Freefall.app"],
-        ["/usr/bin/xcrun", "stapler", "validate", "Freefall.app"],
+        ["/usr/bin/ditto", "-c", "-k", "--keepParent", "Airflow.app", "Airflow.zip"],
+        ["/usr/bin/xcrun", "notarytool", "submit", "Airflow.zip", "--keychain-profile", "profile", "--wait"],
+        ["/usr/bin/xcrun", "stapler", "staple", "Airflow.app"],
+        ["/usr/bin/xcrun", "stapler", "validate", "Airflow.app"],
         build,
-        ["/usr/bin/codesign", "--force", "--timestamp", "--sign", "identity", "Freefall.dmg"],
-        ["/usr/bin/codesign", "--verify", "--strict", "Freefall.dmg"],
-        ["/usr/bin/xcrun", "notarytool", "submit", "Freefall.dmg", "--keychain-profile", "profile", "--wait"],
-        ["/usr/bin/xcrun", "stapler", "staple", "Freefall.dmg"],
+        ["/usr/bin/codesign", "--force", "--timestamp", "--sign", "identity", "Airflow.dmg"],
+        ["/usr/bin/codesign", "--verify", "--strict", "Airflow.dmg"],
+        ["/usr/bin/xcrun", "notarytool", "submit", "Airflow.dmg", "--keychain-profile", "profile", "--wait"],
+        ["/usr/bin/xcrun", "stapler", "staple", "Airflow.dmg"],
     ]
 
 
 def test_notarization_uses_the_temporary_keychain_when_set(monkeypatch: pytest.MonkeyPatch) -> None:
     keychain = "/runner/release.keychain-db"
-    monkeypatch.setenv("FREEFALL_KEYCHAIN", keychain)
-    build = ["dmgbuild", "settings.py", "Freefall.dmg"]
+    monkeypatch.setenv("AIRFLOW_KEYCHAIN", keychain)
+    build = ["dmgbuild", "settings.py", "Airflow.dmg"]
 
-    commands = signed_image_commands(build, ("identity", "profile"), ("Freefall.app", "Freefall.zip"))
+    commands = signed_image_commands(build, ("identity", "profile"), ("Airflow.app", "Airflow.zip"))
 
     submits = [command for command in commands if command[1:3] == ["notarytool", "submit"]]
     assert len(submits) == 2
@@ -231,9 +231,9 @@ def test_notarization_uses_the_temporary_keychain_when_set(monkeypatch: pytest.M
 
 
 def test_an_empty_keychain_variable_keeps_local_commands(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("FREEFALL_KEYCHAIN", "")
-    build = ["dmgbuild", "settings.py", "Freefall.dmg"]
+    monkeypatch.setenv("AIRFLOW_KEYCHAIN", "")
+    build = ["dmgbuild", "settings.py", "Airflow.dmg"]
 
-    commands = signed_image_commands(build, ("identity", "profile"), ("Freefall.app", "Freefall.zip"))
+    commands = signed_image_commands(build, ("identity", "profile"), ("Airflow.app", "Airflow.zip"))
 
     assert all(argument != "--keychain" for command in commands for argument in command)

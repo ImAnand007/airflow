@@ -11,7 +11,7 @@ names, logic separated from data and I/O, no cleverness.
 
 - Code, identifiers, docstrings, comments, logs, commit messages, pull requests and issues are in
   English.
-- Public text uses the product name Freefall and does not name or compare competitors.
+- Public text uses the product name Airflow and does not name or compare competitors.
 - Never use the em dash character. Use a comma, a colon, parentheses or two sentences.
 
 ## Files and folders

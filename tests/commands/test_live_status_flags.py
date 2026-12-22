@@ -86,9 +86,9 @@ def test_a_check_the_session_reports_reaches_the_listener() -> None:
 
 
 def test_a_check_of_the_connected_planner_reaches_the_listener(monkeypatch, tmp_path: Path) -> None:
-    monkeypatch.setenv("FREEFALL_CLOUD", "1")
-    monkeypatch.setenv("FREEFALL_PLANNER", "claude")
-    monkeypatch.setenv("FREEFALL_PLANS", str(tmp_path / "plans.json"))
+    monkeypatch.setenv("AIRFLOW_CLOUD", "1")
+    monkeypatch.setenv("AIRFLOW_PLANNER", "claude")
+    monkeypatch.setenv("AIRFLOW_PLANS", str(tmp_path / "plans.json"))
     live, events = command([])
     Connection(live, tmp_path, lambda message: None, choose=lambda account: Account()).refresh()
 

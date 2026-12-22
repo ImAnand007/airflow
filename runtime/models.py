@@ -54,7 +54,7 @@ def _system_folder() -> str:
 
 
 def home() -> str:
-    """The user's folder for fetched models, where a fetch writes. FREEFALL_MODELS overrides it."""
+    """The user's folder for fetched models, where a fetch writes. AIRFLOW_MODELS overrides it."""
     over = environment.variable("MODELS")
     if over:
         return os.path.expanduser(over)
@@ -102,7 +102,7 @@ def _complete(folder: str, files: dict) -> bool:
 
 
 def path(name: str) -> str | None:
-    """The folder of model `name`: the checkout's own, else the fetched one (in Freefall's folder, then in
+    """The folder of model `name`: the checkout's own, else the fetched one (in Airflow's folder, then in
     the older `che` one), else None."""
     local = os.path.join(ROOT, "models", name)
     try:
@@ -208,7 +208,7 @@ def ensure(names: list[str] | None = None, on_progress: Callable[[int, int, str]
     base = base_url()
     if not base:
         raise ModelsError("the models are not on this machine and this build names no address to fetch them from "
-                          "(data/models.yaml: base_url, or FREEFALL_MODELS_URL)")
+                          "(data/models.yaml: base_url, or AIRFLOW_MODELS_URL)")
     total = sum(int(m["bytes"]) for n in wanted for m in listed[n]["files"].values())
     done = [0]
     own = client is None

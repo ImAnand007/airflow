@@ -1,14 +1,14 @@
 [package]
-name = "freefall-wire"
+name = "airflow-wire"
 version = "0.1.0"
 edition = "2024"
 rust-version = "1.100"
 license = "Apache-2.0"
 publish = false
-description = "Freefall core <-> client wire protocol, version 1."
+description = "Airflow core <-> client wire protocol, version 1."
 
 [lib]
-name = "freefall_wire"
+name = "airflow_wire"
 path = "src/lib.rs"
 
 [dependencies]

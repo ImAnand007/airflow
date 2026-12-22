@@ -35,9 +35,9 @@ def connect(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, policy: Policy,
             account: str = ACCOUNT, extra_environment: dict[str, str] | None = None) -> tuple[FakeLive, list[str]]:
     path = tmp_path / "intelligence.json"
     path.write_text(json.dumps(asdict(policy)), encoding="utf-8")
-    monkeypatch.setenv("FREEFALL_CLOUD", "1")
-    monkeypatch.setenv("FREEFALL_PLANNER", account)
-    monkeypatch.setenv("FREEFALL_PLANS", str(tmp_path / "plans.json"))
+    monkeypatch.setenv("AIRFLOW_CLOUD", "1")
+    monkeypatch.setenv("AIRFLOW_PLANNER", account)
+    monkeypatch.setenv("AIRFLOW_PLANS", str(tmp_path / "plans.json"))
     for name, value in (extra_environment or {}).items():
         monkeypatch.setenv(name, value)
     live = FakeLive()
@@ -116,9 +116,9 @@ def test_an_invalid_policy_still_blocks_an_explicit_account(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, content: str,
 ) -> None:
     (tmp_path / "intelligence.json").write_text(content, encoding="utf-8")
-    monkeypatch.setenv("FREEFALL_CLOUD", "1")
-    monkeypatch.setenv("FREEFALL_PLANNER", ACCOUNT)
-    monkeypatch.setenv("FREEFALL_PLANS", str(tmp_path / "plans.json"))
+    monkeypatch.setenv("AIRFLOW_CLOUD", "1")
+    monkeypatch.setenv("AIRFLOW_PLANNER", ACCOUNT)
+    monkeypatch.setenv("AIRFLOW_PLANS", str(tmp_path / "plans.json"))
     live = FakeLive()
     warnings: list[str] = []
     Connection(live, tmp_path, warnings.append, choose=choose_provider).refresh()

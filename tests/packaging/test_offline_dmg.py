@@ -83,14 +83,14 @@ def make_payload(root: Path) -> Path:
 
 
 def make_app_bundle(root: Path) -> Path:
-    bundle = root / "production" / "Freefall.app"
+    bundle = root / "production" / "Airflow.app"
     contents = bundle / "Contents"
     (contents / "Resources").mkdir(parents=True)
     info = {
-        "CFBundleName": "Freefall",
-        "CFBundleIdentifier": "app.freefall.mac",
+        "CFBundleName": "Airflow",
+        "CFBundleIdentifier": "app.airflow.mac",
         "CFBundleShortVersionString": "0.0.1",
-        "FreefallSetupURL": "https://example.invalid/manifest.json",
+        "AirflowSetupURL": "https://example.invalid/manifest.json",
         "KeepMe": True,
     }
     with (contents / "Info.plist").open("wb") as file:
@@ -120,7 +120,7 @@ def test_dry_run_validates_payload_prints_local_commands_and_writes_nothing(
     assert commands[2][:-1] == build_dmg.verifying_command()[:-1]
     assert commands[1][-1] == commands[2][-1] and commands[1][-1] != build_dmg.APP_BUNDLE
     assert commands[-1][1:4] == ["-m", "dmgbuild", "-s"]
-    assert commands[-1][-1] == str(out / "Freefall-1.2.3-offline.dmg")
+    assert commands[-1][-1] == str(out / "Airflow-1.2.3-offline.dmg")
     for forbidden in ("notarytool", "stapler", "--options", "--timestamp"):
         assert forbidden not in output
     assert not out.exists()
@@ -136,7 +136,7 @@ def test_dry_run_defaults_to_the_project_release(tmp_path: Path, capsys: pytest.
     )
 
     assert code == 0
-    assert f"Freefall-{release_version()}-offline.dmg" in capsys.readouterr().out
+    assert f"Airflow-{release_version()}-offline.dmg" in capsys.readouterr().out
 
 
 @pytest.mark.parametrize("release", ["", "1.2", "../1.2.3", "1.2.3-rc/../x", "1.2.3;rm", "1.2.3-rc 1"])
@@ -171,22 +171,22 @@ def test_dry_run_reports_a_payload_problem_and_prints_nothing(
 
 
 def test_the_offline_plist_removes_the_setup_url_and_marks_the_bundled_payload(tmp_path: Path) -> None:
-    contents = tmp_path / "Freefall.app" / "Contents"
+    contents = tmp_path / "Airflow.app" / "Contents"
     contents.mkdir(parents=True)
     plist = contents / "Info.plist"
     with plist.open("wb") as file:
-        plistlib.dump({"CFBundleIdentifier": "app.freefall.mac",
-                       "FreefallSetupURL": "https://example.invalid/manifest.json"}, file)
+        plistlib.dump({"CFBundleIdentifier": "app.airflow.mac",
+                       "AirflowSetupURL": "https://example.invalid/manifest.json"}, file)
 
     build_offline.write_offline_info_plist(plist, "2.0.0")
 
     with plist.open("rb") as file:
         info = plistlib.load(file)
-    assert "FreefallSetupURL" not in info
-    assert info["FreefallBundledPayload"] is True
+    assert "AirflowSetupURL" not in info
+    assert info["AirflowBundledPayload"] is True
     assert info["CFBundleShortVersionString"] == "2.0.0"
     assert info["CFBundleVersion"] == "2.0.0"
-    assert info["CFBundleIdentifier"] == "app.freefall.mac"
+    assert info["CFBundleIdentifier"] == "app.airflow.mac"
     assert (contents / "Resources" / "en.lproj" / "InfoPlist.strings").is_file()
 
 
@@ -203,7 +203,7 @@ def test_offline_build_signs_a_private_copy_and_publishes_only_the_image(
         dependencies=fake.dependencies(bundle),
     )
 
-    final = out / "Freefall-1.2.3-offline.dmg"
+    final = out / "Airflow-1.2.3-offline.dmg"
     assert code == 0 and final.read_bytes() == fake.dmg_contents
     assert list(out.iterdir()) == [final]
     assert fake.validations == [] and len(fake.calls) == 4
@@ -220,16 +220,16 @@ def test_offline_build_signs_a_private_copy_and_publishes_only_the_image(
     assert fake.staged == [(payload, private_payload, "1.2.3")]
     assert fake.observed_payload_files == ["manifest.json", "runtime.tar.xz"]
     assert fake.observed_plist is not None
-    assert "FreefallSetupURL" not in fake.observed_plist
-    assert fake.observed_plist["FreefallBundledPayload"] is True
+    assert "AirflowSetupURL" not in fake.observed_plist
+    assert fake.observed_plist["AirflowBundledPayload"] is True
     assert fake.observed_plist["CFBundleShortVersionString"] == "1.2.3"
     assert str(Path(signing[-1])) in fake.observed_settings and fake.observed_background
 
     assert not (bundle / "Contents" / "Resources" / "Payload").exists()
     with (bundle / "Contents" / "Info.plist").open("rb") as file:
         original = plistlib.load(file)
-    assert original["FreefallSetupURL"] == "https://example.invalid/manifest.json"
-    assert "FreefallBundledPayload" not in original
+    assert original["AirflowSetupURL"] == "https://example.invalid/manifest.json"
+    assert "AirflowBundledPayload" not in original
     assert str(final) in capsys.readouterr().out
 
 
@@ -238,7 +238,7 @@ def test_an_existing_offline_image_is_never_overwritten(tmp_path: Path) -> None:
     payload = make_payload(tmp_path)
     out = tmp_path / "dist"
     out.mkdir()
-    existing = out / "Freefall-1.2.3-offline.dmg"
+    existing = out / "Airflow-1.2.3-offline.dmg"
     existing.write_bytes(b"old image")
 
     code = build_offline.main(
@@ -282,5 +282,5 @@ def test_a_failed_image_command_leaves_no_partial_output(
     )
 
     assert code == 1 and "command failed" in capsys.readouterr().err
-    assert not (out / "Freefall-1.2.3-offline.dmg").exists()
+    assert not (out / "Airflow-1.2.3-offline.dmg").exists()
     assert out.is_dir() and list(out.iterdir()) == []

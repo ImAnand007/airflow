@@ -35,8 +35,8 @@ confirm:
 stop_phrases: ["stop", "stop it", "that's enough", "enough", "halt", "cancel", "stop now", "okay stop", "ok stop",
     "stop it now", "stop it right now", "stop right now", "stop immediately", "stop right away", "stop this instant", "stop at once",
     "stop that", "stop everything", "cancel that", "cancel it"]
-# The product name, accepted right before a stop phrase ("Freefall, stop") and nowhere else.
-stop_names: ["freefall", "free fall"]
+# The product name, accepted right before a stop phrase ("Airflow, stop") and nowhere else.
+stop_names: ["airflow", "air flow"]
 exact_risk_labels:
   pay: [transfer, transfer now]
 risk_labels:
@@ -271,7 +271,7 @@ fast:
             "take a note with {text}", "write a note with {text}", "new note with {text}",
             "write a note called {text}", "new note called {text}", "write a note titled {text}", "new note titled {text}"]
       do: []
-    # The last thing Freefall remembered or did from memory was wrong: it is forgotten, and planned again the next time.
+    # The last thing Airflow remembered or did from memory was wrong: it is forgotten, and planned again the next time.
     - say: ["that was wrong", "that is wrong", "that's wrong", "that's not it", "that was not it", "forget that", "not there", "do not remember that"]
       do: ["@forget", 'answer "Done, I forgot it. Next time I will look for it again."']
     # What is playing and the volume: the keys of the top row, which act on the whole Mac whatever app is in front.
@@ -404,7 +404,7 @@ fast:
   search_articles: [the, a, an, my]
   indefinite_articles: [a, an]
   # What asks for one more thing after a search ("search for the weather and tell me if it rains"). Each one
-  # speaks to Freefall or acts on what was found, so it is never part of what is searched for.
+  # speaks to Airflow or acts on what was found, so it is never part of what is searched for.
   search_breaks: ["tell me", "let me know", "read it", "read me", "summarize it", "summarise it", "summarize them",
                   "translate it", "send it", "send me", "copy it", "paste it", "save it", "write it down",
                   "sort it by", "sort them by", "filter it by", "filter them by", "add it to", "close the",
@@ -533,7 +533,7 @@ fast:
               a few steps, a notch, one notch, an increment, one increment, a screen, one screen,
               a page, one page, a bit more, a little more, some more, more]
   # Short replies with no model (runtime/marks.py): when the whole request is one of these
-  # phrases, Freefall answers with a note on screen and nobody else is asked. {time}, {date} and
+  # phrases, Airflow answers with a note on screen and nobody else is asked. {time}, {date} and
   # {weekday} are filled from this Mac's clock, in this language.
   replies:
     - say: ["hello how are you", "hi how are you", "how are you", "how are you doing"]
@@ -593,7 +593,7 @@ fast:
     date: "{month} {day}"
   weekdays: [Monday, Tuesday, Wednesday, Thursday, Friday, Saturday, Sunday]
   months: [January, February, March, April, May, June, July, August, September, October, November, December]
-  # Take off the screen everything Freefall drew or noted.
+  # Take off the screen everything Airflow drew or noted.
   erase_words: ["clear the drawings", "clear the screen marks", "clear the marks",
                 "erase the drawings", "erase the marks", "clear the screen", "clear the drawing",
                 "erase the drawing", "clear the annotation", "clear the annotations",
@@ -847,10 +847,10 @@ answers:
   untold: "I could not say what was done."
   nothing_changed: "nothing changed while waiting"
 # Voice activation phrases: the phrase the user opens a command with. The recogniser spellings
-# of "hey che" are included because that word is not in its dictionary. The free fall spelling
+# of "hey che" are included because that word is not in its dictionary. The air flow spelling
 # covers spaced transcripts of the branded phrase; the bare product name never wakes it.
 wake: ["hey che", "computer", "hey computer", "hey chay", "hey shay", "hey chey",
-       "hey freefall", "hey free fall"]
+       "hey airflow", "hey air flow"]
 
 # What a request waits for ("until there is a winner"): a text to look for on the screen when it is quoted,
 # written as a name or said to be a text, and else only a description, which no text shows word for word
@@ -998,7 +998,7 @@ rules:
   once: [now, "this time"]                   # a preference that says one of these also asks for something now
   places: [here, "in this app", "in this application"]
   # A closed list, so a remark ("it never works") is not a rule. Verbs that ask, warn or confirm stay out:
-  # a rule cannot change when Freefall asks. `forbidding` holds the risky ones, which a rule may only forbid.
+  # a rule cannot change when Airflow asks. `forbidding` holds the risky ones, which a rule may only forbid.
   verbs: &verbs
          [use, open, close, save, put, keep, show, hide, sort, name, sign, write, start, play, search,
           select, choose, pick, set, change, turn, switch, move, copy, paste, create, make, add, export, import,

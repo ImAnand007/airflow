@@ -89,8 +89,8 @@ def test_stale_rotation_removal_failure_keeps_current_append(
     if os.geteuid() == 0:
         pytest.skip("directory permissions do not block root")
 
-    monkeypatch.setenv("FREEFALL_LOG_MAX_BYTES", "1000")
-    monkeypatch.setenv("FREEFALL_LOG_BACKUPS", "1")
+    monkeypatch.setenv("AIRFLOW_LOG_MAX_BYTES", "1000")
+    monkeypatch.setenv("AIRFLOW_LOG_BACKUPS", "1")
     path = tmp_path / "session.jsonl"
     path.write_text('{"old": true}\n', encoding="utf-8")
     stale = tmp_path / "session.jsonl.5"

@@ -27,7 +27,7 @@ def test_an_unsuccessful_press_stops_the_batch(status: str) -> None:
     """A later key depends on the press succeeding."""
     facade = UnsuccessfulPress(status)
 
-    response = build_tools(facade).call({"name": "freefall_act", "arguments": {"lines": ["press #1", "key enter"]}})
+    response = build_tools(facade).call({"name": "airflow_act", "arguments": {"lines": ["press #1", "key enter"]}})
 
     assert response["isError"]
     assert facade.actions == [("press #1", "")]
@@ -38,7 +38,7 @@ def test_a_parse_error_stops_the_batch_after_the_valid_prefix() -> None:
     facade = FakeFacade()
     lines = ["press #1", "invalid", "key enter"]
 
-    response = build_tools(facade).call({"name": "freefall_act", "arguments": {"lines": lines}})
+    response = build_tools(facade).call({"name": "airflow_act", "arguments": {"lines": lines}})
 
     assert response["isError"]
     assert facade.actions == [("press #1", "")]

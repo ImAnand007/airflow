@@ -17,9 +17,9 @@ from tests.support.live_fakes import FakeExecutor, FakeRouter, FakeSession
 @pytest.fixture
 def plans_path(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Path]:
     path = tmp_path / "plans.json"
-    monkeypatch.setenv("FREEFALL_PLANS", str(path))
-    monkeypatch.setenv("FREEFALL_CLOUD", "0")
-    monkeypatch.setenv("FREEFALL_PLANNER", "none")
+    monkeypatch.setenv("AIRFLOW_PLANS", str(path))
+    monkeypatch.setenv("AIRFLOW_CLOUD", "0")
+    monkeypatch.setenv("AIRFLOW_PLANNER", "none")
     yield path
 
 
@@ -123,7 +123,7 @@ def test_clear_history_clears_explicitly_configured_plans_without_a_connection(p
 def test_clear_history_without_configured_storage_leaves_the_default_plans_file_alone(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.delenv("FREEFALL_PLANS", raising=False)
+    monkeypatch.delenv("AIRFLOW_PLANS", raising=False)
     monkeypatch.delenv("CHE_PLANS", raising=False)
     monkeypatch.setenv("HOME", str(tmp_path))
     default_path = Path(support.user_file("plans.json"))

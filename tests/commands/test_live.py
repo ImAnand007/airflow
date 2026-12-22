@@ -971,7 +971,7 @@ def test_a_held_key_hands_the_screen_read_at_the_press_to_the_stream():
 
 @pytest.mark.parametrize("said, asked_locally", [("press the black cross", 0), ("press the pause button", 0), ("press share", 1)])
 def test_what_can_only_be_seen_is_not_asked_of_the_selector(monkeypatch, request, said, asked_locally):
-    monkeypatch.setenv("FREEFALL_LOOK", "1")
+    monkeypatch.setenv("AIRFLOW_LOOK", "1")
     table = {said: [(0, "other", BRAIN, None, said)]}
     ex, session, cloud = FakeExecutor(), FakeSession([]), Cloud([action("press #1 300 200")])
     lc = LiveCommand(session, ex, router=FakeRouter(table), log=lambda *_: None, cloud=cloud)
@@ -986,7 +986,7 @@ def test_what_can_only_be_seen_is_not_asked_of_the_selector(monkeypatch, request
 def test_the_picture_taken_while_the_user_spoke_is_used_only_if_the_app_reported_no_change(
     monkeypatch: pytest.MonkeyPatch, request: pytest.FixtureRequest, changed: bool,
 ) -> None:
-    monkeypatch.setenv("FREEFALL_LOOK", "1")
+    monkeypatch.setenv("AIRFLOW_LOOK", "1")
     said = "press the black cross"
     ex, session, cloud = FakeExecutor(), FakeSession([]), Cloud([action("press #1 300 200")])
     router = FakeRouter({said: [(0, "other", BRAIN, None, said)]})

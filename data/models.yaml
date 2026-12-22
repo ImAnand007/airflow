@@ -4,5 +4,5 @@
 #
 # Empty: nothing is fetched, and the models have to be in models/ (a checkout, or an app built
 # with them inside). The address is a folder that holds <name>/<file> for every file of the
-# lock; any static host that answers range requests will do. FREEFALL_MODELS_URL overrides it.
+# lock; any static host that answers range requests will do. AIRFLOW_MODELS_URL overrides it.
 base_url: ""

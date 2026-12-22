@@ -45,7 +45,7 @@ readout_question: "Welcher Wert soll sich ändern und welchen Zielwert möchtest
 answers:
   no_evidence: 'der bildschirm zeigt nicht, was behauptet wurde: er muss vielleicht zuerst gelesen
     oder angesehen werden'
-wake: [hey freefall]
+wake: [hey airflow]
 fast:
   hearing_question: "Kannst du den Namen wiederholen?"
   topic_modifiers: ["dieser", "dieses", "diese", "diesen", "diesem"]

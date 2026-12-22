@@ -42,7 +42,7 @@ def is_offered() -> bool:
 
 
 def interface() -> str:
-    """The language this Mac shows its apps in, "" when it does not tell: `FREEFALL_WORLD_INTERFACE` for one run,
+    """The language this Mac shows its apps in, "" when it does not tell: `AIRFLOW_WORLD_INTERFACE` for one run,
     else the first of the system."""
     tag = environment.variable("WORLD_INTERFACE") or next(iter(system_language_tags()), "")
 

@@ -55,7 +55,7 @@ class FailingStore:
 
 
 def test_lessons_are_off_by_default_and_nothing_is_recorded(tmp_path, monkeypatch):
-    monkeypatch.setenv("FREEFALL_LESSONS", "0")
+    monkeypatch.setenv("AIRFLOW_LESSONS", "0")
     service, store = service_with(tmp_path)
 
     service._record_lesson(report(actions=[{"line": "press #1", "status": "failed"}]))
@@ -64,7 +64,7 @@ def test_lessons_are_off_by_default_and_nothing_is_recorded(tmp_path, monkeypatc
 
 
 def test_a_failed_command_is_recorded_when_lessons_are_on(tmp_path, monkeypatch):
-    monkeypatch.setenv("FREEFALL_LESSONS", "1")
+    monkeypatch.setenv("AIRFLOW_LESSONS", "1")
     service, store = service_with(tmp_path)
 
     service._record_lesson(report(actions=[{"line": "press #1", "status": "failed"}]))
@@ -73,7 +73,7 @@ def test_a_failed_command_is_recorded_when_lessons_are_on(tmp_path, monkeypatch)
 
 
 def test_a_successful_command_records_nothing(tmp_path, monkeypatch):
-    monkeypatch.setenv("FREEFALL_LESSONS", "1")
+    monkeypatch.setenv("AIRFLOW_LESSONS", "1")
     service, store = service_with(tmp_path)
 
     service._record_lesson(report(answer="listo"))
@@ -82,7 +82,7 @@ def test_a_successful_command_records_nothing(tmp_path, monkeypatch):
 
 
 def test_a_failure_from_a_secure_field_is_not_recorded(tmp_path, monkeypatch):
-    monkeypatch.setenv("FREEFALL_LESSONS", "1")
+    monkeypatch.setenv("AIRFLOW_LESSONS", "1")
     service = SecuredService(overlay=False)
     service.lessons = lessonsstore.LessonStore(str(tmp_path / "lessons.json"))
 
@@ -92,7 +92,7 @@ def test_a_failure_from_a_secure_field_is_not_recorded(tmp_path, monkeypatch):
 
 
 def test_a_lesson_whose_templates_cannot_be_read_does_not_stop_the_agent(tmp_path, monkeypatch):
-    monkeypatch.setenv("FREEFALL_LESSONS", "1")
+    monkeypatch.setenv("AIRFLOW_LESSONS", "1")
     service = BrokenStoreService(overlay=False)
 
     service._record_lesson(report(actions=[{"line": "press #1", "status": "failed"}]))
@@ -101,7 +101,7 @@ def test_a_lesson_whose_templates_cannot_be_read_does_not_stop_the_agent(tmp_pat
 
 
 def test_a_store_that_cannot_write_drops_a_state_that_cannot_be_trusted(tmp_path, monkeypatch):
-    monkeypatch.setenv("FREEFALL_LESSONS", "1")
+    monkeypatch.setenv("AIRFLOW_LESSONS", "1")
     service = FakeService(overlay=False)
     service.lessons = FailingStore()
 
@@ -111,21 +111,21 @@ def test_a_store_that_cannot_write_drops_a_state_that_cannot_be_trusted(tmp_path
 
 
 def test_turning_lessons_off_drops_the_store_that_was_built(tmp_path, monkeypatch):
-    monkeypatch.setenv("FREEFALL_LESSONS", "1")
+    monkeypatch.setenv("AIRFLOW_LESSONS", "1")
     service, _ = service_with(tmp_path)
     service._record_lesson(report(actions=[{"line": "press #1", "status": "failed"}]))
     assert service.lessons is not None
 
-    monkeypatch.setenv("FREEFALL_LESSONS", "0")
+    monkeypatch.setenv("AIRFLOW_LESSONS", "0")
     service._record_lesson(report(actions=[{"line": "press #1", "status": "failed"}]))
 
     assert service.lessons is None
 
 
 def test_a_lesson_cleared_elsewhere_is_not_brought_back(tmp_path, monkeypatch):
-    monkeypatch.setenv("FREEFALL_LESSONS", "1")
+    monkeypatch.setenv("AIRFLOW_LESSONS", "1")
     path = tmp_path / "lessons.json"
-    monkeypatch.setenv("FREEFALL_LESSONS_FILE", str(path))
+    monkeypatch.setenv("AIRFLOW_LESSONS_FILE", str(path))
     service = FakeService(overlay=False)
     service.lessons = lessonsstore.LessonStore(str(path))
     service._record_lesson(report(actions=[{"line": "press #1", "status": "failed"}]))

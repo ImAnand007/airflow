@@ -118,7 +118,7 @@ fn spawn_reader(
     on_exit: ExitCallback,
 ) -> io::Result<JoinHandle<()>> {
     thread::Builder::new()
-        .name("freefall-core-output".to_string())
+        .name("airflow-core-output".to_string())
         .spawn(move || on_exit(read_records(source.as_mut(), &on_event)))
 }
 

@@ -90,14 +90,14 @@ def test_tools_list_returns_every_tool_with_a_schema() -> None:
 
         tools = harness.response(1)["result"]["tools"]
 
-    assert [tool["name"] for tool in tools][0] == "freefall_observe"
+    assert [tool["name"] for tool in tools][0] == "airflow_observe"
     assert len(tools) == 8
     assert all(tool["inputSchema"]["additionalProperties"] is False for tool in tools)
 
 
 def test_a_tool_call_returns_its_content() -> None:
     with Harness() as harness:
-        harness.call_tool(1, "freefall_observe", {})
+        harness.call_tool(1, "airflow_observe", {})
 
         result = harness.response(1)["result"]
 
@@ -107,7 +107,7 @@ def test_a_tool_call_returns_its_content() -> None:
 
 def test_a_tool_call_over_the_protocol_stops_the_facade() -> None:
     with Harness() as harness:
-        harness.call_tool(1, "freefall_stop", {})
+        harness.call_tool(1, "airflow_stop", {})
 
         harness.response(1)
 
@@ -123,7 +123,7 @@ def test_a_tool_call_without_a_name_is_invalid() -> None:
 
 def test_a_tool_call_with_unknown_arguments_is_invalid() -> None:
     with Harness() as harness:
-        harness.call_tool(1, "freefall_tasks", {"limit": 1})
+        harness.call_tool(1, "airflow_tasks", {"limit": 1})
 
         assert harness.response(1)["error"]["code"] == wire.INVALID_PARAMS
 
@@ -149,10 +149,10 @@ def test_an_oversized_message_is_a_parse_error_and_the_server_keeps_serving() ->
 def test_a_task_can_be_stopped_while_it_is_still_running() -> None:
     with Harness() as harness:
         harness.facade.block_tasks = True
-        harness.call_tool(1, "freefall_run_task", {"text": "open the notes"})
+        harness.call_tool(1, "airflow_run_task", {"text": "open the notes"})
         assert harness.facade.running.wait(2.0)
 
-        harness.call_tool(2, "freefall_stop", {})
+        harness.call_tool(2, "airflow_stop", {})
 
         stop = harness.response(2, timeout=1.0)
         started = harness.response(1)
@@ -166,12 +166,12 @@ def test_a_task_can_be_stopped_while_it_is_still_running() -> None:
 def test_ping_is_answered_while_a_task_is_running() -> None:
     with Harness() as harness:
         harness.facade.block_tasks = True
-        harness.call_tool(1, "freefall_run_task", {"text": "open the notes"})
+        harness.call_tool(1, "airflow_run_task", {"text": "open the notes"})
         assert harness.facade.running.wait(2.0)
 
         harness.request(2, "ping")
 
         assert harness.response(2, timeout=1.0)["result"] == {}
 
-        harness.call_tool(3, "freefall_stop", {})
+        harness.call_tool(3, "airflow_stop", {})
         harness.response(1)

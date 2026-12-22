@@ -100,18 +100,18 @@ def test_a_write_is_atomic_and_leaves_no_temporary_file(tmp_path):
 
 
 def test_the_path_is_the_argument_then_the_environment(tmp_path, monkeypatch):
-    monkeypatch.setenv("FREEFALL_MEMORY", str(tmp_path / "env.json"))
+    monkeypatch.setenv("AIRFLOW_MEMORY", str(tmp_path / "env.json"))
     assert memory.Memory().path == str(tmp_path / "env.json")
     assert memory.Memory(str(tmp_path / "given.json")).path == str(tmp_path / "given.json")
-    # No path and no FREEFALL_MEMORY: the app-support default. HOME is moved so the real Mac is never read.
-    monkeypatch.delenv("FREEFALL_MEMORY")
+    # No path and no AIRFLOW_MEMORY: the app-support default. HOME is moved so the real Mac is never read.
+    monkeypatch.delenv("AIRFLOW_MEMORY")
     monkeypatch.delenv("CHE_MEMORY", raising=False)
     monkeypatch.setenv("HOME", str(tmp_path))
-    assert memory.Memory().path == str(tmp_path / "Library/Application Support/Freefall/memory.json")
+    assert memory.Memory().path == str(tmp_path / "Library/Application Support/Airflow/memory.json")
 
 
 def test_the_older_memory_variable_still_names_the_file(tmp_path, monkeypatch):
-    monkeypatch.delenv("FREEFALL_MEMORY", raising=False)
+    monkeypatch.delenv("AIRFLOW_MEMORY", raising=False)
     monkeypatch.setenv("CHE_MEMORY", str(tmp_path / "old.json"))
 
     assert memory.Memory().path == str(tmp_path / "old.json")
@@ -175,7 +175,7 @@ def test_teach_resolves_through_the_injected_resolver(tmp_path):
 # --- command line -------------------------------------------------------------------------
 
 def test_command_line_through_main(tmp_path, monkeypatch, capsys):
-    monkeypatch.setenv("FREEFALL_MEMORY", str(tmp_path / "memory.json"))
+    monkeypatch.setenv("AIRFLOW_MEMORY", str(tmp_path / "memory.json"))
     line = 'open_url "https://calendar.google.com"'
     assert memory.main(["set", "es", "calendario", line]) == 0
     assert memory.main(["set", "en", "calendar", line]) == 0

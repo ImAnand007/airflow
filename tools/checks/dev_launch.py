@@ -12,16 +12,16 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 BUILD_SCRIPT = Path("clients/macos/scripts/build-app.sh")
 BUILD_ARGUMENTS = ("--defer-signing", "--development")
-APP_BUNDLE = Path("clients/macos/build/development/Freefall.app")
-APP_BINARY = APP_BUNDLE / "Contents/MacOS/Freefall"
+APP_BUNDLE = Path("clients/macos/build/development/Airflow.app")
+APP_BINARY = APP_BUNDLE / "Contents/MacOS/Airflow"
 CODESIGN = "/usr/bin/codesign"
 CHECKOUT_PYTHON = Path(".venv/bin/python")
-SETUP_VARIABLES = ("FREEFALL_SETUP_URL", "CHE_SETUP_URL")
+SETUP_VARIABLES = ("AIRFLOW_SETUP_URL", "CHE_SETUP_URL")
 OFFLINE_VARIABLES = {
     "HF_HUB_OFFLINE": "1",
     "TRANSFORMERS_OFFLINE": "1",
-    "FREEFALL_CLOUD": "0",
-    "FREEFALL_MODELS_OFFLINE": "1",
+    "AIRFLOW_CLOUD": "0",
+    "AIRFLOW_MODELS_OFFLINE": "1",
 }
 SERVER_FILES = (Path("runtime/server.py"), Path("runtime/server/__main__.py"))
 Runner = Callable[..., subprocess.CompletedProcess]
@@ -75,8 +75,8 @@ def missing_prerequisites(root: Path) -> tuple[str, ...]:
 def checkout_environment(root: Path, inherited: Mapping[str, str], is_offline: bool = False) -> dict[str, str]:
     """Build the launch environment with the checkout overrides and no setup address."""
     environment = dict(inherited)
-    environment["FREEFALL_CORE_DIR"] = str(root)
-    environment["FREEFALL_CORE_PYTHON"] = str(root / CHECKOUT_PYTHON)
+    environment["AIRFLOW_CORE_DIR"] = str(root)
+    environment["AIRFLOW_CORE_PYTHON"] = str(root / CHECKOUT_PYTHON)
     for variable in SETUP_VARIABLES:
         environment.pop(variable, None)
     if is_offline:
@@ -104,8 +104,8 @@ def format_plan(plan: DevPlan) -> str:
         "sign: " + shlex.join(plan.sign_command),
         "launch: " + shlex.join(plan.launch_command),
         "environment:",
-        "  FREEFALL_CORE_DIR=" + shlex.quote(plan.environment["FREEFALL_CORE_DIR"]),
-        "  FREEFALL_CORE_PYTHON=" + shlex.quote(plan.environment["FREEFALL_CORE_PYTHON"]),
+        "  AIRFLOW_CORE_DIR=" + shlex.quote(plan.environment["AIRFLOW_CORE_DIR"]),
+        "  AIRFLOW_CORE_PYTHON=" + shlex.quote(plan.environment["AIRFLOW_CORE_PYTHON"]),
         "  setup downloads disabled: " + ", ".join(SETUP_VARIABLES) + " removed",
     ]
     if plan.is_offline:

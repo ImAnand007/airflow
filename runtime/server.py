@@ -142,7 +142,7 @@ class Server:
         self._state_events = StateEvents()
         self._status = statusflags.StatusFlags(self._state_events, self._send, self._background_now)
         self._say_jobs = CommandQueue()
-        self._worker = threading.Thread(target=self._work, name="freefall-say", daemon=True)
+        self._worker = threading.Thread(target=self._work, name="airflow-say", daemon=True)
 
     def serve(self) -> int:
         """Read records until the input ends or `quit` arrives; always close the service."""

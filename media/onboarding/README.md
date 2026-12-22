@@ -1,6 +1,6 @@
 # The first-run clips
 
-Four short loops that show how Freefall is used, one per step of the first run: hold and speak, it
+Four short loops that show how Airflow is used, one per step of the first run: hold and speak, it
 acts while you talk, it asks first, escape twice. They are HTML rendered to video with
 [HyperFrames](https://hyperframes.heygen.com), drawn with the interface's own sizes, typeface and
 colours. The stage is 520 by 514 points, rendered at 1040 by 1028 pixels.

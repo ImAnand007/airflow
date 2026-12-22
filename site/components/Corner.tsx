@@ -12,7 +12,7 @@ export function Corner({ copy, lang }: { copy: Copy; lang: Lang }) {
   useEffect(restore, []);
 
   return (
-    <nav className="corner" aria-label="Freefall">
+    <nav className="corner" aria-label="Airflow">
       <a href="#benchmarks" className="corner-link" onMouseEnter={() => play("tick")}>
         {copy.nav.bench} <span className="corner-count">[{ROWS}]</span>
       </a>

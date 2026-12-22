@@ -1,16 +1,16 @@
 # Memory
 
-Freefall keeps separate local stores for saved facts, app notes, taught aliases, task notes and
+Airflow keeps separate local stores for saved facts, app notes, taught aliases, task notes and
 learned skills.
 Each is owner-only where persisted, none is a model or tool write path, and none leaves the Mac
 on its own. [PRIVACY.md](PRIVACY.md) is the full account of what can leave.
 
 ## Saved facts
 
-Saved facts are named key and value pairs the user explicitly asked Freefall to remember. They
-live in `recall.json` in Freefall's app-support folder
-(`~/Library/Application Support/Freefall/recall.json` on macOS, or the legacy `che` folder when
-only that exists), or at `FREEFALL_RECALL`. The file is `0600` in a `0700` folder, writes are
+Saved facts are named key and value pairs the user explicitly asked Airflow to remember. They
+live in `recall.json` in Airflow's app-support folder
+(`~/Library/Application Support/Airflow/recall.json` on macOS, or the legacy `che` folder when
+only that exists), or at `AIRFLOW_RECALL`. The file is `0600` in a `0700` folder, writes are
 atomic and locked (`recall.json.lock`), and links, unsafe paths, corrupt documents and files
 owned by another user fail closed. Facts persist without expiry: at most 200 facts and 512,000
 bytes. Keys are folded whole words joined by spaces (case, accents and punctuation ignored);
@@ -136,7 +136,7 @@ cloud planner. See [PRIVACY.md](PRIVACY.md).
 ## App notes
 
 App notes are standing preferences for one app in `app-notes.json` under the app-support folder
-or `FREEFALL_APP_NOTES`. The `0600` file in a `0700` folder is written atomically, refuses links
+or `AIRFLOW_APP_NOTES`. The `0600` file in a `0700` folder is written atomically, refuses links
 and unsafe paths, and stores one cleaned plain line without prompt markers. Limits are 10 apps, 5
 notes each and 200 characters; duplicates are kept once, and a missing or other-version file
 reads as empty.
@@ -203,7 +203,7 @@ default models or change how an explicitly selected primary speech engine is ins
 
 ### Measuring a running process
 
-`python -m benchmark.footprint --pid <pid>` passively samples a Freefall process the user
+`python -m benchmark.footprint --pid <pid>` passively samples an Airflow process the user
 already started. It never launches the app or a model: it reads only the numeric resident column
 of a fixed `ps` call (`-o rss= -p <pid>`) and the physical page count from the kernel, so the
 process command line is never inspected and no other process is touched. Sampling is bounded by
@@ -250,8 +250,8 @@ Future hardware evaluation (not yet performed, so no measurements are reported h
 
 ## Learned skills
 
-What Freefall learns from the tasks it carries out lives in `world.yaml` in the app-support folder (or
-at `FREEFALL_WORLD_FILE`), owner-only. It is made to be read and edited:
+What Airflow learns from the tasks it carries out lives in `world.yaml` in the app-support folder (or
+at `AIRFLOW_WORLD_FILE`), owner-only. It is made to be read and edited:
 
 ```yaml
 skills:
@@ -297,12 +297,12 @@ skills:
 - A skill whose own steps fail loses half of its wins each time, so one that broke stops being used
   after two failures, or a few more when it had worked often. Delete an entry to forget it, or clear the
   history to delete the whole file. `data/fast.yaml: world.enabled` switches learning and replay off,
-  and `FREEFALL_WORLD=0` does it for one run.
+  and `AIRFLOW_WORLD=0` does it for one run.
 - "Learn this app" ("aprendé esta app") visits the tabs and the sidebar of the app in front, and the
   tabs inside each, only when asked. The names of the rows of a sidebar are not kept.
   Under `commands` it keeps the items of its menus that have a shortcut, without opening a menu.
 
-### Skills that come with Freefall
+### Skills that come with Airflow
 
 `data/world/` holds skills that were seen to work before they shipped, so a first task can already run one.
 Your own file comes first, and nothing is written in it because of what ships.
@@ -316,7 +316,7 @@ Your own file comes first, and nothing is written in it because of what ships.
   for the one that ships. What ships does not count in the limits of your file.
 - **It has to be able to work here.** Each file says the languages its apps were in. On a Mac that shows
   its apps in another one, only the skills that name no control are known, as those made of shortcuts;
-  the planner does the rest. `FREEFALL_WORLD_INTERFACE=en` says the language for one run.
+  the planner does the rest. `AIRFLOW_WORLD_INTERFACE=en` says the language for one run.
 - **It waits for your rules.** In an app with an [app note](#app-notes) none of them is known, because no
   planner would read the note before it runs.
 - It runs like any other: each step finds its control on a fresh read, a risk on the screen stops it, and
@@ -324,7 +324,7 @@ Your own file comes first, and nothing is written in it because of what ships.
 
 Settings > Learned says how many of them can run here, apart from yours, and switches them off or on without
 a relaunch (`shipped_skills`). `data/fast.yaml: world.bundled` decides it until you choose, and
-`FREEFALL_WORLD_BASE` names another folder for one run.
+`AIRFLOW_WORLD_BASE` names another folder for one run.
 
 A file has the format of `world.yaml` plus where it was verified, with no record of wins or losses:
 
@@ -359,7 +359,7 @@ each name is used once, and a skill whose steps change ships under a new one.
 
 ### Sharing what was learned
 
-One person can give another what Freefall learned, so a small local model starts out knowing how. Use
+One person can give another what Airflow learned, so a small local model starts out knowing how. Use
 Settings > Learned in the client, or the command line:
 
 ```bash
@@ -373,7 +373,7 @@ The file has the format of `world.yaml`, so it can be read before it is sent or 
   still do, the requests that need nothing else, and the app maps. An entry is left out whole when it
   holds a value that is not a parameter (text, an address, a file, the name of a row or a link), a path
   under a home folder, something that looks like personal data or something from your details. The words
-  of a request that Freefall could not tell apart as a value can remain, so read the file first.
+  of a request that Airflow could not tell apart as a value can remain, so read the file first.
 - **What is never taken or given**: a skill with a step that shows a risk by its words, such as a
   control that sends or deletes, or any typing in a terminal. A risk that only the screen shows, such as
   a value that turns out to name such a control, is found by `runtime/safety.py` when the skill runs,

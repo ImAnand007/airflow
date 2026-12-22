@@ -14,7 +14,7 @@ from .test_session_marking import MarkSession, World, is_marked, make_snapshot
 @pytest.fixture(autouse=True)
 def looking(monkeypatch: pytest.MonkeyPatch):
     preferences.reset()
-    monkeypatch.setenv("FREEFALL_LOOK", "1")
+    monkeypatch.setenv("AIRFLOW_LOOK", "1")
     monkeypatch.setitem(config(), "look", {"enabled": True, "always": True, "strict": False})
     yield
     preferences.reset()

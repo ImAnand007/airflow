@@ -9,7 +9,7 @@ def routine(name="save it") -> Routine:
 
 
 def test_list_prints_every_saved_routine(tmp_path, monkeypatch, capsys):
-    monkeypatch.setenv("FREEFALL_ROUTINES", str(tmp_path / "routines.json"))
+    monkeypatch.setenv("AIRFLOW_ROUTINES", str(tmp_path / "routines.json"))
     store.RoutineStore().put(routine())
 
     assert main(["list"]) == 0
@@ -17,7 +17,7 @@ def test_list_prints_every_saved_routine(tmp_path, monkeypatch, capsys):
 
 
 def test_show_prints_the_steps_of_one_routine(tmp_path, monkeypatch, capsys):
-    monkeypatch.setenv("FREEFALL_ROUTINES", str(tmp_path / "routines.json"))
+    monkeypatch.setenv("AIRFLOW_ROUTINES", str(tmp_path / "routines.json"))
     store.RoutineStore().put(routine())
 
     assert main(["show", "Save It"]) == 0
@@ -25,13 +25,13 @@ def test_show_prints_the_steps_of_one_routine(tmp_path, monkeypatch, capsys):
 
 
 def test_show_of_an_unknown_name_fails(tmp_path, monkeypatch):
-    monkeypatch.setenv("FREEFALL_ROUTINES", str(tmp_path / "routines.json"))
+    monkeypatch.setenv("AIRFLOW_ROUTINES", str(tmp_path / "routines.json"))
 
     assert main(["show", "nothing"]) == 1
 
 
 def test_remove_drops_the_routine_and_then_fails(tmp_path, monkeypatch):
-    monkeypatch.setenv("FREEFALL_ROUTINES", str(tmp_path / "routines.json"))
+    monkeypatch.setenv("AIRFLOW_ROUTINES", str(tmp_path / "routines.json"))
     store.RoutineStore().put(routine())
 
     assert main(["remove", "save it"]) == 0

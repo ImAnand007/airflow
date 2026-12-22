@@ -7,7 +7,7 @@ import sys
 import threading
 from typing import Protocol
 
-NATIVE_LIBRARY_NAME = "freefall_native.dll"
+NATIVE_LIBRARY_NAME = "airflow_native.dll"
 MAXIMUM_MESSAGE_BYTES = 64 * 1024 * 1024
 STATUS_OK = 0
 
@@ -55,10 +55,10 @@ class _CtypesLibrary:
         library = ctypes.WinDLL(path)
 
         try:
-            self._call = library.freefall_call
-            self._free = library.freefall_reply_free
+            self._call = library.airflow_call
+            self._free = library.airflow_reply_free
         except AttributeError as error:
-            raise OSError("the native Freefall library has no entry points") from error
+            raise OSError("the native Airflow library has no entry points") from error
 
         self._call.restype = ctypes.c_int32
         self._call.argtypes = [
@@ -99,7 +99,7 @@ def library_path() -> str:
     executable = sys.executable
 
     if not executable or not os.path.isabs(executable):
-        raise OSError("the native Freefall library needs an absolute interpreter path")
+        raise OSError("the native Airflow library needs an absolute interpreter path")
 
     return os.path.join(os.path.dirname(executable), NATIVE_LIBRARY_NAME)
 
@@ -114,13 +114,13 @@ def load_library(path: str) -> Library:
         OSError: The platform is not Windows, the path is relative or no library sits there.
     """
     if sys.platform != "win32":
-        raise OSError("the native Freefall library is available on Windows only")
+        raise OSError("the native Airflow library is available on Windows only")
 
     if not os.path.isabs(path):
-        raise OSError("the native Freefall library path must be absolute")
+        raise OSError("the native Airflow library path must be absolute")
 
     if not os.path.isfile(path):
-        raise OSError(f"the native Freefall library is missing at {path}")
+        raise OSError(f"the native Airflow library is missing at {path}")
 
     # An absolute path makes Windows search the library's own folder, never the working directory.
     return _CtypesLibrary(path)
@@ -144,7 +144,7 @@ def encode_request(operation: str, payload: dict[str, object]) -> bytes:
 def decode_reply(status: int, answer: bytes) -> object:
     """Decode the native reply, raising OSError for a failed or malformed call."""
     if status != STATUS_OK:
-        raise OSError(f"the native Freefall call failed with status {status}")
+        raise OSError(f"the native Airflow call failed with status {status}")
 
     if len(answer) > MAXIMUM_MESSAGE_BYTES:
         raise OSError("the native reply is larger than the native message limit")
@@ -152,8 +152,8 @@ def decode_reply(status: int, answer: bytes) -> object:
     try:
         return json.loads(answer, parse_constant=_refuse_non_finite)
     except ValueError as error:
-        raise OSError("the native Freefall reply is not valid JSON") from error
+        raise OSError("the native Airflow reply is not valid JSON") from error
 
 
 def _refuse_non_finite(token: str) -> object:
-    raise ValueError(f"the native Freefall reply carries {token}")
+    raise ValueError(f"the native Airflow reply carries {token}")

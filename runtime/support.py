@@ -3,7 +3,7 @@ import os
 import sys
 from collections.abc import Mapping
 
-FOLDER_NAME = "Freefall"
+FOLDER_NAME = "Airflow"
 LEGACY_FOLDER_NAME = "che"
 MAC_APPLICATION_SUPPORT = os.path.join("~", "Library", "Application Support")
 WINDOWS_APPDATA_VARIABLE = "APPDATA"
@@ -44,7 +44,7 @@ def _application_support(platform: str, variables: Mapping[str, str]) -> str:
 
 
 def settings_root(platform: str, variables: Mapping[str, str]) -> str:
-    """The user's Freefall folder for `platform`."""
+    """The user's Airflow folder for `platform`."""
     support_folder = _application_support(platform, variables)
 
     return os.path.expanduser(os.path.join(support_folder, FOLDER_NAME))
@@ -60,7 +60,7 @@ APPLICATION_SUPPORT = _application_support(sys.platform, os.environ)
 def user_file(name: str) -> str:
     r"""Where the user's file `name` is read and written.
 
-    It is in Freefall's folder: on Windows `%APPDATA%\Freefall`, under the Mac application
+    It is in Airflow's folder: on Windows `%APPDATA%\Airflow`, under the Mac application
     support folder elsewhere. Outside Windows a file found only in the older `che` folder stays
     there and keeps being used there: nothing is moved, copied or deleted. Windows never reads
     that old folder.

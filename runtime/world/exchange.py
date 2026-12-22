@@ -13,7 +13,7 @@ from .schema import World
 from .share import bundle_of, exported, merged
 
 HEADER = """\
-# What Freefall learned to do on another Mac, to import on yours. It is all here to read: nothing else is taken from it.
+# What Airflow learned to do on another Mac, to import on yours. It is all here to read: nothing else is taken from it.
 # skills: steps that worked, one action per line. {name} is a value taken from what you say.
 # requests: the words that ask for them. apps: what each control brought up, and menu shortcuts.
 """
@@ -29,7 +29,7 @@ def write_shared(path: str, app: str | None = None) -> World:
     Raises:
         OSError: The file or its folder is unsafe.
         PermissionError: The caller is a model or an external tool.
-        ValueError: There is nothing to share, or the file is the one Freefall learns in.
+        ValueError: There is nothing to share, or the file is the one Airflow learns in.
     """
     access.require_trusted()
     target, world = _shared_file(path), store.load()
@@ -64,7 +64,7 @@ def _read(target: str) -> World:
     except yaml.YAMLError:
         theirs = World()
     if theirs == World():
-        raise ValueError("this file holds nothing that Freefall can learn")
+        raise ValueError("this file holds nothing that Airflow can learn")
 
     return theirs
 
@@ -79,7 +79,7 @@ def _has_references(payload: bytes) -> bool:
 def _shared_file(path: str) -> str:
     target = os.path.abspath(os.path.expanduser(path))
     if target == os.path.abspath(store.location()):
-        raise ValueError("this is the file Freefall learns in; choose another one")
+        raise ValueError("this is the file Airflow learns in; choose another one")
 
     return target
 

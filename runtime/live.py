@@ -89,13 +89,13 @@ class LiveCommand(LiveMemory, ResultNavigation, ScreenNavigation, statusflags.St
         self.plans = plans                    # runtime.plancache.PlanCache or None: where a request ended last time
         self._decide, self._forget = decide or _write_decision, forget or clear_learnt  # a test keeps both off disk
         self.addressing = addressing.Addressing(self._decide, self.log)
-        self.deliberate = False               # the user addressed Freefall on purpose (held the key, said the wake phrase)
+        self.deliberate = False               # the user addressed Airflow on purpose (held the key, said the wake phrase)
         self.on_event = on_event              # on_event(kind, data): state, transcript, action, error
         self.memory = getattr(self.router, "_memory", None)      # what this user means by a word
         self.trigger = trigger                # selector.trigger.Trigger or None
         self.pre_names: tuple[str, ...] = ()  # the names the window showed when speech began (runtime/proper.py)
         self.proper_limits = proper.configured_limits()
-        self.pre_heard = (None, 0)            # (the front app's watch and count, Freefall's actions) before pre_snap was read
+        self.pre_heard = (None, 0)            # (the front app's watch and count, Airflow's actions) before pre_snap was read
         self.pre_read = None                  # the same, with the window pre_snap was read in (runtime/localdraft.py)
         self._final_request, self.routine_notes = False, ()
         self.site = None                      # URL of the page in front when the command started
@@ -554,19 +554,19 @@ class LiveCommand(LiveMemory, ResultNavigation, ScreenNavigation, statusflags.St
 
     def _is_pre_read_current(self) -> bool:
         """Whether the read taken when speech began still names the accessible app and window, its
-        watch reported no change since the mark taken before that read, and Freefall has not acted."""
+        watch reported no change since the mark taken before that read, and Airflow has not acted."""
         return self._pre_read_stands()
 
     def _pre_read_stands(self) -> bool:
         """Whether the read taken when speech began is still the screen in front: the same accessible
-        app and window, its watch alive with no change, and no action of Freefall's since."""
+        app and window, its watch alive with no change, and no action of Airflow's since."""
         from . import axtree
         return plancontext.read_is_current(self.pre_snap, self.pre_read, self.session.reader, axtree.actions_count())
 
     def _pre_read_usable(self) -> bool:
         """Whether the read taken when speech began may still be handed to the session as its first
         read: it must still stand on the accessible app and window, with a live watch and no action
-        of Freefall's since."""
+        of Airflow's since."""
         return self._pre_read_stands() and browserread.snapshot_browser_matches(self.pre_snap, self.session.reader)
 
     def should_close(self, text: str, lang: str, quiet_ms: float) -> bool:
@@ -1767,7 +1767,7 @@ class LiveCommand(LiveMemory, ResultNavigation, ScreenNavigation, statusflags.St
 
         The local model is taught to answer another app when the screen does not fit, so it opens only
         what a sentence names, unless it asks to open something. With a verb the rules do not know the
-        planner is held to that too, and nothing else is done unless Freefall was addressed on purpose."""
+        planner is held to that too, and nothing else is done unless Airflow was addressed on purpose."""
         opens = ("open_app", "open_url", "open_path")
         if step.control:
             return opens, None

@@ -40,7 +40,7 @@ readout_question: "Liema valur għandu jinbidel u kemm għandu jkun?"
 answers:
   no_evidence: 'l-iskrin ma jurix dak li ġie allegat: jista'' jkun jeħtieġ li jinqara jew jinħares
     lejh l-ewwel'
-wake: [ej freefall]
+wake: [ej airflow]
 fast:
   hearing_question: "Tista’ tirrepeti l-isem?"
   topic_modifiers: ["dan", "dik", "dak", "din"]

@@ -478,7 +478,7 @@ def main(argv=None) -> int:
         ap.error(f"No evaluation examples for {a.set!r}")
 
     if a.browser != "default":
-        os.environ["FREEFALL_BROWSER"] = a.browser
+        os.environ["AIRFLOW_BROWSER"] = a.browser
     from runtime.executor import Executor
     from runtime.planner import BrainError
     from runtime.safety import DenyAll, StopFlag
@@ -510,7 +510,7 @@ def main(argv=None) -> int:
             print("no key for the cloud planner: measuring the local selector alone", file=sys.stderr)
     live = LiveCommand(session, session.ex, log=lambda *_: None, trigger=None if a.no_trigger else _trigger.load(), cloud=cloud)
     live.second = second
-    live.deliberate = True                    # the recordings are commands said to Freefall on purpose
+    live.deliberate = True                    # the recordings are commands said to Airflow on purpose
     backend = None
     if not a.text:
         import transcription as stt

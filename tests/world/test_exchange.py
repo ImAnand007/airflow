@@ -23,8 +23,8 @@ SHARED = replace(WORLD, skills={"create folder": replace(WORLD.skills["create fo
 
 @pytest.fixture
 def folder(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Path]:
-    monkeypatch.setenv("FREEFALL_WORLD_FILE", str(tmp_path / "world.yaml"))
-    monkeypatch.setenv("FREEFALL_ME", str(tmp_path / "me.yaml"))
+    monkeypatch.setenv("AIRFLOW_WORLD_FILE", str(tmp_path / "world.yaml"))
+    monkeypatch.setenv("AIRFLOW_ME", str(tmp_path / "me.yaml"))
     me.reload()
     store.save(WORLD)
     yield tmp_path
@@ -61,7 +61,7 @@ def test_what_the_person_wrote_about_themselves_does_not_leave(folder: Path) -> 
     assert not (folder / "shared.yaml").exists()
 
 
-def test_the_file_freefall_learns_in_is_never_written_over_or_read_as_shared(folder: Path) -> None:
+def test_the_file_airflow_learns_in_is_never_written_over_or_read_as_shared(folder: Path) -> None:
     own = str(folder / "world.yaml")
 
     for refused in (write_shared, read_shared):

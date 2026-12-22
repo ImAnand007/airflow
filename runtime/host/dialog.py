@@ -10,7 +10,7 @@ from ..safety import Confirmer, Risk
 OSASCRIPT_PATH = "/usr/bin/osascript"
 DIALOG_TIMEOUT_IN_SECONDS = 30.0
 TIMEOUT_GRACE_IN_SECONDS = 5.0
-APPROVAL_SENTINEL = "freefall-dialog-approved"
+APPROVAL_SENTINEL = "airflow-dialog-approved"
 DIALOG_SCRIPT = """on run argv
     set dialogQuestion to item 1 of argv
     set dialogTitle to item 2 of argv
@@ -27,7 +27,7 @@ DIALOG_SCRIPT = """on run argv
         giving up after dialogTimeout
     if gave up of dialogOutcome then return "refused"
     if button returned of dialogOutcome is not dialogAccept then return "refused"
-    return "freefall-dialog-approved"
+    return "airflow-dialog-approved"
 end run
 """
 

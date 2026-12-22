@@ -70,7 +70,7 @@ data/eval/agent_tasks.yaml --list` prints them and runs none; `--tags` runs a su
 `benchmark/tasks.py`, and every check reads the state the Mac ends in: the address, the title, the
 front app, visible text, page text, the clipboard, files, the answer, or the lines the agent carried
 out. Each run uses a scratch folder directly in the user's home folder,
-`~/freefall-benchmark-sandbox` (`benchmark/sandbox.py`): created empty and seeded with `alpha.txt`,
+`~/airflow-benchmark-sandbox` (`benchmark/sandbox.py`): created empty and seeded with `alpha.txt`,
 `beta.txt` and `gamma.txt`, then removed, so Finder and TextEdit touch only that folder. Three tasks
 also give `follow`, a second request said after the first ends and checked from the same state.
 [BENCHMARKS.md](BENCHMARKS.md) covers the rest of the harness.
@@ -82,8 +82,8 @@ Some have multiple arguments. Their count is separate from pytest cases.
 
 | Target | Declarations | Coverage |
 |---|---:|---|
-| FreefallCoreTests | 37 | Core state and service coordination |
-| FreefallProtocolTests | 18 | Wire format and decoding |
-| FreefallSetupTests | 79 | Installation and setup |
-| FreefallTests | 21 | App integration, permissions and menu bar |
-| FreefallUITests | 245 | Onboarding, preferences, status and overlays |
+| AirflowCoreTests | 37 | Core state and service coordination |
+| AirflowProtocolTests | 18 | Wire format and decoding |
+| AirflowSetupTests | 79 | Installation and setup |
+| AirflowTests | 21 | App integration, permissions and menu bar |
+| AirflowUITests | 245 | Onboarding, preferences, status and overlays |

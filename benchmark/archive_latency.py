@@ -118,7 +118,7 @@ def run(workspace: str) -> list[Measurement]:
 
 def main() -> int:
     """Run the archive latency microbenchmark in a temporary folder."""
-    with tempfile.TemporaryDirectory(prefix="freefall-archive-") as workspace:
+    with tempfile.TemporaryDirectory(prefix="airflow-archive-") as workspace:
         run(workspace)
     return 0
 

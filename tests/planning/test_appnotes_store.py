@@ -140,11 +140,11 @@ def test_an_unsafe_path_is_refused():
 
 
 def test_the_path_is_the_environment_then_the_app_support_file(tmp_path, monkeypatch):
-    monkeypatch.setenv("FREEFALL_APP_NOTES", str(tmp_path / "env.json"))
+    monkeypatch.setenv("AIRFLOW_APP_NOTES", str(tmp_path / "env.json"))
     assert store.default_path() == str(tmp_path / "env.json")
 
-    monkeypatch.delenv("FREEFALL_APP_NOTES")
+    monkeypatch.delenv("AIRFLOW_APP_NOTES")
     monkeypatch.delenv("CHE_APP_NOTES", raising=False)
     monkeypatch.setenv("HOME", str(tmp_path))
-    expected = str(tmp_path / "Library/Application Support/Freefall/app-notes.json")
+    expected = str(tmp_path / "Library/Application Support/Airflow/app-notes.json")
     assert store.default_path() == expected

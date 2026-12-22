@@ -63,7 +63,7 @@ def main(argv: Sequence[str] | None = None,
     parser = argparse.ArgumentParser(prog="python -m tools.packaging.windows.stage",
                                      description="Stage a self-contained Windows x64 payload.")
     parser.add_argument("--python", required=True, help="absolute uv-managed standalone python.exe")
-    parser.add_argument("--native", required=True, help="absolute freefall_native.dll")
+    parser.add_argument("--native", required=True, help="absolute airflow_native.dll")
     parser.add_argument("--out", required=True, help="payload folder, absent or empty")
     parser.add_argument("--release", default=release_version())
     parser.add_argument("--verify", action="store_true", help="run the staged payload's checks")

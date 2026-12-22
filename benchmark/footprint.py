@@ -132,10 +132,10 @@ def _request_from_arguments(parser: argparse.ArgumentParser, arguments: argparse
 def _argument_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="python -m benchmark.footprint",
-        description=("Passively sample the resident size of a running Freefall process on macOS and print an aggregate "
+        description=("Passively sample the resident size of a running Airflow process on macOS and print an aggregate "
                      "JSON summary. RSS is not the physical footprint: it counts resident pages, not shared or "
                      "compressed memory, so it only compares runs of the same process."))
-    parser.add_argument("--pid", type=int, default=None, help="process id of the running Freefall process")
+    parser.add_argument("--pid", type=int, default=None, help="process id of the running Airflow process")
     parser.add_argument("--interval", type=float, default=DEFAULT_INTERVAL_IN_SECONDS,
                         help="seconds between samples")
     parser.add_argument("--samples", type=int, default=DEFAULT_SAMPLES, help="maximum number of samples")

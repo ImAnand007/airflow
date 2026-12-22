@@ -17,18 +17,18 @@ ROOT = Path(__file__).resolve().parents[2]
 HDIUTIL = "/usr/bin/hdiutil"
 CODESIGN = "/usr/bin/codesign"
 SWIFTC = "/usr/bin/swiftc"
-APP_NAME = "Freefall.app"
+APP_NAME = "Airflow.app"
 HARNESS_SOURCE = Path("tools/checks/VerifyOfflineSetup.swift")
-SETUP_SOURCE_DIRECTORY = Path("clients/macos/Sources/FreefallSetup")
+SETUP_SOURCE_DIRECTORY = Path("clients/macos/Sources/AirflowSetup")
 SWIFT_TARGET = "arm64-apple-macos14.0"
 MINIMUM_MACOS_VERSION = (14, 0)
-WORKSPACE_PREFIX = "freefall-verify-offline-"
-PLAN_WORKSPACE_NAME = "freefall-verify-offline"
+WORKSPACE_PREFIX = "airflow-verify-offline-"
+PLAN_WORKSPACE_NAME = "airflow-verify-offline"
 WORKSPACE_MODE = 0o700
 MOUNT_NAME, HOME_NAME, TEMPORARY_NAME = "mount", "home", "tmp"
 MODULE_CACHE_NAME, BINARY_NAME = "module-cache", "verify"
 COMMAND_TIMEOUT_IN_SECONDS = 900.0
-HARNESS_ENVIRONMENT = {"FREEFALL_CLOUD": "0", "HF_HUB_OFFLINE": "1", "FREEFALL_MODELS_OFFLINE": "1"}
+HARNESS_ENVIRONMENT = {"AIRFLOW_CLOUD": "0", "HF_HUB_OFFLINE": "1", "AIRFLOW_MODELS_OFFLINE": "1"}
 METRIC_NAMES = ("cold_pass_milliseconds", "second_pass_milliseconds", "total_bytes", "installed_bytes")
 MAX_METRIC_DIGITS = 19
 METRIC_LINE = re.compile(rf"^({'|'.join(METRIC_NAMES)})=([0-9]{{1,{MAX_METRIC_DIGITS}}})$", re.MULTILINE)
@@ -67,7 +67,7 @@ def default_context() -> Context:
 
 def _validate_image(raw: str | None) -> tuple[Path | None, str | None]:
     if raw is None or not raw.strip():
-        return None, "IMAGE is required: export IMAGE=/path/to/Freefall-offline.dmg"
+        return None, "IMAGE is required: export IMAGE=/path/to/Airflow-offline.dmg"
 
     image = Path(raw).expanduser().absolute()
     try:
@@ -188,7 +188,7 @@ def _validated_mounted_app(mountpoint: Path) -> tuple[Path | None, str | None]:
 
 
 def _compile_command(workspace: Path, sources: Sequence[Path]) -> list[str]:
-    return [SWIFTC, "-swift-version", "6", "-parse-as-library", "-package-name", "Freefall",
+    return [SWIFTC, "-swift-version", "6", "-parse-as-library", "-package-name", "Airflow",
             "-module-cache-path", str(workspace / MODULE_CACHE_NAME), "-target", SWIFT_TARGET,
             *[str(source) for source in sources], "-o", str(workspace / BINARY_NAME)]
 

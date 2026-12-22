@@ -17,7 +17,7 @@ def isolated_home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def recording_database(home: Path) -> Path:
-    return home / "Library" / "Application Support" / "Freefall" / "usage.sqlite3"
+    return home / "Library" / "Application Support" / "Airflow" / "usage.sqlite3"
 
 
 def test_usage_log_writes_nothing_while_recording_is_off(tmp_path: Path) -> None:

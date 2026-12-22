@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes to Freefall are documented in this file. The format is based on
+All notable changes to Airflow are documented in this file. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions use
 [Semantic Versioning](https://semver.org/). Third-party assets and licenses are listed in
 [documentation/THIRD_PARTY.md](THIRD_PARTY.md).
@@ -69,9 +69,9 @@ Learned skills:
 Another agent over MCP:
 
 - A task whose action did not happen is reported as failed, unless its planner finished it.
-- Actions sent after `freefall_stop` run; a stop of yours stays.
+- Actions sent after `airflow_stop` run; a stop of yours stays.
 - A task is read in the language it is written in, and a language with no pack is rejected.
-- When Freefall cannot start, the error says what is missing.
+- When Airflow cannot start, the error says what is missing.
 
 Mac app and settings:
 
@@ -79,15 +79,15 @@ Mac app and settings:
 - The panel says how a command ended in the interface language.
 - Start and stop stay in reach while a model downloads, and Start is offered when a live conversation is
   saved and the core is stopped.
-- Freefall asks macOS for Screen Recording, so System Settings lists it.
+- Airflow asks macOS for Screen Recording, so System Settings lists it.
 - The guide comes back when macOS reopens the app before you closed it.
 - What an interrupted installation left on disk is removed by the next one.
 - A setting changed after a stopped command applies, a saved account this version does not know shows as
-  none, and warnings found while Freefall starts reach the app.
+  none, and warnings found while Airflow starts reach the app.
 
 ### Learned skills and a steadier loop (2026-12-21)
 
-- **Freefall learns from what it finishes.** A task that ended well leaves a program made of its
+- **Airflow learns from what it finishes.** A task that ended well leaves a program made of its
   steps, with the values you said as parameters. The same request runs again with no planner turn,
   and a different one that needs the same steps takes one. It works in any app and with any planner,
   cloud or local, and `world.yaml` can be read and edited. See [MEMORY.md](MEMORY.md).
@@ -98,7 +98,7 @@ Mac app and settings:
   Settings > Learned counts them apart from yours and switches them off (`shipped_skills`) without a
   relaunch. The first ones cover Finder, TextEdit, Safari, Calculator and System Settings: rename, duplicate or
   compress a file, change the view, format or replace text, zoom a page. See
-  [MEMORY.md](MEMORY.md#skills-that-come-with-freefall).
+  [MEMORY.md](MEMORY.md#skills-that-come-with-airflow).
 - **"Learn this app"** visits the tabs of the app in front, its sidebar and the tabs inside each, and
   records what each tab shows and the menu items that have a shortcut, without opening a menu.
 - **Rules from what you say.** "No, always save it in Downloads" or "acá usá siempre la pestaña
@@ -197,7 +197,7 @@ Mac app and settings:
   (`judge.enabled` on, `timeout_ms` 400, completion check 2500 ms). A private planner and a disabled
   judge are never asked. Unit tested with fakes.
 - **One list of model vendors.** `data/providers.yaml` with `runtime/providers/` is every vendor
-  Freefall can plan with: registry, the `vendor:model` spec, model discovery with a one-day cache, a
+  Airflow can plan with: registry, the `vendor:model` spec, model discovery with a one-day cache, a
   native Anthropic Messages API brain and the request quirks each vendor needs. An account names any
   vendor there, so adding a vendor is an entry and no code. The vendors beyond the three already in
   use are implemented and unit tested with fakes; live verification against them is pending.
@@ -224,7 +224,7 @@ Mac app and settings:
 - **App notes.** `runtime/appnotes/` keeps short per-app notes the user writes (`app-notes.json` in
   Application Support, owner-only, at most 10 apps and 5 notes each) and gives them to the planner
   when that app is in front.
-- **MCP server.** Freefall can be served over the Model Context Protocol (`python -m runtime.mcp`,
+- **MCP server.** Airflow can be served over the Model Context Protocol (`python -m runtime.mcp`,
   [MCP.md](MCP.md)): another agent observes the screen, starts a task, sends action lines, asks the
   screen a question and stops, on the same executor and local safety rules. Without `--live` nothing
   acts. Unit tested with fakes.
@@ -240,7 +240,7 @@ Mac app and settings:
 - **Protocol.** The client protocol adds `mode`, `speak_replies`, `conversation` and `look_always`
   to settings, `vendors` to the accounts record, and `key_set`, `models_list`, `models` and
   `accounts` messages, so a client names a vendor, stores its key and lists its models
-  (`protocol/freefall-protocol.v1.json`, `runtime/vendors.py`).
+  (`protocol/airflow-protocol.v1.json`, `runtime/vendors.py`).
 - **Language packs.** Every pack (all 25) adds `guide`, `activity`, `realtime` and `warnings`
   blocks; logic still reads the words from data by language code.
 
@@ -252,7 +252,7 @@ Mac app and settings:
   conversation; This Mac: Local models, Usage and metrics, About). The first-run guide lists four
   permissions with Screen Recording optional, the bubble has sixteen states, the menu bar panel six,
   and the snapshot gallery renders one plate per surface and takes a name prefix
-  (`swift run FreefallSnapshots settings-general`). Paragraphs use the client's own `FlowText` so
+  (`swift run AirflowSnapshots settings-general`). Paragraphs use the client's own `FlowText` so
   they break where the design's browser breaks them.
 - **Five more saved settings over the wire.** `judge`, `judge_model`, `look_strict`, `idle_release`
   and `metrics` are sent and saved, so `look.strict`, the judge switch and its model, the idle
@@ -353,18 +353,18 @@ Measured on an M3 Pro with Chrome as the default browser, outside fullscreen:
 
 ### Product name and data locations (2026-12-17)
 
-The product is called Freefall in messages, the menu bar, documentation, `pyproject.toml` and the
-assembled app (`~/Applications/Freefall.app`). The Python package layout does not change.
-Environment variables use the `FREEFALL_*` prefix, and the Swift client targets use the same name
-(`Freefall`, `FreefallProtocol`, `FreefallCore`, `FreefallUI`, `FreefallSetup`). User files
+The product is called Airflow in messages, the menu bar, documentation, `pyproject.toml` and the
+assembled app (`~/Applications/Airflow.app`). The Python package layout does not change.
+Environment variables use the `AIRFLOW_*` prefix, and the Swift client targets use the same name
+(`Airflow`, `AirflowProtocol`, `AirflowCore`, `AirflowUI`, `AirflowSetup`). User files
 (settings, memory, plans, `me.yaml`, downloaded models) live under
-`~/Library/Application Support/Freefall/`; secrets are stored in the login keychain under the
-service `freefall`; the protocol schema is `protocol/freefall-protocol.v1.json`. Covered by tests.
+`~/Library/Application Support/Airflow/`; secrets are stored in the login keychain under the
+service `airflow`; the protocol schema is `protocol/airflow-protocol.v1.json`. Covered by tests.
 
 ### Sight mode: a picture for one turn (2026-12-17)
 
 - **Picture for one turn.** Everything runs on control names without a picture, which keeps it
-  fast. With `data/fast.yaml: look.enabled` on (off by default; `FREEFALL_LOOK=1` enables it for a
+  fast. With `data/fast.yaml: look.enabled` on (off by default; `AIRFLOW_LOOK=1` enables it for a
   run), the cloud planner receives a picture for one turn (at most 16 per request): when what is in
   front has no names inside (a page's drawing surface, a window that is one image, a window that
   describes almost nothing about itself) or when the planner asks with the `look` line. The picture
@@ -542,7 +542,7 @@ not yet run live.
 ### Personal data and spoken passwords (2026-12-17)
 
 User data (`me.yaml`) and a password spoken aloud never leave the Mac. The user edits
-`~/Library/Application Support/Freefall/me.yaml` with flat fields (`name`, `email`, `username`,
+`~/Library/Application Support/Airflow/me.yaml` with flat fields (`name`, `email`, `username`,
 ...), and the planner writes `{me.email}`; the executor fills the value locally when typing. A
 password spoken aloud is masked to `{secret.N}` as soon as it is transcribed, so rules, models,
 reports and logs never see it, and it is written only into a password field. Covered by tests; not
@@ -599,7 +599,7 @@ by tests; not yet measured live, so it is **off by default** (`data/fast.yaml: d
 - **Core and client separated.** The Python core speaks a protocol over standard input and output
   (`python -m runtime.server`, `runtime/wire.py`, [documentation/PROTOCOL.md](PROTOCOL.md), with
   schema and shared examples in `protocol/`). The macOS client is a Swift package (`clients/macos/`:
-  `FreefallProtocol`, `FreefallCore`, `FreefallUI`, `FreefallSetup` and the `Freefall` app): menu
+  `AirflowProtocol`, `AirflowCore`, `AirflowUI`, `AirflowSetup` and the `Airflow` app): menu
   bar, screen overlay, confirmation prompt, settings and first run. The bundle weighed 960 KB. Both
   sides test against the same examples, and a test starts the real core from Swift.
 - **Subscription plans as planner** (`runtime/providers/`): Claude or ChatGPT through the program
@@ -684,7 +684,7 @@ No full live run yet for these changes:
   `runtime/host/` and [documentation/PORTING.md](PORTING.md), `runtime/cloud.py` (cloud as a stored
   choice).
 - Benchmark: p95 and per-stage times (`benchmark/run.py: stages`); development trace
-  `FREEFALL_TRACE`.
+  `AIRFLOW_TRACE`.
 - **Fixed:** reading a page could crash a Safari tab process, because names are now requested only
   for what is on screen; scrolling went to the window under the pointer and now targets the front
   window; a second Save with the dialog open hung TextEdit, and an unresponsive app is reported;

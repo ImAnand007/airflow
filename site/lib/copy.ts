@@ -3,7 +3,7 @@ export type Lang = "en" | "es";
 const en = {
   nav: { bench: "benchmarks", sound: "sound", other: "es" },
   lead: [
-    "Freefall drives your Mac by ", ["voice"], ". It can act ", ["before you finish"], " the sentence. Microphone audio stays ",
+    "Airflow drives your Mac by ", ["voice"], ". It can act ", ["before you finish"], " the sentence. Microphone audio stays ",
     ["on your Mac"], " unless you start a live conversation. A ", ["local model"], " picks what to press. Cloud planning is optional.",
   ] as (string | [string])[],
   second: ["open safari", "press export", "write a note and save it", "the second one"],
@@ -73,7 +73,7 @@ const en = {
 const es: typeof en = {
   nav: { bench: "benchmarks", sound: "sonido", other: "en" },
   lead: [
-    "Freefall maneja tu Mac con la ", ["voz"], ". Puede actuar ", ["antes de que termines"], " la frase. El audio del micrófono se queda ",
+    "Airflow maneja tu Mac con la ", ["voz"], ". Puede actuar ", ["antes de que termines"], " la frase. El audio del micrófono se queda ",
     ["en tu Mac"], " salvo que empieces una conversación en vivo. Un ", ["modelo local"], " elige qué apretar. El planificador en la nube es opcional.",
   ],
   second: ["abrí safari", "apretá exportar", "escribí una nota y guardala", "el segundo"],

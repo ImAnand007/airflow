@@ -11,10 +11,10 @@ export function Cloud({ className }: { className?: string }) {
 /** The mark and the name, as one piece. */
 export function Lockup({ small = false }: { small?: boolean }) {
   return (
-    <span className={small ? "lockup lockup-small" : "lockup"} role="img" aria-label="Freefall">
+    <span className={small ? "lockup lockup-small" : "lockup"} role="img" aria-label="Airflow">
       <Cloud className="lockup-cloud" />
       <span className="lockup-word" aria-hidden="true">
-        FREEFALL
+        AIRFLOW
       </span>
     </span>
   );

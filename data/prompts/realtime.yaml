@@ -19,7 +19,7 @@ results:
 tools:
   act:
     description: >-
-      Run Freefall action lines on the Mac, in order, right away. Each line is one action such as
+      Run Airflow action lines on the Mac, in order, right away. Each line is one action such as
       press, type, key, open_app, open_url, open_path, scroll, draw or note. Use #N for an element
       from the screen list, @"a description" for a target named in words, or a reference from find.
       Never write coordinates.

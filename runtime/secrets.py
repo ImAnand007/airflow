@@ -2,7 +2,7 @@
 
 The agent decides by itself when a request needs the cloud model, so the key has to be
 there without the user starting anything from a terminal. It is kept in the macOS keychain
-(service "freefall"), never in a file of the project. Every key name is one of the vendors'
+(service "airflow"), never in a file of the project. Every key name is one of the vendors'
 `key_env` values in `data/providers.yaml`. A key stored before the rename, under the service
 "che", is still read; it is never copied or moved to the new service.
 
@@ -16,7 +16,7 @@ import os
 import subprocess
 import sys
 
-SERVICE = "freefall"
+SERVICE = "airflow"
 LEGACY_SERVICE = "che"
 SECURITY = "/usr/bin/security"
 ITEM_NOT_FOUND = 44
@@ -66,7 +66,7 @@ def stored(name: str, run=subprocess.run) -> bool:
 
 
 def store(name: str, value: str, run=subprocess.run) -> bool:
-    """Keep the key in the login keychain under Freefall's service, replacing an older one there.
+    """Keep the key in the login keychain under Airflow's service, replacing an older one there.
 
     A failure gives False and nothing else: the error's text holds the command, and the command holds the key.
     """

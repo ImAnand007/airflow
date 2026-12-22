@@ -36,7 +36,7 @@ def recognize_lines(encoded: bytes) -> list[tuple[str, list[float]]]:
 
 
 def keep_words() -> bool:
-    """Whether the owner explicitly asked the logs to keep the words (FREEFALL_LOG=full)."""
+    """Whether the owner explicitly asked the logs to keep the words (AIRFLOW_LOG=full)."""
     return environment.variable("LOG") == "full"
 
 
@@ -80,7 +80,7 @@ def log_fields(report: Report, include_words: bool) -> dict[str, object]:
         call.pop("_id", None)
     if not include_words:
         # What was said, shown and typed stays out of the file unless the owner explicitly
-        # asks for it (FREEFALL_LOG=full): by default the log is timings and outcomes only.
+        # asks for it (AIRFLOW_LOG=full): by default the log is timings and outcomes only.
         fields["transcript"] = ""
         fields["answer"] = ""
         fields["repeated"] = redact_line(fields.get("repeated", ""))

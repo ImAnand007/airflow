@@ -163,7 +163,7 @@ fix for the reported environment.
 ### 12. It answers out loud. It must never speak: answers go as text on the screen
 
 - **Seen:** Answers were read aloud.
-- **Requirement:** Freefall does not speak. Every answer, refusal or message to the user is text on
+- **Requirement:** Airflow does not speak. Every answer, refusal or message to the user is text on
   the screen (the overlay), and nothing else.
 - **Current behavior:** The speech path and the `speak_answers` setting have been removed. The wire
   schema omits voice output (`runtime/wire.py`), `runtime/service.py` sends answers to

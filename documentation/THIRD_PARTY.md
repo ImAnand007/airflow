@@ -15,12 +15,12 @@ and the SIL Open Font License 1.1 for the bundled fonts.
 | Model | Used for | License | Source |
 |---|---|---|---|
 | Parakeet TDT 0.6B v3, MLX build | Default multilingual speech-to-text | CC BY 4.0 (NVIDIA) | <https://huggingface.co/mlx-community/parakeet-tdt-0.6b-v3> |
-| Parakeet TDT 0.6B v3, 8-bit pack (`models/stt`) | Freefall's 8-bit build of the model above | CC BY 4.0 (NVIDIA) | <https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3> |
+| Parakeet TDT 0.6B v3, 8-bit pack (`models/stt`) | Airflow's 8-bit build of the model above | CC BY 4.0 (NVIDIA) | <https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3> |
 | Earlybird-29M | Small English speech-to-text for the second hearing | MIT | <https://huggingface.co/sahilmahendrakar/Earlybird-29M> |
 | Moonshine Streaming Tiny (Spanish) | Small Spanish speech-to-text for the second hearing | MIT (Moonshine AI) | <https://huggingface.co/moonshine-ai/moonshine-streaming-tiny-es> |
 | Qwen3.5-2B, GGUF Q4_K_M | Local brain | Apache 2.0 (Alibaba Cloud) | <https://huggingface.co/unsloth/Qwen3.5-2B-GGUF> |
-| Qwen3-0.6B, LoRA merged, 6-bit MLX | Local selector that picks the next element (`models/selector`, Freefall's own artifact) | Apache 2.0 (Alibaba Cloud) | <https://huggingface.co/Qwen/Qwen3-0.6B> |
-| multilingual-e5-small, 8-bit pack | Prefilter encoder that ranks candidate elements (`models/prefilter`, Freefall's own artifact) | MIT (Microsoft) | <https://huggingface.co/intfloat/multilingual-e5-small> |
+| Qwen3-0.6B, LoRA merged, 6-bit MLX | Local selector that picks the next element (`models/selector`, Airflow's own artifact) | Apache 2.0 (Alibaba Cloud) | <https://huggingface.co/Qwen/Qwen3-0.6B> |
+| multilingual-e5-small, 8-bit pack | Prefilter encoder that ranks candidate elements (`models/prefilter`, Airflow's own artifact) | MIT (Microsoft) | <https://huggingface.co/intfloat/multilingual-e5-small> |
 | Cohere Transcribe 2 Nano, MLX | Whole-sentence second hearing when torch is unavailable | Apache 2.0 (Cohere) | <https://huggingface.co/CohereLabs/cohere-transcribe-2.0-nano> |
 | Whisper large-v3-turbo, MLX build | Last-resort second hearing, fetched on demand | MIT (OpenAI) | <https://huggingface.co/mlx-community/whisper-large-v3-turbo> |
 | UI-Venus 1.5 2B | Default icon pointer (`runtime/vision.py`) | Apache 2.0 (Inclusion AI) | <https://huggingface.co/inclusionAI/UI-Venus-1.5-2B> |

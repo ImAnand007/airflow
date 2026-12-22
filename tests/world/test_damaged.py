@@ -11,7 +11,7 @@ from tests.world.test_store import WORLD
 @pytest.fixture
 def path(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     file = tmp_path / "world.yaml"
-    monkeypatch.setenv("FREEFALL_WORLD_FILE", str(file))
+    monkeypatch.setenv("AIRFLOW_WORLD_FILE", str(file))
     return file
 
 

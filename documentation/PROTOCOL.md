@@ -1,13 +1,13 @@
 # The core and its clients
 
-Freefall is two programs. The **core** (Python, in this repository's `runtime/`, `action/`, and
+Airflow is two programs. The **core** (Python, in this repository's `runtime/`, `action/`, and
 `transcription/`) hears, decides, and acts. A **client** is the part a person sees on one operating
 system: the menu bar item, first-run screens, settings, and the layer that shows what was heard and
 what is about to be touched. The macOS client lives in `clients/macos/` and is written in Swift. A
 client for another system speaks the same protocol and needs nothing else from the core.
 
 The contract is this document, the examples in `protocol/fixtures/messages.json`, and the schema in
-`protocol/freefall-protocol.v1.json`. The examples fall into five groups: what a client sends
+`protocol/airflow-protocol.v1.json`. The examples fall into five groups: what a client sends
 (`client_to_core`), what the core sends (`core_to_client`), records of an unknown type that are
 skipped (`ignored`), records of a known type with an unknown field that are read as if the field
 were absent (`tolerated`, where `record` is read `as` the other), and records that must be refused
@@ -41,7 +41,7 @@ Every record has `v` (the protocol version, the integer `1`) and `type`.
 | `cancel` | | Stop the current command and keep listening (the stop button). |
 | `say` | `text` (string), `lang` (optional string) | A request typed instead of spoken. |
 | `settings_set` | `changes` (object: any of `language`, `activation`, `hold_key`, `cloud`, `account`, `background`, `show_targets`, `look`, `mode`, `speak_replies`, `conversation`, `look_always`, `judge`, `judge_model`, `look_strict`, `idle_release`, `metrics`, `most_usd`, `shipped_skills`) | Change settings. The core answers `settings`. |
-| `key_set` | `vendor` (string), `value` (string) | Store one vendor's API key in Freefall's own keychain entry. The value is never echoed, logged or reported back. The core answers `accounts`, or `error` when the vendor has no key or the value is not a single line. |
+| `key_set` | `vendor` (string), `value` (string) | Store one vendor's API key in Airflow's own keychain entry. The value is never echoed, logged or reported back. The core answers `accounts`, or `error` when the vendor has no key or the value is not a single line. |
 | `models_list` | `vendor` (string) | Ask for the model ids a vendor offers. The core answers `models`. |
 | `history_clear` | | Forget what was learned from past requests: stored plans, the last run, and the decision log. The core answers `history_cleared`. |
 | `learned_list` | | Ask what was learned. The core answers `learned`. |
@@ -112,7 +112,7 @@ time what is known is loaded.
 | `models` | `vendor` (string), `ids` (array of strings) | An unavailable local server returns an empty list. Remote listings can fall back to the shipped menu. |
 | `state` | `value`: `loading`, `idle`, `listening`, `thinking`, `acting`, or `stopped`; optional `background` (`{"app": name}`: the command works on a window that is not in front), `checking` (boolean: a fast model is checking whether the current task is done) and `guiding` (boolean: the current command runs under guide behaviour, whatever the saved mode) | What the core is doing. |
 | `transcript` | `text`, `lang`, `final` (boolean) | What was heard so far. While a secure input field is active the text is masked, and spoken passwords are hidden as well. |
-| `action` | `line` (the action line's verb or its redacted form with quoted arguments replaced unless `FREEFALL_LOG=full`), `status`; optional `description` (one short sentence in the interface language, which may name the target control), `app` (the app it acted in), `step` and `of` (its number and the total when the plan's length is known), `count` (how many times a repetition ran) | One step and how it came out. |
+| `action` | `line` (the action line's verb or its redacted form with quoted arguments replaced unless `AIRFLOW_LOG=full`), `status`; optional `description` (one short sentence in the interface language, which may name the target control), `app` (the app it acted in), `step` and `of` (its number and the total when the plan's length is known), `count` (how many times a repetition ran) | One step and how it came out. |
 | `answer` | `text`, `lang` | The response to show until dismissed or its reading time expires. |
 | `confirm_request` | `id`, `question`, `risk` (`send`, `delete`, `pay`, `credentials`, `terminal`, `install`, `model`, `board`), `timeout_s`; optional `detail` (what the question is about: the control and the app) | Something that needs a yes. No `confirm_reply` in time counts as no. |
 | `confirm_closed` | `id`, `reason` (`answered`, `timeout`, `cancelled`) | The question is over; remove it from the screen. |
@@ -185,4 +185,4 @@ receive a reply.
 Add a field or a record type and both sides keep working, because unknown fields and types are
 ignored. Update the schema and shared examples with the change. Changing what an existing field
 means, or removing one, requires a new version: bump `v`, add
-`protocol/freefall-protocol.v2.json`, and keep the old examples passing until no client needs them.
+`protocol/airflow-protocol.v2.json`, and keep the old examples passing until no client needs them.

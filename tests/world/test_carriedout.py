@@ -30,8 +30,8 @@ class Marking(Desk):
                                                       (False, True, True)])
 def test_a_known_request_is_done_once_and_only_a_planner_looks_at_what_did_not_show(
         shows: bool, cloud: bool, asks: bool, monkeypatch: pytest.MonkeyPatch, tmp_path) -> None:
-    monkeypatch.setenv("FREEFALL_WORLD", "1")
-    monkeypatch.setenv("FREEFALL_WORLD_FILE", str(tmp_path / "world.yaml"))
+    monkeypatch.setenv("AIRFLOW_WORLD", "1")
+    monkeypatch.setenv("AIRFLOW_WORLD_FILE", str(tmp_path / "world.yaml"))
     store.save(KNOWN)
 
     report, desk, planner = ask("mark the text", ["done"], cloud=cloud, desk=Marking(shows))

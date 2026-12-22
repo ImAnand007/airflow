@@ -18,7 +18,7 @@ UNSAFE_PATH_ERROR = "unsafe app-notes path"
 
 
 def default_path() -> str:
-    """Where the notes live when no path is given: FREEFALL_APP_NOTES, else the app-support file."""
+    """Where the notes live when no path is given: AIRFLOW_APP_NOTES, else the app-support file."""
     chosen = environment.variable("APP_NOTES")
     return os.path.expanduser(chosen) if chosen else support.user_file(FILE_NAME)
 

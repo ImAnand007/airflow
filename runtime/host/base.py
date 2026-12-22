@@ -1,6 +1,6 @@
 """The one interface between the engine and the operating system it runs on.
 
-Freefall runs on macOS today and has to run on Windows and Linux later. Everything that depends
+Airflow runs on macOS today and has to run on Windows and Linux later. Everything that depends
 on the operating system, reading another app's accessibility tree, posting a key or a click,
 capturing a window, the keychain, the microphone, the spoken output, is named here as a
 `typing.Protocol`, one per capability, implemented for macOS in `runtime/host/mac.py`. A new

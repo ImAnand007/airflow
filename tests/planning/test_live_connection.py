@@ -85,10 +85,10 @@ def brains() -> Iterator[list[ChatBrain]]:
 
 @pytest.fixture
 def policy_path(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    monkeypatch.setenv("FREEFALL_CLOUD", "1")
-    monkeypatch.setenv("FREEFALL_PLANNER", "gemini")
-    monkeypatch.setenv("FREEFALL_PLANS", str(tmp_path / "plans.json"))
-    monkeypatch.delenv("FREEFALL_ROUTING", raising=False)
+    monkeypatch.setenv("AIRFLOW_CLOUD", "1")
+    monkeypatch.setenv("AIRFLOW_PLANNER", "gemini")
+    monkeypatch.setenv("AIRFLOW_PLANS", str(tmp_path / "plans.json"))
+    monkeypatch.delenv("AIRFLOW_ROUTING", raising=False)
     monkeypatch.delenv("CHE_ROUTING", raising=False)
 
     return tmp_path / "intelligence.json"
@@ -216,10 +216,10 @@ def test_gemini_live_false_keeps_visual_dispatch(
 
 
 @pytest.mark.parametrize(("environment", "expected_requested"), [
-    ({"FREEFALL_CLOUD": "0"}, []),
-    ({"FREEFALL_PLANNER": "key"}, ["key"]),
-    ({"FREEFALL_PLANNER": "vercel"}, ["vercel"]),
-    ({"FREEFALL_PLANNER": "auto"}, ["auto"]),
+    ({"AIRFLOW_CLOUD": "0"}, []),
+    ({"AIRFLOW_PLANNER": "key"}, ["key"]),
+    ({"AIRFLOW_PLANNER": "vercel"}, ["vercel"]),
+    ({"AIRFLOW_PLANNER": "auto"}, ["auto"]),
 ])
 def test_gemini_live_policy_only_applies_to_its_own_primary(
     policy_path: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch,

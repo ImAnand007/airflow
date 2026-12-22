@@ -10,7 +10,7 @@ from .schema import Scope, app_scope, fact_for, global_scope
 def main(argv: list[str] | None = None) -> int:
     """Run the recall command line, which only reads and writes the local recall file."""
     parser = argparse.ArgumentParser(prog="python -m runtime.recall",
-                                     description="Facts the user asked Freefall to remember.")
+                                     description="Facts the user asked Airflow to remember.")
     commands = parser.add_subparsers(dest="command", required=True)
     list_command = commands.add_parser("list", help="print every stored fact")
     list_command.add_argument("--app", help="only facts of this app bundle id")

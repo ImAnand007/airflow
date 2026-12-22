@@ -71,7 +71,7 @@ def test_every_recall_entry_refuses_a_link_parent_traversal(tmp_path):
 
 @pytest.mark.skipif(sys.platform != "darwin", reason="macOS system symlinks live under /var")
 def test_a_macos_system_symlink_temp_prefix_is_allowed():
-    folder = tempfile.mkdtemp(prefix="freefall-recall-")
+    folder = tempfile.mkdtemp(prefix="airflow-recall-")
     try:
         path = os.path.join(folder, "recall.json")
         transaction.remember(fact_for(GLOBAL, "note", "hello"), path)

@@ -26,7 +26,7 @@ def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="python -m tools.lessons",
                                      description="Turn local failures into regression tasks, by hand and offline.",
                                      epilog=USAGE, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--file", help="the lessons file (default: FREEFALL_LESSONS_FILE or Freefall's folder)")
+    parser.add_argument("--file", help="the lessons file (default: AIRFLOW_LESSONS_FILE or Airflow's folder)")
     parser.add_argument("--settings", help="the settings file the on/off choice is kept in")
     commands = parser.add_subparsers(dest="command", required=True)
 

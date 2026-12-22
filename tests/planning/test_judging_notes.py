@@ -27,7 +27,7 @@ class NotesPlanner(Planner):
 def test_the_notes_of_the_app_in_front_reach_the_planner(monkeypatch, tmp_path) -> None:
     path = str(tmp_path / "notes.json")
     store.save([AppNote(bundle_id="com.google.Chrome", app_name="Chrome", text=NOTE_TEXT)], path)
-    monkeypatch.setenv("FREEFALL_APP_NOTES", path)
+    monkeypatch.setenv("AIRFLOW_APP_NOTES", path)
     planner = NotesPlanner(["done"])
     session = JudgedBoard(planner, Judge({"task_done": 0.9}))
 

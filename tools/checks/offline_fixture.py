@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import TypedDict
 
 RELEASE = "0.2.0"
-APP_NAME = "Freefall.app"
+APP_NAME = "Airflow.app"
 PAYLOAD_PATH = Path("Contents", "Resources", "Payload")
 CORE_VERSION = b"0.2.0\n"
 MISMATCHED_CORE_VERSION = b"0.1.0\n"
@@ -165,32 +165,32 @@ def _write_sizes(path: Path, expanded_sizes: dict[str, int], wrong_size: bool) -
 
 def _write_info_plist(path: Path) -> None:
     info = {
-        "CFBundleName": "Freefall",
-        "CFBundleDisplayName": "Freefall",
-        "CFBundleIdentifier": "app.freefall.mac",
-        "CFBundleExecutable": "freefall",
+        "CFBundleName": "Airflow",
+        "CFBundleDisplayName": "Airflow",
+        "CFBundleIdentifier": "app.airflow.mac",
+        "CFBundleExecutable": "airflow",
         "CFBundlePackageType": "APPL",
         "CFBundleShortVersionString": RELEASE,
         "CFBundleVersion": RELEASE,
         "LSMinimumSystemVersion": "14.0",
         "LSUIElement": True,
         "NSHighResolutionCapable": True,
-        "FreefallBundledPayload": True,
+        "AirflowBundledPayload": True,
     }
     with path.open("wb") as file:
         plistlib.dump(info, file)
 
 
 def build_fixture(folder: Path, *, wrong_version: bool = False, wrong_size: bool = False) -> Path:
-    """Build a tiny synthetic offline Freefall.app inside an existing folder.
+    """Build a tiny synthetic offline Airflow.app inside an existing folder.
 
     Args:
-        folder: Existing empty temporary folder that will hold Freefall.app.
+        folder: Existing empty temporary folder that will hold Airflow.app.
         wrong_version: Make core/VERSION disagree with the release.
         wrong_size: Declare each archive's expanded size one byte too large.
 
     Returns:
-        Path of the newly created Freefall.app directory.
+        Path of the newly created Airflow.app directory.
     """
     application = folder / APP_NAME
     payload = application / PAYLOAD_PATH

@@ -9,7 +9,7 @@
 Privacy does not depend on an accidental default: when the trained local selector is missing,
 make() raises BrainError instead of loading a remote base model or falling back to OpenRouter.
 The cloud planner is constructed only when its provider is named explicitly (argument or
-FREEFALL_BRAIN). The service decides separately whether automatic escalation to the cloud was
+AIRFLOW_BRAIN). The service decides separately whether automatic escalation to the cloud was
 explicitly opted in and the local selector is installed.
 """
 from __future__ import annotations
@@ -28,7 +28,7 @@ def trained() -> bool:
 def _missing_local() -> Exception:
     from runtime.planner import BrainError
     return BrainError("the local selector is missing (models/selector); refusing to use the cloud "
-                      "without an explicit provider (set FREEFALL_BRAIN=local|openrouter or install the weights)")
+                      "without an explicit provider (set AIRFLOW_BRAIN=local|openrouter or install the weights)")
 
 
 def _chosen_name(name: str | None) -> str:
@@ -52,7 +52,7 @@ def require_selector(name: str | None = None, is_trained: Callable[[], bool] | N
     """Raise BrainError when the chosen brain needs the local selector and its weights are missing.
 
     Args:
-        name: The requested brain name; None reads FREEFALL_BRAIN.
+        name: The requested brain name; None reads AIRFLOW_BRAIN.
         is_trained: Whether the trained selector is installed; action.trained when None.
 
     Raises:
@@ -62,7 +62,7 @@ def require_selector(name: str | None = None, is_trained: Callable[[], bool] | N
 
 
 def make(name: str | None = None, is_trained: Callable[[], bool] | None = None) -> object:
-    """Build the brain named by `name` or FREEFALL_BRAIN, failing closed when its weights are missing."""
+    """Build the brain named by `name` or AIRFLOW_BRAIN, failing closed when its weights are missing."""
     # The local selector always decides first. What reaches the cloud, and when, is decided in
     # one place: runtime/live.py (escalation), from the service's explicit setting.
     explicit = _chosen_name(name)

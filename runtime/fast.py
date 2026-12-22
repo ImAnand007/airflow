@@ -109,7 +109,7 @@ def _is_math_framing(p: _Pack, text: str) -> bool:
 
 
 def default_browser() -> str | None:
-    """The default browser's bundle path (or the app named by FREEFALL_BROWSER, e.g. for a benchmark
+    """The default browser's bundle path (or the app named by AIRFLOW_BROWSER, e.g. for a benchmark
     that must not open tabs in the browser the user works in)."""
     forced = environment.variable("BROWSER")
     if forced:

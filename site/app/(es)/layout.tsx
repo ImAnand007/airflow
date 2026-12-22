@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import "../globals.css";
 
 export const metadata: Metadata = {
-  title: "Freefall: manejá tu Mac con la voz",
+  title: "Airflow: manejá tu Mac con la voz",
   icons: { icon: "/icon.svg" },
-  description: "Freefall maneja tu Mac con la voz. Puede actuar antes de que termines la frase, el audio del micrófono se transcribe en tu Mac y el planificador en la nube es opcional.",
+  description: "Airflow maneja tu Mac con la voz. Puede actuar antes de que termines la frase, el audio del micrófono se transcribe en tu Mac y el planificador en la nube es opcional.",
 };
 
 export default function Layout({ children }: { children: React.ReactNode }) {

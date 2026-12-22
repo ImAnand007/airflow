@@ -31,7 +31,7 @@ class FakeFixtureBuilder:
     def __call__(self, folder: Path, *, wrong_version: bool = False, wrong_size: bool = False) -> Path:
         assert folder.is_dir() and list(folder.iterdir()) == []
         self.calls.append((folder, wrong_version, wrong_size))
-        app = folder / "Freefall.app"
+        app = folder / "Airflow.app"
         app.mkdir()
         return app
 
@@ -113,7 +113,7 @@ def test_smoke_compiles_checkout_harness_and_runs_three_fresh_offline_cases(
     homes: list[str] = []
     for (arguments, options), (folder, _, _) in zip(harness_calls, builder.calls):
         assert arguments[0] == str(runner.binary)
-        assert arguments[1] == str(folder / "Freefall.app")
+        assert arguments[1] == str(folder / "Airflow.app")
         environment = options["env"]
         assert environment == {
             **verify_offline_dmg.HARNESS_ENVIRONMENT,

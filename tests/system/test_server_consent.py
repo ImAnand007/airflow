@@ -8,8 +8,8 @@ from runtime import cloud, server, wire
 @pytest.fixture
 def settings_file(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     path = tmp_path / "settings.json"
-    monkeypatch.setenv("FREEFALL_SETTINGS", str(path))
-    for name in ("FREEFALL_CLOUD", "CHE_CLOUD", "FREEFALL_PLANNER", "CHE_PLANNER"):
+    monkeypatch.setenv("AIRFLOW_SETTINGS", str(path))
+    for name in ("AIRFLOW_CLOUD", "CHE_CLOUD", "AIRFLOW_PLANNER", "CHE_PLANNER"):
         monkeypatch.delenv(name, raising=False)
 
     return path

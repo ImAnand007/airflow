@@ -49,7 +49,7 @@ def test_local_installers_default_to_the_release_repository() -> None:
     makefile = WORKFLOW.parents[2] / "Makefile"
     download = f"https://github.com/{REPOSITORY}/releases/download/v$(VERSION)"
 
-    assert f"export FREEFALL_SETUP_URL ?= {download}" in makefile.read_text().splitlines()
+    assert f"export AIRFLOW_SETUP_URL ?= {download}" in makefile.read_text().splitlines()
 
 
 def test_the_release_workflow_verifies_the_assets_before_drafting() -> None:
@@ -58,7 +58,7 @@ def test_the_release_workflow_verifies_the_assets_before_drafting() -> None:
 
     assert verify["runs-on"] == "macos-15"
     assert {"app", "engine"}.issubset(verify["needs"])
-    assert verify["env"]["FREEFALL_SIGN_IDENTITY"] == "${{ needs.app.outputs.identity }}"
+    assert verify["env"]["AIRFLOW_SIGN_IDENTITY"] == "${{ needs.app.outputs.identity }}"
     assert "verification.py" in str(verify["steps"]) and "--require-signed" in str(verify["steps"])
     assert jobs["app"]["outputs"]["identity"] == "${{ steps.identity.outputs.identity }}"
 

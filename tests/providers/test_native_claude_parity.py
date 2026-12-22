@@ -100,9 +100,9 @@ class TextOnly:
 def test_connection_wraps_a_picture_capable_native_brain_in_the_visual_dispatch(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setenv("FREEFALL_CLOUD", "1")
-    monkeypatch.setenv("FREEFALL_PLANNER", "anthropic")
-    monkeypatch.setenv("FREEFALL_PLANS", str(tmp_path / "plans.json"))
+    monkeypatch.setenv("AIRFLOW_CLOUD", "1")
+    monkeypatch.setenv("AIRFLOW_PLANNER", "anthropic")
+    monkeypatch.setenv("AIRFLOW_PLANS", str(tmp_path / "plans.json"))
     brain = AnthropicBrain(api_key="test-key", http=httpx.Client(transport=httpx.MockTransport(refuse)))
     live = FakeLive()
     warnings: list[str] = []

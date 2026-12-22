@@ -18,7 +18,7 @@ REFUSAL = {"error": {"message": "Reasoning is mandatory for this endpoint and ca
 
 @pytest.fixture(autouse=True)
 def clear_look_model(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.delenv("FREEFALL_LOOK_MODEL", raising=False)
+    monkeypatch.delenv("AIRFLOW_LOOK_MODEL", raising=False)
 
 
 class FakeEndpoint:

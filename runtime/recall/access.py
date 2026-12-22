@@ -5,7 +5,7 @@ from contextlib import contextmanager
 from contextvars import ContextVar
 
 UNTRUSTED_WRITE_ERROR = "memory cannot be changed by a model or external tool"
-_UNTRUSTED: ContextVar[bool] = ContextVar("freefall_untrusted", default=False)
+_UNTRUSTED: ContextVar[bool] = ContextVar("airflow_untrusted", default=False)
 
 
 def trusted() -> bool:

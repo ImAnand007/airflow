@@ -68,8 +68,8 @@ The [Makefile](../Makefile) is the local entry point; [SETUP.md](SETUP.md) lists
   `.github/workflows/python.yml`. Keep `runtime/pack.py`, `runtime/listening.py` and the quality
   summary cases in `tests/benchmarks/test_quality.py` free of platform imports.
 - `make swift-test` runs `swift test --package-path clients/macos`. CI also runs it with
-  `--parallel` and with `-Xswiftc -DFREEFALL_DEVELOPMENT`, then builds the production executable
-  with `swift build -c release --product Freefall`. In that `production-release` CI mode only, CI
+  `--parallel` and with `-Xswiftc -DAIRFLOW_DEVELOPMENT`, then builds the production executable
+  with `swift build -c release --product Airflow`. In that `production-release` CI mode only, CI
   also runs `python3 -m tools.checks.smoke_offline_setup` from the repository root. On an Apple
   Silicon Mac with macOS 14 or later you can run the same smoke command locally; it needs no disk
   image. See `.github/workflows/swift.yml` and

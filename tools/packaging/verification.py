@@ -19,7 +19,7 @@ from tools.packaging.integrity import (CHECKSUMS as CHECKSUMS, MANIFEST as MANIF
 from tools.packaging.release import release_version
 from tools.packaging.runtime_archive import RuntimeBinary, extract_runtime_machos
 
-APP_NAME = "Freefall.app"
+APP_NAME = "Airflow.app"
 CODESIGN = "/usr/bin/codesign"
 NOTARYTOOL = "/usr/bin/xcrun"
 HDIUTIL = "/usr/bin/hdiutil"
@@ -59,7 +59,7 @@ def signature_problems(assets: ReleaseAssets, identity: str, runner: Runner) -> 
     if problems:
         return problems
 
-    mountpoint = tempfile.mkdtemp(prefix="freefall-dmg-")
+    mountpoint = tempfile.mkdtemp(prefix="airflow-dmg-")
     attached = False
     detached = False
     try:
@@ -155,7 +155,7 @@ def identity_problems(identity: str, description: str) -> list[str]:
 
 def runtime_signature_problems(archive: str, signer: TrustedSigner, runner: Runner) -> list[str]:
     """Verify every Mach-O binary in the runtime archive with the app's Developer ID team."""
-    with tempfile.TemporaryDirectory(prefix="freefall-runtime-") as folder:
+    with tempfile.TemporaryDirectory(prefix="airflow-runtime-") as folder:
         binaries, problems = extract_runtime_machos(archive, folder)
         if problems:
             return problems
@@ -264,10 +264,10 @@ def main(argv: Sequence[str] | None = None, runner: Runner = subprocess.run,
     if problems:
         return report(problems)
 
-    identity = environment.get("FREEFALL_SIGN_IDENTITY") or None
+    identity = environment.get("AIRFLOW_SIGN_IDENTITY") or None
     if identity is None:
         if arguments.require_signed:
-            return report(["the release is not signed: FREEFALL_SIGN_IDENTITY is not set"])
+            return report(["the release is not signed: AIRFLOW_SIGN_IDENTITY is not set"])
         print("verification  the local assets match; no signing identity, so the Apple checks were skipped")
         return 0
 

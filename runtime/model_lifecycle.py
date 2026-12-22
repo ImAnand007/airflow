@@ -4,7 +4,7 @@ import logging
 import threading
 from typing import Callable, Protocol
 
-WARM_THREAD_NAME = "freefall-warm"
+WARM_THREAD_NAME = "airflow-warm"
 
 
 class ReleasableModel(Protocol):

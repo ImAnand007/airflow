@@ -141,7 +141,7 @@ struct VerifyOfflineSetup {
     }
 
     private static func requireBundledPayloadMarker(in info: [String: Any]) throws {
-        guard let isBundledPayload = info["FreefallBundledPayload"] as? Bool,
+        guard let isBundledPayload = info["AirflowBundledPayload"] as? Bool,
               isBundledPayload else { throw Failure.marker }
     }
 
@@ -149,7 +149,7 @@ struct VerifyOfflineSetup {
         let base = ProcessInfo.processInfo.environment["TMPDIR"] ?? FileManager.default.temporaryDirectory.path
         guard base.hasPrefix("/") else { throw Failure.unexpected }
         let directory = URL(fileURLWithPath: base, isDirectory: true)
-            .appending(path: "freefall-offline-verify-\(UUID().uuidString)", directoryHint: .isDirectory)
+            .appending(path: "airflow-offline-verify-\(UUID().uuidString)", directoryHint: .isDirectory)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: false,
                                                 attributes: [.posixPermissions: directoryPermissions])
         return directory

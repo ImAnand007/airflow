@@ -53,7 +53,7 @@ def test_the_picture_model_the_user_chose_wins_for_a_task(tmp_path: Path) -> Non
 
 def test_a_configured_picture_model_wins_on_a_pictured_activity(
         tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("FREEFALL_LOOK_MODEL", LOOK_MODEL)
+    monkeypatch.setenv("AIRFLOW_LOOK_MODEL", LOOK_MODEL)
     gateway = Gateway(tmp_path / "usage", Policy(primary="key"))
     try:
         gateway.dispatch.tier = THINKING

@@ -1,8 +1,8 @@
-"""The four macOS permissions Freefall needs, and how to ask for them.
+"""The four macOS permissions Airflow needs, and how to ask for them.
 
 The agent cannot listen without the Microphone, cannot read the screen without Screen Recording,
 cannot hold a key to talk without Input Monitoring, and cannot drive another app without
-Accessibility. A person starting Freefall for the first time has no way to know which are missing,
+Accessibility. A person starting Airflow for the first time has no way to know which are missing,
 so the menu bar shows each permission, its state, and a way to grant it. This module is the thin
 part that talks to macOS about exactly that; `desktop/application/controller.py` turns it into menu lines.
 

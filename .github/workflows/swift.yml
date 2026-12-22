@@ -44,7 +44,7 @@ jobs:
             test_flags: ""
           - mode: development-tests
             cache_prefix: swift-ci-development
-            test_flags: -Xswiftc -DFREEFALL_DEVELOPMENT
+            test_flags: -Xswiftc -DAIRFLOW_DEVELOPMENT
           - mode: production-release
             cache_prefix: swift-ci-release
             test_flags: ""
@@ -97,7 +97,7 @@ jobs:
           swift test --parallel "${flags[@]}"
       - name: Build the production executable
         if: matrix.mode == 'production-release'
-        run: swift build -c release --product Freefall
+        run: swift build -c release --product Airflow
       - name: Smoke the offline setup verification harness
         if: matrix.mode == 'production-release'
         working-directory: .

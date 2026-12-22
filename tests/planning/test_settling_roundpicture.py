@@ -53,7 +53,7 @@ def test_the_take_timings_are_reported_in_milliseconds() -> None:
 
 
 def test_the_session_report_carries_the_picture_timings(monkeypatch) -> None:
-    monkeypatch.setenv("FREEFALL_LOOK", "1")
+    monkeypatch.setenv("AIRFLOW_LOOK", "1")
     session, _ = session_on(monkeypatch, named_window, ["done"])
 
     report = session.handle("press the red icon", "en")

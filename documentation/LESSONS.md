@@ -8,7 +8,7 @@ flow is local, opt-in and offline.
 Lessons stay off until the user turns them on. Nothing is recorded while they are off. Two
 controls decide:
 
-- `FREEFALL_LESSONS` in the environment (`1`/`true`/`yes`/`on`, or `0`/`false`/`no`/`off`) wins.
+- `AIRFLOW_LESSONS` in the environment (`1`/`true`/`yes`/`on`, or `0`/`false`/`no`/`off`) wins.
 - Otherwise the `lessons` key in the settings file, written by `python -m tools.lessons on` and
   `python -m tools.lessons off`.
 
@@ -44,8 +44,8 @@ from a run.
 
 ## Retention, deletion and export
 
-The lessons live in one JSON file on the Mac (`FREEFALL_LESSONS_FILE`, else `lessons.json` in
-Freefall's application support folder, `~/Library/Application Support/Freefall/`). At most 200
+The lessons live in one JSON file on the Mac (`AIRFLOW_LESSONS_FILE`, else `lessons.json` in
+Airflow's application support folder, `~/Library/Application Support/Airflow/`). At most 200
 are kept; the oldest fall off first. Deletion is explicit:
 
 ```

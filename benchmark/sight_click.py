@@ -5,7 +5,7 @@ for each instruction, asks for one button and times the planner's first line, th
 words read under the point and the click. Needs the pages served and looking on:
 
     python3 -m http.server 4174 --bind 127.0.0.1 --directory benchmark/sight
-    FREEFALL_LOOK=1 python -m benchmark.sight_click
+    AIRFLOW_LOOK=1 python -m benchmark.sight_click
 """
 from __future__ import annotations
 

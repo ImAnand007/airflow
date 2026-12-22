@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-WINDOW_TITLE = "Freefall background benchmark: the user's window"
+WINDOW_TITLE = "Airflow background benchmark: the user's window"
 WINDOW_FRAME = (120.0, 120.0, 640.0, 420.0)
 
 

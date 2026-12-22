@@ -106,8 +106,8 @@ def test_history_clear_is_refused_after_a_typed_say_is_popped_before_owning() ->
 def test_history_clear_is_refused_while_the_live_is_loading(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setenv("FREEFALL_PLANS", str(tmp_path / "plans.json"))
-    monkeypatch.setenv("FREEFALL_LOGS", str(tmp_path / "logs"))
+    monkeypatch.setenv("AIRFLOW_PLANS", str(tmp_path / "plans.json"))
+    monkeypatch.setenv("AIRFLOW_LOGS", str(tmp_path / "logs"))
     service = FakeService()
     service.live = None
     writer = io.StringIO()

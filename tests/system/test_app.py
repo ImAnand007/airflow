@@ -148,7 +148,7 @@ def test_nothing_starts_until_the_user_asks():
 
 
 def test_the_memory_the_menu_opens_is_the_runtimes_own(tmp_path, monkeypatch):
-    monkeypatch.setenv("FREEFALL_MEMORY", str(tmp_path / "memory.json"))
+    monkeypatch.setenv("AIRFLOW_MEMORY", str(tmp_path / "memory.json"))
     controller, _ = made()
 
     assert controller.memory_path() == str(tmp_path / "memory.json")
@@ -335,8 +335,8 @@ def test_the_menu_is_written_in_the_interface_language():
     def title(controller, key):
         return [item["title"] for item in controller.menu_model() if item["action"] == key][0]
 
-    assert title(english, "quit") == "Quit Freefall"
-    assert title(spanish, "quit") == "Salí de Freefall"
+    assert title(english, "quit") == "Quit Airflow"
+    assert title(spanish, "quit") == "Salí de Airflow"
     assert title(english, "toggle") == "Start listening"
     assert title(spanish, "toggle") == "Empezá a escuchar"
     assert english.menu_model()[0]["title"] == "Not listening"
@@ -503,7 +503,7 @@ def test_the_status_line_says_how_to_talk():
 
     wake, _ = made(preferred_language="en", settings_store=FakeStore(mode="wake"))
     wake.start()
-    assert wake.menu_model()[0]["title"] == "Say «Hey Freefall» and what you need"
+    assert wake.menu_model()[0]["title"] == "Say «Hey Airflow» and what you need"
 
     always, _ = made(preferred_language="en", settings_store=FakeStore(mode="always"))
     always.start()
@@ -515,7 +515,7 @@ def test_the_status_line_says_how_to_talk():
 
     spanish_wake, _ = made(preferred_language="es", settings_store=FakeStore(mode="wake"))
     spanish_wake.start()
-    assert spanish_wake.menu_model()[0]["title"] == "Decí «Hola Freefall» y lo que necesitás"
+    assert spanish_wake.menu_model()[0]["title"] == "Decí «Hola Airflow» y lo que necesitás"
 
 
 def test_the_status_line_is_a_hint_between_commands_but_not_while_busy():

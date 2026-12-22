@@ -255,6 +255,6 @@ def _forgetful_world(monkeypatch: pytest.MonkeyPatch, tmp_path_factory: pytest.T
     """No test learns or reads what the person's Mac has learned, unless it turns it on in its own file, and none
     depends on the skills that ship."""
     nowhere = tmp_path_factory.getbasetemp() / "no-world"
-    monkeypatch.setenv("FREEFALL_WORLD", "0")
-    monkeypatch.setenv("FREEFALL_WORLD_FILE", str(nowhere / "world.yaml"))
-    monkeypatch.setenv("FREEFALL_WORLD_BASE", str(nowhere / "base"))
+    monkeypatch.setenv("AIRFLOW_WORLD", "0")
+    monkeypatch.setenv("AIRFLOW_WORLD_FILE", str(nowhere / "world.yaml"))
+    monkeypatch.setenv("AIRFLOW_WORLD_BASE", str(nowhere / "base"))

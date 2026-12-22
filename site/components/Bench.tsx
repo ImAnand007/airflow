@@ -32,7 +32,7 @@ function formatTiming(timing: Timing, text: Copy["bench"]): string {
   return `${text.timing.median} ${parts.join(" · ")}`;
 }
 
-/** Historical Freefall task counts and agent duration medians, one battery at a time. */
+/** Historical Airflow task counts and agent duration medians, one battery at a time. */
 export function Bench({ copy }: { copy: Copy }) {
   const [tab, setTab] = useState(0);
   const choice = CHOICES[tab];
@@ -119,8 +119,8 @@ export function Bench({ copy }: { copy: Copy }) {
       const detail = (event as CustomEvent<{ group: string; index: number }>).detail;
       if (detail.group === "bench") setTab(detail.index);
     };
-    window.addEventListener("freefall:tab", asked);
-    return () => window.removeEventListener("freefall:tab", asked);
+    window.addEventListener("airflow:tab", asked);
+    return () => window.removeEventListener("airflow:tab", asked);
   }, []);
 
   const pick = (index: number, shouldFocus = false) => {

@@ -10,7 +10,7 @@ from tools.packaging import build_manifest, verification
 RELEASE = "0.2.0"
 RUNTIME = "runtime-0f0f0f0f0f0f-macos-arm64.tar.xz"
 CORE = "core-0.2.0.tar.xz"
-DMG = "Freefall-0.2.0.dmg"
+DMG = "Airflow-0.2.0.dmg"
 
 
 def _digest(path: Path) -> str:

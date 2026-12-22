@@ -1,6 +1,6 @@
 use std::path::PathBuf;
 
-use freefall_wire::VENDORS;
+use airflow_wire::VENDORS;
 
 fn declared_vendors(text: &str) -> Vec<(String, String)> {
     let mut rows: Vec<(String, String)> = Vec::new();

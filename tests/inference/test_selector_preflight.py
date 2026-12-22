@@ -12,7 +12,7 @@ from runtime.service import Service
 
 MISSING_SELECTOR_MESSAGE = (
     "the local selector is missing (models/selector); refusing to use the cloud "
-    "without an explicit provider (set FREEFALL_BRAIN=local|openrouter or install the weights)"
+    "without an explicit provider (set AIRFLOW_BRAIN=local|openrouter or install the weights)"
 )
 
 
@@ -27,7 +27,7 @@ def capacity_policy(gigabytes: int) -> Iterator[None]:
 
 
 def clear_brain_environment(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.delenv("FREEFALL_BRAIN", raising=False)
+    monkeypatch.delenv("AIRFLOW_BRAIN", raising=False)
     monkeypatch.delenv("CHE_BRAIN", raising=False)
 
 
@@ -75,7 +75,7 @@ def test_required_missing_selector_fails_before_loaders_start(
 ) -> None:
     clear_brain_environment(monkeypatch)
     if environment_name is not None:
-        monkeypatch.setenv("FREEFALL_BRAIN", environment_name)
+        monkeypatch.setenv("AIRFLOW_BRAIN", environment_name)
     service = PreflightService(brain_name, is_selector_trained=False)
 
     with pytest.raises(BrainError) as caught:
@@ -101,7 +101,7 @@ def test_explicit_brain_skips_selector_preflight(
 ) -> None:
     clear_brain_environment(monkeypatch)
     if environment_name is not None:
-        monkeypatch.setenv("FREEFALL_BRAIN", environment_name)
+        monkeypatch.setenv("AIRFLOW_BRAIN", environment_name)
     service = PreflightService(brain_name, is_selector_trained=False)
 
     with capacity_policy(8):

@@ -43,7 +43,7 @@ live.close()
 @pytest.fixture
 def path(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     file = tmp_path / "world.yaml"
-    monkeypatch.setenv("FREEFALL_WORLD_FILE", str(file))
+    monkeypatch.setenv("AIRFLOW_WORLD_FILE", str(file))
     return file
 
 
@@ -227,7 +227,7 @@ def test_clearing_also_removes_what_was_being_learned(path: Path) -> None:
 
 
 def test_an_untrusted_caller_cannot_read_or_change_the_world(path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("FREEFALL_WORLD", "1")
+    monkeypatch.setenv("AIRFLOW_WORLD", "1")
     store.save(WORLD)
 
     with access.untrusted():
@@ -240,11 +240,11 @@ def test_an_untrusted_caller_cannot_read_or_change_the_world(path: Path, monkeyp
 
 
 def test_the_environment_decides_over_the_shipped_setting(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.delenv("FREEFALL_WORLD", raising=False)
+    monkeypatch.delenv("AIRFLOW_WORLD", raising=False)
     monkeypatch.delenv("CHE_WORLD", raising=False)
     assert store.is_enabled()
 
-    monkeypatch.setenv("FREEFALL_WORLD", "0")
+    monkeypatch.setenv("AIRFLOW_WORLD", "0")
     assert not store.is_enabled()
 
 
@@ -260,8 +260,8 @@ def test_clearing_what_was_learnt_counts_the_decisions_and_the_world(path: Path,
 
 def test_clearing_the_history_clears_the_world(path: Path, tmp_path: Path) -> None:
     store.save(WORLD)
-    environment = {**os.environ, "HOME": str(tmp_path), "FREEFALL_LOGS": str(tmp_path / "logs"),
-                   "FREEFALL_PLANS": str(tmp_path / "plans.json"), "FREEFALL_WORLD_FILE": str(path)}
+    environment = {**os.environ, "HOME": str(tmp_path), "AIRFLOW_LOGS": str(tmp_path / "logs"),
+                   "AIRFLOW_PLANS": str(tmp_path / "plans.json"), "AIRFLOW_WORLD_FILE": str(path)}
 
     completed = subprocess.run([sys.executable, "-c", CLEAR_HISTORY], cwd=REPOSITORY, env=environment,
                                capture_output=True, text=True, timeout=60, check=True)

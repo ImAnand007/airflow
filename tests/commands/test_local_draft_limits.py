@@ -116,7 +116,7 @@ def test_a_task_clause_is_not_asked_about():
 
 
 def test_a_clause_that_can_only_be_seen_is_not_asked_about(monkeypatch):
-    monkeypatch.setenv("FREEFALL_LOOK", "1")
+    monkeypatch.setenv("AIRFLOW_LOOK", "1")
     text = "press the black cross"
     selector = Selector(["press #2"])
     ex = FakeExecutor()

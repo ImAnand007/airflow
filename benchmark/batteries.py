@@ -182,7 +182,7 @@ def plan_text(folder: str, layout: Layout = Layout()) -> str:
              f"the commands write into {layout.out}",
              f"this validation would be kept in {folder}", "",
              "preconditions (documentation/VALIDATION.md):",
-             "- quit Freefall.app: its overlay and commands would be counted as disturbances",
+             "- quit Airflow.app: its overlay and commands would be counted as disturbances",
              "- the terminal has Accessibility and Automation permission",
              "- the Mac is off battery, off full screen, on the expected browser",
              "- hands off the keyboard, mouse and trackpad during a background run",

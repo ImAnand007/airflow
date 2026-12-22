@@ -1,14 +1,14 @@
-/* The executable inside Freefall.app.
+/* The executable inside Airflow.app.
  *
  * macOS gives the permissions the agent needs (Accessibility, Input Monitoring, Screen
  * Recording, Microphone, Automation) to an app, and checks who is asking against the
  * signature of the program that is running. The first launcher was a shell script: the
- * program running was then /bin/sh, not Freefall, and Screen Recording stayed refused after the
- * owner had granted it to the app. This program is Freefall's own executable: it starts Python
+ * program running was then /bin/sh, not Airflow, and Screen Recording stayed refused after the
+ * owner had granted it to the app. This program is Airflow's own executable: it starts Python
  * from the runtime as its child and waits for it, so the app stays the one responsible for
  * what Python does.
  *
- * The runtime is in ~/Library/Application Support/Freefall/runtime (tools/packaging/build_app.py).
+ * The runtime is in ~/Library/Application Support/Airflow/runtime (tools/packaging/build_app.py).
  */
 #include <errno.h>
 #include <fcntl.h>
@@ -26,13 +26,13 @@ int main(void) {
     const char *home = getenv("HOME");
     if (home == NULL) return 1;
     char runtime[1024], code[1100], python[1100], logs[1024], log[1100];
-    snprintf(runtime, sizeof runtime, "%s/Library/Application Support/Freefall/runtime", home);
-    snprintf(code, sizeof code, "%s/freefall", runtime);
+    snprintf(runtime, sizeof runtime, "%s/Library/Application Support/Airflow/runtime", home);
+    snprintf(code, sizeof code, "%s/airflow", runtime);
     snprintf(python, sizeof python, "%s/venv/bin/python", runtime);
-    snprintf(logs, sizeof logs, "%s/Library/Logs/Freefall", home);
-    snprintf(log, sizeof log, "%s/freefall.log", logs);
+    snprintf(logs, sizeof logs, "%s/Library/Logs/Airflow", home);
+    snprintf(log, sizeof log, "%s/airflow.log", logs);
     mkdir(logs, 0755);
-    setenv("FREEFALL_LOGS", logs, 1);
+    setenv("AIRFLOW_LOGS", logs, 1);
     setenv("HF_HUB_OFFLINE", "1", 1);          /* the models are on this Mac: starting asks the network for nothing */
     if (chdir(code) != 0) return 1;
 

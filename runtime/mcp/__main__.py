@@ -10,7 +10,7 @@ from .facade import ServiceFacade
 from .server import Server
 from .tools import build_tools
 
-DESCRIPTION = "Serve Freefall over the Model Context Protocol on standard input and output."
+DESCRIPTION = "Serve Airflow over the Model Context Protocol on standard input and output."
 
 
 def parse_arguments(argv: Sequence[str] | None = None) -> argparse.Namespace:

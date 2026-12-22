@@ -42,7 +42,7 @@ langid_words: [i, u, na, za, s, je, to, moj, me, ti, od, do, otvori, pusti, tra�
 readout_question: "Koju vrijednost treba promijeniti i na koliko?"
 answers:
   no_evidence: 'zaslon ne pokazuje ono što je tvrđeno: možda ga prvo treba pročitati ili pogledati'
-wake: [hej freefall]
+wake: [hej airflow]
 fast:
   hearing_question: "Možeš li ponoviti naziv?"
   topic_modifiers: ["taj", "ta", "to", "tom"]

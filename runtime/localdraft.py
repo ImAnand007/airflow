@@ -41,12 +41,12 @@ class PreRead:
 def record(snapshot: Snapshot | None, heard: tuple[Watch, int] | None, actions_before: int,
            front_windows: tuple[FocusedWindow, FocusedWindow]) -> PreRead:
     """Keep what tells the read taken when speech began is still the screen in front: the watch of
-    the app in front and its mark, the count of Freefall's actions, and the window that was focused.
+    the app in front and its mark, the count of Airflow's actions, and the window that was focused.
 
     Args:
         snapshot: The read taken when speech began, or None when it could not be read.
         heard: (the front app's watch, its mark) taken before that read, or None.
-        actions_before: How many times Freefall had acted before that read.
+        actions_before: How many times Airflow had acted before that read.
         front_windows: ((the focused window, its number) just before that read, the same just
             after it): when the two differ the focus moved while the screen was being read.
 
@@ -85,7 +85,7 @@ def stands(pre_read: PreRead | None, reader, actions_now: int) -> bool:
 
     It is the same app and the same focused window (by the number the window manager gives it,
     else by the element the app gives, never by the title), its watch is the one of that same app,
-    alive, has reported something before and nothing since, and Freefall has not acted. Anything
+    alive, has reported something before and nothing since, and Airflow has not acted. Anything
     unknown counts as not.
     """
     if pre_read is None or pre_read.watch is None:
@@ -194,7 +194,7 @@ class LocalDrafts:
             generation = self._generation
             self._running += 1
         threading.Thread(target=self._resolve, args=(step, partial.language, key, generation),
-                         name="freefall-draft", daemon=True).start()
+                         name="airflow-draft", daemon=True).start()
 
     def _resolve(self, step: Step, language: str, key: str, generation: int) -> None:
         """Keep the selector's answer when the clause is still the one wanted: a question left

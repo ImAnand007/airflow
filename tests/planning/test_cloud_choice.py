@@ -37,8 +37,8 @@ def test_the_menu_choice_is_kept_with_the_other_settings(tmp_path):
 
 def test_the_environment_decides_when_it_is_set(tmp_path):
     path = _file(tmp_path, {"cloud": True})
-    assert cloud.allowed(environ={"FREEFALL_CLOUD": "0"}, path=path, key_stored=lambda: True) is False
-    assert cloud.allowed(environ={"FREEFALL_CLOUD": "1"}, path=_file(tmp_path / ".."), key_stored=lambda: False) is True
+    assert cloud.allowed(environ={"AIRFLOW_CLOUD": "0"}, path=path, key_stored=lambda: True) is False
+    assert cloud.allowed(environ={"AIRFLOW_CLOUD": "1"}, path=_file(tmp_path / ".."), key_stored=lambda: False) is True
 
 
 def test_not_knowing_is_a_no(tmp_path):
@@ -50,7 +50,7 @@ def test_not_knowing_is_a_no(tmp_path):
 def test_naming_an_account_is_consent_even_without_a_key(tmp_path):
     path = _file(tmp_path, {"account": "claude"})
     assert cloud.allowed(environ={}, path=path, key_stored=lambda: False) is True
-    assert cloud.allowed(environ={"FREEFALL_PLANNER": "chatgpt"}, path=_file(tmp_path),
+    assert cloud.allowed(environ={"AIRFLOW_PLANNER": "chatgpt"}, path=_file(tmp_path),
                          key_stored=lambda: False) is True
 
 
@@ -72,7 +72,7 @@ def test_saving_the_activation_settings_keeps_the_cloud_choice(tmp_path):
 def test_the_account_is_the_one_the_user_named(tmp_path):
     path = _file(tmp_path, {"account": "Claude"})
     assert cloud.planner_name(environ={}, path=path) == "claude"
-    assert cloud.planner_name(environ={"FREEFALL_PLANNER": "chatgpt"}, path=path) == "chatgpt"
+    assert cloud.planner_name(environ={"AIRFLOW_PLANNER": "chatgpt"}, path=path) == "chatgpt"
     assert cloud.planner_name(environ={}, path=_file(tmp_path / "..")) == "auto"
 
 
@@ -83,7 +83,7 @@ def test_the_older_planner_setting_and_name_are_read_as_aliases(tmp_path):
 
 
 def test_the_new_variable_decides_over_the_older_one(tmp_path):
-    both = {"FREEFALL_CLOUD": "0", "CHE_CLOUD": "1"}
+    both = {"AIRFLOW_CLOUD": "0", "CHE_CLOUD": "1"}
 
     assert cloud.allowed(environ=both, path=_file(tmp_path), key_stored=lambda: True) is False
     assert cloud.allowed(environ={"CHE_CLOUD": "0"}, path=_file(tmp_path), key_stored=lambda: True) is False
@@ -93,7 +93,7 @@ def test_an_unknown_account_is_an_error_and_not_another_planner(tmp_path):
     import pytest
     from runtime.planner import BrainError
     with pytest.raises(BrainError):
-        cloud.planner(environ={"FREEFALL_PLANNER": "nobody"}, path=_file(tmp_path))
+        cloud.planner(environ={"AIRFLOW_PLANNER": "nobody"}, path=_file(tmp_path))
 
 
 def test_the_account_is_kept_and_read_back(tmp_path):
@@ -130,7 +130,7 @@ def test_a_spec_for_an_unknown_vendor_is_refused(tmp_path):
 
 
 def test_mac_does_not_enable_cloud_just_because_a_key_exists(tmp_path):
-    environment = {"FREEFALL_REQUIRE_ACCOUNT_CHOICE": "1"}
+    environment = {"AIRFLOW_REQUIRE_ACCOUNT_CHOICE": "1"}
     path = _file(tmp_path)
     assert not cloud.allowed(environment, path, key_stored=lambda: True)
     cloud.choose_account("claude", path)
@@ -146,7 +146,7 @@ def test_an_explicit_local_model_keeps_its_case_and_tags_from_settings_and_envir
 
     assert cloud.planner_name(environ={}, path=path) == account
     assert cloud.allowed(environ={}, path=path, key_stored=lambda: False) is True
-    assert cloud.planner_name(environ={"FREEFALL_PLANNER": account}, path=path) == account
+    assert cloud.planner_name(environ={"AIRFLOW_PLANNER": account}, path=path) == account
 
 
 def test_an_explicit_openrouter_model_keeps_its_vendor_tag_and_case(tmp_path):
@@ -156,4 +156,4 @@ def test_an_explicit_openrouter_model_keeps_its_vendor_tag_and_case(tmp_path):
 
     assert cloud.planner_name(environ={}, path=path) == account
     assert cloud.allowed(environ={}, path=path, key_stored=lambda: False) is True
-    assert cloud.planner_name(environ={"FREEFALL_PLANNER": account}, path=path) == account
+    assert cloud.planner_name(environ={"AIRFLOW_PLANNER": account}, path=path) == account

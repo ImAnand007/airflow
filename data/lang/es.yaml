@@ -39,8 +39,8 @@ stop_phrases: [pará, para, parate, detenete, detente, basta, frená, frena, alt
                "pará ya", "pará pará", "ya basta", "frená ya",
     detente ahora, detenete ahora, pará ahora, "pará ahora mismo", "pará todo", "detené todo", "frená todo",
     "basta ya", cancelá, cancela, parar, detener, "cancelá eso", "cancelá todo", "pará eso"]
-# The product name, accepted right before a stop phrase ("Freefall, pará") and nowhere else.
-stop_names: ["freefall", "free fall"]
+# The product name, accepted right before a stop phrase ("Airflow, pará") and nowhere else.
+stop_names: ["airflow", "air flow"]
 # Words that, in interface labels in this language, mark final actions
 exact_risk_labels:
   pay: [transferir, transferí, transfiere, transferir ahora]
@@ -313,7 +313,7 @@ fast:
             "escribí una nota que se llame {text}", "creá una nota que se llame {text}", "creá una nota llamada {text}",
             "creá una nota titulada {text}", "escribí una nota titulada {text}", "nueva nota llamada {text}", "nueva nota titulada {text}"]
       do: []
-    # The last thing Freefall remembered or did from memory was wrong: it is forgotten, and the next
+    # The last thing Airflow remembered or did from memory was wrong: it is forgotten, and the next
     # time it is planned again.
     - say: ["eso estuvo mal", "eso está mal", "no era eso", "eso no era", "ahí no era", "olvidá eso", "olvidate de eso", "no lo recuerdes", "no era ahí"]
       do: ["@forget", 'answer "Listo, lo olvidé. La próxima vez lo busco de nuevo."']
@@ -454,7 +454,7 @@ fast:
   search_articles: [el, la, los, las, un, una, mi, mis]
   indefinite_articles: [un, una]
   # What asks for one more thing after a search ("buscá el clima y decime si llueve"). Each one speaks to
-  # Freefall or acts on what was found, so it is never part of what is searched for.
+  # Airflow or acts on what was found, so it is never part of what is searched for.
   search_breaks: [decime, decinos, contame, explicame, avisame, leeme, leelo, resumime, resumilo, resumila,
                   traducime, traducilo, traducila, mandame, mandale, mandalo, mandaselo, mandasela, enviaselo,
                   copialo, copiala, pegalo, pegala, guardalo, guardala, anotalo, anotala, ponelo, ponela,
@@ -611,7 +611,7 @@ fast:
               un tramo, un trecho, un bloque, una pantalla, una página, un montón, un poco más,
               un toque más, más]
   # Short replies with no model (runtime/marks.py): when the whole request is one of these phrases,
-  # Freefall answers with a note on screen and nobody else is asked. {time}, {date} and {weekday} are
+  # Airflow answers with a note on screen and nobody else is asked. {time}, {date} and {weekday} are
   # filled from this Mac's clock, in this language.
   replies:
     - say: ["hola cómo estás", "cómo estás", "hola qué tal", "hola cómo andás", "cómo andás"]
@@ -668,7 +668,7 @@ fast:
     date: "{day} de {month}"
   weekdays: [lunes, martes, miércoles, jueves, viernes, sábado, domingo]
   months: [enero, febrero, marzo, abril, mayo, junio, julio, agosto, septiembre, octubre, noviembre, diciembre]
-  # Take off the screen everything Freefall drew or noted.
+  # Take off the screen everything Airflow drew or noted.
   erase_words: ["borrá los dibujos", "borra los dibujos", "borrar los dibujos", "borre los dibujos",
                 "borrá el dibujo", "borra el dibujo", "borrar el dibujo", "borre el dibujo",
                 "borrá las marcas", "borra las marcas", "borrar las marcas", "borre las marcas",
@@ -951,11 +951,12 @@ answers:
   nothing_changed: "no cambió nada mientras esperaba"
 # Voice activation phrases: the phrase the user talks to the agent with.
 # `che` is already used as a filler, so the spellings the recogniser tries also appear.
-# The free fall spellings cover spaced transcripts of the branded phrases; the bare product
-# name never wakes it.
+# The other spellings of Airflow are what the recogniser writes when the name is said the Spanish
+# way; the bare product name never wakes it.
 wake: ["che", "ché", "chè", "che compu", "oye che", "hola che",
-       "hola freefall", "hola free fall", "oye freefall", "oye free fall",
-       "che freefall", "che free fall"]
+       "hola airflow", "hola air flow", "hola irflow", "hola y flow", "hola i flow", "hola ai flow",
+       "oye airflow", "oye air flow", "oye irflow", "oye y flow", "oye i flow", "oye ai flow", "oye ay flow",
+       "che airflow", "che air flow", "che irflow", "che ai flow"]
 
 # Lo que espera un pedido ("hasta que haya un ganador"): un texto que se busca en la pantalla cuando está entre
 # comillas, escrito como un nombre o dicho como texto, y si no solo una descripción, que ningún texto muestra
@@ -1133,7 +1134,7 @@ rules:
   titled: [reproducir, reproducí, reproduce, buscar, buscá, escribir, escribí, escribe, poner, poné, pon,
            nombrar, nombrá, seleccionar, seleccioná, elegir, elegí, elige, activar, activá, desactivar, desactivá]
   # A closed list, so a remark ("siempre hace lo mismo") is not a rule. Verbs that ask, warn or confirm stay
-  # out: a rule cannot change when Freefall asks. `asking` are orders, `forbidding` what follows "nunca",
+  # out: a rule cannot change when Airflow asks. `asking` are orders, `forbidding` what follows "nunca",
   # and it holds the risky verbs, which a rule may only forbid.
   verbs: [usar, abrir, cerrar, guardar, poner, dejar, mostrar, ocultar, ordenar, nombrar, firmar, escribir,
           empezar, reproducir, buscar, seleccionar, elegir, activar, desactivar, cambiar, mover, copiar, pegar,

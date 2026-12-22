@@ -178,8 +178,8 @@ def test_the_challenges_neither_need_nor_change_what_this_mac_has_learned(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture
 ) -> None:
     learned = tmp_path / "world.yaml"
-    monkeypatch.setenv("FREEFALL_WORLD", "1")
-    monkeypatch.setenv("FREEFALL_WORLD_FILE", str(learned))
+    monkeypatch.setenv("AIRFLOW_WORLD", "1")
+    monkeypatch.setenv("AIRFLOW_WORLD_FILE", str(learned))
     store.save(World({"com.example.records": App("com.example.records", "Records", commands={"File > New": "cmd+n"})}))
     before = learned.read_text(encoding="utf-8")
 

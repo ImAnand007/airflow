@@ -112,7 +112,7 @@ def element_id(text: str, label: str) -> int:
 
 def call_act(facade: ServiceFacade, lines: list[str], observe_after: bool = False) -> dict:
     return build_tools(facade).call({
-        "name": "freefall_act",
+        "name": "airflow_act",
         "arguments": {"lines": lines, "observe_after": observe_after},
     })
 

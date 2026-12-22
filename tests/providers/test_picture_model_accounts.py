@@ -31,7 +31,7 @@ ACCOUNTS = (
 
 @pytest.fixture(autouse=True)
 def clear_look_model(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.delenv("FREEFALL_LOOK_MODEL", raising=False)
+    monkeypatch.delenv("AIRFLOW_LOOK_MODEL", raising=False)
 
 
 def make_brain(account: Account) -> tuple[ChatBrain, list[dict[str, object]]]:
@@ -83,7 +83,7 @@ def test_a_routed_picture_turn_still_carries_the_picture(account: Account) -> No
 
 
 def test_a_configured_picture_model_applies_only_on_openrouter(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("FREEFALL_LOOK_MODEL", LOOK_MODEL)
+    monkeypatch.setenv("AIRFLOW_LOOK_MODEL", LOOK_MODEL)
 
     for account in ACCOUNTS:
         _, bodies = plan_once(account, False, PICTURE)

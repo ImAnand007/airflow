@@ -46,7 +46,7 @@ readout_question: "Melyik értéket módosítsam, és mennyire?"
 answers:
   no_evidence: 'a képernyő nem mutatja azt, amit állítottak: lehet, hogy előbb el kell olvasni vagy
     rá kell nézni'
-wake: [hé freefall, helló freefall]
+wake: [hé airflow, helló airflow]
 fast:
   hearing_question: "Megismételnéd a nevet?"
   topic_modifiers: ["ezt", "azt", "erről", "arról"]

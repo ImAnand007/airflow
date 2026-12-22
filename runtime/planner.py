@@ -107,7 +107,7 @@ class ChatBrain:
         self.origin: Snapshot | None = None   # the window the request started in (runtime/live.py: pre_snap)
 
     def configure_latency_routing(self, is_enabled: bool) -> None:
-        """Apply the saved preference unless FREEFALL_ROUTING is set."""
+        """Apply the saved preference unless AIRFLOW_ROUTING is set."""
         if environment.variable("ROUTING") is not None:
             return
 
@@ -148,15 +148,15 @@ class ChatBrain:
     def from_env(cls, provider: str | None = None) -> "ChatBrain":
         said = provider if provider is not None else environment.variable("BRAIN")
         if not said:
-            raise BrainError("no brain provider configured; set FREEFALL_BRAIN=local (local server) or "
-                             "FREEFALL_BRAIN=openrouter (explicit cloud opt-in)")
+            raise BrainError("no brain provider configured; set AIRFLOW_BRAIN=local (local server) or "
+                             "AIRFLOW_BRAIN=openrouter (explicit cloud opt-in)")
         try:
             wanted = provider_directory.choice(said)
         except ValueError:
             raise BrainError(f"unknown brain provider {said!r}") from None
         base_url = environment.variable("BASE_URL") or None
         if wanted.vendor.reads_endpoint_from_settings and base_url is None:
-            raise BrainError(f"the {wanted.vendor.account} planner needs FREEFALL_BASE_URL")
+            raise BrainError(f"the {wanted.vendor.account} planner needs AIRFLOW_BASE_URL")
         model = wanted.model or environment.variable("MODEL") or wanted.vendor.default_model
         if not model:
             raise BrainError(f"no model chosen for the {wanted.vendor.account} planner")

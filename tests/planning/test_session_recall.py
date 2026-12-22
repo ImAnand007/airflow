@@ -120,7 +120,7 @@ class RecallSession(Session):
 def save_facts(tmp_path, monkeypatch, facts) -> str:
     path = tmp_path / "recall.json"
     store.save(facts, str(path))
-    monkeypatch.setenv("FREEFALL_RECALL", str(path))
+    monkeypatch.setenv("AIRFLOW_RECALL", str(path))
     return str(path)
 
 

@@ -33,15 +33,15 @@ def world(tmp_path, monkeypatch):
     monkeypatch.setattr(models, "ROOT", str(build))
     monkeypatch.setattr(models, "LOCK", str(build / "data" / "models.lock.json"))
     monkeypatch.setattr(models, "CONFIG", str(build / "data" / "models.yaml"))
-    monkeypatch.setenv("FREEFALL_MODELS", str(tmp_path / "machine"))
-    monkeypatch.setenv("FREEFALL_MODELS_URL", "https://models.example.test")
-    monkeypatch.delenv("FREEFALL_MODELS_OFFLINE", raising=False)
+    monkeypatch.setenv("AIRFLOW_MODELS", str(tmp_path / "machine"))
+    monkeypatch.setenv("AIRFLOW_MODELS_URL", "https://models.example.test")
+    monkeypatch.delenv("AIRFLOW_MODELS_OFFLINE", raising=False)
     monkeypatch.delenv("CHE_MODELS_OFFLINE", raising=False)
     return {"source": source, "build": build, "machine": tmp_path / "machine"}
 
 
 def test_offline_missing_pack_raises_a_stable_error_without_a_url_or_path(world, monkeypatch) -> None:
-    monkeypatch.setenv("FREEFALL_MODELS_OFFLINE", "1")
+    monkeypatch.setenv("AIRFLOW_MODELS_OFFLINE", "1")
     client = RecordingClient()
 
     with pytest.raises(models.ModelsError) as error:
@@ -58,7 +58,7 @@ def test_offline_missing_pack_raises_a_stable_error_without_a_url_or_path(world,
 
 def test_offline_uses_an_existing_fetched_pack_without_fetching(world, monkeypatch) -> None:
     shutil.copytree(world["source"], world["machine"] / "selector")
-    monkeypatch.setenv("FREEFALL_MODELS_OFFLINE", "1")
+    monkeypatch.setenv("AIRFLOW_MODELS_OFFLINE", "1")
     client = RecordingClient()
 
     assert models.ensure(client=client) == []
@@ -69,7 +69,7 @@ def test_offline_uses_an_existing_checkout_pack_without_fetching(world, monkeypa
     local = world["build"] / "models" / "selector"
     local.mkdir(parents=True)
     (local / "weights.bin").write_bytes(b"local")
-    monkeypatch.setenv("FREEFALL_MODELS_OFFLINE", "1")
+    monkeypatch.setenv("AIRFLOW_MODELS_OFFLINE", "1")
     client = RecordingClient()
 
     assert models.ensure(client=client) == []
@@ -89,7 +89,7 @@ def test_legacy_models_offline_variable_still_blocks_fetching(world, monkeypatch
 
 @pytest.mark.parametrize("new_value", ["0", ""])
 def test_new_models_offline_variable_wins_over_the_legacy_one(world, monkeypatch, new_value) -> None:
-    monkeypatch.setenv("FREEFALL_MODELS_OFFLINE", new_value)
+    monkeypatch.setenv("AIRFLOW_MODELS_OFFLINE", new_value)
     monkeypatch.setenv("CHE_MODELS_OFFLINE", "1")
     client = RecordingClient()
 
@@ -126,7 +126,7 @@ def test_models_offline_reads_common_true_and_false_values(
     setting: str,
     expected_block: bool,
 ) -> None:
-    monkeypatch.setenv("FREEFALL_MODELS_OFFLINE", setting)
+    monkeypatch.setenv("AIRFLOW_MODELS_OFFLINE", setting)
     client = RecordingClient()
 
     if expected_block:

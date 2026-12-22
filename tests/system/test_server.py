@@ -304,7 +304,7 @@ def test_a_print_inside_the_core_cannot_reach_the_record_stream():
 
 # ------------------------------------------------------------------ the new settings
 def test_the_three_switches_are_saved_and_read_back(tmp_path, monkeypatch):
-    monkeypatch.setenv("FREEFALL_SETTINGS", str(tmp_path / "settings.json"))
+    monkeypatch.setenv("AIRFLOW_SETTINGS", str(tmp_path / "settings.json"))
     store = server_module.SettingsStore()
 
     answer = store.apply(wire.Changes(background=True, show_targets=False, look=True))
@@ -329,7 +329,7 @@ def test_the_history_is_cleared_and_how_many_entries_went_is_answered():
 def test_reading_the_users_file_again_is_asked_by_the_client(tmp_path, monkeypatch):
     from runtime import me
     path = tmp_path / "me.yaml"
-    monkeypatch.setenv("FREEFALL_ME", str(path))
+    monkeypatch.setenv("AIRFLOW_ME", str(path))
     path.write_text("name: Ada\n", encoding="utf-8")
     me.reload()
     assert me.profile()["name"] == "Ada"

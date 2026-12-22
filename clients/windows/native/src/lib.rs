@@ -1,6 +1,6 @@
 mod bridge;
 
-pub use bridge::{Reply, freefall_call, freefall_reply_free};
+pub use bridge::{Reply, airflow_call, airflow_reply_free};
 
 use serde::Serialize;
 use serde::de::DeserializeOwned;

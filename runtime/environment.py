@@ -1,12 +1,12 @@
 import os
 from collections.abc import Mapping
 
-PREFIX = "FREEFALL_"
+PREFIX = "AIRFLOW_"
 LEGACY_PREFIX = "CHE_"
 
 
 def variable(name: str, environ: Mapping[str, str] | None = None) -> str | None:
-    """The value of `FREEFALL_<name>`, else of the older `CHE_<name>`, else None.
+    """The value of `AIRFLOW_<name>`, else of the older `CHE_<name>`, else None.
 
     The new name wins whenever it is set, even to an empty value, as in the Mac client.
 

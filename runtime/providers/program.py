@@ -79,7 +79,7 @@ class ProgramProvider:
 
     def _working_directory(self) -> str:
         if self._cwd is None:
-            self._cwd = tempfile.mkdtemp(prefix="freefall-planner-")
+            self._cwd = tempfile.mkdtemp(prefix="airflow-planner-")
 
         return self._cwd
 

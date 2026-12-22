@@ -76,8 +76,8 @@ def test_subscription_provider_keys_tokens_and_endpoints_are_removed(name: str) 
     assert planner_environment({name: "fake-secret"}) == {}
 
 
-def test_unknown_variables_and_freefall_controls_are_not_passed_to_the_planner() -> None:
-    inherited = {"UNRELATED": "value", "FREEFALL_CLOUD": "1", "CHE_BRAIN": "openrouter"}
+def test_unknown_variables_and_airflow_controls_are_not_passed_to_the_planner() -> None:
+    inherited = {"UNRELATED": "value", "AIRFLOW_CLOUD": "1", "CHE_BRAIN": "openrouter"}
 
     assert planner_environment(inherited) == {}
 
@@ -120,7 +120,7 @@ def test_building_the_environment_does_not_share_the_inherited_mapping() -> None
 
 def test_subprocess_preserves_an_explicitly_injected_environment() -> None:
     spawn = CapturingSpawn()
-    explicit = {"PLANNER_TEST_VALUE": "kept", "FREEFALL_TEST_FLAG": "1"}
+    explicit = {"PLANNER_TEST_VALUE": "kept", "AIRFLOW_TEST_FLAG": "1"}
 
     with pytest.raises(StopBeforePipes):
         Subprocess(["planner", "--json"], ".", explicit, 1.0, spawn=spawn)

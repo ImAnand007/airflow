@@ -66,11 +66,11 @@ def place_native(native: str, destination: str) -> None:
     """Copy the native library beside the staged interpreter.
 
     Args:
-        native: Absolute path of `freefall_native.dll`.
+        native: Absolute path of `airflow_native.dll`.
         destination: The staged `python` folder.
 
     Raises:
-        ValueError: The native library is not an absolute non-empty `freefall_native.dll`.
+        ValueError: The native library is not an absolute non-empty `airflow_native.dll`.
     """
     if not os.path.isabs(native):
         raise ValueError("--native must be an absolute path")

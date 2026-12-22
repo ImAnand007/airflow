@@ -97,7 +97,7 @@ def test_the_requirement_lines_keep_the_frozen_versions():
 
 def test_a_freeze_line_of_an_editable_install_is_left_out():
     b = load()
-    freeze = "-e file:///tmp/che\nfreefall==0.2.0 @ file:///tmp/che\nalpha==1.2.3\n"
+    freeze = "-e file:///tmp/che\nairflow==0.2.0 @ file:///tmp/che\nalpha==1.2.3\n"
 
     assert b.frozen_requirement_lines(freeze, ["alpha"]) == "alpha==1.2.3\n"
 

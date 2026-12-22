@@ -15,7 +15,7 @@ the witness and drive the runner through fakes (`tests/benchmarks/test_judge.py`
 - The terminal that runs the benchmark has Accessibility permission and Automation permission for
   the default browser (System Settings > Privacy & Security). These are the permissions the
   ordinary task benchmark needs.
-- Quit Freefall.app. Its own commands and overlay would be counted as disturbances.
+- Quit Airflow.app. Its own commands and overlay would be counted as disturbances.
 - The cloud planner is configured as for `python -m benchmark.tasks` (the default `--brain auto`).
 - **Keep hands off the keyboard, the mouse and the trackpad for the whole run.** The witness
   cannot tell a person's movement from the agent's: a pointer move of more than 3 points, or a
@@ -42,7 +42,7 @@ on their own: a task file that mixes them with ordinary tasks is refused.
 2. The command begins (`LiveCommand.start` and `speech_started`): the product pins the app in
    front, as it does when the key goes down.
 3. The benchmark starts its own user app (`benchmark/background/userapp.py`: a separate Python
-   process with one window, `Freefall background benchmark: the user's window`, and a text view)
+   process with one window, `Airflow background benchmark: the user's window`, and a text view)
    and brings it to the front. This is the user switching apps; it happens before the witness
    starts.
 4. The witness starts, then the request runs. For a `close_target_after_seconds` task the

@@ -47,8 +47,8 @@ the planner to see the window. Without it no picture is taken, the capture self-
 agent works from control names alone; the app asks macOS for the permission when you press its
 Screen Recording button. Browser automation is requested on demand, when the core first controls a browser. When
 you start from a terminal, macOS asks for the terminal; when you start from the app, it asks for
-"Freefall". If "Freefall" does not appear on its own in System Settings, add it with the plus
-button from `~/Applications/Freefall.app`.
+"Airflow". If "Airflow" does not appear on its own in System Settings, add it with the plus
+button from `~/Applications/Airflow.app`.
 
 If the hold key does not start listening, grant
 [Input Monitoring](https://support.apple.com/guide/mac-help/mchl4cedafb6/mac) to the app or
@@ -121,10 +121,10 @@ The first offline check is `make demo` above; it needs no models. The model path
   release or local `make dmg` build does not publish the packs or an index.
 - **Runtime light-build fetch:** `runtime/models.py` fetches missing lock-listed files (`selector`,
   `prefilter` and `stt` from `data/models.lock.json`) from `data/models.yaml` `base_url` or
-  `FREEFALL_MODELS_URL` into `~/Library/Application Support/Freefall/models/<name>` (or
-  `FREEFALL_MODELS`). It verifies each file's size and SHA-256 and resumes partial `.part`
+  `AIRFLOW_MODELS_URL` into `~/Library/Application Support/Airflow/models/<name>` (or
+  `AIRFLOW_MODELS`). It verifies each file's size and SHA-256 and resumes partial `.part`
   downloads. `data/models.yaml` has an empty `base_url`, so no address is configured by default
-  and a light app build (`build_app.py --light`) is refused unless `FREEFALL_MODELS_URL` is set.
+  and a light app build (`build_app.py --light`) is refused unless `AIRFLOW_MODELS_URL` is set.
   Existing local packs take precedence.
 - **Public Hugging Face models:** these are separate optional downloads, not part of the release
   index, release assets or shipped weights. If `setup_models.sh` reaches its second step, it
@@ -132,12 +132,12 @@ The first offline check is `make demo` above; it needs no models. The model path
   (`mlx-community/parakeet-tdt-0.6b-v3`), the per-language speech models from the language packs
   (`sahilmahendrakar/Earlybird-29M`, `moonshine-ai/moonshine-streaming-tiny-es`) and the configured
   pointer model (`inclusionAI/UI-Venus-1.5-2B`). That step uses the normal Hugging Face cache
-  without Freefall checksums. At runtime the default multilingual speech model is downloaded on
+  without Airflow checksums. At runtime the default multilingual speech model is downloaded on
   demand when the packed `models/stt` pack is absent or its marker does not match the 8-bit
   setting; the pointer model is never downloaded at locate time (`local_files_only=True`).
   Optional second-hearing models resolve through `transcription/local.py` `cached_model`, which
   prefers a complete `models/<slug>` folder installed in the runtime models root
-  (`~/Library/Application Support/Freefall/models`, or `FREEFALL_MODELS`) and then falls back to
+  (`~/Library/Application Support/Airflow/models`, or `AIRFLOW_MODELS`) and then falls back to
   the existing local Hugging Face cache only (`local_files_only=True`). No backend or weight is
   installed automatically; provide a complete folder or a populated cache.
 
@@ -151,7 +151,7 @@ commands above still work. Alternative explicit brains:
   no download; a draft model in the same folder (a GGUF with `draft` in its name) is used to write
   faster. This is a planner, not the trained selector.
 - `--brain openrouter` uses the OpenRouter cloud planner for everything the rules do not resolve.
-  It is an explicit opt-in by itself and needs `OPENROUTER_API_KEY` in Freefall's keychain entry
+  It is an explicit opt-in by itself and needs `OPENROUTER_API_KEY` in Airflow's keychain entry
   or the environment.
 
 ## Run the agent
@@ -179,7 +179,7 @@ Current runtime flags:
 - `--dry-run`: plan and check without acting; requires Accessibility and a brain, and skips the
   stop guards.
 - `--brain mlx|openrouter|local`: local selector, cloud planner or local llama.cpp server.
-  `FREEFALL_BRAIN` also accepts any account of `data/providers.yaml` (`gemini`, `groq`, `ollama`,
+  `AIRFLOW_BRAIN` also accepts any account of `data/providers.yaml` (`gemini`, `groq`, `ollama`,
   ...) or a vendor with its model (`groq:some-model`).
 - `--stt multilingual|per_language`: speech model selection.
 - `--confirm direct|dialog|deny` runs actions immediately by default, including sending, deleting,
@@ -193,7 +193,7 @@ Current runtime flags:
 The saved `conversation` preference (`off`, the default, or `gemini` or `openai`) replaces the
 command loop with a continuous audio conversation. The Mac client sets it in **Settings > Live
 conversation**; a client can also set it with `settings_set`, or it is written in the settings file.
-Store the backend's key in Freefall's keychain entry (`GEMINI_API_KEY` for Gemini Live,
+Store the backend's key in Airflow's keychain entry (`GEMINI_API_KEY` for Gemini Live,
 `OPENAI_API_KEY` for OpenAI Realtime) and allow the microphone; without a key or the microphone the
 core leaves a warning and runs the ordinary loop. Changing `conversation` while listening restarts
 the listening path at once (`runtime/settingslive.py`, `runtime/service.py: restart`). While it
@@ -239,16 +239,16 @@ disabled while Accessibility is missing.
 
 ```sh
 .venv/bin/python tools/packaging/build_app.py
-open ~/Applications/Freefall.app
+open ~/Applications/Airflow.app
 ```
 
 The builder copies the code, data and any models present into
-`~/Library/Application Support/Freefall/runtime`, creates its own Python environment, and writes an
-ad hoc signed launcher at `~/Applications/Freefall.app`. Run it again after code or model changes.
-Logs go to `~/Library/Logs/Freefall/`. The build warns when `.venv` or `models/selector` is
+`~/Library/Application Support/Airflow/runtime`, creates its own Python environment, and writes an
+ad hoc signed launcher at `~/Applications/Airflow.app`. Run it again after code or model changes.
+Logs go to `~/Library/Logs/Airflow/`. The build warns when `.venv` or `models/selector` is
 missing. `--light` omits models and fetches them on first start, but only when
 `data/models.lock.json` lists `selector` and `prefilter` and `data/models.yaml` has a `base_url`
-or `FREEFALL_MODELS_URL` is set; as shipped, `base_url` is empty and a light build is refused. The
+or `AIRFLOW_MODELS_URL` is set; as shipped, `base_url` is empty and a light build is refused. The
 fetch checks every file against `data/models.lock.json` with size and SHA-256 and resumes partial
 `.part` downloads. Rebuilding changes the app bundle, so macOS may ask
 for permissions again unless a stable signing identity is configured; an ad hoc signature is for
@@ -264,22 +264,22 @@ make dev-app
 ```
 
 `make app-plan` prints the build, sign and launch plan without building or launching; `make dev-app`
-builds and launches the development app under `clients/macos/build/development/Freefall.app`
+builds and launches the development app under `clients/macos/build/development/Airflow.app`
 against the checkout core. See [LOCAL_APP.md](LOCAL_APP.md) for prerequisites, first launch,
 limits and offline mode. For an offline launch, pass `--offline` to the launcher:
 `python3 tools/checks/dev_launch.py --offline` sets the Hugging Face offline variables,
-`FREEFALL_MODELS_OFFLINE=1` and `FREEFALL_CLOUD=0` in the launched app, so missing packs fail
+`AIRFLOW_MODELS_OFFLINE=1` and `AIRFLOW_CLOUD=0` in the launched app, so missing packs fail
 closed and cloud planning stays off; it is not process network isolation.
 
-Production builds prefer an installed core under `~/Library/Application Support/Freefall` over
-`FREEFALL_CORE_DIR` and `FREEFALL_CORE_PYTHON`; the overrides apply only when no installed core is
-usable. The development app always uses the explicit checkout variables `FREEFALL_CORE_DIR` and
-`FREEFALL_CORE_PYTHON` (both absolute paths) and never falls back to an installed core. It starts
-with `FREEFALL_SETUP_URL` and `CHE_SETUP_URL` omitted, so setup asset downloads are skipped; do
+Production builds prefer an installed core under `~/Library/Application Support/Airflow` over
+`AIRFLOW_CORE_DIR` and `AIRFLOW_CORE_PYTHON`; the overrides apply only when no installed core is
+usable. The development app always uses the explicit checkout variables `AIRFLOW_CORE_DIR` and
+`AIRFLOW_CORE_PYTHON` (both absolute paths) and never falls back to an installed core. It starts
+with `AIRFLOW_SETUP_URL` and `CHE_SETUP_URL` omitted, so setup asset downloads are skipped; do
 not set either variable to an empty string, since an empty value is treated as an invalid address
 rather than as unset. `clients/macos/scripts/build-app.sh` assembles and ad hoc
-signs `clients/macos/build/Freefall.app` from the client sources. `swift build` and `swift test`
-build and test the client; `swift run FreefallSnapshots settings-general` renders the UI snapshots
+signs `clients/macos/build/Airflow.app` from the client sources. `swift build` and `swift test`
+build and test the client; `swift run AirflowSnapshots settings-general` renders the UI snapshots
 without a screen or core, one plate per surface, taking a name prefix as its first argument.
 
 ## Local checks and tool prerequisites
@@ -306,21 +306,21 @@ rules below accept it, and the selected account must also have a usable key or s
 
 Consent is resolved in this order (`runtime/cloud.py`):
 
-1. `FREEFALL_CLOUD` when set to a recognized value: `1`, `true`, `yes`, `on` or `auto` enables;
+1. `AIRFLOW_CLOUD` when set to a recognized value: `1`, `true`, `yes`, `on` or `auto` enables;
    `0`, `false`, `no` or `off` disables.
 2. The saved choice in the settings file: `"cloud": true` (**Automatic** in the Python menu bar app)
    or `"cloud": false` (**Only on this Mac** there). An explicit `"cloud": false` keeps planning
    local even when an account is named or a stored key exists. Changing only `account` keeps that
    saved `cloud` choice, so an explicit off stays off; `account: none` saves `cloud: false`.
 3. When neither is set: naming an account in the settings file `account` field or in
-   `FREEFALL_PLANNER` counts as consent, except `none` and unknown values. Account values are
+   `AIRFLOW_PLANNER` counts as consent, except `none` and unknown values. Account values are
    `auto`, `none`, any vendor of `data/providers.yaml` (`key`, `gemini`, `vercel`, `openai`,
    `anthropic`, `deepseek`, `groq`, `xai`, `mistral`, `together`, `fireworks`, `cerebras`,
    `nvidia`, `huggingface`, `local`, `ollama`, `lmstudio`, `vllm`, `compatible`), a vendor with
    its model (`groq:some-model`), `claude` or `chatgpt` (`openrouter` is an alias for `key`;
    `codex` is an alias for `chatgpt`). `auto` is not consent by itself: in the terminal it counts
-   only with `OPENROUTER_API_KEY` stored in Freefall's keychain entry (a shell key alone is not
-   consent), and the Mac app sets `FREEFALL_REQUIRE_ACCOUNT_CHOICE=1`, so it requires an explicit
+   only with `OPENROUTER_API_KEY` stored in Airflow's keychain entry (a shell key alone is not
+   consent), and the Mac app sets `AIRFLOW_REQUIRE_ACCOUNT_CHOICE=1`, so it requires an explicit
    account choice. Naming an account does not install its program or store its key; the chosen
    planner still fails closed if it is unavailable.
 
@@ -332,11 +332,11 @@ To enable cloud planning explicitly:
   vLLM, a server compatible with the OpenAI API, or Claude or ChatGPT through the installed
   program) and complete its authorization (paste and verify a key, or sign in on the program).
   Choosing and authorizing a provider saves the account and enables cloud planning. To stop remote
-  requests, right-click the provider in use and choose **Disconnect from Freefall**: planning goes
+  requests, right-click the provider in use and choose **Disconnect from Airflow**: planning goes
   back to this Mac and a stored key is removed. To keep the key, quit the app and set
-  `"cloud": false` in `~/Library/Application Support/Freefall/settings.json`; choosing a provider
+  `"cloud": false` in `~/Library/Application Support/Airflow/settings.json`; choosing a provider
   turns it on again. A stored key by itself does not enable the Mac app.
-- **Terminal:** store an API key in the login keychain under Freefall's service `freefall`, never in
+- **Terminal:** store an API key in the login keychain under Airflow's service `airflow`, never in
   a project file:
 
   ```sh
@@ -347,17 +347,17 @@ To enable cloud planning explicitly:
   `AI_GATEWAY_API_KEY`, `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `GROQ_API_KEY` and so on, all named
   in `data/providers.yaml` (`HF_TOKEN` for Hugging Face, `COMPATIBLE_API_KEY` for a compatible
   endpoint, and no key for a local server). Then opt in for the
-  run with `FREEFALL_CLOUD=1` and, when needed, select the account with `FREEFALL_PLANNER` (for
+  run with `AIRFLOW_CLOUD=1` and, when needed, select the account with `AIRFLOW_PLANNER` (for
   example `key` for OpenRouter, `gemini` or `vercel` for their keys, `claude` or `chatgpt` for the
   signed-in programs). Storing `OPENROUTER_API_KEY` also counts as CLI consent only when
-  `FREEFALL_CLOUD` does not decide and the settings file has no saved cloud choice; an explicit
+  `AIRFLOW_CLOUD` does not decide and the settings file has no saved cloud choice; an explicit
   `"cloud": false` keeps that stored key from enabling cloud use, and storing a Gemini or Vercel key
   is not consent by itself. A key present only in the shell environment is not consent for
-  automatic cloud use. `FREEFALL_CLOUD=0` forces local planning for one run even after consent is
+  automatic cloud use. `AIRFLOW_CLOUD=0` forces local planning for one run even after consent is
   saved.
 
 Subscription accounts run the installed, already signed-in `claude` or `codex` program unmodified;
-Freefall never reads or copies their credential files and leaves sign-in to those programs.
+Airflow never reads or copies their credential files and leaves sign-in to those programs.
 Subscription planners receive text only, never a screen picture.
 
 Saved settings apply while the core runs: speak replies, look always, idle release, language, hold
@@ -371,7 +371,7 @@ When cloud planning is enabled, requests can include the transcript, app and win
 metadata, control labels, visible text, non-secure field values and prior action lines. For long
 tasks only, action history above 80 lines is bounded to an 80-line window (the first 6 and last 74
 lines, with a marker for omitted actions); other requests send their full history. Looking is on by
-default (`FREEFALL_LOOK=0` turns it off for one run): when it is on and
+default (`AIRFLOW_LOOK=0` turns it off for one run): when it is on and
 `cloud_sees` is `content`, every turn of a cloud planner that accepts a picture carries one picture of
 the window in front. The live conversation follows the saved `look_always` choice and sends
 the window as it changes. A vendor marked
@@ -395,12 +395,12 @@ development and release tool, not a consumer installer path:
   --release 0.2.0 --setup-url <URL of the folder containing manifest.json>
 ```
 
-- `--setup-url` (or `FREEFALL_SETUP_URL`) is required even for `--dry-run`; it must be the real
+- `--setup-url` (or `AIRFLOW_SETUP_URL`) is required even for `--dry-run`; it must be the real
   address of a folder containing the release manifest. `--dry-run` prints commands and runs none.
 - A real build needs the `release` dependency group for `dmgbuild` and the Swift 6 toolchain. Use
   `uv run --locked --group release python tools/packaging/build_dmg.py --release 0.2.0 ...`.
 - Without a Developer ID identity the build uses an ad hoc signature. Without
-  `FREEFALL_NOTARY_PROFILE` (which requires an identity) it skips notarization. Local ad hoc or
+  `AIRFLOW_NOTARY_PROFILE` (which requires an identity) it skips notarization. Local ad hoc or
   unsigned images are for development only, are not accepted by Gatekeeper as a public download,
   and may ask for permissions again after a rebuild. A public release requires signing,
   notarization and published models; see [RELEASING.md](RELEASING.md).

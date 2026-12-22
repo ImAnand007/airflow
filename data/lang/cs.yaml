@@ -41,7 +41,7 @@ langid_words: [a, se, na, v, ve, do, je, to, já, mi, mě, ty, otevřít, otevř
 readout_question: "Která hodnota se má změnit a na kolik?"
 answers:
   no_evidence: 'obrazovka neukazuje tvrzené: možná je potřeba ji nejdřív přečíst nebo se na ni podívat'
-wake: [hey freefall, hej freefall]
+wake: [hey airflow, hej airflow]
 fast:
   hearing_question: "Nerozuměl jsem názvu. Zopakuješ ho?"
   topic_modifiers: ["ten", "ta", "to", "tom"]

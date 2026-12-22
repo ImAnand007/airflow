@@ -1,6 +1,6 @@
 # Debug log reader
 
-`tools.debug` is a local, opt-in command line reader for Freefall's JSONL logs. It prints
+`tools.debug` is a local, opt-in command line reader for Airflow's JSONL logs. It prints
 compact JSON rows to stdout, one flushed line at a time, and status messages to stderr.
 
 ```sh

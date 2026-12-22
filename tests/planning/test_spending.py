@@ -17,7 +17,7 @@ from tests.support.longtask_fakes import BoardSession, Planner
 @pytest.fixture(autouse=True)
 def settings_path(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Path]:
     path = tmp_path / "settings.json"
-    monkeypatch.setenv("FREEFALL_SETTINGS", str(path))
+    monkeypatch.setenv("AIRFLOW_SETTINGS", str(path))
     preferences.reset()
     yield path
     preferences.reset()

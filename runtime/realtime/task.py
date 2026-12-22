@@ -79,7 +79,7 @@ class DelegatedTask:
                 return _describe(self._outcome)
             self._outcome = TaskOutcome(TaskState.WORKING)
             self._stopping.clear()
-            self._thread = threading.Thread(target=self._work, args=(text,), name="freefall-task", daemon=True)
+            self._thread = threading.Thread(target=self._work, args=(text,), name="airflow-task", daemon=True)
             self._thread.start()
             return _describe(self._outcome)
 

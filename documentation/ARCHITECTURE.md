@@ -1,6 +1,6 @@
 # Architecture and repository map
 
-This document explains how Freefall is laid out today, what each folder does, and the platform
+This document explains how Airflow is laid out today, what each folder does, and the platform
 boundary. Product decisions are in [DECISIONS.md](DECISIONS.md), measurements are in
 [RESEARCH.md](RESEARCH.md), and the cross-platform plan is in [PORTING.md](PORTING.md).
 
@@ -64,7 +64,7 @@ stuck-task recovery only (`runtime/intelligence/`).
 | `runtime/appnotes/` | The user's standing preferences per app, stored in `app-notes.json` and given to a planner that reads notes | Kept by voice ("no, always save it in Downloads") or with `python -m runtime.appnotes`. |
 | `runtime/mcp/` | Model Context Protocol server over JSON-RPC on standard input and output | See [MCP.md](MCP.md). |
 | `action/` | Local selector: multilingual prefilter, prompt, output validation, MLX selector and trigger | The trigger reads `action/weights/trigger.npz` when present; trained weights are not committed. |
-| `transcription/` | Streaming speech recognition via `transcription/base.py`, language identification and second pass. Answers are text only. | Packed model folders live under `models/` in a checkout or in Freefall's app-support folder. The runtime trusts a non-empty packed `models/<name>` folder as is; fetched packs must match the file sizes in `data/models.lock.json`, and each download is checked for size and SHA-256 before being kept. `transcription/local.py` `cached_model` resolves optional speech models from a complete `models/<slug>` folder in Freefall's models root (`~/Library/Application Support/Freefall/models`, or `FREEFALL_MODELS`) before falling back to the existing local-only Hugging Face cache; public speech weights are not shipped. The release manifest (`data/models.release.json`) is separate. |
+| `transcription/` | Streaming speech recognition via `transcription/base.py`, language identification and second pass. Answers are text only. | Packed model folders live under `models/` in a checkout or in Airflow's app-support folder. The runtime trusts a non-empty packed `models/<name>` folder as is; fetched packs must match the file sizes in `data/models.lock.json`, and each download is checked for size and SHA-256 before being kept. `transcription/local.py` `cached_model` resolves optional speech models from a complete `models/<slug>` folder in Airflow's models root (`~/Library/Application Support/Airflow/models`, or `AIRFLOW_MODELS`) before falling back to the existing local-only Hugging Face cache; public speech weights are not shipped. The release manifest (`data/models.release.json`) is separate. |
 | `desktop/application/` | macOS menu bar app (controller and menu) | Desktop UI. |
 | `desktop/overlay/` | On-screen overlay (drawings, rings, arrows) and its client | Runs as a separate process. |
 | `clients/macos/` | Native macOS client in Swift: menu bar app, settings, overlay and setup | Talks to the core over the JSON-lines protocol. |
@@ -251,7 +251,7 @@ when both site entries have the same address.
 Two modules share the word and have different jobs:
 
 - `runtime/memory.py` stores per-language user-taught aliases (`memory.json`, versioned, atomic
-  writes, `FREEFALL_MEMORY` or app-support default). It accepts only `open_app`, `open_url` and
+  writes, `AIRFLOW_MEMORY` or app-support default). It accepts only `open_app`, `open_url` and
   `open_path` lines, keeps only folded names, destination lines, counts and timestamps, and
   receives the resolver as a parameter instead of importing the router. Portable apart from the
   default path in `runtime/support.py`.
@@ -451,7 +451,7 @@ refused. A changed rule also drops the learned skills of that app, which would r
 
 ### MCP server and self-checks
 
-`runtime/mcp/` serves Freefall over the Model Context Protocol on standard input and output, with
+`runtime/mcp/` serves Airflow over the Model Context Protocol on standard input and output, with
 `runtime/mcp/facade.py` holding the tasks and `runtime/mcp/tools.py` the tool table. Without
 `--live` every action is checked and not carried out. [MCP.md](MCP.md) describes the tools and the
 safety rules.
@@ -469,7 +469,7 @@ README carries the measured table and its conditions.
 
 - `runtime/host/events.py` is the injectable input bridge for Quartz-style keyboard and mouse
   events: `use_keyboard(keyboard, pause)` selects a bridge and clock for tests, and the default
-  resolves `Quartz` lazily on first use. It tags Freefall events with a magic user-data field,
+  resolves `Quartz` lazily on first use. It tags Airflow events with a magic user-data field,
   tracks keys, modifiers and mouse buttons the agent still holds, routes events to the session
   tap, hardware tap or target pid, and exposes pointer position, idle time, release and media
   keys (AppKit imported lazily).
@@ -521,7 +521,7 @@ README carries the measured table and its conditions.
   `voice.is_enabled`), and a replay is fail closed: a step it cannot tie to the recorded place and
   control hands the rest back to the planner (`voice.py: _replay_stepwise`). Saved routines are
   listed in the client's Settings > Routines.
-- `runtime/world/` is what Freefall learns about the apps it uses. `course.py` follows one request:
+- `runtime/world/` is what Airflow learns about the apps it uses. `course.py` follows one request:
   it keeps the steps that ran, offers the learned skills to the planner as notes and runs the ones it
   names; `hooks.py` ties it to `runtime/session.py`. After a task that ended well, `learn.py` turns
   the steps in each app into a skill, with the values the user said as parameters, and keeps the
@@ -623,20 +623,20 @@ README carries the measured table and its conditions.
 - `runtime/reconcile.py` is pure: it compares final `Step` entries with `FiredClauses` (fired line,
   words, whether the brain acted) and returns misfires plus `released_clause` or `should_halt`.
 - `runtime/wiretypes.py` holds frozen protocol records, allowed values and `MAX_RECORD_BYTES`;
-  `runtime/wire.py` validates and encodes JSON lines per `protocol/freefall-protocol.v1.json`.
+  `runtime/wire.py` validates and encodes JSON lines per `protocol/airflow-protocol.v1.json`.
 - `runtime/privatelog.py` appends a JSON payload as one JSONL row per path under owner-only modes
   and rotation (`LOG_MAX_BYTES`, `LOG_BACKUPS`), rejecting unsafe paths, links and owners.
 
 ## Cloud consent, history and local secrets
 
 Cloud planning is opt-in and off by default (`runtime/cloud.py`,
-`runtime/intelligence/connection.py`). `FREEFALL_CLOUD` decides first (`1`, `true`, `yes`, `on`,
+`runtime/intelligence/connection.py`). `AIRFLOW_CLOUD` decides first (`1`, `true`, `yes`, `on`,
 `auto` enable; `0`, `false`, `no`, `off` disable), then the saved `"cloud"` choice, then naming an
 account (except `none` and unknown values). An explicit `"cloud": false` keeps planning local even
 with a named account or a stored key. The account is `auto` (the first available of a stored key,
 `claude` and `chatgpt`), any vendor of `data/providers.yaml` (`key`, `gemini`, `groq`, `ollama`,
 and so on), a vendor with its model (`groq:some-model`), `claude`, `chatgpt` or `none`. The
-terminal `auto` account needs `OPENROUTER_API_KEY` in Freefall's keychain entry, the Mac app
+terminal `auto` account needs `OPENROUTER_API_KEY` in Airflow's keychain entry, the Mac app
 requires an explicit account choice, and automatic escalation also requires the trained local
 selector.
 
@@ -729,7 +729,7 @@ ordinary window text is not filtered for card-like numbers or sensitive phrases.
 
 Looking is on by default (`data/fast.yaml: look.enabled`) and a picture is taken on every turn
 (`look.always`); a saved choice in the app wins for whether looking is on, the every-turn picture
-also requires that consent (`runtime/picturebudget.py: is_enabled`, `always`), and `FREEFALL_LOOK`
+also requires that consent (`runtime/picturebudget.py: is_enabled`, `always`), and `AIRFLOW_LOOK`
 decides it for one run (`runtime/look.py`, `runtime/preferences.py`). With `cloud_sees: content`,
 every turn of a cloud planner whose `plan` accepts a picture carries one picture of the window in
 front: any vendor of `data/providers.yaml` whose model reads images, and the native Anthropic
@@ -750,7 +750,7 @@ content (credential-labelled controls, card-like numbers, sensitive phrases) or 
 as sensitive, and the pixel text check is skipped. A picture of the window in front, including
 text visible only in its pixels, can leave the Mac: the live
 conversation pictures whatever window is in front as it changes, and any caller of the capture
-gate gets the same (`freefall_observe` with `include_picture` pictures one for its client). Setting
+gate gets the same (`airflow_observe` with `include_picture` pictures one for its client). Setting
 `look.strict: true` restores every one of those gates. A window whose read was cut short is still pictured unless `look.strict`
 is on, because a large page is exactly where the element list falls short. In both modes the capture
 is bound to the exact process, window and document and checked again before it is sent; a changed
@@ -766,7 +766,7 @@ converts it to the screen with that picture's frame (`runtime/executor.py: point
 `runtime/surface.py: pictured_frame`); with no picture the point is counted from the element's own
 corner. Unless overridden, a picture
 turn uses the planner's own model: an active escalation does not apply to it, and on OpenRouter
-`FREEFALL_LOOK_MODEL` or `look.model` (or an authorized visual route) can choose another model
+`AIRFLOW_LOOK_MODEL` or `look.model` (or an authorized visual route) can choose another model
 (`runtime/look.py`, `runtime/planner.py`). A vendor marked `vision: unknown` is sent the picture
 once, and if it rejects it the model is remembered as text only for the session
 (`runtime/model_options.py`). The tier travels with the request, so a picture turn keeps the model its

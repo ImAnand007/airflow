@@ -4,7 +4,7 @@ from tools.packaging.build_dmg import APP_BUNDLE, DmgTarget, command_plan
 
 
 def test_the_app_carries_its_own_ticket_inside_the_signed_disk_image(tmp_path: Path) -> None:
-    image = str(tmp_path / "Freefall 1.dmg")
+    image = str(tmp_path / "Airflow 1.dmg")
     plan = command_plan(DmgTarget("layout.py", image), "Developer ID Application: Example (TEAM)", "profile")
     build = next(index for index, command in enumerate(plan) if "dmgbuild" in command)
     submits = [index for index, command in enumerate(plan) if command[1:3] == ["notarytool", "submit"]]

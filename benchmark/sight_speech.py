@@ -5,7 +5,7 @@ The instructions are spoken by the Mac's own speech synthesiser, so no person's 
 and played to the pipeline at real-time speed. Drives the browser in front on the drawn icons page:
 
     python3 -m http.server 4174 --bind 127.0.0.1 --directory benchmark/sight
-    FREEFALL_LOOK=1 python -m benchmark.sight_speech
+    AIRFLOW_LOOK=1 python -m benchmark.sight_speech
 """
 from __future__ import annotations
 

@@ -1,4 +1,4 @@
-# Skills that come with Freefall, in the format of world.yaml (documentation/MEMORY.md#skills-that-come-with-freefall).
+# Skills that come with Airflow, in the format of world.yaml (documentation/MEMORY.md#skills-that-come-with-airflow).
 # verified: where they were seen to work, as the languages the app was in and the version of macOS.
 verified: {macos: "26.3", interfaces: [es]}
 skills:

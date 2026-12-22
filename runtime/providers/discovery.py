@@ -43,7 +43,7 @@ class Listing:
 
 
 def default_folder() -> Path:
-    """Freefall's own support folder, where a listing is kept for a day."""
+    """Airflow's own support folder, where a listing is kept for a day."""
     return Path(support.settings_root(sys.platform, os.environ))
 
 

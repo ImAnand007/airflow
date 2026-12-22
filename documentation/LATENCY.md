@@ -44,7 +44,7 @@ the on-picture text check do not block a capture, so a protected field or a
 sensitive reading can be pictured and sent. The exact process, window and document are still
 verified before capture and before each single-use send. `look.strict: true` restores the previous
 gates. Cloud planning is still a separate consent, and the person can turn looking off in
-settings; `FREEFALL_LOOK=1` or `0` decides looking for one run, over the saved preference and the
+settings; `AIRFLOW_LOOK=1` or `0` decides looking for one run, over the saved preference and the
 shipped default.
 
 A picture turn costs one capture and one encode. One capture is downscaled so its longest edge is
@@ -63,7 +63,7 @@ edited while the app is closed. It has no switch in the settings window, is vali
 OpenRouter primary, and is cleared when the primary account changes. It does not itself enable cloud planning
 or images.
 
-`FREEFALL_ROUTING` overrides the saved switch for that process. When it is set, a trimmed and
+`AIRFLOW_ROUTING` overrides the saved switch for that process. When it is set, a trimmed and
 lowercased value equal to `latency` enables latency routing, while any other value, including lists
 such as `latency,default`, keeps the default behavior. When it is unset, the saved
 `latency_routing` boolean decides.
@@ -82,14 +82,14 @@ including selected or escalated models and picture turns.
 Accounting keeps the configured model name: `Call.model`, session reports and usage logs retain the
 original name, including `:nitro`, and only the request body uses the stripped name. Latency
 routing does not affect Gemini, Vercel, Claude, ChatGPT or local requests, and it does not change
-custom OpenRouter base URLs (`BASE_URL` or `FREEFALL_BASE_URL`). It also does not enable cloud
+custom OpenRouter base URLs (`BASE_URL` or `AIRFLOW_BASE_URL`). It also does not enable cloud
 planning; the explicit account and consent rules still apply.
 
 ## Routing facts
 
 - [OpenRouter provider selection](https://learn.openrouter.ai/courses/control-routing/provider-selection)
   explains that `:nitro` ranks providers by throughput, while the `latency` provider sort aims at
-  first token latency. Freefall's default OpenRouter model uses `:nitro`. Throughput is not time to
+  first token latency. Airflow's default OpenRouter model uses `:nitro`. Throughput is not time to
   first valid action: a provider can emit tokens quickly yet start late, and first-token routing
   does not measure the rest of the first valid action line or local execution.
 - On 8 December 2026, Crusoe Fast advertised up to 1,000 output tokens per second for DeepSeek
@@ -101,7 +101,7 @@ planning; the explicit account and consent rules still apply.
   [highest throughput](https://providerbench.ai/models/deepseek/deepseek-v4.1-flash-1214/highest-throughput/)
   and [lowest latency](https://providerbench.ai/models/deepseek/deepseek-v4.1-flash-1214/lowest-latency/).
   These rankings fluctuate, are not guaranteed, and measure provider throughput or first-token
-  latency, not Freefall time to a valid action or picture latency.
+  latency, not Airflow time to a valid action or picture latency.
 - Evaluate [Gemini 3.5 Flash-Lite](https://aistudio.google.com/docs/models/gemini-3.5-flash-lite)
   and [Gemini 3.8 Flash](https://aistudio.google.com/docs/models/gemini-3.8-flash) on the same fixtures.
   Both are available as explicit choices for direct Gemini, OpenRouter and Vercel. The runtime currently selects Gemini 3.1 Flash-Lite directly and through Vercel:
@@ -147,11 +147,11 @@ The runtime records several clocks, and none is output throughput:
 
 Measure output throughput separately if needed: fast tokens per second can coexist with slow time to
 first token, a late first valid line, or a long action. Do not report vendor throughput or
-first-token rankings as Freefall latency.
+first-token rankings as Airflow latency.
 
 ## Usage log and offline report
 
-Direct HTTP planner calls append one JSON object per line to `logs/usage.jsonl` (`FREEFALL_LOGS`
+Direct HTTP planner calls append one JSON object per line to `logs/usage.jsonl` (`AIRFLOW_LOGS`
 moves the directory). The row keeps metadata only: provider, model, language, timings, tokens and
 cost; never prompts, replies or image data.
 
@@ -210,4 +210,4 @@ Run every candidate on the same synthetic fixtures: screens, commands, prompts a
 not use third-party user data, real screens, or real voice recordings. Measure image turns
 separately when looking is enabled, and do not infer them from text-only throughput. Report the
 model, account, routing options, sample count and failures alongside the results. Do not quote
-vendor latency or throughput claims as Freefall results.
+vendor latency or throughput claims as Airflow results.

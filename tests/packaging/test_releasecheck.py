@@ -14,7 +14,7 @@ from tools.packaging import archives, verification
 RELEASE = "0.2.0"
 RUNTIME = "runtime-0f0f0f0f0f0f-macos-arm64.tar.xz"
 CORE = "core-0.2.0.tar.xz"
-DMG = "Freefall-0.2.0.dmg"
+DMG = "Airflow-0.2.0.dmg"
 IDENTITY = "Developer ID Application: Example (TEAM123456)"
 MODEL_URL = "https://github.com/owner/repo/releases/download/models-v1/selector-aaaaaaaa.tar.xz"
 MACHO = b"\xcf\xfa\xed\xfe" + b"runtime"
@@ -143,13 +143,13 @@ def test_a_checksum_file_that_omits_the_disk_image_is_refused(folder: Path) -> N
 
 
 def test_a_folder_without_a_disk_image_named_for_the_release_is_refused(folder: Path) -> None:
-    (folder / DMG).rename(folder / "Freefall-0.2.1.dmg")
+    (folder / DMG).rename(folder / "Airflow-0.2.1.dmg")
 
     assert any("disk image" in problem for problem in _problems(folder))
 
 
 def test_a_folder_with_two_disk_images_is_refused(folder: Path) -> None:
-    (folder / "Freefall-0.2.0-copy.dmg").write_bytes(b"other")
+    (folder / "Airflow-0.2.0-copy.dmg").write_bytes(b"other")
 
     assert any("disk image" in problem for problem in _problems(folder))
 
@@ -295,6 +295,6 @@ def test_a_manual_unsigned_build_validates_the_local_assets_without_signing(fold
 
 def test_a_signed_release_passes_verification(folder: Path) -> None:
     code = verification.main(["--folder", str(folder), "--release", RELEASE, "--require-signed"],
-                             runner=FakeRunner(), environment={"FREEFALL_SIGN_IDENTITY": IDENTITY})
+                             runner=FakeRunner(), environment={"AIRFLOW_SIGN_IDENTITY": IDENTITY})
 
     assert code == 0

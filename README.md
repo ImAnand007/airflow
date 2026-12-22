@@ -90,7 +90,7 @@ without a microphone, model downloads or control of your computer.
 
 Voice control requires model packs that are distributed separately. Follow the
 [setup guide](documentation/SETUP.md) to check availability and grant permissions.
-A signed release is pending. The development app appears as **Freefall** in system settings.
+A signed release is pending. The development app appears as **Airflow** in system settings.
 
 <br>
 

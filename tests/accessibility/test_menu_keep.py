@@ -38,7 +38,7 @@ def test_they_are_read_again_after_an_action_another_window_or_a_while():
     now = [100.0]
     r = Reader()
     axtree._menus(r, 7, "Doc", clock=lambda: now[0])
-    axtree.forget_menus()                                   # Freefall acted
+    axtree.forget_menus()                                   # Airflow acted
     axtree._menus(r, 7, "Doc", clock=lambda: now[0])
     axtree._menus(r, 7, "Other window", clock=lambda: now[0])
     axtree._menus(r, 8, "Other window", clock=lambda: now[0])

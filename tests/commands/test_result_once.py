@@ -10,7 +10,7 @@ from tests.support.live_fakes import FakeExecutor, make
 
 CHROME = {"name": "Google Chrome", "bundle_id": "com.google.Chrome", "pid": 61,
           "path": "/Applications/Google Chrome.app"}
-RESULT_URL = "https://duckduckgo.com/?q=freefall"
+RESULT_URL = "https://duckduckgo.com/?q=airflow"
 PRESSED = "press #1"
 
 

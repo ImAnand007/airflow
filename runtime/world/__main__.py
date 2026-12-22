@@ -10,7 +10,7 @@ from .schema import World
 def main(argv: list[str] | None = None) -> int:
     """Run the command line of the learned skills, which only reads and writes local files."""
     parser = argparse.ArgumentParser(prog="python -m runtime.world",
-                                     description="Share what Freefall has learned to do, with nothing about you in it.")
+                                     description="Share what Airflow has learned to do, with nothing about you in it.")
     commands = parser.add_subparsers(dest="command", required=True)
     export = commands.add_parser("export", help="write the skills that worked to a file")
     export.add_argument("file")

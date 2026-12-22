@@ -4,7 +4,7 @@ from tests.commands.test_routines_voice import SHIPPED_SWITCH, make_live
 
 
 def test_routines_by_voice_are_off_as_shipped(tmp_path, monkeypatch):
-    monkeypatch.setenv("FREEFALL_ROUTINES", str(tmp_path / "routines.json"))
+    monkeypatch.setenv("AIRFLOW_ROUTINES", str(tmp_path / "routines.json"))
     monkeypatch.setattr(voice, "is_enabled", SHIPPED_SWITCH)
     command, executor, _ = make_live()
 

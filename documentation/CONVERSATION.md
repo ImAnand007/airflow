@@ -1,6 +1,6 @@
 # Live conversation
 
-Freefall can hold a spoken conversation with a live model instead of running the one-command loop.
+Airflow can hold a spoken conversation with a live model instead of running the one-command loop.
 The model hears the microphone continuously, calls tools to act on the Mac, and speaks back. It is
 off by default.
 
@@ -8,13 +8,13 @@ off by default.
 
 1. In **Settings > Providers**, save a Gemini or OpenAI API key. A saved key can be reused
    even if another account is selected for planning.
-2. Turn on Freefall, allow microphone access and open **Settings > Live conversation**.
+2. Turn on Airflow, allow microphone access and open **Settings > Live conversation**.
 3. Choose **Gemini Live** or **OpenAI Realtime**. During the session, speak without holding a key.
    The provider receives audio continuously and can receive pictures of the front window as it changes.
 4. Choose **Off** to return to your usual activation method.
 
 If the session fails, follow the notice and click **Retry**. The highlighted card shows the saved
-choice. Freefall uses the regular command loop while the failure notice is visible.
+choice. Airflow uses the regular command loop while the failure notice is visible.
 
 ## Settings
 
@@ -45,7 +45,7 @@ never turns the selected provider off.
 The core keeps `conversation` as saved, shows the warning once, falls back to the command loop,
 and sends a settings record with the optional `conversation_failed: true` field for the provider
 that is selected. The flag appears only in `settings` and `ready` output during a failure.
-Freefall never saves it. A failure that names a provider that
+Airflow never saves it. A failure that names a provider that
 is no longer selected is stale and is ignored. A successful start is reported only after the
 microphone is open.
 

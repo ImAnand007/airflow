@@ -15,7 +15,7 @@ from tools.checks import verify_offline_dmg
 from tools.checks.offline_fixture import build_fixture
 
 ROOT = Path(__file__).resolve().parents[2]
-WORKSPACE_PREFIX = "freefall-smoke-offline-setup-"
+WORKSPACE_PREFIX = "airflow-smoke-offline-setup-"
 DIRECTORY_MODE = 0o700
 COMMAND_TIMEOUT_IN_SECONDS = 900.0
 

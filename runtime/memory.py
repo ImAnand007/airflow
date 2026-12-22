@@ -116,14 +116,14 @@ def parse_forget(text: str, lang: str) -> str | None:
 
 
 def default_path() -> str:
-    """Where the memory lives when no path is given: `FREEFALL_MEMORY`, else the app-support file."""
+    """Where the memory lives when no path is given: `AIRFLOW_MEMORY`, else the app-support file."""
     chosen = environment.variable("MEMORY")
 
     return os.path.expanduser(chosen) if chosen else support.user_file(FILE_NAME)
 
 
 class Memory:
-    """The aliases of one Mac, at `path` or FREEFALL_MEMORY or the app-support default.
+    """The aliases of one Mac, at `path` or AIRFLOW_MEMORY or the app-support default.
 
     A missing or unreadable file is an empty memory, never an error: the agent should start
     fresh rather than refuse to run. Every write is atomic, so a crash cannot leave half a file.

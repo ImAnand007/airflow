@@ -1,4 +1,4 @@
-//! The Freefall core <-> client wire protocol, version 1, for the Windows client.
+//! The Airflow core <-> client wire protocol, version 1, for the Windows client.
 //!
 //! One record is one JSON object on one line, UTF-8, at most [`MAX_RECORD_BYTES`]. The
 //! crate validates untrusted input at the boundary and reads it into typed messages:

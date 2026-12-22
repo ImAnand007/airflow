@@ -63,7 +63,7 @@ def test_a_damaged_file_offers_nothing_and_leaves_the_others(
 
 def test_a_folder_that_is_not_there_offers_nothing(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     ship(monkeypatch, tmp_path)
-    monkeypatch.setenv("FREEFALL_WORLD_BASE", str(tmp_path / "missing"))
+    monkeypatch.setenv("AIRFLOW_WORLD_BASE", str(tmp_path / "missing"))
 
     assert shipped() == World()
 

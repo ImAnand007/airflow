@@ -1,6 +1,6 @@
 # Code of conduct
 
-We want Freefall to be an open, respectful and safe project for everyone who uses it and everyone
+We want Airflow to be an open, respectful and safe project for everyone who uses it and everyone
 who contributes. In short: professional behavior, no harassment, no discrimination and no personal
 attacks.
 

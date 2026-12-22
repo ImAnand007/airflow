@@ -66,7 +66,7 @@ def screen(monkeypatch):
 def save_fact(tmp_path, monkeypatch) -> None:
     path = tmp_path / "recall.json"
     store.save((fact_for(global_scope(), "project color", VALUE),), str(path))
-    monkeypatch.setenv("FREEFALL_RECALL", str(path))
+    monkeypatch.setenv("AIRFLOW_RECALL", str(path))
 
 
 def cloud_command(monkeypatch, text: str = TEXT) -> tuple[LiveCommand, RecallBrain]:

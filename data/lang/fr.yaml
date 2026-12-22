@@ -42,7 +42,7 @@ readout_question: "Quelle valeur faut-il modifier et quelle valeur faut-il attei
 answers:
   no_evidence: 'l''écran ne montre pas ce qui a été affirmé : il faut peut-être d''abord le lire
     ou le regarder'
-wake: [hey freefall]
+wake: [hey airflow]
 fast:
   hearing_question: "Peux-tu répéter le nom ?"
   topic_modifiers: ["ce", "cette", "cet"]

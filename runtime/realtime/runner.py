@@ -99,7 +99,7 @@ class ConversationRunner:
     def start(self) -> None:
         """Drive the conversation on a thread of its own, so a stop can be handled while it runs."""
         self._enable_worker()
-        self._thread = threading.Thread(target=self._drive, name="freefall-conversation", daemon=True)
+        self._thread = threading.Thread(target=self._drive, name="airflow-conversation", daemon=True)
         self._thread.start()
 
     def wait(self, timeout_in_seconds: float | None = None) -> bool:

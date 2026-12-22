@@ -16,7 +16,7 @@ from runtime.world.share import bundle_of, exported
 from runtime.world.shipped import interface, skills_of
 
 HEADER = """\
-# Skills that come with Freefall, in the format of world.yaml (documentation/MEMORY.md#skills-that-come-with-freefall).
+# Skills that come with Airflow, in the format of world.yaml (documentation/MEMORY.md#skills-that-come-with-airflow).
 # verified: where they were seen to work, as the languages the app was in and the version of macOS.
 """
 DEFAULT_WINS = 3

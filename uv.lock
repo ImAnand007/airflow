@@ -242,7 +242,7 @@ wheels = [
 ]
 
 [[package]]
-name = "freefall"
+name = "airflow"
 version = "0.2.0"
 source = { virtual = "." }
 dependencies = [

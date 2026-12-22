@@ -42,7 +42,7 @@ langid_words: [il, lo, la, un, una, di, a, e, in, su, per, con, è, esso, mio, m
 readout_question: "Quale valore devo modificare e a quanto deve arrivare?"
 answers:
   no_evidence: 'lo schermo non mostra quanto affermato: potrebbe dover essere letto o guardato prima'
-wake: [hey freefall]
+wake: [hey airflow]
 fast:
   hearing_question: "Puoi ripetere il nome?"
   topic_modifiers: ["questo", "questa", "quello", "quella", "quel"]

@@ -3,5 +3,5 @@
 version = 4
 
 [[package]]
-name = "freefall-transport"
+name = "airflow-transport"
 version = "0.1.0"

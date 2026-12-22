@@ -26,9 +26,9 @@ from tools.packaging.signing import (
     signing_identity, verifying_command,
 )
 
-APP_NAME = "Freefall.app"
-VOLUME_NAME = "Freefall"
-SETUP_URL_KEY = "FreefallSetupURL"
+APP_NAME = "Airflow.app"
+VOLUME_NAME = "Airflow"
+SETUP_URL_KEY = "AirflowSetupURL"
 ICON_SIZE = 128
 WINDOW_SIZE = (660, 420)
 FINDER_BARS_HEIGHT = 60
@@ -46,17 +46,17 @@ CLOUD_GRADIENT = ((0.0, (255, 201, 143)), (0.55, (255, 138, 61)), (1.0, (245, 14
 CLOUD_OVERSAMPLE = 4
 NOTARYTOOL = "/usr/bin/xcrun"
 USAGE_STRINGS = {
-    "NSMicrophoneUsageDescription": "Freefall listens to what you ask it to do. The audio is transcribed on this Mac, and goes to your provider only in a live conversation.",
-    "NSAppleEventsUsageDescription": "Freefall asks your browser to go to the page you name, in the tab that is open.",
-    "NSAccessibilityUsageDescription": "Freefall needs Accessibility to press and type for you on this Mac, only while a command runs.",
-    "NSSpeechRecognitionUsageDescription": "Freefall transcribes your voice on this Mac.",
+    "NSMicrophoneUsageDescription": "Airflow listens to what you ask it to do. The audio is transcribed on this Mac, and goes to your provider only in a live conversation.",
+    "NSAppleEventsUsageDescription": "Airflow asks your browser to go to the page you name, in the tab that is open.",
+    "NSAccessibilityUsageDescription": "Airflow needs Accessibility to press and type for you on this Mac, only while a command runs.",
+    "NSSpeechRecognitionUsageDescription": "Airflow transcribes your voice on this Mac.",
 }
 # The same questions in Spanish: macOS shows them in the language of the person's system.
 USAGE_STRINGS_ES = {
-    "NSMicrophoneUsageDescription": "Freefall escucha lo que le pedís. El audio se transcribe en esta Mac, y va a tu proveedor solo en una conversación en vivo.",
-    "NSAppleEventsUsageDescription": "Freefall le pide a tu navegador que vaya a la página que nombrás, en la pestaña que está abierta.",
-    "NSAccessibilityUsageDescription": "Freefall necesita Accesibilidad para apretar y escribir por vos en esta Mac, solo mientras corre un pedido.",
-    "NSSpeechRecognitionUsageDescription": "Freefall transcribe tu voz en esta Mac.",
+    "NSMicrophoneUsageDescription": "Airflow escucha lo que le pedís. El audio se transcribe en esta Mac, y va a tu proveedor solo en una conversación en vivo.",
+    "NSAppleEventsUsageDescription": "Airflow le pide a tu navegador que vaya a la página que nombrás, en la pestaña que está abierta.",
+    "NSAccessibilityUsageDescription": "Airflow necesita Accesibilidad para apretar y escribir por vos en esta Mac, solo mientras corre un pedido.",
+    "NSSpeechRecognitionUsageDescription": "Airflow transcribe tu voz en esta Mac.",
 }
 
 
@@ -93,7 +93,7 @@ def image_commands(target: DmgTarget, identity: str | None, profile: str | None,
     if not identity:
         return [build]
     if profile:
-        archive = os.path.join(folder, "Freefall.zip")
+        archive = os.path.join(folder, "Airflow.zip")
         return signed_image_commands(build, (identity, profile), (APP_BUNDLE, archive))
     return [build, [CODESIGN, "--force", "--timestamp", "--sign", identity, target.dmg],
             [CODESIGN, "--verify", "--strict", target.dmg]]
@@ -255,22 +255,22 @@ def main(argv: Sequence[str] | None = None, *, identity_file: Path = IDENTITY_FI
     parser = argparse.ArgumentParser(prog="python tools/packaging/build_dmg.py",
                                      description="Build, sign and notarize the release disk image.")
     parser.add_argument("--release", default=release_version())
-    parser.add_argument("--setup-url", default=os.environ.get("FREEFALL_SETUP_URL"),
-                        help="address the app reads manifest.json from (or FREEFALL_SETUP_URL)")
+    parser.add_argument("--setup-url", default=os.environ.get("AIRFLOW_SETUP_URL"),
+                        help="address the app reads manifest.json from (or AIRFLOW_SETUP_URL)")
     parser.add_argument("--out", default=os.path.join(ROOT, "dist"))
     parser.add_argument("--dry-run", action="store_true", help="print every command and run none")
     arguments = parser.parse_args(argv)
 
     if not arguments.setup_url:
-        print("a setup address is needed: --setup-url or FREEFALL_SETUP_URL", file=sys.stderr)
+        print("a setup address is needed: --setup-url or AIRFLOW_SETUP_URL", file=sys.stderr)
         return 1
 
     identity = signing_identity(os.environ, identity_file)
-    notary_profile = os.environ.get("FREEFALL_NOTARY_PROFILE")
+    notary_profile = os.environ.get("AIRFLOW_NOTARY_PROFILE")
     if notary_profile and not identity:
         parser.error("Notarization requires a signing identity")
     out = Path(arguments.out).absolute()
-    target = DmgTarget(str(out / "dmg-settings.py"), str(out / f"Freefall-{arguments.release}.dmg"))
+    target = DmgTarget(str(out / "dmg-settings.py"), str(out / f"Airflow-{arguments.release}.dmg"))
 
     if arguments.dry_run:
         for command in command_plan(target, identity, notary_profile):

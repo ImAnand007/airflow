@@ -39,7 +39,7 @@ class NotAddressed:
 @pytest.fixture(autouse=True)
 def notes_file(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> str:
     path = str(tmp_path / "app-notes.json")
-    monkeypatch.setenv("FREEFALL_APP_NOTES", path)
+    monkeypatch.setenv("AIRFLOW_APP_NOTES", path)
     return path
 
 
@@ -143,7 +143,7 @@ def test_a_dry_run_and_an_app_without_a_name_keep_nothing(build, live) -> None:
     assert store.load() == []
 
 
-def test_speech_that_is_not_for_freefall_makes_no_rule(live) -> None:
+def test_speech_that_is_not_for_airflow_makes_no_rule(live) -> None:
     live.addressing.mode = "always"
     live.addressing.set_judge(NotAddressed(), Limits(threshold=0.5))
 
@@ -177,8 +177,8 @@ def test_nothing_runs_while_a_rule_is_still_being_said(build, text: str, lang: s
 @pytest.mark.parametrize("text", [CORRECTION, "olvidá esa regla"])
 def test_a_changed_rule_drops_what_was_learned_in_that_app(live, text: str, tmp_path: Path,
                                                            monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("FREEFALL_WORLD", "1")
-    monkeypatch.setenv("FREEFALL_WORLD_FILE", str(tmp_path / "world.yaml"))
+    monkeypatch.setenv("AIRFLOW_WORLD", "1")
+    monkeypatch.setenv("AIRFLOW_WORLD_FILE", str(tmp_path / "world.yaml"))
     store.save([replace(EDITOR, text="usar la vista de lista")])
     steps = (parse_line('press button "Save"'),)
     skills = {name: Skill(name, app, steps) for name, app in (("save", EDITOR.bundle_id), ("list", OTHER.bundle_id))}

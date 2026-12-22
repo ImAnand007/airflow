@@ -131,11 +131,11 @@ def test_a_task_marked_wrong_before_it_is_written_teaches_nothing() -> None:
 
 
 def test_with_learning_off_a_failed_task_teaches_nothing(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("FREEFALL_WORLD", "0")
+    monkeypatch.setenv("AIRFLOW_WORLD", "0")
 
     DeskSession(Desk(), Planner(UNFINISHED)).handle(REQUESTS[0][1], "en")
 
-    monkeypatch.setenv("FREEFALL_WORLD", "1")
+    monkeypatch.setenv("AIRFLOW_WORLD", "1")
     assert store.load() == World()
 
 

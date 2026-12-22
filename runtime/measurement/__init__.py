@@ -23,7 +23,7 @@ class Measurement:
     def __init__(self, store: Recorder) -> None:
         self._store = store
         self._lock = Lock()
-        self._writer = ThreadPoolExecutor(max_workers=1, thread_name_prefix="freefall-usage")
+        self._writer = ThreadPoolExecutor(max_workers=1, thread_name_prefix="airflow-usage")
         self._closed = False
         self.begin()
 

@@ -95,7 +95,7 @@ memory goes.
 ### Dependencies
 
 - `numba`, `llvmlite` and `scipy` (about 230 MB installed) are pulled by `mlx-whisper`, a
-  default dependency. Its `timing.py` imports them at module top for word timestamps Freefall
+  default dependency. Its `timing.py` imports them at module top for word timestamps Airflow
   does not use.
 - `torch`, `transformers` and `torchvision` are in the optional `full` group; `peft` is in
   `train`; `pytest`, `jiwer` and `rapidfuzz` (via `jiwer`) are development, benchmark or

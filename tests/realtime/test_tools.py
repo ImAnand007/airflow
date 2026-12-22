@@ -20,4 +20,4 @@ def test_the_session_carries_the_instructions_and_the_tools() -> None:
 
     assert setup.language == "es"
     assert setup.tools == tools.table()
-    assert "Freefall" in setup.instructions
+    assert "Airflow" in setup.instructions

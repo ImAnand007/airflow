@@ -1,6 +1,6 @@
-# Driving Freefall from another agent (MCP)
+# Driving Airflow from another agent (MCP)
 
-Freefall can be served over the Model Context Protocol so another agent, such as a coding agent,
+Airflow can be served over the Model Context Protocol so another agent, such as a coding agent,
 can observe this Mac, start a task written in text, send action lines and stop, all on the same
 executor and the same local safety rules a spoken command uses.
 
@@ -17,10 +17,10 @@ not carried out.
 ```json
 {
   "mcpServers": {
-    "freefall": {
-      "command": "/path/to/freefall/.venv/bin/python",
+    "airflow": {
+      "command": "/path/to/airflow/.venv/bin/python",
       "args": ["-m", "runtime.mcp", "--live"],
-      "cwd": "/path/to/freefall"
+      "cwd": "/path/to/airflow"
     }
   }
 }
@@ -29,32 +29,32 @@ not carried out.
 Useful options: `--live` lets the tools act, `--lang <code>` fixes the language pack in
 `data/lang` (default `auto`), and `--brain mlx|openrouter|local` chooses the planner.
 
-With `--live` the initial mode is `act`. Without it, `freefall_set_mode` cannot make actions run:
+With `--live` the initial mode is `act`. Without it, `airflow_set_mode` cannot make actions run:
 the service stays in dry-run. Reading and acting need the macOS Accessibility permission, and a
 picture also needs Screen Recording.
 
 ## Tools
 
-- `freefall_observe` (optional `include_picture`, default `false`): the app in front, its window
+- `airflow_observe` (optional `include_picture`, default `false`): the app in front, its window
   title and the accessibility elements with their ids. With `include_picture: true` it adds a
   JPEG image content block after the text when looking is enabled and the capture passes its
   checks. If the picture is withheld, the result still has only the text block.
-- `freefall_run_task` (`text`, optional `language`): starts a task the way a spoken one starts
+- `airflow_run_task` (`text`, optional `language`): starts a task the way a spoken one starts
   and returns its id at once.
-- `freefall_task_status` (`id`): one task, whether it is running and its short result once it has
+- `airflow_task_status` (`id`): one task, whether it is running and its short result once it has
   ended: `done`, `stopped`, or `failed` when it ended with an error, a refusal or a last action
   that did not happen, with the reason. A planner that finished the task after an action failed
   or went stale leaves it `done`.
-- `freefall_tasks`: every task the server knows, oldest first.
-- `freefall_act` (`lines`, optional `language`, optional `observe_after`, optional
+- `airflow_tasks`: every task the server knows, oldest first.
+- `airflow_act` (`lines`, optional `language`, optional `observe_after`, optional
   `include_picture`): action lines, exactly as a planner writes them, one per entry. See
   [Action batches](#action-batches).
-- `freefall_judge` (`question`, optional `language`): a yes or no question about the screen,
+- `airflow_judge` (`question`, optional `language`): a yes or no question about the screen,
   answered in one or two sentences.
-- `freefall_stop`: stops what is running now. It is answered while a task still runs, so it can
+- `airflow_stop`: stops what is running now. It is answered while a task still runs, so it can
   interrupt one. Unknown named arguments are ignored so a stop still reaches the task. See
   [Targets and cancellation](#targets-and-cancellation).
-- `freefall_set_mode` (`mode`): `act` runs actions, `guide` only describes what would happen,
+- `airflow_set_mode` (`mode`): `act` runs actions, `guide` only describes what would happen,
   `dry-run` checks them against the safety rules without acting.
 
 `language` is `auto` or the code of a pack in `data/lang`; any other value is rejected with
@@ -65,22 +65,22 @@ An unknown method gets `-32601`, malformed parameters `-32602`, a line that is n
 or that is nested too deeply `-32700`, a message that is not a valid JSON-RPC request `-32600` and a
 message over one mebibyte `-32700`. An action that fails, a malformed line and an unknown task
 answer with `isError: true` and the reason in its text, so the agent can correct itself; an
-unexpected handler error answers with `-32603`. When Freefall cannot start, because a permission, a
+unexpected handler error answers with `-32603`. When Airflow cannot start, because a permission, a
 guard or the local model is missing, the error says which one.
 
 ## Action batches
 
-`freefall_act` takes a non-empty `lines` array of strings. A batch runs at most `chain_lines`
+`airflow_act` takes a non-empty `lines` array of strings. A batch runs at most `chain_lines`
 entries (`12` in the shipped `data/fast.yaml`); a longer batch is rejected with `-32602` before
 any action runs. Empty arrays, non-string entries and unknown arguments are also rejected before
 acting. Every entry goes through the same executor and local risk checks as a spoken command.
 
 Without `observe_after` (the default), the result has one text block with one line per action
-outcome. Freefall stops at the first invalid line or unsuccessful action and reports outcomes
+outcome. Airflow stops at the first invalid line or unsuccessful action and reports outcomes
 through that step with `isError: true`; earlier actions remain in effect. A line returning
 `guide` or `dry_run` counts as successful, so the batch continues.
 
-With `observe_after: true`, a successful batch returns the screen after it, as `freefall_observe`
+With `observe_after: true`, a successful batch returns the screen after it, as `airflow_observe`
 does: first the action outcome text block, then the observation text block. With
 `include_picture: true` it also returns the same JPEG image block when a picture is allowed.
 `include_picture` is accepted only together with `observe_after: true`; sending it with
@@ -93,8 +93,8 @@ returned with `isError: true`,
 
 ## Targets and cancellation
 
-Each observation (`freefall_observe`, or the post-batch observation with `observe_after: true`)
-remembers the screen it returned. In `act` and `dry-run` modes, before each `freefall_act` line
+Each observation (`airflow_observe`, or the post-batch observation with `observe_after: true`)
+remembers the screen it returned. In `act` and `dry-run` modes, before each `airflow_act` line
 the server reads the screen fresh and checks the line against that target. In `guide` mode it
 reads no screen, checks nothing and reports every line as `guide`. The checks are:
 
@@ -115,12 +115,12 @@ reads no screen, checks nothing and reports every line as `guide`. The checks ar
 
 A post-batch observation replaces the remembered screen. A failed observation, a stop, a mode
 change (even to the same mode), a task or a judge call clears it. Element ids remain stale
-until the next observation. `freefall_run_task` returns before its task takes the lock, so the
+until the next observation. `airflow_run_task` returns before its task takes the lock, so the
 task clears the observation once it begins. Without `observe_after`, the remembered observation
 remains and earlier actions do not refresh it, so a later element line on a changed screen can
 fail as stale.
 
-`freefall_stop` sets the same stop flag as the double-Escape key and the takeover watcher, and
+`airflow_stop` sets the same stop flag as the double-Escape key and the takeover watcher, and
 answers `stopped` at once on the input thread without waiting for the batch or task lock. It can
 interrupt a running task or judge, and it sets the stop flag the executor checks during a batch.
 A task or a judge that arrived before the stop and is still waiting, behind a long batch for
@@ -129,18 +129,18 @@ task already starting does not finish and is `stopped` too. Starting a new task 
 clears that older stop when the task begins; a newer stop, including a repeated double Escape, is
 never cleared by a task that arrived before it.
 
-A `freefall_act` that arrives after `freefall_stop` clears that stop and runs; one that was already
+An `airflow_act` that arrives after `airflow_stop` clears that stop and runs; one that was already
 waiting when the stop arrived does not run. A stop the person raised, by double Escape or by taking
-over, is never cleared by `freefall_act`: it answers `stopped` until a new task begins.
+over, is never cleared by `airflow_act`: it answers `stopped` until a new task begins.
 
-`freefall_act` holds one lock for the whole batch and its post-batch observation. Observing, tasks
-and judging also serialize on that lock and do not interleave with a batch. `freefall_stop` and
+`airflow_act` holds one lock for the whole batch and its post-batch observation. Observing, tasks
+and judging also serialize on that lock and do not interleave with a batch. `airflow_stop` and
 `ping` are answered without waiting for it.
 
 ## Example
 
 Formatted over several lines for reading; each message is one newline-terminated line on the
-wire. A `freefall_act` call with `observe_after` and `include_picture`:
+wire. An `airflow_act` call with `observe_after` and `include_picture`:
 
 ```json
 {
@@ -148,7 +148,7 @@ wire. A `freefall_act` call with `observe_after` and `include_picture`:
   "id": 4,
   "method": "tools/call",
   "params": {
-    "name": "freefall_act",
+    "name": "airflow_act",
     "arguments": {
       "lines": ["press #1"],
       "observe_after": true,
@@ -183,12 +183,12 @@ observe.
 
 The server adds no path around the executor or `runtime/safety.py`. Sending, deleting, paying,
 typing into password fields and terminals are still decided locally: a model, and the agent
-driving this server, cannot change that policy. `freefall_act` lines go through the same risk
-checks, target verification and stop guards as a spoken command. `freefall_set_mode` selects how
+driving this server, cannot change that policy. `airflow_act` lines go through the same risk
+checks, target verification and stop guards as a spoken command. `airflow_set_mode` selects how
 the tools behave, never whether the local safety rules apply, and without `--live` actions stay
 in dry-run.
 
-`freefall_observe` and `freefall_act` with `observe_after` release a picture only when it was
+`airflow_observe` and `airflow_act` with `observe_after` release a picture only when it was
 requested, looking is enabled for the user, and the exact process, window and document still
 match right before the image leaves. Looking ships enabled (`data/fast.yaml: look.enabled: true`).
 The shipped setting `look.strict: false` skips the sensitive content and pixel text checks.

@@ -264,9 +264,9 @@ def main(argv: Sequence[str] | None = None,
     if arguments.prepare:
         return 0
 
-    identity = os.environ.get("FREEFALL_SIGN_IDENTITY")
+    identity = os.environ.get("AIRFLOW_SIGN_IDENTITY")
     if arguments.package and not identity:
-        print("--package needs FREEFALL_SIGN_IDENTITY", file=sys.stderr)
+        print("--package needs AIRFLOW_SIGN_IDENTITY", file=sys.stderr)
         return 1
     if arguments.package and not os.path.isdir(runtime):
         print(f"no prepared runtime at {runtime}", file=sys.stderr)
@@ -280,7 +280,7 @@ def main(argv: Sequence[str] | None = None,
     if identity:
         print(f"signed   {len(signed)} Mach-O files")
     else:
-        print("unsigned FREEFALL_SIGN_IDENTITY is not set: the Mach-O files are left as they are")
+        print("unsigned AIRFLOW_SIGN_IDENTITY is not set: the Mach-O files are left as they are")
 
     archive = os.path.join(work, f"runtime-{key}-{ARCH_PLATFORM}.tar.xz")
     build_archive(runtime, archive)

@@ -138,12 +138,12 @@ def test_models_folder_requires_both_parts_and_both_files(tmp_path: Path) -> Non
 
 def test_force_offline_environment_forces_flags_and_drops_overrides() -> None:
     environment = {
-        "HF_HUB_OFFLINE": "0", "TRANSFORMERS_OFFLINE": "0", "FREEFALL_CLOUD": "1",
-        "FREEFALL_MODELS_OFFLINE": "0", "FREEFALL_SELECTOR_MODEL": "hub/selector",
-        "CHE_SELECTOR_MODEL": "hub/old-selector", "FREEFALL_SELECTOR_ADAPTER": "adapters/selector",
-        "CHE_SELECTOR_ADAPTER": "adapters/old", "FREEFALL_PREFILTER": "hub/prefilter",
-        "CHE_PREFILTER": "hub/old-prefilter", "FREEFALL_K": "32", "CHE_K": "16",
-        "FREEFALL_MODELS_URL": "https://models.example.test", "CHE_MODELS_URL": "https://old.example.test",
+        "HF_HUB_OFFLINE": "0", "TRANSFORMERS_OFFLINE": "0", "AIRFLOW_CLOUD": "1",
+        "AIRFLOW_MODELS_OFFLINE": "0", "AIRFLOW_SELECTOR_MODEL": "hub/selector",
+        "CHE_SELECTOR_MODEL": "hub/old-selector", "AIRFLOW_SELECTOR_ADAPTER": "adapters/selector",
+        "CHE_SELECTOR_ADAPTER": "adapters/old", "AIRFLOW_PREFILTER": "hub/prefilter",
+        "CHE_PREFILTER": "hub/old-prefilter", "AIRFLOW_K": "32", "CHE_K": "16",
+        "AIRFLOW_MODELS_URL": "https://models.example.test", "CHE_MODELS_URL": "https://old.example.test",
         "CHE_CLOUD": "1", "CHE_MODELS_OFFLINE": "0", "KEEP": "1",
     }
 
@@ -151,7 +151,7 @@ def test_force_offline_environment_forces_flags_and_drops_overrides() -> None:
 
     assert environment == {
         "HF_HUB_OFFLINE": "1", "TRANSFORMERS_OFFLINE": "1",
-        "FREEFALL_CLOUD": "0", "FREEFALL_MODELS_OFFLINE": "1", "KEEP": "1",
+        "AIRFLOW_CLOUD": "0", "AIRFLOW_MODELS_OFFLINE": "1", "KEEP": "1",
     }
 
 
@@ -173,7 +173,7 @@ def test_other_action_shapes_are_not_a_correct_target(actions: list[Action]) -> 
 
 
 def test_target_acceptance_uses_accepted_element_labels() -> None:
-    snapshot = Snapshot(app={"name": "Freefall"}, elements=[
+    snapshot = Snapshot(app={"name": "Airflow"}, elements=[
         Element(id=1, role="AXButton", kind="button", label="Other"),
         Element(id=2, role="AXButton", kind="button", label="Help"),
     ])

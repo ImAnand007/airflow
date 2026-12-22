@@ -52,8 +52,8 @@ def world(tmp_path, monkeypatch):
     monkeypatch.setattr(models, "ROOT", str(build))
     monkeypatch.setattr(models, "LOCK", str(build / "data" / "models.lock.json"))
     monkeypatch.setattr(models, "CONFIG", str(build / "data" / "models.yaml"))
-    monkeypatch.setenv("FREEFALL_MODELS", str(tmp_path / "machine"))
-    monkeypatch.setenv("FREEFALL_MODELS_URL", "https://models.example.test")
+    monkeypatch.setenv("AIRFLOW_MODELS", str(tmp_path / "machine"))
+    monkeypatch.setenv("AIRFLOW_MODELS_URL", "https://models.example.test")
     server = PublishedFiles(published)
     client = httpx.Client(transport=httpx.MockTransport(server.handle))
     yield {"published": published, "build": build, "machine": tmp_path / "machine", "big": big,
@@ -128,7 +128,7 @@ def test_a_file_that_is_missing_at_the_address_is_an_error_that_says_so(world):
 
 
 def test_without_an_address_nothing_is_fetched_and_it_says_why(world, monkeypatch):
-    monkeypatch.delenv("FREEFALL_MODELS_URL")
+    monkeypatch.delenv("AIRFLOW_MODELS_URL")
     monkeypatch.delenv("CHE_MODELS_URL", raising=False)
     with pytest.raises(models.ModelsError, match="no address"):
         models.ensure(client=world["client"])
@@ -155,20 +155,20 @@ def test_a_build_without_a_list_has_nothing_to_fetch(world):
 
 
 def test_the_user_folder_is_the_systems_own_place_for_it(monkeypatch):
-    monkeypatch.delenv("FREEFALL_MODELS", raising=False)
+    monkeypatch.delenv("AIRFLOW_MODELS", raising=False)
     monkeypatch.delenv("CHE_MODELS", raising=False)
-    assert models.home().endswith(os.path.join("Freefall", "models"))
+    assert models.home().endswith(os.path.join("Airflow", "models"))
 
 
 def test_the_older_models_variable_still_names_the_folder(tmp_path, monkeypatch):
-    monkeypatch.delenv("FREEFALL_MODELS", raising=False)
+    monkeypatch.delenv("AIRFLOW_MODELS", raising=False)
     monkeypatch.setenv("CHE_MODELS", str(tmp_path / "old"))
     assert models.home() == str(tmp_path / "old")
 
 
 def test_a_model_fetched_into_the_older_folder_is_still_used_and_nothing_is_fetched(world, tmp_path, monkeypatch):
     import shutil
-    monkeypatch.delenv("FREEFALL_MODELS")
+    monkeypatch.delenv("AIRFLOW_MODELS")
     monkeypatch.delenv("CHE_MODELS", raising=False)
     monkeypatch.setenv("HOME", str(tmp_path / "home"))
     monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path / "home" / "share"))
@@ -216,7 +216,7 @@ def _load(rel):
 
 def test_a_light_build_needs_the_list_and_an_address(tmp_path, monkeypatch):
     b = _load("tools/packaging/build_app.py")
-    monkeypatch.delenv("FREEFALL_MODELS_URL", raising=False)
+    monkeypatch.delenv("AIRFLOW_MODELS_URL", raising=False)
     monkeypatch.delenv("CHE_MODELS_URL", raising=False)
     (tmp_path / "data").mkdir()
     assert "models.lock.json" in b.light_problems(str(tmp_path))

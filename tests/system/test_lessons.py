@@ -91,9 +91,9 @@ def test_lessons_are_off_by_default(tmp_path):
 
 def test_the_environment_turns_lessons_on_and_off(tmp_path):
     path = str(tmp_path / "settings.json")
-    assert lessons.enabled(environ={"FREEFALL_LESSONS": "1"}, path=path) is True
-    assert lessons.enabled(environ={"FREEFALL_LESSONS": "yes"}, path=path) is True
-    assert lessons.enabled(environ={"FREEFALL_LESSONS": "0"}, path=path) is False
+    assert lessons.enabled(environ={"AIRFLOW_LESSONS": "1"}, path=path) is True
+    assert lessons.enabled(environ={"AIRFLOW_LESSONS": "yes"}, path=path) is True
+    assert lessons.enabled(environ={"AIRFLOW_LESSONS": "0"}, path=path) is False
     assert lessons.enabled(environ={"CHE_LESSONS": "on"}, path=path) is True
 
 
@@ -108,7 +108,7 @@ def test_the_setting_is_the_choice_when_the_environment_is_silent(tmp_path):
 def test_the_environment_wins_over_the_setting(tmp_path):
     path = str(tmp_path / "settings.json")
     lessons.choose(True, path)
-    assert lessons.enabled(environ={"FREEFALL_LESSONS": "off"}, path=path) is False
+    assert lessons.enabled(environ={"AIRFLOW_LESSONS": "off"}, path=path) is False
 
 
 def test_choosing_leaves_the_other_settings_as_they_are(tmp_path):

@@ -15,8 +15,8 @@ REFUSED = [-0.01, 1000.01, float("nan"), float("inf"), float("-inf"), 10 ** 400,
 @pytest.fixture(autouse=True)
 def settings_path(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Path]:
     path = tmp_path / "settings.json"
-    monkeypatch.setenv("FREEFALL_SETTINGS", str(path))
-    monkeypatch.setenv("FREEFALL_CLOUD", "off")
+    monkeypatch.setenv("AIRFLOW_SETTINGS", str(path))
+    monkeypatch.setenv("AIRFLOW_CLOUD", "off")
     preferences.reset()
     yield path
     preferences.reset()

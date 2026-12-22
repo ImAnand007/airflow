@@ -179,8 +179,8 @@ def test_filesystem_failure_does_not_print_private_data(tmp_path, capsys):
 
 
 def test_rotation_keeps_the_newest_rows_and_bounded_backups(monkeypatch, tmp_path):
-    monkeypatch.setenv("FREEFALL_LOG_MAX_BYTES", "120")
-    monkeypatch.setenv("FREEFALL_LOG_BACKUPS", "2")
+    monkeypatch.setenv("AIRFLOW_LOG_MAX_BYTES", "120")
+    monkeypatch.setenv("AIRFLOW_LOG_BACKUPS", "2")
     path = tmp_path / "session.jsonl"
 
     for index in range(8):
@@ -196,8 +196,8 @@ def test_rotation_keeps_the_newest_rows_and_bounded_backups(monkeypatch, tmp_pat
 
 
 def test_rotation_does_not_follow_a_symlink_backup(monkeypatch, tmp_path):
-    monkeypatch.setenv("FREEFALL_LOG_MAX_BYTES", "120")
-    monkeypatch.setenv("FREEFALL_LOG_BACKUPS", "2")
+    monkeypatch.setenv("AIRFLOW_LOG_MAX_BYTES", "120")
+    monkeypatch.setenv("AIRFLOW_LOG_BACKUPS", "2")
     path = tmp_path / "session.jsonl"
     path.write_text("old\n" * 30, encoding="utf-8")
     victim = tmp_path / "victim.txt"
@@ -215,8 +215,8 @@ def test_rotation_does_not_follow_a_symlink_backup(monkeypatch, tmp_path):
 def test_rotation_of_a_fifo_backup_does_not_block(tmp_path, monkeypatch):
     if not hasattr(os, "mkfifo"):
         pytest.skip("FIFOs are unavailable")
-    monkeypatch.setenv("FREEFALL_LOG_MAX_BYTES", "120")
-    monkeypatch.setenv("FREEFALL_LOG_BACKUPS", "1")
+    monkeypatch.setenv("AIRFLOW_LOG_MAX_BYTES", "120")
+    monkeypatch.setenv("AIRFLOW_LOG_BACKUPS", "1")
     path = tmp_path / "session.jsonl"
     path.write_text("old\n" * 30, encoding="utf-8")
     backup = tmp_path / "session.jsonl.1"
@@ -238,8 +238,8 @@ def test_rotation_of_a_fifo_backup_does_not_block(tmp_path, monkeypatch):
 
 
 def test_stale_rotation_cleanup_leaves_unsafe_entries_alone(monkeypatch, tmp_path):
-    monkeypatch.setenv("FREEFALL_LOG_MAX_BYTES", "120")
-    monkeypatch.setenv("FREEFALL_LOG_BACKUPS", "1")
+    monkeypatch.setenv("AIRFLOW_LOG_MAX_BYTES", "120")
+    monkeypatch.setenv("AIRFLOW_LOG_BACKUPS", "1")
     path = tmp_path / "session.jsonl"
     path.write_text("old\n" * 30, encoding="utf-8")
     victim = tmp_path / "victim.txt"

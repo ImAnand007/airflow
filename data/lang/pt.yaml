@@ -44,7 +44,7 @@ langid_words: [o, a, um, uma, de, para, e, 'no', na, em, por, com, é, isto, meu
 readout_question: "Qual valor devo alterar e qual deve ser o valor final?"
 answers:
   no_evidence: 'a tela não mostra o que foi afirmado: talvez seja preciso ler ou olhar primeiro'
-wake: [ei freefall, hey freefall]
+wake: [ei airflow, hey airflow]
 fast:
   hearing_question: "Pode repetir o nome?"
   topic_modifiers: ["esse", "essa", "este", "esta", "aquele", "aquela"]

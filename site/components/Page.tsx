@@ -88,7 +88,7 @@ export function Page({ lang }: { lang: Lang }) {
       <footer className="foot" data-part="footer">
         <Lockup small />
         <p>
-          ©2026 Freefall · {copy.foot} · <a href={REPO_URL}>{copy.github}</a>
+          ©2026 Airflow · {copy.foot} · <a href={REPO_URL}>{copy.github}</a>
         </p>
       </footer>
     </div>

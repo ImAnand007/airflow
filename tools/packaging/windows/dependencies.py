@@ -67,7 +67,7 @@ def install_packages(root: str, site_packages: str,
     """
     requirements = export_requirements(root, run=run)
 
-    with tempfile.TemporaryDirectory(prefix="freefall-windows-") as folder:
+    with tempfile.TemporaryDirectory(prefix="airflow-windows-") as folder:
         request = os.path.join(folder, REQUIREMENTS_FILE)
         with open(request, "w", encoding="utf-8") as file:
             file.write(requirements)

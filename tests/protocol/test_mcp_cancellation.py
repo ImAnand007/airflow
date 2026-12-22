@@ -138,7 +138,7 @@ def test_a_task_stopped_while_queued_behind_a_batch_never_starts(stop_factory: C
 
     def run_batch() -> None:
         outcomes.append(build_tools(facade).call({
-            "name": "freefall_act",
+            "name": "airflow_act",
             "arguments": {"lines": ["press #1"]},
         }))
 

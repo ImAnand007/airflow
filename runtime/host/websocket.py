@@ -216,14 +216,14 @@ def _decode_message(message: object) -> str:
 
 @cache
 def _redirect_delegate_type(base_class: type) -> type:
-    class FreefallRedirectDelegate(base_class):
+    class AirflowRedirectDelegate(base_class):
         def URLSession_task_willPerformHTTPRedirection_newRequest_completionHandler_(
             self, session: object, task: object, response: object, new_request: object,
             completion_handler: Callable[[object | None], None],
         ) -> None:
             completion_handler(None)
 
-    return FreefallRedirectDelegate
+    return AirflowRedirectDelegate
 
 
 def open_with_foundation(foundation: object, url: str, headers: Mapping[str, str]) -> Socket:

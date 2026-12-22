@@ -8,7 +8,7 @@ from runtime.safety import Risk
 from runtime.server import WireConfirmer
 
 ROOT = Path(__file__).resolve().parent.parent.parent
-SCHEMA = json.loads((ROOT / "protocol" / "freefall-protocol.v1.json").read_text(encoding="utf-8"))
+SCHEMA = json.loads((ROOT / "protocol" / "airflow-protocol.v1.json").read_text(encoding="utf-8"))
 
 
 def test_board_is_a_known_risk_without_changing_the_existing_risks() -> None:

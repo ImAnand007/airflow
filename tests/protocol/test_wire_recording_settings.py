@@ -18,8 +18,8 @@ def clean_preferences():
 @pytest.fixture
 def settings_path(tmp_path, monkeypatch):
     path = tmp_path / "settings.json"
-    monkeypatch.setenv("FREEFALL_SETTINGS", str(path))
-    monkeypatch.setenv("FREEFALL_CLOUD", "off")
+    monkeypatch.setenv("AIRFLOW_SETTINGS", str(path))
+    monkeypatch.setenv("AIRFLOW_CLOUD", "off")
     return path
 
 

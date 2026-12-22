@@ -1,6 +1,6 @@
 mod support;
 
-use freefall_wire::{WireError, decode_event};
+use airflow_wire::{WireError, decode_event};
 use serde_json::Value;
 
 fn encoded(record: &str) -> Value {

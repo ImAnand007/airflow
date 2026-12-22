@@ -42,16 +42,16 @@ def test_settings_defaults_on_missing_broken_or_unknown(tmp_path):
 
 
 def test_settings_path_prefers_the_environment_and_the_home_folder(tmp_path, monkeypatch):
-    monkeypatch.setenv("FREEFALL_SETTINGS", str(tmp_path / "env.json"))
+    monkeypatch.setenv("AIRFLOW_SETTINGS", str(tmp_path / "env.json"))
     assert activation.settings_path() == str(tmp_path / "env.json")
-    monkeypatch.delenv("FREEFALL_SETTINGS")
+    monkeypatch.delenv("AIRFLOW_SETTINGS")
     monkeypatch.delenv("CHE_SETTINGS", raising=False)
     monkeypatch.setenv("HOME", str(tmp_path))
-    assert activation.settings_path() == str(tmp_path / "Library/Application Support/Freefall/settings.json")
+    assert activation.settings_path() == str(tmp_path / "Library/Application Support/Airflow/settings.json")
 
 
 def test_the_older_settings_variable_still_names_the_file(tmp_path, monkeypatch):
-    monkeypatch.delenv("FREEFALL_SETTINGS", raising=False)
+    monkeypatch.delenv("AIRFLOW_SETTINGS", raising=False)
     monkeypatch.setenv("CHE_SETTINGS", str(tmp_path / "old.json"))
 
     assert activation.settings_path() == str(tmp_path / "old.json")

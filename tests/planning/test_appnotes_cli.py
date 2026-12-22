@@ -8,7 +8,7 @@ from runtime.appnotes.schema import AppNote
 @pytest.fixture
 def notes_file(tmp_path, monkeypatch):
     path = tmp_path / "app-notes.json"
-    monkeypatch.setenv("FREEFALL_APP_NOTES", str(path))
+    monkeypatch.setenv("AIRFLOW_APP_NOTES", str(path))
     return path
 
 

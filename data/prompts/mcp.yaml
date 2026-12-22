@@ -1,37 +1,37 @@
 # What an MCP client is told about each tool. The server reads these descriptions in
 # runtime/mcp/tools.py; the JSON schemas of the arguments live there too.
 tools:
-  freefall_observe:
+  airflow_observe:
     description: >-
       Show what is in front on this Mac: the app, the title of its window and the elements of
       the accessibility tree with the ids that actions use. Set include_picture to also get a
       picture of the window, when looking is on.
-  freefall_run_task:
+  airflow_run_task:
     description: >-
       Start a task the way a spoken one is started, in text, and return its id at once. Poll
-      freefall_task_status for the outcome, and freefall_stop to end it.
-  freefall_task_status:
+      airflow_task_status for the outcome, and airflow_stop to end it.
+  airflow_task_status:
     description: >-
       Read one task by id: whether it is running and its short result once it has ended.
-  freefall_tasks:
+  airflow_tasks:
     description: >-
       List the tasks the server knows, oldest first, with their status and short result.
-  freefall_act:
+  airflow_act:
     description: >-
       Send action lines, exactly as the voice loop writes them, one per entry. Every line goes
       through the same executor and the same local safety rules as a spoken command. The batch
       stops at the first invalid line or unsuccessful action. Set observe_after to also return
       the screen as it is after the batch, when every line succeeded; include_picture is only
       allowed with observe_after and also returns a picture of the window, when looking is on.
-  freefall_judge:
+  airflow_judge:
     description: >-
       Ask a yes or no question about what is on screen and get the answer in one or two
       sentences.
-  freefall_stop:
+  airflow_stop:
     description: >-
       Stop the task that is running now. It is answered while the task is still running, so
       it can interrupt one.
-  freefall_set_mode:
+  airflow_set_mode:
     description: >-
       Choose how the tools behave: act runs actions, guide only describes what would happen,
       dry-run checks them against the safety rules without acting.

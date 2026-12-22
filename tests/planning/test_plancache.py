@@ -345,17 +345,17 @@ def test_a_malformed_entry_is_skipped_not_fatal(tmp_path):
 
 
 def test_the_path_is_the_argument_then_the_environment(tmp_path, monkeypatch):
-    monkeypatch.setenv("FREEFALL_PLANS", str(tmp_path / "env.json"))
+    monkeypatch.setenv("AIRFLOW_PLANS", str(tmp_path / "env.json"))
     assert plancache.PlanCache().path == str(tmp_path / "env.json")
     assert plancache.PlanCache(str(tmp_path / "given.json")).path == str(tmp_path / "given.json")
-    monkeypatch.delenv("FREEFALL_PLANS")
+    monkeypatch.delenv("AIRFLOW_PLANS")
     monkeypatch.delenv("CHE_PLANS", raising=False)
     monkeypatch.setenv("HOME", str(tmp_path))
-    assert plancache.PlanCache().path == str(tmp_path / "Library/Application Support/Freefall/plans.json")
+    assert plancache.PlanCache().path == str(tmp_path / "Library/Application Support/Airflow/plans.json")
 
 
 def test_the_older_plans_variable_still_names_the_file(tmp_path, monkeypatch):
-    monkeypatch.delenv("FREEFALL_PLANS", raising=False)
+    monkeypatch.delenv("AIRFLOW_PLANS", raising=False)
     monkeypatch.setenv("CHE_PLANS", str(tmp_path / "old.json"))
 
     assert plancache.PlanCache().path == str(tmp_path / "old.json")

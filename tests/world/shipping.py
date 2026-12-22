@@ -55,6 +55,6 @@ def ship(monkeypatch: pytest.MonkeyPatch, folder: Path, *files: str, interface: 
 
     names = {"WORLD_FILE": "world.yaml", "WORLD_BASE": "base", "APP_NOTES": "notes.json"}
     for variable, name in names.items():
-        monkeypatch.setenv(f"FREEFALL_{variable}", str(folder / name))
-    monkeypatch.setenv("FREEFALL_WORLD", "1")
-    monkeypatch.setenv("FREEFALL_WORLD_INTERFACE", interface)
+        monkeypatch.setenv(f"AIRFLOW_{variable}", str(folder / name))
+    monkeypatch.setenv("AIRFLOW_WORLD", "1")
+    monkeypatch.setenv("AIRFLOW_WORLD_INTERFACE", interface)

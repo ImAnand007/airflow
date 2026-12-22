@@ -154,7 +154,7 @@ def post(event: object, pid: int | None = None) -> None:
 
 
 def is_ours(event: object) -> bool:
-    """Recognize events tagged by Freefall."""
+    """Recognize events tagged by Airflow."""
     bridge = _bridge()
     return int(bridge.CGEventGetIntegerValueField(event, bridge.kCGEventSourceUserData)) == MAGIC
 
@@ -257,7 +257,7 @@ def _release_mouse() -> None:
 
 
 def release_owned() -> int:
-    """Release only inputs held by Freefall during a takeover."""
+    """Release only inputs held by Airflow during a takeover."""
     global _OWNED_MOUSE
     with _OWNED_LOCK:
         codes = sorted(_OWNED_CODES | _OWNED_MODIFIERS)

@@ -1,4 +1,4 @@
-# Freefall status snapshot (18 December 2026)
+# Airflow status snapshot (18 December 2026)
 
 These historical measurements, open issues and evaluation notes describe the project on
 18 December 2026. Later changes can affect every result. Use the [roadmap](ROADMAP.md) for
@@ -106,7 +106,7 @@ issues and the automated checks that cover them.
   absent from this checkout ([RELEASING.md](RELEASING.md)). This was the largest gap to a real
   product.
 - **Command line and size**: the typed path `python -m runtime --text` can use an explicitly named
-  cloud planner (`--brain openrouter` or `FREEFALL_BRAIN`), but it builds no automatic
+  cloud planner (`--brain openrouter` or `AIRFLOW_BRAIN`), but it builds no automatic
   cloud-escalation session, which lives in the service path. `runtime/live.py`, `runtime/session.py`
   and `runtime/executor.py` exceed the 300-line cap in [CODE.md](CODE.md) and remain in the size
   baseline (`tools/checks/sizes.json`).

@@ -241,7 +241,7 @@ class Watch:
         self._spawn()
 
     def _spawn(self) -> None:
-        threading.Thread(target=self.check, name="freefall-capture-probe", daemon=True).start()
+        threading.Thread(target=self.check, name="airflow-capture-probe", daemon=True).start()
 
     def check(self) -> None:
         """Probe once and warn the client, once per message, when the screen cannot be captured."""

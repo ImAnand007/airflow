@@ -123,7 +123,7 @@ def main(arguments: Sequence[str] | None = None) -> int:
     """Replay candidate plans or audit the fixtures. Never start a model or a real app."""
     parser = _parser()
     options = parser.parse_args(arguments)
-    os.environ["FREEFALL_WORLD"] = "0"       # made-up tasks neither use nor teach what this Mac has learned
+    os.environ["AIRFLOW_WORLD"] = "0"       # made-up tasks neither use nor teach what this Mac has learned
     if options.quick:
         return _quick(parser, options)
 

@@ -80,7 +80,7 @@ def make_context(tmp_path: Path, fake: FakeTools | None = None, *, image: Path |
     harness.parent.mkdir(parents=True, exist_ok=True)
     harness.write_text("", encoding="utf-8")
     if image is None:
-        image = tmp_path / "Freefall-0.2.0-offline.dmg"
+        image = tmp_path / "Airflow-0.2.0-offline.dmg"
         image.write_bytes(b"disk image")
     parent = tmp_path / "scratch"
     parent.mkdir(exist_ok=True)
@@ -106,7 +106,7 @@ def test_successful_verification_runs_exact_commands(tmp_path: Path, capsys: pyt
                               "-nobrowse", "-noautoopen", "-mountpoint", str(mountpoint)]
     assert tools.calls[2] == [verify_offline_dmg.CODESIGN, "--verify", "--strict", str(app)]
     assert compile_command[:10] == [verify_offline_dmg.SWIFTC, "-swift-version", "6", "-parse-as-library",
-                                   "-package-name", "Freefall", "-module-cache-path",
+                                   "-package-name", "Airflow", "-module-cache-path",
                                    str(tools.workspace / verify_offline_dmg.MODULE_CACHE_NAME),
                                    "-target", "arm64-apple-macos14.0"]
     assert compile_command[10:-2] == [str(path) for path in sources] + [
@@ -126,7 +126,7 @@ def test_harness_runs_with_restricted_offline_environment_and_no_shell(tmp_path:
     assert all(options["shell"] is False and float(str(options["timeout"])) > 0 for options in tools.options)
     harness_environment = tools.options[4]["env"]
     assert harness_environment == {
-        "FREEFALL_CLOUD": "0", "HF_HUB_OFFLINE": "1", "FREEFALL_MODELS_OFFLINE": "1",
+        "AIRFLOW_CLOUD": "0", "HF_HUB_OFFLINE": "1", "AIRFLOW_MODELS_OFFLINE": "1",
         "HOME": str(tools.workspace / verify_offline_dmg.HOME_NAME),
         "TMPDIR": str(tools.workspace / verify_offline_dmg.TEMPORARY_NAME),
     }
@@ -286,8 +286,8 @@ def test_dry_run_prints_the_plan_without_running_or_creating_a_workspace(
     assert commands[4] == [str(planned / verify_offline_dmg.BINARY_NAME),
                            str(planned / verify_offline_dmg.MOUNT_NAME / verify_offline_dmg.APP_NAME)]
     assert commands[5][1:] == ["detach", str(planned / verify_offline_dmg.MOUNT_NAME)]
-    assert "FREEFALL_CLOUD=0" in output and "HF_HUB_OFFLINE=1" in output
-    assert "FREEFALL_MODELS_OFFLINE=1" in output
+    assert "AIRFLOW_CLOUD=0" in output and "HF_HUB_OFFLINE=1" in output
+    assert "AIRFLOW_MODELS_OFFLINE=1" in output
     assert f"TMPDIR={shlex.quote(str(planned / verify_offline_dmg.TEMPORARY_NAME))}" in output
 
 

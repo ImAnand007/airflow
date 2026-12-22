@@ -48,7 +48,7 @@ class _PathModule(Protocol):
 
 
 def default_path() -> str:
-    """Where recall lives when no path is given: FREEFALL_RECALL, else the app-support file."""
+    """Where recall lives when no path is given: AIRFLOW_RECALL, else the app-support file."""
     chosen = environment.variable("RECALL")
     return os.path.expanduser(chosen) if chosen else support.user_file(FILE_NAME)
 

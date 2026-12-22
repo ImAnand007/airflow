@@ -109,7 +109,7 @@ def test_a_malformed_step_is_not_skipped_ahead_to_a_later_action(tmp_path):
 
 
 def test_the_path_is_the_argument_then_the_environment(tmp_path, monkeypatch):
-    monkeypatch.setenv("FREEFALL_ROUTINES", str(tmp_path / "env.json"))
+    monkeypatch.setenv("AIRFLOW_ROUTINES", str(tmp_path / "env.json"))
 
     assert store.RoutineStore().path == str(tmp_path / "env.json")
     assert store.RoutineStore(str(tmp_path / "given.json")).path == str(tmp_path / "given.json")

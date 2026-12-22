@@ -2,31 +2,31 @@
 import PackageDescription
 
 let package = Package(
-    name: "Freefall",
+    name: "Airflow",
     platforms: [.macOS(.v14)],
     products: [
-        .executable(name: "Freefall", targets: ["Freefall"]),
-        .executable(name: "FreefallSnapshots", targets: ["FreefallSnapshots"]),
-        .library(name: "FreefallProtocol", targets: ["FreefallProtocol"]),
-        .library(name: "FreefallCore", targets: ["FreefallCore"]),
-        .library(name: "FreefallSetup", targets: ["FreefallSetup"]),
-        .library(name: "FreefallUI", targets: ["FreefallUI"]),
+        .executable(name: "Airflow", targets: ["Airflow"]),
+        .executable(name: "AirflowSnapshots", targets: ["AirflowSnapshots"]),
+        .library(name: "AirflowProtocol", targets: ["AirflowProtocol"]),
+        .library(name: "AirflowCore", targets: ["AirflowCore"]),
+        .library(name: "AirflowSetup", targets: ["AirflowSetup"]),
+        .library(name: "AirflowUI", targets: ["AirflowUI"]),
     ],
     targets: [
-        .executableTarget(name: "Freefall", dependencies: ["FreefallCore", "FreefallProtocol", "FreefallUI", "FreefallSetup"]),
-        .executableTarget(name: "FreefallSnapshots", dependencies: ["FreefallUI", "FreefallCore", "FreefallProtocol", "FreefallSetup"]),
-        .target(name: "FreefallSetup"),
-        .testTarget(name: "FreefallTests", dependencies: ["Freefall", "FreefallUI"]),
-        .testTarget(name: "FreefallSetupTests", dependencies: ["FreefallSetup"]),
-        .target(name: "FreefallProtocol"),
-        .target(name: "FreefallCore", dependencies: ["FreefallProtocol"]),
+        .executableTarget(name: "Airflow", dependencies: ["AirflowCore", "AirflowProtocol", "AirflowUI", "AirflowSetup"]),
+        .executableTarget(name: "AirflowSnapshots", dependencies: ["AirflowUI", "AirflowCore", "AirflowProtocol", "AirflowSetup"]),
+        .target(name: "AirflowSetup"),
+        .testTarget(name: "AirflowTests", dependencies: ["Airflow", "AirflowUI"]),
+        .testTarget(name: "AirflowSetupTests", dependencies: ["AirflowSetup"]),
+        .target(name: "AirflowProtocol"),
+        .target(name: "AirflowCore", dependencies: ["AirflowProtocol"]),
         .target(
-            name: "FreefallUI", dependencies: ["FreefallCore", "FreefallProtocol", "FreefallSetup"],
+            name: "AirflowUI", dependencies: ["AirflowCore", "AirflowProtocol", "AirflowSetup"],
             resources: [.copy("../../Resources/Onboarding")]
         ),
-        .testTarget(name: "FreefallUITests", dependencies: ["FreefallUI"]),
-        .testTarget(name: "FreefallCoreTests", dependencies: ["FreefallCore"]),
-        .testTarget(name: "FreefallProtocolTests", dependencies: ["FreefallProtocol"]),
+        .testTarget(name: "AirflowUITests", dependencies: ["AirflowUI"]),
+        .testTarget(name: "AirflowCoreTests", dependencies: ["AirflowCore"]),
+        .testTarget(name: "AirflowProtocolTests", dependencies: ["AirflowProtocol"]),
     ],
     swiftLanguageModes: [.v6]
 )

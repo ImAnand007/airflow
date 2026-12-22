@@ -10,7 +10,7 @@ def signed_image_commands(
     identity, profile = signing
     bundle, archive = application
     image = build[-1]
-    keychain = os.environ.get("FREEFALL_KEYCHAIN") or None
+    keychain = os.environ.get("AIRFLOW_KEYCHAIN") or None
     keychain_options = ["--keychain", keychain] if keychain else []
     submit = ["/usr/bin/xcrun", "notarytool", "submit"]
     options = ["--keychain-profile", profile, *keychain_options, "--wait"]

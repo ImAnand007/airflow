@@ -76,7 +76,7 @@ class Settings:
 
 
 def settings_path() -> str:
-    """Where the settings live: `FREEFALL_SETTINGS`, else the app-support file."""
+    """Where the settings live: `AIRFLOW_SETTINGS`, else the app-support file."""
     chosen = environment.variable("SETTINGS")
 
     return os.path.expanduser(chosen) if chosen else support.user_file(FILE_NAME)

@@ -34,7 +34,7 @@ APPS = (wire.LearnedApp("Finder", 2), wire.LearnedApp(OTHER, 1), wire.LearnedApp
 @pytest.fixture
 def folder(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Path]:
     ship(monkeypatch, tmp_path)
-    monkeypatch.setenv("FREEFALL_ME", str(tmp_path / "me.yaml"))
+    monkeypatch.setenv("AIRFLOW_ME", str(tmp_path / "me.yaml"))
     me.reload()
     store.save(KNOWN)
     yield tmp_path

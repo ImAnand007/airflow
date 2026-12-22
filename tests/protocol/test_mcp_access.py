@@ -54,10 +54,10 @@ def test_queued_mcp_requests_run_untrusted_on_the_worker_thread() -> None:
 
     try:
         streams.feed({"jsonrpc": "2.0", "id": 1, "method": "tools/call",
-                      "params": {"name": "freefall_run_task", "arguments": {"text": "open the notes"}}})
+                      "params": {"name": "airflow_run_task", "arguments": {"text": "open the notes"}}})
         assert facade.running.wait(2.0)
         streams.feed({"jsonrpc": "2.0", "id": 2, "method": "tools/call",
-                      "params": {"name": "freefall_judge", "arguments": {"question": "is it open"}}})
+                      "params": {"name": "airflow_judge", "arguments": {"question": "is it open"}}})
         assert not streams.messages()
         facade.release.set()
         streams.wait_for(lambda message: message.get("id") == 1)

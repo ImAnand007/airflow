@@ -39,7 +39,7 @@ langid_words: [og, en, et, af, til, i, på, for, med, er, det, min, mig, dig, å
 readout_question: "Hvilken værdi skal ændres, og hvad skal den være?"
 answers:
   no_evidence: 'skærmen viser ikke det, der blev påstået: den skal måske læses eller ses først'
-wake: [hey freefall]
+wake: [hey airflow]
 fast:
   hearing_question: "Kan du gentage navnet?"
   topic_modifiers: ["denne", "dette"]

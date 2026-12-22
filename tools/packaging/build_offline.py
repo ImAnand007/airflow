@@ -21,14 +21,14 @@ from tools.packaging.payload import stage_payload, validate_payload
 from tools.packaging.release import ROOT, release_version
 from tools.packaging.version import VERSION_PATTERN, ReleaseValidationError
 
-BUNDLED_PAYLOAD_KEY = "FreefallBundledPayload"
+BUNDLED_PAYLOAD_KEY = "AirflowBundledPayload"
 PAYLOAD_COMPONENTS = ("Contents", "Resources", "Payload")
 SETTINGS_NAME = "dmg-settings.py"
 BACKGROUND_NAME = "background.png"
 SIZES_NAME = "sizes.json"
 STAGED_FILE_MODE = 0o644
-TEMP_PREFIX = "freefall-offline-"
-STAGING_PREFIX = ".freefall-offline-"
+TEMP_PREFIX = "airflow-offline-"
+STAGING_PREFIX = ".airflow-offline-"
 PayloadValidator = Callable[[Path, str], None]
 PayloadStager = Callable[[Path, Path, str], dict[str, int] | None]
 Runner = Callable[..., subprocess.CompletedProcess[str]]
@@ -69,7 +69,7 @@ def validate_release(release: str) -> None:
 
 def offline_dmg_name(release: str) -> str:
     """The disk image file name for an offline build."""
-    return f"Freefall-{release}-offline.dmg"
+    return f"Airflow-{release}-offline.dmg"
 
 
 def retarget_app_command(command: Sequence[str], app: str) -> list[str]:
@@ -214,7 +214,7 @@ def run_dry_plan(request: OfflineRequest, dependencies: OfflineDependencies) -> 
         print(error, file=sys.stderr)
         return 1
 
-    planned_folder = Path(tempfile.gettempdir()) / "freefall-offline"
+    planned_folder = Path(tempfile.gettempdir()) / "airflow-offline"
     planned_app = planned_folder / build_dmg.APP_NAME
     settings = planned_folder / SETTINGS_NAME
     target = request.out / offline_dmg_name(request.release)

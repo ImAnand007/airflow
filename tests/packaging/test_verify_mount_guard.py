@@ -70,7 +70,7 @@ def make_context(tmp_path: Path, tools: FakeMountTools) -> verify_offline_dmg.Co
     harness = root / verify_offline_dmg.HARNESS_SOURCE
     harness.parent.mkdir(parents=True)
     harness.write_text("", encoding="utf-8")
-    image = tmp_path / "Freefall-0.2.0-offline.dmg"
+    image = tmp_path / "Airflow-0.2.0-offline.dmg"
     image.write_bytes(b"disk image")
     parent = tmp_path / "scratch"
     parent.mkdir()

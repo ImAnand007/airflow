@@ -44,7 +44,7 @@ apps:
 
 @pytest.fixture
 def folder(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Path]:
-    monkeypatch.setenv("FREEFALL_ME", str(tmp_path / "me.yaml"))
+    monkeypatch.setenv("AIRFLOW_ME", str(tmp_path / "me.yaml"))
     (tmp_path / "me.yaml").write_text("name: Ana Gomez\n", encoding="utf-8")
     (tmp_path / "learned.yaml").write_text(LEARNED, encoding="utf-8")
     me.reload()
@@ -85,7 +85,7 @@ def test_what_one_mac_learned_runs_a_first_task_on_another(folder: Path, monkeyp
     in_spanish.handle("creá una carpeta llamada Viajes en Notes", "es")
     os.replace(folder / "world.yaml", folder / "learned.yaml")
     (folder / "release").mkdir()
-    monkeypatch.setenv("FREEFALL_WORLD_BASE", str(folder / "release"))
+    monkeypatch.setenv("AIRFLOW_WORLD_BASE", str(folder / "release"))
 
     assert main([str(folder / "learned.yaml"), "Notes", str(folder / "release" / "notes.yaml"), "--wins", "2",
                  "--macos", "26.2"]) == 0

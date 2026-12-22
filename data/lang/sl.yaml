@@ -40,7 +40,7 @@ langid_words: [in, je, na, za, z, v, od, do, se, da, ne, moj, ti, to, odpri, pre
 readout_question: "Katero vrednost naj spremenim in na koliko?"
 answers:
   no_evidence: 'zaslon ne prikazuje navedenega: najprej ga je morda treba prebrati ali pogledati'
-wake: [hej freefall]
+wake: [hej airflow]
 fast:
   hearing_question: "Lahko ponoviš ime?"
   topic_modifiers: ["ta", "to", "tem"]

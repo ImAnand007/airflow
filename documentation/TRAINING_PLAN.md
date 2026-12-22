@@ -9,13 +9,13 @@ Mac. Estimates are labeled as such.
 A single small model that receives words as they are spoken, the screen, and the result of its own
 actions, and in one pass, without generating text, outputs: not yet, cancel, or an action with its
 coordinates, key, or scroll amount. This is the design described by the third-party prototype in
-section 12 of [RESEARCH.md](RESEARCH.md). In Freefall it would enter first as one stage of the
+section 12 of [RESEARCH.md](RESEARCH.md). In Airflow it would enter first as one stage of the
 cascade (the "local eye" for clicks, drags and sliders on drawn elements), not as a replacement for
 rules.
 
 ## 2. Base models
 
-| Model | Parameters | License | What it is | Fit for Freefall |
+| Model | Parameters | License | What it is | Fit for Airflow |
 |---|---:|---|---|---|
 | `Qwen/Qwen3.5-2B` | 2.27 B | Apache-2.0 | General vision and language, February 2026; a `-Base` variant exists | **Recommended base** |
 | `Qwen/Qwen3.5-4B` | 4.66 B | Apache-2.0 | Same, larger | Second option if the 2B model is not enough |
@@ -30,7 +30,7 @@ The LFM Open License v1.0 for `d1-2B` (read on 18 December 2026) is the Apache 2
 on commercial use. You may use, modify and redistribute it free of charge, and commercial use is
 allowed while the user bills less than US$10 million per year; above that, commercial use of the
 model or a derivative work is not licensed. It is free for most users. It is not a permissive
-license under the project rule, because a large company using Freefall with that model would need
+license under the project rule, because a large company using Airflow with that model would need
 an agreement with Liquid AI, and the condition travels with the weights and with anything derived
 from them. Three paths: keep the rule; offer the model as an optional download with its notice,
 keeping the default path permissive; or use it only for measurement. This is not legal advice.
@@ -40,7 +40,7 @@ measurement shows it performs better than the Qwen path, the project adopts it. 
 distributed, or if anything trained on top of it is distributed, the obligations are to include a
 copy of its license, preserve its notices, state what was modified, and state in the README that
 the model has a commercial-use limit for companies with annual revenue of US$10 million or more.
-Freefall's code license does not change.
+Airflow's code license does not change.
 
 Why Qwen3.5-2B if measurement does not favor `d1-2B`: permissive license (project rule), already
 quantized in `models/`, the family most interface models were trained on, and 2B fits comfortably in
@@ -69,7 +69,7 @@ the hardware it ran on.
 The hard part. Each example is: what was said up to that moment, what was visible, and the correct
 action at that moment (almost always "not yet").
 
-1. **Accessibility as teacher** (what is not as readily available elsewhere). Freefall already reads
+1. **Accessibility as teacher** (what is not as readily available elsewhere). Airflow already reads
    the frame and name of every control from any app. One screenshot plus that reading is a free
    labeled example: "press Export" -> the center of that frame. On system apps with test content
    and public sites; never on the user's screen.

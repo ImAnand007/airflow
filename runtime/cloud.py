@@ -2,19 +2,19 @@
 
 Nothing leaves the Mac by accident, and nothing has to be set up in a terminal either. In order:
 
-1. `FREEFALL_CLOUD` in the environment decides when it is set: 1/true/yes/on/auto, or 0/false/no/off.
+1. `AIRFLOW_CLOUD` in the environment decides when it is set: 1/true/yes/on/auto, or 0/false/no/off.
 2. Otherwise the user's choice, kept in the settings file (the menu's "Automatic" or "Only on
    this Mac"): `"cloud": true` or `false`.
 3. Otherwise, when the user never chose: yes if they named an account (the `account` setting or
-   `FREEFALL_PLANNER`, "claude" for example). The Mac app requires that choice. The CLI also accepts
-   a key for it in Freefall's own keychain entry (`python -m runtime.secrets OPENROUTER_API_KEY`), which
+   `AIRFLOW_PLANNER`, "claude" for example). The Mac app requires that choice. The CLI also accepts
+   a key for it in Airflow's own keychain entry (`python -m runtime.secrets OPENROUTER_API_KEY`), which
    is something done on purpose, for this. A key that is merely present in a shell's environment is
    not consent.
 
 Which planner the request goes to is the `account` setting (runtime/providers): "auto" (the first
 available of a stored key, claude, chatgpt), any vendor of data/providers.yaml ("key", "gemini",
 "groq", "ollama", ...), a vendor with its model ("groq:some-model"), "claude", "chatgpt" or "none".
-The old `planner` setting and `FREEFALL_PLANNER` still work as aliases (openrouter is key, codex is
+The old `planner` setting and `AIRFLOW_PLANNER` still work as aliases (openrouter is key, codex is
 chatgpt).
 """
 from __future__ import annotations
@@ -84,7 +84,7 @@ def allowed(environ=None, path: str | None = None, key_stored=None) -> bool:
     if not is_known_account(account) or account == "none":
         return False
     if account != "auto":
-        # Naming an account (in the settings or FREEFALL_PLANNER) is choosing a planner, which is what
+        # Naming an account (in the settings or AIRFLOW_PLANNER) is choosing a planner, which is what
         # consent is here. "auto" is not a choice: it still needs a stored key, as before.
         return True
     if environment.variable("REQUIRE_ACCOUNT_CHOICE", env) == "1":
@@ -143,7 +143,7 @@ def choose_account(account: str, path: str | None = None, *, enabled: bool | Non
 
 def planner_name(environ=None, path: str | None = None) -> str:
     """Which account the user chose for what the Mac cannot resolve: "auto" (the default), a vendor
-    of data/providers.yaml, "key", "claude", "chatgpt" or "none". `FREEFALL_PLANNER`, else `account`
+    of data/providers.yaml, "key", "claude", "chatgpt" or "none". `AIRFLOW_PLANNER`, else `account`
     in the settings, else the older `planner` key; the old names are read as aliases (openrouter is
     key, codex is chatgpt)."""
     env = os.environ if environ is None else environ

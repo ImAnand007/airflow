@@ -19,7 +19,7 @@ def respond(command: LiveCommand, text: str, lang: str) -> str | None:
     """Keep or forget a rule of the app in front, from the user's own words.
 
     Returns:
-        What to tell the user, "" when the words were not for Freefall, or None for any other sentence.
+        What to tell the user, "" when the words were not for Airflow, or None for any other sentence.
     """
     rule = spoken.rule(text, lang)
     if rule is None and not spoken.forgets(text, lang):
