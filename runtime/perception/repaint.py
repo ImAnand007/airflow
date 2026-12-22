@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING
 from .. import linebreaks, strictness
 from ..actions import Action
 from ..binding import is_same_title
+from ..ownstep import POINT_VERBS, are_clicks_on_points, can_redraw_place
 from ..picturebudget import PictureContext, take_context
 from ..risklabels import writes_a_document
 from ..snapshot import Element, Snapshot
@@ -17,7 +18,6 @@ if TYPE_CHECKING:
     from .watch import Watch
 
 CLICKS = frozenset({"press", "open", "menu"})
-AFTER_A_CLICK = frozenset({"press", "menu"})
 LINE_KINDS = frozenset({"textfield", "combobox", "searchfield"})
 KEYBOARD_VERBS = frozenset({"type", "paste", "key"})
 
@@ -28,12 +28,13 @@ class Repaint:
     is_open_point: Callable[[Action, Snapshot, list[float] | None], bool] | None = None
 
     def keeps_point(self, last: Action | None, action: Action, snapshot: Snapshot, origin: list[float] | None) -> bool:
-        """Whether the click on a point that ran just before can be what redrew this one, still open to a click."""
-        return follows_a_click(last, action) and self.is_open_to(action, snapshot, origin)
+        """Whether the step that ran just before can be what redrew this point, still open to a click."""
+        return can_redraw_place(last, action) and self.is_open_to(action, snapshot, origin)
 
     def is_open_to(self, action: Action, snapshot: Snapshot, origin: list[float] | None) -> bool:
-        """Whether a click on a point has no risk and lands on what the planner was shown there."""
-        return (action.verb in CLICKS and self.is_open_point is not None
+        """Whether a line on a point has no risk and lands on what the planner was shown there."""
+        verbs = CLICKS if strictness.is_strict() else POINT_VERBS
+        return (action.verb in verbs and self.is_open_point is not None
                 and self.is_open_point(action, snapshot, origin))
 
     def reached(self, action: Action, snapshot: Snapshot, fresh: Snapshot | None) -> Snapshot | None:
@@ -43,15 +44,6 @@ class Repaint:
         target = fresh.get(located(action, snapshot, fresh).target)
 
         return fresh if target is not None and self.is_uncovered(target, fresh) else None
-
-
-def are_clicks_on_points(*steps: Action | None) -> bool:
-    return all(step is not None and step.verb == "press" and step.start is not None for step in steps)
-
-
-def follows_a_click(last: Action | None, action: Action) -> bool:
-    """Whether a click of either button on a point comes right after a click on a point."""
-    return are_clicks_on_points(last) and action.verb in AFTER_A_CLICK and action.start is not None
 
 
 def is_insisted_on(refused: Action | None, action: Action) -> bool:
@@ -89,8 +81,8 @@ def looks_the_same(watch: Watch, regions: tuple[Region, ...] | None) -> bool:
 
 
 def is_as_planned(last: Action | None, action: Action, watch: Watch, regions: tuple[Region, ...]) -> bool:
-    """Whether the place of a line looks as it was planned, or was redrawn by the clicks of the same plan."""
-    return watch.is_current(regions) or (not watch.is_lost() and follows_a_click(last, action))
+    """Whether the place of a line looks as it was planned, or was redrawn by the steps of the same plan."""
+    return watch.is_current(regions) or (not watch.is_lost() and can_redraw_place(last, action))
 
 
 def is_same_place(before: PictureContext, snapshot: Snapshot) -> bool:

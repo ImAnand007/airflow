@@ -13,7 +13,7 @@ from .frames.policy import policy_for
 from .frames.schema import Thumbnail
 from .longtask import signature
 from .look import Picture, PictureRequest
-from .perception.repaint import follows_a_click
+from .ownstep import can_redraw_place
 from .revision import is_same_one, is_same_window
 from .snapshot import Element, Snapshot
 from .surface import SURFACE_KIND, pictured_frame
@@ -78,21 +78,21 @@ def _compared(pictures: PictureRequest, fresh: Snapshot) -> Picture | None:
     return pictures.take(fresh)
 
 
-def follow_own_click(line: PointLine, clicked: Action) -> Action | None:
-    """A click of either button on a point of a page kept after the reply's own click, which may redraw its place.
+def follow_own_step(line: PointLine, last: Action) -> Action | None:
+    """A line on a point of a page kept after the reply's own click, text or key, which may redraw its place.
 
     What is drawn there is not compared here: the visual guard asks the live screen before the click
     lands on a place that changed (runtime/perception/repaint.py).
 
     Args:
         line: The line, the read and picture it was planned on and the fresh read.
-        clicked: The line of the same reply that ran just before.
+        last: The line of the same reply that ran just before.
 
     Returns:
         The line with its surface id remapped to the fresh read, or None when it is stale.
     """
     action, planned, fresh = line.action, line.planned, line.fresh
-    if not follows_a_click(clicked, action):
+    if not can_redraw_place(last, action):
         return None
     if planned is None or not is_same_window(planned, fresh) or fresh.binding is None or fresh.binding.page is None:
         return None
@@ -101,8 +101,10 @@ def follow_own_click(line: PointLine, clicked: Action) -> Action | None:
 
     before = planned.get(action.target)
     after = _same_surface_in(before, fresh) if before is not None and before.kind == SURFACE_KIND else None
-    place = ground.relative(pictured_frame(planned, line.picture), action.start)
-    if after is None or not place.is_grounded or not _is_same_control(planned, fresh, place.point):
+    places = [ground.relative(pictured_frame(planned, line.picture), point)
+              for point in (action.start, action.end) if point is not None]
+    if after is None or not all(
+            place.is_grounded and _is_same_control(planned, fresh, place.point) for place in places):
         return None
 
     return replace(action, target=after.id)

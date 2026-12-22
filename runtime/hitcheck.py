@@ -46,7 +46,7 @@ def center_check(reader: object) -> Callable[[Element, Snapshot], bool]:
 
 def point_check(reader: object, read: pointrules.ReadPoint | None = None,
                 ) -> Callable[[Action, Snapshot, list[float] | None], bool]:
-    """How a caller without a reader asks whether a click on a point has no risk and nothing over its place."""
+    """How a caller without a reader asks whether a line on points has no risk and nothing over its places."""
     def is_open(action: Action, snapshot: Snapshot, origin: list[float] | None) -> bool:
         element = snapshot.get(action.target)
         judged = pointrules.judge(action, snapshot, element, reader, read=read, origin=origin)
@@ -55,14 +55,18 @@ def point_check(reader: object, read: pointrules.ReadPoint | None = None,
         if judged.risk is not None and judged.risk.ask != pointrules.UNSEEN:
             return False
 
-        point = judged.found[0].point
-        beneath = control_at(snapshot, point) or element
-        if beneath.seen:
-            return _is_bare_page(reader, hit_test(reader, *point, snapshot))
-
-        return hit_verifies(reader, beneath, *point, snapshot)
+        return all(_is_in_reach(reader, element, place.point, snapshot) for place in judged.found)
 
     return is_open
+
+
+def _is_in_reach(reader: object, surface_element: Element, point: ground.Point, snapshot: Snapshot) -> bool:
+    """Whether nothing covers what the read has at a point: a control of the page or the surface itself."""
+    beneath = control_at(snapshot, point) or surface_element
+    if beneath.seen:
+        return _is_bare_page(reader, hit_test(reader, *point, snapshot))
+
+    return hit_verifies(reader, beneath, *point, snapshot)
 
 
 def _is_bare_page(reader: object, hit: object | None) -> bool:

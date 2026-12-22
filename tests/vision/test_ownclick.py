@@ -7,7 +7,7 @@ import pytest
 
 from runtime import surface
 from runtime.actions import Action, parse_line
-from runtime.pointfresh import PointLine, follow_own_click
+from runtime.pointfresh import PointLine, follow_own_step
 from runtime.pointwords import Under
 from runtime.result import DONE, Result
 from runtime.snapshot import Element, Snapshot
@@ -67,14 +67,15 @@ class LightingHands(Hands):
         return Result(DONE, action.line())
 
 
-def played(window: Snapshot, line: str, *, first: str = "", hit: object = "c", **hands: object) -> list[str]:
-    """What one reply with two clicks runs when the first line lights up the place of the second."""
+def played(window: Snapshot, line: str, *, first: str = "", second: str = "", hit: object = "c",
+           **hands: object) -> list[str]:
+    """What one reply with two lines runs when the first line lights up the place of the second."""
     reader, pixels = PointReader(window), pixels_for(window)
     reader.hit = hit
     executor = LightingHands(pixels, reader, window.elements[0].frame[0] if "#1" in line else WINDOW[0])
     for name, chosen in hands.items():
         setattr(executor, name, chosen)
-    clicks = [first or line.format(*CLICKS[0]), line.format(*CLICKS[1])]
+    clicks = [first or line.format(*CLICKS[0]), second or line.format(*CLICKS[1])]
     session = LocalSession(Planner(["\n".join(clicks), "done"]), executor, reader, log=lambda *_: None,
                            watch_factory=lambda: None, settle_s=0)
     session.picture_request = picture_request(reader, pixels, lambda: True)
@@ -116,8 +117,21 @@ def test_a_point_of_a_page_that_is_no_longer_bare_is_stale(change: dict) -> None
     assert played(page(), PAGE, **change) == BOTH[1][:1]
 
 
-def test_a_point_redrawn_by_a_line_that_is_not_a_click_on_a_point_is_stale() -> None:
-    assert played(whiteboard(), CANVAS, first="key tab") == ["key tab"]
+@pytest.mark.parametrize("first", ["press #1 300 200", 'type "Title"', "key escape", "key enter"])
+@pytest.mark.parametrize("second", ["press #1 300 200", "menu #1 300 200", "drag #1 300 200 100 100"])
+def test_a_line_runs_on_the_point_that_the_step_before_it_in_the_reply_drew_again(
+        first: str, second: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    assert played(whiteboard(), CANVAS, first=first, second=second) == [first, second]
+    assert played(whiteboard(), CANVAS, first=first, second=second, hit="button") == [first]
+
+    monkeypatch.setenv("AIRFLOW_STRICT", "1")
+    is_click_after_click = first.startswith("press") and second.startswith("press")
+    assert played(whiteboard(), CANVAS, first=first, second=second) == [first, second][:1 + is_click_after_click]
+
+
+@pytest.mark.parametrize("first", ["key pagedown", "key cmd+down", "scroll down", "drag #1 300 200 100 100"])
+def test_a_point_is_stale_after_a_step_that_may_have_moved_what_is_at_it(first: str) -> None:
+    assert played(whiteboard(), CANVAS, first=first) == [first]
 
 
 def planned_line(planned: Snapshot, fresh: Snapshot) -> PointLine:
@@ -136,7 +150,7 @@ def test_a_kept_click_takes_the_number_the_window_has_now() -> None:
     planned = page(SQUARE)
     fresh = page(SQUARE, replace(SQUARE, id=3, handle="new", frame=[500.0, 10.0, 20.0, 20.0]))
 
-    kept = follow_own_click(planned_line(planned, fresh), CLICK)
+    kept = follow_own_step(planned_line(planned, fresh), CLICK)
 
     assert kept is not None and kept.line() == "press #4 300 200"
 
@@ -146,12 +160,12 @@ def test_a_kept_click_takes_the_number_the_window_has_now() -> None:
     {"elements": [HOME]}, {"dialog": "sheet"}, {"binding": replace(BOARD, url="https://other.example.org/")},
 ])
 def test_a_click_is_stale_when_its_control_or_its_page_is_another(changes: dict) -> None:
-    assert follow_own_click(planned_line(page(SQUARE), replace(page(SQUARE), **changes)), CLICK) is None
+    assert follow_own_step(planned_line(page(SQUARE), replace(page(SQUARE), **changes)), CLICK) is None
 
 
 def test_a_click_outside_a_page_never_follows_another() -> None:
     planned = replace(whiteboard(), binding=replace(BOARD, page=None))
 
     assert planned.elements[0].kind == surface.SURFACE_KIND
-    assert follow_own_click(replace(planned_line(page(SQUARE), page(SQUARE)), planned=planned, fresh=planned),
+    assert follow_own_step(replace(planned_line(page(SQUARE), page(SQUARE)), planned=planned, fresh=planned),
                             CLICK) is None

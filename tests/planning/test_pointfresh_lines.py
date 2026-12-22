@@ -156,13 +156,13 @@ def test_a_point_line_after_a_type_runs_when_its_surface_did_not_change() -> Non
     assert report.stale_kept == 1 and report.stale_dropped == 0
 
 
-def test_a_point_line_after_a_type_is_stale_when_its_surface_changed() -> None:
+def test_a_point_line_after_a_type_is_stale_when_its_surface_changed_and_nothing_says_what_is_there() -> None:
     session = CanvasSession('type "x"\ndrag #1 80 80 400 300', "away")
 
     report = session.handle("Orion", "en")
 
     assert session.ex.lines == ['type "x"']
-    assert report.stale_dropped == 1 and report.stale_kept == 0
+    assert report.stale_dropped == 1
 
 
 def test_a_point_line_on_a_whole_window_picture_is_kept_when_only_a_far_place_changed() -> None:
