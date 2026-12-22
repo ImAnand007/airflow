@@ -55,6 +55,9 @@ class TaskRunner(Protocol):
     def cancel(self) -> None:
         """Cancel the running worker and wait for it to finish."""
 
+    def held_stop_revision(self) -> int | None:
+        """The stop left set for a worker that is still winding down, or None when a newer one took over."""
+
 
 class DelegatedTask:
     def __init__(self, run: Callable[[str], TaskOutcome], executor_stop: StopFlag, language: str = "en") -> None:
@@ -66,6 +69,7 @@ class DelegatedTask:
         self._outcome = TaskOutcome(TaskState.DONE)
         self._stopping = threading.Event()
         self._screen_changed = False
+        self._held_stop_revision: int | None = None
 
     def start(self, text: str) -> str:
         """Begin one task on its own thread, or report the one already running."""
@@ -109,10 +113,16 @@ class DelegatedTask:
         revision = self._executor_stop.revision()
         was_stopped = self._executor_stop.is_set()
         owns_stop = not was_stopped and self._executor_stop.set_if_current(revision)
-        exited = self.wait(TASK_JOIN_TIMEOUT_IN_SECONDS)
-        if exited and owns_stop and not was_stopped:
-            self._executor_stop.clear_if_current(revision + 1)
+        if owns_stop:
+            self._held_stop_revision = revision + 1
+        if self.wait(TASK_JOIN_TIMEOUT_IN_SECONDS) and owns_stop:
+            self._release_stop()
         return settings.result("stopped")
+
+    def held_stop_revision(self) -> int | None:
+        """The stop left set for a worker that is still winding down, or None when a newer one took over."""
+        held = self._held_stop_revision
+        return held if held == self._executor_stop.revision() else None
 
     def cancel(self) -> None:
         """Cancel the running worker and wait for it to finish.
@@ -122,6 +132,7 @@ class DelegatedTask:
         """
         self.stop()
         self.wait()
+        self._release_stop()
 
     def should_stop(self) -> bool:
         """Whether the task has been asked to stop."""
@@ -134,6 +145,11 @@ class DelegatedTask:
             return True
         thread.join(timeout_in_seconds)
         return not thread.is_alive()
+
+    def _release_stop(self) -> None:
+        held, self._held_stop_revision = self._held_stop_revision, None
+        if held is not None:
+            self._executor_stop.clear_if_current(held)
 
     def _is_running(self) -> bool:
         return self._thread is not None and self._thread.is_alive()

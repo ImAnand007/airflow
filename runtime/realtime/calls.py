@@ -78,7 +78,7 @@ def _task(agent: LiveAgent, arguments: Mapping[str, object]) -> str:
             return settings.result("failed")
         return agent._deps.task.start(text.strip())
     if operation == "stop":
-        return agent._deps.task.stop()
+        return agent.stop_task()
     if operation == "status":
         return agent._deps.task.status()
     return settings.result("failed")

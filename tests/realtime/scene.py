@@ -79,6 +79,9 @@ class FakeTaskRunner:
     def cancel(self) -> None:
         self.cancelled = True
 
+    def held_stop_revision(self) -> int | None:
+        return None
+
 
 class Scene:
     def __init__(self, events: Sequence = (), status: str = DONE) -> None:

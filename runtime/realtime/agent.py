@@ -81,7 +81,7 @@ class LiveAgent:
 
         self._state.consume_screen_change()
         if self._deps.task.is_running() and self._deps.is_guided():
-            self._deps.task.stop()
+            self.stop_task()
 
         events = self._backend.poll(timeout_in_seconds)
         if self.retiring():
@@ -123,7 +123,7 @@ class LiveAgent:
             if self.retiring():
                 return
             self._execution.cancel()
-            self._deps.task.stop()
+            self.stop_task()
             revision = self._deps.stop_flag.revision()
             was_stopped = self._deps.stop_flag.is_set()
             self._bargein.speech_started()
@@ -131,6 +131,16 @@ class LiveAgent:
             if owns_previous_stop and self._deps.stop_flag.revision() == revision + 1:
                 self._bargein_revision = revision + 1
             self._state.after_action()
+
+    def stop_task(self) -> str:
+        """Stop the delegated task, holding its stop like a barge-in's while the task winds down."""
+        with self._execution.turn_lock:
+            answer = self._deps.task.stop()
+            held = self._deps.task.held_stop_revision()
+            if held is not None:
+                self._bargein_revision = held
+
+            return answer
 
     def forget_barge_in(self) -> None:
         """Clear only the stop belonging to a finished barge-in."""

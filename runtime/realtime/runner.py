@@ -155,6 +155,7 @@ class ConversationRunner:
         try:
             if self._task is not None:
                 self._task.cancel()
+            self._agent.forget_barge_in()
         finally:
             self._backend.ended(self.reason)
 

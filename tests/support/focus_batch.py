@@ -135,6 +135,9 @@ class IdleTask:
     def cancel(self) -> None:
         return None
 
+    def held_stop_revision(self) -> int | None:
+        return None
+
 
 class LeasedScreen:
     def __init__(self) -> None:
