@@ -79,9 +79,11 @@ class TaskEnds:
         self.idle_rounds = 0
         self.asked_to_write = False
         self.recovered_stale = False
+        self.answers = repeatedanswer.AnswersSinceTheLastAction()
 
     def round_ended(self, ending: Ending) -> bool:
         """Whether the next round asks the planner again, or the request ends here."""
+        self.answers.read_round(ending.history, ending.ran_an_action)
         if self._owes_a_write(ending):
             return True
 
@@ -91,14 +93,14 @@ class TaskEnds:
         self.idle_rounds = self.idle_rounds + 1 if _is_idle(ending) else 0
         if ending.ran_an_action:
             self.recovered_stale = False
+        if self._ended_with_an_answer(ending):
+            return False
         if self.idle_rounds >= idle_rounds_limit():
             if ending.continuing and not self.recovered_stale and _dropped_this_round(ending.report):
                 ending.history.append(STALE_REPLAN)
                 self.recovered_stale = True
                 self.idle_rounds = 0
                 return True
-            if self._ended_with_an_answer(ending):
-                return False
             ending.report.error = IDLE.format(n=self.idle_rounds)
             return False
         if self.idle_rounds == idle_rounds_limit() - 1 and ending.is_cloud:
@@ -109,7 +111,18 @@ class TaskEnds:
         return self._reply_goes_on(ending)
 
     def _ended_with_an_answer(self, ending: Ending) -> bool:
-        if self.declare_done is None or not ending.is_cloud:
+        """Whether the round repeated an answer, or is the last one after an answer given twice.
+
+        An answer that was sent back does not stand because the last round looks once more or says nothing.
+        """
+        if self.declare_done is None or not ending.is_cloud or not self.idle_rounds:
+            return False
+
+        concludes = ending.had_a_line and not ending.round_wait.read_only_replan
+        is_the_last_round = self.idle_rounds >= idle_rounds_limit()
+        if concludes and not (self.answers.is_repeated or is_the_last_round):
+            return False
+        if not concludes and (self.answers.is_sent_back or not is_the_last_round):
             return False
 
         return repeatedanswer.finishes(ending.report, ending.history, self.declare_done)
