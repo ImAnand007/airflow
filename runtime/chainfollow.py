@@ -27,6 +27,7 @@ from .taskends import drop_chain
 from .world.controls import is_shown
 
 STALE_LINE = (STALE, STALE_READ)
+LONGEST_MENU_FADE_IN_SECONDS = 0.6
 CYCLE_LINE = ("skipped", "the lines before it were repeating without an effect")
 
 
@@ -144,7 +145,7 @@ def _read_after_action(host: ChainHost, state: ChainState, next_action: Action) 
         spent = 0.0
     else:
         started = host.monotonic()
-        fresh = _targeted_fresh(host, state)
+        fresh = _past_a_closing_menu(host, state, _targeted_fresh(host, state))
         spent = max(0.0, host.monotonic() - started)
     host.generation += 1
 
@@ -167,6 +168,17 @@ def _targeted_fresh(host: ChainHost, state: ChainState) -> Snapshot:
         return state.snapshot
 
     return host._once_it_answers(host._read_front(None), state.pressed)
+
+
+def _past_a_closing_menu(host: ChainHost, state: ChainState, fresh: Snapshot) -> Snapshot:
+    """The read once the menu an item was chosen from is gone: while it fades it still hides the window's controls."""
+    deadline = host.monotonic() + LONGEST_MENU_FADE_IN_SECONDS
+    is_chosen = state.snapshot.context_menu and state.action.verb == "press"
+    while is_chosen and fresh.context_menu and host.monotonic() < deadline and not host.ex.stop.is_set():
+        host.reader.pump(livefield.POLL_IN_SECONDS)
+        fresh = host._read_front(None)
+
+    return fresh
 
 
 def _awaits_typed_text(host: ChainHost, state: ChainState, deadline: float) -> bool:
