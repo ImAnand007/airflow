@@ -147,7 +147,9 @@ commands above still work. Alternative explicit brains:
 
 - `--brain local` talks to a llama.cpp server on `127.0.0.1:8177`. `tools/scripts/local_brain.sh`
   needs `brew install llama.cpp`, explicitly downloads the public Qwen3.5-2B GGUF model into
-  `models/`, and serves it. This is a planner, not the trained selector.
+  `models/`, and serves it. Give it the path of another GGUF model to serve that one instead, with
+  no download; a draft model in the same folder (a GGUF with `draft` in its name) is used to write
+  faster. This is a planner, not the trained selector.
 - `--brain openrouter` uses the OpenRouter cloud planner for everything the rules do not resolve.
   It is an explicit opt-in by itself and needs `OPENROUTER_API_KEY` in Freefall's keychain entry
   or the environment.
