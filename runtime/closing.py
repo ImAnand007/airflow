@@ -23,6 +23,7 @@ ASK_INTENT = "ask"
 CLOSE = ("The task has ended. Reply with one answer line only: what was done and what was not, in the "
          "user's language. No other line is accepted.")
 DEFAULT_UNFINISHED = "I could not finish the task."
+DEFAULT_UNANSWERED = "The model did not answer. Check the connection and try again."
 DEFAULT_UNTOLD = "I could not say what was done."
 DEFAULT_COST_LIMIT = "I stopped: this request reached its limit of US${dollars}. You can change it in Settings."
 
@@ -89,12 +90,17 @@ def _local_reason(closing: Closing) -> str:
     if report.error and report.error == closing.budget.spent_note(0.0, report.cost_usd):
         return cost_limit_reason(report.lang, closing.budget.most_usd)
 
+    if report.is_unanswered:
+        return _answer_phrase(report.lang, "unanswered", DEFAULT_UNANSWERED)
+
     return untold_reason(report.lang) if report.finished else unfinished_reason(report.lang)
 
 
 def _can_ask(closing: Closing) -> bool:
     """Whether the task is one the closing request is allowed on: a live cloud task of its own."""
-    return bool(closing.brain.cloud and (closing.budget.long or closing.budget.automatic))
+    is_long = closing.budget.long or closing.budget.automatic
+
+    return bool(closing.brain.cloud and is_long and not closing.report.is_unanswered)
 
 
 def asks_to_be_told(transcript: str, lang: str) -> bool:

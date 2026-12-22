@@ -26,7 +26,8 @@ if TYPE_CHECKING:
     from ..progress.tracker import Progress
     from ..measurement import Measurement
 
-RESEND_PAUSES_IN_SECONDS = (0.0, 2.0)     # a lost request is sent again at once, and once more when the network had time
+RESEND_PAUSES_IN_SECONDS = (0.0, 1.0, 2.0, 4.0, 8.0)     # a network seen to drop for 28 s must not end a task
+PAUSE_STEP_IN_SECONDS = 0.1
 
 
 @dataclass(frozen=True)
@@ -80,7 +81,7 @@ class Dispatch:
                 if yielded or pause is None and not (is_quota and self.controls.backup):
                     raise
 
-            time.sleep(pause or 0.0)
+            self._pause(pause or 0.0)
             if not self.controls.current() or (ticket and not revision.is_current(ticket)):
                 raise BrainError("The request changed")
             request = replace(request, conversation=self._fresh_conversation(request))
@@ -89,6 +90,12 @@ class Dispatch:
         if not self.sees_content and backup.sees_content:
             raise BrainError("The backup would receive additional window content")
         yield from self._attempt(backup, self._for_backup(request, backup), ticket)
+
+    def _pause(self, seconds: float) -> None:
+        """Wait before a request is sent again, for as long as the person still wants it."""
+        until = time.monotonic() + seconds
+        while self.controls.current() and (left := until - time.monotonic()) > 0:
+            time.sleep(min(PAUSE_STEP_IN_SECONDS, left))
 
     def _for_backup(self, request: Request, backup: Brain) -> Request:
         """Give the backup the inputs it accepts: a fresh exchange and only the picture it can read."""

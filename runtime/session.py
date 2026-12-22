@@ -574,7 +574,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
                     self.reader, round_wait, cloud=cloud, stopped=self.ex.stop.is_set, read_window=self._window_only))
         except BrainError as error:
             if not self._stop_if_requested(rep):
-                rep.error = str(error)
+                rep.error, rep.is_unanswered = str(error), error.is_passing
 
             self._account(rep)
         finally:

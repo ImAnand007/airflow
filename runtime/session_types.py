@@ -23,6 +23,7 @@ class Report:
     refused: bool = False                             # the user answered no to a confirmation
     answer: str = ""                                  # what the brain has to tell the user (a result, a reply)
     error: str = ""
+    is_unanswered: bool = False                       # the planner's connection was lost for good
     note: str = ""
     no_effect_steps: int = 0
     cloud_calls: int = 0

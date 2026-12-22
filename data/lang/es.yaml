@@ -849,6 +849,7 @@ readout_question: "¿Qué valor querés cambiar y a cuánto tiene que llegar?"
 answers:
   no_evidence: "la pantalla no muestra lo que se dijo: quizás haya que leerla o mirarla primero"
   unfinished: "No pude terminar la tarea."
+  unanswered: "El modelo no respondió. Revisá la conexión y probá de nuevo."
   cost_limit: "Paré: este pedido llegó a su límite de US${dollars}. Podés cambiarlo en Ajustes."
   untold: "No pude decirte lo que se hizo."
   nothing_changed: "no cambió nada mientras esperaba"

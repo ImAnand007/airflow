@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from runtime.closing import CLOSE, DEFAULT_UNFINISHED, closing_answer
+from runtime.errors import Unanswered
 from runtime.executor import Result
 from runtime.historyprivacy import PlannerHistory
 from runtime.longtask import AutomaticTurns, Budget
@@ -227,3 +228,22 @@ def test_a_closing_request_gets_no_screen_when_no_planning_turn_was_given_one() 
     session.handle("play a game", "en", max_rounds=AutomaticTurns(2))
 
     assert planner.turns[-1]["snap"] is None
+
+
+class Offline(Planner):
+    attempts = 0
+
+    def plan(self, lang, transcript, snap, history, notes=None, picture=None, system=None):
+        self.attempts += 1
+        if not self.replies:
+            raise Unanswered("fake: ConnectTimeout")
+        yield from super().plan(lang, transcript, snap, history, notes, picture, system)
+
+
+def test_a_task_that_lost_its_connection_says_so_and_does_not_ask_the_planner_again() -> None:
+    planner = Offline(["long\npress #1"])
+
+    report = BoardSession(planner).handle("jugá un juego", "es")
+
+    assert report.answer == "El modelo no respondió. Revisá la conexión y probá de nuevo."
+    assert planner.attempts == 2
