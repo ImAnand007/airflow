@@ -568,8 +568,8 @@ README carries the measured table and its conditions.
   restarts the listener (`runtime/service.py: restart`); a cloud or account change invalidates the
   connection, so the judge that decides whether always-listening speech was addressed is re-resolved
   (`runtime/addressing.py: ConnectedJudge`). `runtime/wiresettings.py` carries the settings the
-  client saves, including `judge`, `judge_model`, `look_strict`, `idle_release` and `metrics`, so
-  they are no longer data-file-only.
+  client saves, including `judge`, `judge_model`, `look_strict`, `idle_release`, `metrics` and
+  `most_usd`, so they are no longer data-file-only.
 - `runtime/statusflags.py` rides `checking` (a judge request for the current task is in flight) and
   `guiding` (the command runs under guide behaviour) on the `state` message (`runtime/server.py`).
 - `runtime/usage_log.py` writes `logs/usage.jsonl` only while recording is on (the saved `metrics`
@@ -623,8 +623,9 @@ selector.
 For multi-step requests routed as tasks, `runtime/live.py` passes an automatic turn allowance
 to the session. With `long_task.continue_on_progress` enabled, a verified new effect after an
 action renews the turn, picture, default action and time allowances for automatic and long tasks.
-The cost limit covers the whole request. Without renewal, a new effect at the initial boundary
-can earn one more decision.
+The cost limit covers the whole request: US$10 as shipped (`long_task.most_usd`), or the saved
+`most_usd` choice, read when the request starts, where 0 means no limit. Without renewal, a new
+effect at the initial boundary can earn one more decision.
 An explicit numeric limit takes precedence over the planner's `long` directive. A task the
 planner calls open-ended (`long`) that is waiting for the other side (a game, a page that loads
 on its own) waits locally while the screen is unchanged instead of asking the planner, backing

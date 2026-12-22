@@ -45,6 +45,8 @@ All notable changes to Freefall are documented in this file. The format is based
 - **A learned request is known in other words.** "Can you make me a folder called Trips, please?" runs what
   "create a folder named Taxes" taught, and a dictated text ("a note that says ...") is one more value.
 - **Text with no place named goes to the page**, not to the address field above it.
+- **The spending limit of a request is a setting.** One request may spend US$10 instead of US$1 as shipped, and
+  Settings > Behavior changes the amount or removes the limit (`most_usd`) without a relaunch.
 - **Clearer refusals.** Text for an app with no window is refused with the way to open one, a key combo
   whose command is disabled says so, and a planner that only goes between open apps is told what is
   left.

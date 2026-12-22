@@ -40,7 +40,7 @@ Every record has `v` (the protocol version, the integer `1`) and `type`.
 | `stop` | | Stop listening and stop any command in progress. |
 | `cancel` | | Stop the current command and keep listening (the stop button). |
 | `say` | `text` (string), `lang` (optional string) | A request typed instead of spoken. |
-| `settings_set` | `changes` (object: any of `language`, `activation`, `hold_key`, `cloud`, `account`, `background`, `show_targets`, `look`, `mode`, `speak_replies`, `conversation`, `look_always`, `judge`, `judge_model`, `look_strict`, `idle_release`, `metrics`) | Change settings. The core answers `settings`. |
+| `settings_set` | `changes` (object: any of `language`, `activation`, `hold_key`, `cloud`, `account`, `background`, `show_targets`, `look`, `mode`, `speak_replies`, `conversation`, `look_always`, `judge`, `judge_model`, `look_strict`, `idle_release`, `metrics`, `most_usd`) | Change settings. The core answers `settings`. |
 | `key_set` | `vendor` (string), `value` (string) | Store one vendor's API key in Freefall's own keychain entry. The value is never echoed, logged or reported back. The core answers `accounts`, or `error` when the vendor has no key or the value is not a single line. |
 | `models_list` | `vendor` (string) | Ask for the model ids a vendor offers. The core answers `models`. |
 | `history_clear` | | Forget what was learned from past requests: stored plans, the last run, and the decision log. The core answers `history_cleared`. |
@@ -92,7 +92,10 @@ reuses the planner's own model. The judge stays advisory: it never classifies ri
 execution policy. `idle_release` is saved and on by default: off keeps the always-loaded local
 models (speech, selector, prefilter) in memory instead of letting them go after
 `data/fast.yaml: memory.idle_release_s`. `metrics` is saved and on by default: off stops usage and
-timings from being recorded in the local usage log and metrics database.
+timings from being recorded in the local usage log and metrics database. `most_usd` is the most
+dollars one request may spend, a number from 0 to 1000 where 0 means no limit; it is saved, the shipped
+`data/fast.yaml: long_task.most_usd` (10) stands until the person changes it, and it is read when a
+request starts.
 
 ## From the core to the client
 

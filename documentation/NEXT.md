@@ -134,7 +134,8 @@ Open questions recorded on that date:
   experiments are documented in [INTELLIGENCE.md](INTELLIGENCE.md), [BENCHMARKS.md](BENCHMARKS.md)
   and [COMPARISON.md](COMPARISON.md).
 - **Per-task cap**: desired cents and seconds beyond the current `data/fast.yaml` ceilings (16
-  rounds for ordinary tasks; long tasks up to 300 rounds, 1800 s and US$1.00).
+  rounds for ordinary tasks; long tasks up to 300 rounds and 1800 s; US$10.00 per request, changed
+  in the client's Settings > Behavior).
 - **Picture when stuck**: whether a stuck task may send an image to the planner while looking is
   off, or never.
 - Time and cost ceilings in `data/fast.yaml` stay unchanged until comparison runs justify a change.
