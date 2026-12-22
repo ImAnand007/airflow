@@ -10,7 +10,7 @@ from weakref import ReferenceType, ref
 from . import clickmark, environment, pipeline, surface, vision
 from .axtree import Element, Snapshot
 from .clicktrail import ClickTrail
-from .lookidentity import (BUDGET_SPENT, IDENTITY_CHANGED, NOT_CAPTURED, NOT_PERMITTED, WINDOW_ROLE, Gate,
+from .lookidentity import (BUDGET_SPENT, IDENTITY_CHANGED, MISSED, NOT_CAPTURED, NOT_PERMITTED, WINDOW_ROLE, Gate,
                            Phases, TakeTiming, _render, _shown, holds)
 from .picturebudget import (PictureBudget, PictureContext, always as always, capture_context,
                             is_enabled as is_enabled, still_matches, take_context)
@@ -142,12 +142,14 @@ class PictureRequest:
         return picture if spot is None and strip is None else _marked_copy(picture, spot, strip)
 
     def take_reusing(self, snapshot: Snapshot, heard: tuple | None = None) -> Picture | None:
-        """Take a picture for this round, or the last one when the app has reported no change."""
+        """Take a picture for this round, again if one missed, or the last one when the app reported no change."""
         reused = self._reuse(snapshot, heard)
         if reused is not None:
             return reused
 
         picture = self.take(snapshot)
+        if picture is None and self.failure in MISSED:
+            picture = self.take(snapshot)
         if picture is not None and heard is not None:
             self._mark = heard[1]
 

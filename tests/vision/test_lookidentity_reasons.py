@@ -36,6 +36,17 @@ def test_a_failed_grab_is_reported_as_capture() -> None:
     assert look.why_not_taken(request) == NOT_CAPTURED
 
 
+def test_a_grab_that_fails_once_is_tried_again_for_the_round() -> None:
+    class BlinkingScreen(FailingScreen):
+        def grab(self, context: object) -> tuple[object, list[float] | None]:
+            return super().grab(context) if not self.grabs else CountingScreen.grab(self, context)
+
+    screen = BlinkingScreen()
+
+    assert look.PictureRequest(screen, PictureBudget()).take_reusing(window()) is not None
+    assert screen.grabs == 2
+
+
 def test_without_consent_the_reason_is_permission() -> None:
     screen = CountingScreen()
     screen.enabled = False

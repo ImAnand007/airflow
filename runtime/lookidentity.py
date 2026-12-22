@@ -14,6 +14,7 @@ IDENTITY_CHANGED = "identity"
 NOT_PERMITTED = "permission"
 BUDGET_SPENT = "budget"
 NOT_CAPTURED = "capture"
+MISSED = frozenset({IDENTITY_CHANGED, NOT_CAPTURED})     # what a second try may well not meet again
 MILLISECONDS_PER_SECOND = 1e3
 WINDOW_ROLE = "AXWindow"
 
