@@ -1,12 +1,11 @@
 from __future__ import annotations
 
 import argparse
-import os
 import tempfile
-from collections.abc import Iterator, Mapping, Sequence
-from contextlib import contextmanager
+from collections.abc import Sequence
 from pathlib import Path
 
+from benchmark.isolation import environment
 from benchmark.learning.report import summary, table, worsened
 from benchmark.learning.scenarios import TASKS
 from benchmark.learning.schema import Asked, Comparison, Condition, Route, Step, Task
@@ -25,7 +24,7 @@ CONDITIONS = (
 
 def compare(turn_seconds: float) -> list[Comparison]:
     """Run every task in every condition without learning and with it, all of them learned in one new file."""
-    with tempfile.TemporaryDirectory() as folder, _environment(_own_files(Path(folder))):
+    with tempfile.TemporaryDirectory() as folder, environment(_own_files(Path(folder))):
         return [_compared(task, condition, turn_seconds) for condition in CONDITIONS for task in TASKS]
 
 
@@ -49,9 +48,9 @@ def main(argv: list[str] | None = None) -> int:
 
 def _compared(task: Task, condition: Condition, turn_seconds: float) -> Comparison:
     asked = _asked(task, condition)
-    with _environment({"AIRFLOW_WORLD": "0"}):
+    with environment({"AIRFLOW_WORLD": "0"}):
         without = measure(asked, turn_seconds)
-    with _environment({"AIRFLOW_WORLD": "1"}):
+    with environment({"AIRFLOW_WORLD": "1"}):
         learned = measure(asked, turn_seconds)
 
     return Comparison(task.name, condition, without, learned)
@@ -75,14 +74,3 @@ def _own_files(folder: Path) -> dict[str, str]:
              "AIRFLOW_APP_NOTES": "notes.json"}
 
     return {variable: str(folder / name) for variable, name in names.items()}
-
-
-@contextmanager
-def _environment(variables: Mapping[str, str]) -> Iterator[None]:
-    before = {name: os.environ.get(name) for name in variables}
-    os.environ.update(variables)
-    try:
-        yield
-    finally:
-        for name, value in before.items():
-            os.environ.pop(name) if value is None else os.environ.update({name: value})

@@ -3,6 +3,7 @@ from __future__ import annotations
 from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
 
+from benchmark.isolation import environment
 from benchmark.speed.clock import SimulatedClock
 from benchmark.speed.fakes import SimulatedApp, SimulatedBrain, SimulatedExecutor, SimulatedUsage
 from benchmark.speed.run import SpeedSession
@@ -81,7 +82,8 @@ def measure_rounds(scenario: RoundScenario) -> RoundObservation:
     session.monotonic = clock.now
 
     started_at = executor.started_at = clock.now()
-    report = session.handle(scenario.request, "en", max_rounds=AutomaticTurns(ROUND_LIMIT))
+    with environment({"AIRFLOW_WORLD": "0"}):       # made-up tasks teach nothing to this Mac
+        report = session.handle(scenario.request, "en", max_rounds=AutomaticTurns(ROUND_LIMIT))
     own = (clock.now() - started_at) * 1000.0 - usage.model_ms - usage.app_ms
 
     return RoundObservation(scenario.name, brain.calls, reader.window_reads, round(own, 1),
