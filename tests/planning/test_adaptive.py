@@ -7,6 +7,7 @@ from pathlib import Path
 import httpx
 import pytest
 
+from runtime import clicktrail
 from runtime.axtree import Element, Snapshot
 from runtime.conversation import Conversation
 from runtime.escalation import DEFAULT_MODEL, ESCALATION_MODEL, can_escalate
@@ -133,6 +134,16 @@ def test_recovery_starts_a_new_exchange_and_does_not_leak_to_the_next_task(tmp_p
     assert bodies[0]["reasoning"] == bodies[2]["reasoning"] == {"enabled": False}
     assert bodies[1]["reasoning"] == {"effort": "low"}
     assert REQUEST.transcript not in str(bodies[1]["messages"])
+
+
+def test_a_turn_told_what_earlier_clicks_showed_thinks_before_it_answers(tmp_path: Path) -> None:
+    gateway = Gateway(tmp_path / "usage", POLICY)
+    for notes in ([clicktrail.HINT], ["a note"]):
+        list(gateway.dispatch.plan("en", "press Blue", None, [], notes))
+    gateway.close()
+
+    bodies = [json.loads(request.content) for request in gateway.requests]
+    assert [body["reasoning"] for body in bodies] == [{"effort": "low"}, {"enabled": False}]
 
 
 def test_a_picture_turn_follows_escalation_to_a_model_that_reads_pictures(tmp_path: Path) -> None:

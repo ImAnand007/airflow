@@ -20,7 +20,7 @@ OPTIONAL_TARGET_NO_FOCUS_VERBS = frozenset({"note", "scroll"})
 BARE_TEXT_VERBS = frozenset({"type", "paste"})
 TARGETLESS_FOCUSED_VERBS = frozenset({"key", "select"})
 INDEPENDENT_VERBS = frozenset({
-    "open_app", "open_url", "open_path", "answer", "confirm", "done", "wait", "read", "look", "long",
+    "open_app", "open_url", "open_path", "answer", "confirm", "done", "wait", "read", "look", "long", "note",
 })
 WINDOW_VERBS = frozenset({
     "save", "erase", "copy_page", "back", "forward", "tab", "window",

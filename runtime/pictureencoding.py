@@ -5,7 +5,7 @@ import time
 from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING
 
-from . import clickmark, ground, picturepreview, pixels, rulers
+from . import clickmark, clicktrail, ground, picturepreview, pixels, rulers
 from .frames.encode import encode_jpeg
 from .snapshot import Element
 
@@ -30,6 +30,7 @@ class Picture:
     geometry: clickmark.PictureGeometry | None = field(default=None, repr=False, compare=False)
     is_click_marked: bool = field(default=False, repr=False, compare=False)
     observation: View | None = field(default=None, repr=False, compare=False)
+    has_trail: bool = field(default=False, repr=False, compare=False)
 
     def note(self) -> str:
         """What the planner is told about the picture it is given."""
@@ -38,10 +39,22 @@ class Picture:
                 f"and a faint line crosses it every 50 points: "
                 f"read a place off them and act on it with press #{self.element_id} x y, open #{self.element_id} x y, "
                 f"menu #{self.element_id} x y or drag #{self.element_id} x1 y1 x2 y2.")
-        if self.is_click_marked:
-            return f"{base} {clickmark.CLICK_HINT}"
+        hints = (clickmark.CLICK_HINT if self.is_click_marked else "", clicktrail.HINT if self.has_trail else "")
 
-        return base
+        return " ".join((base, *filter(None, hints)))
+
+    def image(self) -> Image.Image | None:
+        """The picture as Pillow reads it, or None when it cannot be decoded."""
+        from io import BytesIO
+
+        from PIL import Image
+
+        try:
+            encoded = base64.b64decode(self.data_url.partition(",")[2], validate=True)
+            with Image.open(BytesIO(encoded)) as image:
+                return image.convert("RGB")
+        except (OSError, ValueError):
+            return None
 
 
 def marked(part: Image.Image) -> Image.Image:
@@ -57,31 +70,29 @@ def render_picture(whole: object, window_frame: list[float], shown: Element, sta
     return _encode_picture(part, shown, started, geometry)
 
 
-def marked_copy(picture: Picture, spot: tuple[int, int]) -> Picture:
-    """Encode a planner copy with a ring at a point, leaving the local original unmarked."""
-    image = _decode_picture(picture)
+def marked_copy(picture: Picture, spot: tuple[int, int] | None, strip: Image.Image | None = None) -> Picture:
+    """Encode a planner copy with a ring at a point and a strip under it, leaving the local original as it was."""
+    image = picture.image()
     if image is None:
         return picture
 
-    clickmark.draw_ring(image, spot)
-    data_url = encode_jpeg_data_url(image)
+    if spot is not None:
+        clickmark.draw_ring(image, spot)
+    data_url = encode_jpeg_data_url(image if strip is None else _over(image, strip))
     preview = replace(picture.preview, source=data_url) if picture.preview is not None else None
 
     return Picture(data_url, picture.element_id, picture.width, picture.height, picture.ms, preview,
-                   picture.geometry, True)
+                   picture.geometry, spot is not None, has_trail=strip is not None)
 
 
-def _decode_picture(picture: Picture) -> Image.Image | None:
-    from io import BytesIO
-
+def _over(image: Image.Image, strip: Image.Image) -> Image.Image:
     from PIL import Image
 
-    try:
-        encoded = base64.b64decode(picture.data_url.partition(",")[2], validate=True)
-        with Image.open(BytesIO(encoded)) as image:
-            return image.convert("RGB")
-    except (OSError, ValueError):
-        return None
+    joined = Image.new("RGB", (max(image.width, strip.width), image.height + strip.height), clicktrail.BACKGROUND)
+    joined.paste(image, (0, 0))
+    joined.paste(strip, (0, image.height))
+
+    return joined
 
 
 def capture_scale(whole: object, window_frame: list[float],

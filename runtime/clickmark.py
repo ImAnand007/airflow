@@ -134,6 +134,14 @@ def mark_spot(click: ClickMark | None, geometry: PictureGeometry,
     return spot if spot[0] < size[0] and spot[1] < size[1] else None
 
 
+def spot_in(click: ClickMark | None, context: PictureContext | None, picture: Picture) -> tuple[int, int] | None:
+    """Where a click falls in a picture of the same window and document, or None in any other."""
+    if click is None or picture.geometry is None or not identity_matches(click, context):
+        return None
+
+    return mark_spot(click, picture.geometry, (picture.width, picture.height))
+
+
 def _is_element_id(value: object) -> bool:
     return isinstance(value, int) and not isinstance(value, bool) and value > 0
 

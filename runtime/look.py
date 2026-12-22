@@ -9,6 +9,7 @@ from weakref import ReferenceType, ref
 
 from . import clickmark, environment, pipeline, surface, vision
 from .axtree import Element, Snapshot
+from .clicktrail import ClickTrail
 from .lookidentity import (BUDGET_SPENT, IDENTITY_CHANGED, NOT_CAPTURED, NOT_PERMITTED, WINDOW_ROLE, Gate,
                            Phases, TakeTiming, _render, _shown, holds)
 from .picturebudget import (PictureBudget, PictureContext, always as always, capture_context,
@@ -100,6 +101,7 @@ class PictureRequest:
         self._cached: _Cached | None = None
         self._mark: int | None = None
         self._click: clickmark.ClickMark | None = None
+        self._trail = ClickTrail()
         self._lock = Lock()
         self._closed = False
         self._phases = Phases()
@@ -124,24 +126,21 @@ class PictureRequest:
         mark = clickmark.for_picture(snapshot, picture, click)
         with self._lock:
             self._click = mark
+        if mark is not None:
+            self._trail.clicked(mark)
 
         return mark is not None
 
     def for_planner(self, snapshot: Snapshot, picture: Picture) -> Picture:
-        """Return the planner copy of a picture, consuming a pending click mark on that copy only."""
+        """The planner copy of a picture: the last click marked once, and what the points clicked before showed."""
         with self._lock:
             click, self._click = self._click, None
-        if click is None:
-            return picture
-        if not clickmark.identity_matches(click, take_context(snapshot)):
-            return picture
+        context = take_context(snapshot)
+        spot = clickmark.spot_in(click, context, picture)
+        self._trail.seen_in(picture, context)
+        strip = self._trail.strip(picture.width)
 
-        geometry = picture.geometry
-        spot = clickmark.mark_spot(click, geometry, (picture.width, picture.height)) if geometry is not None else None
-        if spot is None:
-            return picture
-
-        return _marked_copy(picture, spot)
+        return picture if spot is None and strip is None else _marked_copy(picture, spot, strip)
 
     def take_reusing(self, snapshot: Snapshot, heard: tuple | None = None) -> Picture | None:
         """Take a picture for this round, or the last one when the app has reported no change."""
