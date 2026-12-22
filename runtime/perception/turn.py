@@ -5,7 +5,6 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Protocol
 
 from ..actions import Action
-from ..binding import is_same_title
 from ..desktopstate.guard import StructuralGuard, StructuralReads, visual_sink
 from ..ground import is_frame
 from ..longtask import signature
@@ -16,7 +15,7 @@ from ..snapshot import Element, Snapshot
 from . import editor, submit, targets
 from .meaning import SELECTING_VERBS, Recheck, located
 from .regions import INDEPENDENT_VERBS, regions_for
-from .repaint import Repaint, came_to_nothing, is_as_planned
+from .repaint import Repaint, came_to_nothing, is_as_planned, is_insisted_on, is_same_place, looks_the_same
 from .schema import Region, View
 from .views import is_valid_view
 
@@ -54,7 +53,7 @@ class VisualTurn:
         self._row: Element | None = None
         self._edit_matches: bool | None = None
         self._last: Action | None = None
-        self._unseen: Action | None = None      # the last step while no list shows what it did
+        self._unseen = self._refused = None     # the last step while no list shows its effect; the last line not run
         self.reason = ""
 
     def arm(self, snapshot: Snapshot, reads: StructuralReads | None = None) -> None:
@@ -115,7 +114,7 @@ class VisualTurn:
             return "missing_view"
         if bound.watch.is_lost():
             return "watch_lost"
-        if not self._identity_holds(snapshot, bound):
+        if not is_same_place(bound.context, snapshot):
             return "identity"
         if not bound.watch.is_current(regions):
             return "capture_lost" if bound.watch.is_lost() else "region"
@@ -130,6 +129,7 @@ class VisualTurn:
             checked = self._reconfirmed(action, snapshot, origin, read)
         if checked is not None and self._bound and came_to_nothing(self._unseen, action, self._bound.watch):
             self.reason, checked = NOTHING_DRAWN, None
+        self._refused = action if checked is None else None
         if checked is not None and action.verb in SELECTING_VERBS:
             self._last = located(action, snapshot, checked)     # nothing is read after it, so it is known from here
 
@@ -145,12 +145,16 @@ class VisualTurn:
         return self._repaint.reached(action, snapshot, settled) if is_drawn_over else settled
 
     def _keeps_point(self, action: Action, snapshot: Snapshot, origin: list[float] | None) -> bool:
+        bound, regions = self._bound, regions_for(action, snapshot, origin)
+        if not bound or not is_same_place(bound.context, snapshot):
+            return False
+        is_unsettled = self.reason in UNSETTLED_REASONS
+        if is_insisted_on(self._refused, action) or is_unsettled and looks_the_same(bound.watch, regions):
+            return True
         if self.reason == "region":
             return self._repaint.keeps_point(self._last, action, snapshot, origin)
-        bound, regions = self._bound, regions_for(action, snapshot, origin)
 
-        return bool(bound and regions and self.reason in UNSETTLED_REASONS and self._identity_holds(snapshot, bound)
-                    and is_as_planned(self._last, action, bound.watch, regions)
+        return bool(regions and is_unsettled and is_as_planned(self._last, action, bound.watch, regions)
                     and self._repaint.is_open_to(action, snapshot, origin))
 
     def _confirmed(self, action: Action, snapshot: Snapshot, origin: list[float] | None,
@@ -218,7 +222,7 @@ class VisualTurn:
         if not bound or not regions or not bound.watch.only_caret(regions[0]):
             return None
         fresh = self._refresh(action, snapshot, read)
-        if not fresh or not self._identity_holds(fresh, bound) or not bound.watch.is_current(()):
+        if not fresh or not is_same_place(bound.context, fresh) or not bound.watch.is_current(()):
             return None
         if not bound.watch.only_caret(regions[0]) or not self._structural.is_current() or self._is_stopped():
             return None
@@ -254,7 +258,7 @@ class VisualTurn:
         def verify() -> bool:
             nonlocal fresh
             fresh = self._refresh(action, snapshot, read)
-            if fresh is None or not self._identity_holds(fresh, bound):
+            if fresh is None or not is_same_place(bound.context, fresh):
                 return False
             return row is None or targets.selected_only(row, fresh)
 
@@ -289,12 +293,3 @@ class VisualTurn:
 
         on_visual_change = visual_sink(self._reads, context)
         return start_watch(screen, Source(context, initial), self._stopped, on_visual_change=on_visual_change)
-
-    def _identity_holds(self, snapshot: Snapshot, bound: _Bound) -> bool:
-        current = take_context(snapshot)
-        if current is None or snapshot.dialog != bound.context.dialog:
-            return False
-
-        before = bound.context
-        return (before.pid == current.pid and before.bundle_id == current.bundle_id
-                and is_same_title(before, current) and before.binding == current.binding)

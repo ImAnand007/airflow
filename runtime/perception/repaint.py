@@ -4,7 +4,10 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+from .. import strictness
 from ..actions import Action
+from ..binding import is_same_title
+from ..picturebudget import PictureContext, take_context
 from ..snapshot import Element, Snapshot
 from .meaning import located
 from .schema import Region
@@ -42,9 +45,29 @@ def are_clicks_on_points(*steps: Action | None) -> bool:
     return all(step is not None and step.verb == "press" and step.start is not None for step in steps)
 
 
+def is_insisted_on(refused: Action | None, action: Action) -> bool:
+    """Whether the planner asks again for the click on a point it was just refused, now that it saw the screen again."""
+    return not strictness.is_strict() and are_clicks_on_points(refused, action) and refused.start == action.start
+
+
+def looks_the_same(watch: Watch, regions: tuple[Region, ...] | None) -> bool:
+    """Whether the place is drawn as the planner saw it, which is enough whatever it is called."""
+    return bool(regions) and not strictness.is_strict() and watch.is_current(regions)
+
+
 def is_as_planned(last: Action | None, action: Action, watch: Watch, regions: tuple[Region, ...]) -> bool:
     """Whether the place of a line looks as it was planned, or was redrawn by the clicks of the same plan."""
     return watch.is_current(regions) or (not watch.is_lost() and are_clicks_on_points(last, action))
+
+
+def is_same_place(before: PictureContext, snapshot: Snapshot) -> bool:
+    """Whether a read is of the app, the window, the page and the dialog that a turn was planned on."""
+    current = take_context(snapshot)
+    if current is None or snapshot.dialog != before.dialog:
+        return False
+
+    return (before.pid == current.pid and before.bundle_id == current.bundle_id
+            and is_same_title(before, current) and before.binding == current.binding)
 
 
 def came_to_nothing(last: Action | None, action: Action, watch: Watch) -> bool:
