@@ -20,6 +20,11 @@ if TYPE_CHECKING:
 PAGE_DATE_ORDER = " A field that shows its own order, such as mm/dd/yyyy, takes that one."
 
 
+def not_answering(snapshot: axtree.Snapshot) -> bool:
+    """Whether the app in front did not answer a read of its window."""
+    return "cannot complete" in str((snapshot.stats.get("window") or {}).get("error") or "")
+
+
 class SessionFront:
     reader: object
     brain: object

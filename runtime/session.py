@@ -46,7 +46,7 @@ from .session_policy import load_app_notes, load_waits as _waits, log_fields, re
 from .session_policy import keep_words as keep_words, public_action_line as public_action_line
 from .session_policy import redact_line as redact_line, refuses_unmasked, should_read_pixels as should_read_pixels
 from .session_types import FrontContext as FrontContext, Report
-from .sessionfront import SessionFront
+from .sessionfront import SessionFront, not_answering
 from .taskends import Ending, TaskEnds
 from .turnwaits import TurnWaits
 from .world.hooks import LearnedSession, Opening
@@ -209,13 +209,12 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
                 rep.actions_at_fresh_replan = len(rep.actions) if rounds > 1 else None
                 if ends_for_closed_window(rep):
                     break                            # what was read is the user's app, never the planner's to see
-                if "cannot complete" in str((snap.stats.get("window") or {}).get("error") or ""):
+                if not_answering(snap):
                     self.reader.pump(0.6)
                     snap = self._read_front(traversal)
-                    first_picture = None
-                    pending_plan = None     # a plan made for a read that did not answer does not run
+                    first_picture = pending_plan = None     # a plan made for a read that did not answer does not run
                     self.generation += 1
-                    if "cannot complete" in str((snap.stats.get("window") or {}).get("error") or ""):
+                    if not_answering(snap):
                         rep.note = rep.error = "the app in front is not answering"
                         break
                 visual.arm(snap, self.watches)
