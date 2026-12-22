@@ -2,10 +2,12 @@ from __future__ import annotations
 
 VERBS = ("open_app", "press", "type", "key", "open_url", "open_path", "save", "draw", "note", "erase", "scroll", "drag",
          "copy", "copy_page", "paste", "select", "back", "forward", "tab", "focus", "read", "answer", "open",
-         "confirm", "done", "wait", "menu", "select_text", "window", "look", "long", "run", "again")
+         "confirm", "done", "wait", "menu", "select_text", "window", "look", "long", "run", "again",
+         "steer")
 # Verbs after which the element ids of the snapshot can no longer be trusted.
 TREE_CHANGING = ("open_app", "press", "key", "open_url", "open_path", "save", "scroll", "drag",
-                 "paste", "back", "forward", "tab", "open", "menu", "window", "run", "again")
+                 "paste", "back", "forward", "tab", "open", "menu", "window", "run", "again",
+                 "steer")
 # `scroll` takes one of these words, or a #N target (bring that element into view).
 DIRECTIONS = ("down", "up", "top", "bottom")
 # The verbs that take a bare word instead of a quoted argument, and the words they take.

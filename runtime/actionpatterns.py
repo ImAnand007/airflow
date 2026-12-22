@@ -37,6 +37,9 @@ DRAG = re.compile(
 POINT = re.compile(rf'^(?:(?P<verb>press|open|menu|wait)|draw\s+(?P<shape>{"|".join(DRAW_SHAPES)}))'
                     r'\s+\#(?P<target>\d+)\s+(?P<x>\d+)\s+(?P<y>\d+)(?:\s+"(?P<label>(?:[^"\\]|\\.)*)")?$')
 
+# The places of an element that what moves by itself in it is taken to, in their order: `steer #3 350 729 512 400`.
+STEER = re.compile(r"^steer\s+#(?P<target>\d+)(?P<points>(?:[\s,;]+\d+[\s,]+\d+)+)\s*$")
+
 # A control by its kind and label instead of an id of the current screen (`press button "Save"`): it is
 # found when the line runs, so it may be on a screen that is not open yet (runtime/world/).
 NAMED = re.compile(r"""^(?:(?P<verb>press|open|menu|focus|type|paste)|key\s+(?P<combo>\S+)\s+on)

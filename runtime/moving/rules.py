@@ -11,6 +11,7 @@ from ..snapshot import Element, Snapshot
 from ..surface import SURFACE_KIND
 
 CLICKS = frozenset({"press", "open"})
+STEERING_KEYS = ("up", "down", "left", "right")
 PLAIN_MODIFIERS = frozenset({"shift"})
 
 
@@ -26,10 +27,14 @@ class Hands(Protocol):
 
 
 def goes_at_once(action: Action, snapshot: Snapshot, hands: Hands) -> bool:
-    """Whether a line may run with nothing read before it: a bare key for a page or a click on what is only drawn.
+    """Whether a line may run with nothing read before it: a bare key for a page, a click on what is only drawn,
+    or a line that steers with bare keys.
 
     A line with a risk, a name or a text field in its way takes the ordinary path, with every check.
     """
+    if action.verb == "steer":
+        is_inside = place_of(action, snapshot.get(action.target), getattr(hands, "point_origin", None)) is not None
+        return is_inside and all(goes_at_once(Action("key", text=way), snapshot, hands) for way in STEERING_KEYS)
     if strictness.is_strict():
         return False
     if snapshot.binding is None or snapshot.dialog or snapshot.scope or snapshot.context_menu:

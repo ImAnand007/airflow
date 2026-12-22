@@ -23,24 +23,22 @@ PLAN_AHEAD = (
     "picture. Send a key that sets a direction or a state once, as it goes on by itself, and one that moves something a "
     "step once for each step. Answer fast, with action lines only: one short series, at most six, and end it with look. "
     "If nothing that was asked depends on what moves, act as always.")
+STEERED = "What moves in it turns with the arrow keys, and this Mac keeps it off what is in its way for now."
 STEER = """\
-What the picture shows goes on moving while you answer, so plan from where the note says that it is when your first line \
-runs, not from where you see it. First write the plan in one short line. It begins with # and those words of the note, \
-front, point and way; then comes the place to take it to for what was asked, its exact point read off the red numbers, \
-and where each key is due. Then the action lines. wait #N x y holds the line under it until something gets to that \
-point, so the line runs right then. For example, for a front that is at X Y going down and has to get to TX TY, further \
-down and at its right, with keys that set its way:
-# front at X Y going down; to TX TY: right at X TY
-wait #N X TY
-key right
+What the picture shows goes on moving while you answer. When what was asked is to take something that goes along by itself \
+and turns with the arrow keys to a place or to another thing, this Mac steers it: say where to, never which keys or when. \
+steer #N x y sends the arrow keys that take its front to that point, around what is in its way, and then keeps it out of \
+harm until your next line. For what it has to reach, x y is its exact middle, read off the red numbers. With several, put \
+all their points in one line, in the order to take them. For example, for one thing at TX TY and another at UX UY:
+steer #N TX TY UX UY
 look
-A point it has passed by then never comes. When it is past TY, or goes away from the place, send only the key that turns \
-it to the side where the place is, with no wait before it, and look. wait 1.5 waits 1.5 seconds instead. Send a key that \
-sets a direction or a state once: it goes on by itself. At most six action lines, and end them with look. If nothing \
-that was asked depends on what moves, act as always."""
+Answer fast, with that line and look only. For what moves but does not turn with those keys, act for where it will be, and \
+not for where it is: wait #N x y holds the line under it until something gets to that point, and wait 1.5 waits 1.5 \
+seconds. If nothing that was asked depends on what moves, act as always."""
 
 
-def told(picture: Picture, earlier: list[Shown], reply_in_seconds: float | None, measured: str = "") -> Picture:
+def told(picture: Picture, earlier: list[Shown], reply_in_seconds: float | None, measured: str = "", *,
+         is_steered: bool = False) -> Picture:
     """The planner's copy of a picture of what moves by itself: that it does, how it moved and how long a reply takes.
 
     Args:
@@ -48,10 +46,12 @@ def told(picture: Picture, earlier: list[Shown], reply_in_seconds: float | None,
         earlier: The small ones that go under it.
         reply_in_seconds: How long after a picture the first line of a reply has run here.
         measured: What was measured of what moves (runtime/moving/words.py).
+        is_steered: Whether this Mac steers it already, so that nothing measured says where it goes next.
     """
     image = picture.image() if earlier else None
     seconds = REPLY_TIME.format(seconds=reply_in_seconds) if reply_in_seconds is not None else ""
-    note = " ".join(filter(None, (MOVES, seconds, EARLIER if image is not None else "", measured)))
+    note = " ".join(filter(None, (MOVES, seconds, EARLIER if image is not None else "",
+                                  STEERED if is_steered else measured)))
     if image is None:
         return replace(picture, motion_note=note)
 
@@ -68,10 +68,10 @@ def is_told(notes: Sequence[str] | None) -> bool:
 def hint(notes: Sequence[str] | None) -> str:
     """How to answer a picture of what moves by itself; an empty text for any other.
 
-    What goes on evenly is steered at an exact moment, from where it was measured. What goes in steps leaves time: there
-    a planner that is told of points and moments forgets what it was to do with the thing.
+    What goes on evenly is steered by this Mac to the points the planner names. What goes in steps leaves time: there a
+    planner that is told of points forgets what it was to do with the thing.
     """
     if not is_told(notes):
         return ""
 
-    return STEER if words.tells_an_even_way(notes[-1]) else PLAN_AHEAD
+    return STEER if STEERED in notes[-1] or words.tells_an_even_way(notes[-1]) else PLAN_AHEAD

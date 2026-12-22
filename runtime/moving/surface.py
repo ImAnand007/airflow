@@ -14,12 +14,16 @@ from ..lookidentity import WINDOW_ROLE
 from ..picturebudget import PictureContext, take_context
 from ..progress.messages import CHANGES_SCREEN
 from ..snapshot import Snapshot
+from ..steering import line
+from ..steering.eyes import Eyes
+from ..steering.steering import Steering
 from . import rules, telling, words
 from .between import BetweenTurns
 from .drift import Drift
 from .earlier import EarlierPictures
 from .identity import SameWindow
-from .limits import FIRST_LOOK_IN_SECONDS, MOST_TURNS_ON_ONE_READ, REPLIES_MEASURED, SENDING_IN_SECONDS, PlaceLimits
+from .limits import (FIRST_LOOK_IN_SECONDS, FIRST_REPLY_IN_SECONDS, MOST_TURNS_ON_ONE_READ, REPLIES_MEASURED,
+                     SENDING_IN_SECONDS, PlaceLimits)
 from .pace import Pace
 from .placewait import PlaceWaits, Scene
 from .reel import Reel
@@ -30,6 +34,8 @@ if TYPE_CHECKING:
     from ..look import Picture
     from ..perception.watch import Watch
     from ..picturescreen import Captured, PictureScreen
+    from ..result import Result
+    from .dispatch import Host
     from .schema import Mover, Point
 
 
@@ -54,6 +60,8 @@ class MovingSurface:
         self._drift, self._earlier, self._reel = Drift(), EarlierPictures(), Reel()
         self._between = BetweenTurns(pace.clock, pace.stopped)
         self._places = PlaceWaits(pace, limits)
+        self._steering = Steering(pace.stopped, lambda seconds: pace.reader.pump(seconds))
+        self._astray = ""                                 # why what a line steered did not get to its points
         self._in_front: InFront | None = None             # the window this turn's picture is of, while it is watched
         self._is_series = self._has_sent = False          # whether this reply waits for a place; whether a line went out
         self._shown: tuple[int, Binding] | None = None    # the process and the document the earlier pictures are of
@@ -66,12 +74,13 @@ class MovingSurface:
 
     def begin(self, snapshot: Snapshot, picture: Picture | None) -> None:
         """Start a turn on the picture its reply is asked on: the times of the reply count from it."""
-        self.close()
+        self._between.close()
         self._drift.begin(None)
         self._in_front, self._read = None, snapshot
         self._is_series = self._has_sent = False
         self._planned_on, self._movers = snapshot, ()
         self._places.begin()
+        self._astray = ""
         context = take_context(snapshot)
         shown = (context.pid, context.binding) if context is not None else None
         if shown != self._shown or not self.is_moving:
@@ -94,9 +103,9 @@ class MovingSurface:
         has_room = picture.geometry is not None and not picture.has_trail
         earlier = self._earlier.before(self.pace.since, picture.geometry) if has_room else []
         seconds = fmean(self._replies_in_seconds) if self._replies_in_seconds else None
-        measured = self._measured(picture, seconds) if seconds is not None and picture.geometry is not None else ""
+        measured = self._measured(picture, seconds or FIRST_REPLY_IN_SECONDS) if picture.geometry is not None else ""
 
-        return telling.told(picture, earlier, seconds, measured)
+        return telling.told(picture, earlier, seconds, measured, is_steered=self._steering.is_steered)
 
     def first_look(self, picture: Picture | None, is_open_ended: bool) -> Picture | None:
         """Look at the window for a moment before the first reply of an open-ended task.
@@ -148,7 +157,9 @@ class MovingSurface:
 
     def takes(self, action: Action, snapshot: Snapshot, hands: rules.Hands) -> bool:
         """Whether a line goes out at its time with nothing read before or after it."""
-        is_timed = (self.is_moving or self._is_series) and self._in_front is not None
+        if action.verb != "steer":
+            self._steering.let_go()
+        is_timed = (self.is_moving or self._is_series or action.verb == "steer") and self._in_front is not None
         is_taken = is_timed and rules.goes_at_once(action, snapshot, hands)
         self._read = self._read if is_taken else None
 
@@ -160,8 +171,8 @@ class MovingSurface:
 
     @property
     def unmet(self) -> str:
-        """Why a line that waited for a place was not sent; empty when none was held back."""
-        return self._places.unmet
+        """Why a line that waited for a place was not sent, or one that steers got nowhere; empty when none was."""
+        return self._places.unmet or self._astray
 
     def holds(self, action: Action, history: list[str]) -> bool:
         """Hold the next line for the seconds or the place a wait names; False when the reply ends there."""
@@ -184,6 +195,16 @@ class MovingSurface:
         self.pace.since, self._has_sent = self.pace.clock(), True
 
         return is_going_on
+
+    def steer(self, host: Host, action: Action, snapshot: Snapshot) -> Result:
+        """Take what moves by itself to the points of a line with the arrow keys, and keep it safe after it."""
+        in_front = self._in_front
+        eyes = Eyes(in_front.screen, in_front.view.number, in_front.view.frame, self.pace.clock)
+        result = line.run(self._steering, host, line.Course(action, snapshot, eyes, in_front.window))
+        self._astray = "" if result.ok else result.detail
+        self.is_moving = self.is_moving or self._steering.has_mover
+
+        return result
 
     def lets(self, line: str, history: list[str]) -> bool:
         """Wait for the moment of a line that runs with every check; False when what it waits for does not come."""
@@ -216,6 +237,7 @@ class MovingSurface:
     def close(self) -> None:
         """Stop what goes on between two turns."""
         self._between.close()
+        self._steering.let_go()
 
     def _place_of(self, action: Action) -> Point | None:
         element = self._planned_on.get(action.target) if self._planned_on is not None else None

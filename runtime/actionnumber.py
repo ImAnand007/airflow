@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import re
+
 from .actionpatterns import MAX_NUMBER_DIGITS, NUMBER, SECONDS
 from .linestream import MAX_ERROR_LENGTH
 
@@ -28,3 +30,15 @@ def parse_seconds(text: str, shown: str) -> str:
     if match is None or not match["seconds"].strip("."):
         raise ParseError(f"wait takes nothing, or a number of seconds: {shown}")
     return f"{float(match['seconds']):g}"
+
+
+def parse_points(text: str, shown: str) -> tuple[tuple[int, int], ...]:
+    """The points of a run of numbers, two by two.
+
+    Args:
+        text: The numbers as the planner wrote them, an even count of them.
+        shown: The line for the message of an error.
+    """
+    numbers = [parse_number(each, shown) for each in re.findall(r"\d+", text)]
+
+    return tuple(zip(numbers[::2], numbers[1::2], strict=True))

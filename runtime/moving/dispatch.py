@@ -19,6 +19,8 @@ class Moment(Protocol):
 
     def arrive(self) -> bool: ...
 
+    def steer(self, host: Host, action: Action, snapshot: Snapshot) -> Result: ...
+
 
 class Host(Protocol):
     point_origin: list[float] | None
@@ -31,7 +33,7 @@ class Host(Protocol):
 
 
 def send(host: Host, action: Action, snapshot: Snapshot, moment: Moment) -> Result:
-    """Send one key or one click of a timed series at its moment: only the window and the stop are looked at.
+    """Send one key or one click of a timed series at its moment, or the keys that steer what moves to its points: only the window and the stop are looked at.
 
     What may take this path was decided before (runtime/moving/rules.py).
     """
@@ -42,6 +44,9 @@ def send(host: Host, action: Action, snapshot: Snapshot, moment: Moment) -> Resu
         return Result(STALE, line, moment.unmet) if moment.unmet else Result(STOPPED, line)
 
     with host.focus_acting():
+        if action.verb == "steer":
+            return moment.steer(host, action, snapshot)
+
         return _send_key(host, action) if action.verb == "key" else _send_click(host, action, snapshot)
 
 
