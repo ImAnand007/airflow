@@ -48,6 +48,9 @@ What moves by itself (a video, a live map, a game):
   it plans a short series ahead instead of one key at a time.
 - What goes steadily from place to place is measured on the Mac, and the planner is told where it will be when its answer
   runs instead of having to work it out.
+- Something that goes along by itself and turns with the arrow keys is steered by the Mac: the planner only names the
+  points to take it to, and the turns, the way around walls and the time each key needs are worked out on the Mac many
+  times a second. Between two answers of the planner it is kept off what is in its way.
 - A reply can wait for a place: "when the light turns on, press the space bar" is prepared ahead, and the key goes out as
   soon as that point of the window changes.
 

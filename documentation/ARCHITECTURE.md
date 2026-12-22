@@ -884,9 +884,9 @@ What moves is also measured (`reel.py`, `blobs.py`, `path.py`, `measure.py`). Th
 taken between two turns included (`between.py`), are compared with what is behind most of the time, and each thing of the
 last one is followed back while it is surely the same. The note of the picture then says in words (`words.py`) how large
 it is, which way and how fast it goes, and where its front is when the first line of the reply runs, for at most three
-things. Nothing is said of what flickers, stops, circles or ticks, nor of a page that scrolls or of a turn just made. A
-thing that goes on evenly is asked for as a plan in one line that begins with `#`, which runs nothing, and then the
-lines; one that goes in steps, as before.
+things. Nothing is said of what flickers, stops, circles or ticks, nor of a page that scrolls or of a turn just made.
+For a thing that goes on evenly the planner is asked where to take it, in one line that steers; for one that goes in
+steps, a short timed series as before. A line of a reply that begins with `#` runs nothing.
 
 `wait 0.8` holds the next line of a reply for 0.8 s, counted from the line before it, or from the picture when it
 comes first (`runtime/moving/pace.py`). One wait takes up to 10 s and those of a reply up to 20 s together; a longer
@@ -904,6 +904,25 @@ gone by ends the wait. The wait lasts up to 8 s where the window moves and 6 s w
 (`limits.py: PlaceLimits`), and ends at once with a stop or another window (`identity.py`). When nothing comes the reply
 ends, its next line is not sent and the planner is told why. In a request that holds a condition it puts the task on
 watch, as `wait "what"` does (`runtime/onwatch.py`).
+
+`steer #N x y` takes what goes along by itself and turns with the arrow keys to a point of the picture, or to several in
+their order: `steer #N x y x y` (`runtime/steering/`). Everything it needs from moment to moment is decided on this Mac, so
+nothing of it depends on how long a model takes. Every 30 to 60 ms the window is captured at half a pixel a point
+(`eyes.py`), and nothing of those looks leaves the Mac. What is drawn anew, look after look, tells what moves, which way
+and over which ground (`finder.py`); from there on its front, its way and its speed are followed (`track.py`). All that
+is not of the color of the ground is in its way: walls, the frame of its area, its own body (`field.py`). The thing
+drawn at the point, found also when the point was read some points aside, is the goal (`goals.py`). The way there is the
+shortest with the fewest turns, with room between two turns, some distance to what stands around and a free way past the
+goal (`route.py`), and it is searched again on every look. A key is sent as long before a turn as one was measured to take
+here, and the next one only after its turn was seen or did not come (`helm.py`). It never sends the key that goes back.
+Of several things that move, the one that turns when a key is sent is the one that is steered.
+
+A leg ends when the thing at the point is gone or the front is at the point, when nothing moves any more, when no way is
+free for 3 s, when 4 keys turned nothing or after 20 s, and at once with a stop, with the person taking over or with
+another window or page. The planner is told how many points were reached, why not the others and where the front was
+(`words.py`). After the last point, and until the next line comes or the request ends, the mover is only kept off what is
+ahead of it, for at most 6 s, on a thread that looks at the same stops (`keeper.py`). The line takes the path of a timed
+key and needs what it needs (`moving/rules.py`): no text field with the keyboard, no dialog, no risk, no strict guards.
 
 A point line planned on a picture survives a re-read when the surface is the same element in the same
 frame and the pictured region around its points did not change, so a page that renumbers its elements
