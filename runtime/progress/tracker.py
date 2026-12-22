@@ -36,7 +36,7 @@ class Progress:
         self.current: Screen | None = None
         self._last: Action | None = None
         self._ran: tuple[Action | None, Snapshot | None] = (None, None)
-        self._gesture: Gesture | None = None
+        self.gesture: Gesture | None = None
         self._entry = self._marked = None
         self._origin: Screen | None = None
         self._counter: int | None = None
@@ -111,10 +111,10 @@ class Progress:
             counter_result, self._counter = self.goal.counter_result(snapshot)
         self._pending_edits = [edit for edit in self._pending_edits if not edit.appears(snapshot)]
         if before and (action or self._feedback in {NO_EFFECT, UNKNOWN}):
-            change = (self._origin or before).change(after, self._gesture)
+            change = (self._origin or before).change(after, self.gesture)
             if change:
                 self._origin = None
-                self._gesture = None
+                self.gesture = None
             if not change and before.pixels and after.pixels:
                 self.current = replace(after, pixels=before.pixels, appearance=before.appearance)
             if (not change and action and action.verb == "key" and action.text in ("cmd+n", "command+n")
@@ -173,7 +173,7 @@ class Progress:
             self._no_effect_run = 0
             self.history.append(change)
             return
-        elif before.pixels and not self.current.pixels and (self._gesture is not None or not always()):
+        elif before.pixels and not self.current.pixels and (self.gesture is not None or not always()):
             # A gesture can only be judged by seeing it: without a new picture this is no evidence.
             self.report.error = UNVERIFIED
             return
@@ -230,8 +230,8 @@ class Progress:
         self._counter_origin = readback_origin(snapshot) if counting else None
         self._readouts = None if self.goal else readouts.read(snapshot, action, self.report.transcript)
         detail = self.current.detail
-        self._gesture = detail.surface.gesture(action) if detail else None
-        self._origin = self.current if self._gesture else None
+        self.gesture = detail.surface.gesture(action) if detail else None
+        self._origin = self.current if self.gesture else None
         self._follows_unseen = self._last is not None       # the step before waits for a picture to be judged
         self._last, self._entry, self._ran = action, entry, (action, snapshot)
         self._marked, self._goal_reminders = None, 0
@@ -256,7 +256,7 @@ class Progress:
     def _check_cycle(self, action: Action) -> bool:
         attempts = list(self._attempts)
         requested = is_requested_repeat(attempts, action, self.report)
-        repeated_without_effect = bool((self._pending_edits or self._gesture)
+        repeated_without_effect = bool((self._pending_edits or self.gesture)
                                        and self._no_effect_run >= MAX_REPEATS)
         cycle = repeated_cycle(attempts, self._fingerprint(), repeated_without_effect)
         if cycle.halts and not requested and (self._challenged or not self._follows_unseen):

@@ -79,3 +79,24 @@ def test_a_planner_that_repeats_a_blocked_key_after_being_told_is_stopped() -> N
 
     assert report.error == STUCK
     assert len(session.brain.histories) == 2
+
+
+def test_a_click_that_also_renames_a_control_of_the_page_does_not_end_the_task() -> None:
+    session = drawing_session("press #1 80 80\npress #1 500 300", "press #1 300 300")
+    session.ex.draws = lambda _: False
+    run = session.ex.run
+
+    def counts(action: Action, snapshot: Snapshot, language: str) -> Result:
+        """Draw where the click lands and name what it uncovered in a control of the page, as a game does."""
+        result = run(action, snapshot, language)
+        left, top = (2 * (100 + place) for place in action.start)
+        session.ex.pixels.image.paste("black", (left - 40, top - 40, left + 40, top + 40))
+        session.reader.snapshot.elements[1].label = f"Card {len(session.ex.lines)}"
+        return result
+
+    session.ex.run = counts
+
+    report = session.handle("play", "en")
+
+    assert not report.error
+    assert session.ex.lines == ["press #1 80 80", "press #1 500 300", "press #1 300 300"]

@@ -65,7 +65,7 @@ def revive_point_line(line: PointLine) -> Action | None:
     # The capture goes first: a picture of a whole window adds its element to the read it is taken on.
     taken = line.pictures.take(line.fresh) if line.pictures is not None else None
     after = _same_surface_in(before, line.fresh)
-    if after is None or not _pixels_unchanged(line, taken, after):
+    if after is None or not _pixels_unchanged(line, taken):
         return None
 
     return replace(line.action, target=after.id)
@@ -141,13 +141,11 @@ def _same_surface_in(before: Element, fresh: Snapshot) -> Element | None:
     return next((element for element in fresh.elements if is_same_surface(before, element)), None)
 
 
-def _pixels_unchanged(line: PointLine, taken: Picture | None, surface: Element) -> bool:
+def _pixels_unchanged(line: PointLine, taken: Picture | None) -> bool:
     if taken is None:
         return signature(line.planned) == signature(line.fresh)
     if not is_same_frame(pictured_frame(line.planned, line.picture), pictured_frame(line.fresh, taken)):
         return False
-    if taken.element_id == surface.id:
-        return not _changed(line.picture, taken)
 
     return not _changed(line.picture, taken, _region(line.picture, line.action))
 

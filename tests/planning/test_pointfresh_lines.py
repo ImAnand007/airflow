@@ -163,3 +163,13 @@ def test_a_point_line_after_a_type_is_stale_when_its_surface_changed() -> None:
 
     assert session.ex.lines == ['type "x"']
     assert report.stale_dropped == 1 and report.stale_kept == 0
+
+
+def test_a_point_line_on_a_whole_window_picture_is_kept_when_only_a_far_place_changed() -> None:
+    planned, fresh = page(3), page(4)
+    pixels = pixels_for(planned)
+    picture = picture_of(planned, pixels)
+    pixels.image.paste("black", CHANGED_AT)
+
+    assert revived(planned, fresh, pixels, line="press #4 400 300", picture=picture) is not None
+    assert revived(planned, fresh, pixels, line="press #4 200 200", picture=picture) is None

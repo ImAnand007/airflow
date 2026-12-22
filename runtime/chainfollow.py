@@ -253,7 +253,7 @@ def _shows_only_in_a_picture(progress: Progress, fresh: Snapshot) -> bool:
     if progress.goal is not None or progress.has_pending_edits or pictured is None or not pictured.pixels:
         return False
 
-    return not pictured.change(Screen.read(calm(fresh), None))
+    return not pictured.change(Screen.read(calm(fresh), None), progress.gesture)
 
 
 def _dropped(state: ChainState, next_action: Action, spent: float) -> ChainStep:
