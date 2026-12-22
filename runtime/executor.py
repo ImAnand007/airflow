@@ -312,7 +312,7 @@ class Executor(CursorActions):
         stop = targetwindow.window_gone_stop(self.reader, self._app_key(a))
         if stop is not None:
             return Result(FAILED, line, stop)
-        command_target.expect(a, snap, self.reader, self._is_stopped)
+        focus_integration.expect(self, a, snap)
         if self.review is not None and a.verb not in ("read", "look", "done", "wait", "answer", "confirm"):
             if not self.review.allows(a, snap):
                 return Result(FAILED, line, "the proposed action does not match the request or current screen")

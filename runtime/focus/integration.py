@@ -5,7 +5,7 @@ from contextlib import AbstractContextManager, contextmanager
 from contextvars import ContextVar
 from typing import TYPE_CHECKING, Protocol
 
-from .. import handback, target as command_target
+from .. import handback, handover, target as command_target
 from ..handback import Handback
 from ..result import FAILED, STALE, STOPPED, Result
 from ..safety import StopFlag
@@ -16,6 +16,7 @@ from .scope import FocusScope
 
 if TYPE_CHECKING:
     from ..actions import Action
+    from ..snapshot import Snapshot
     from ..target import Target
 
 _CURRENT: ContextVar[BatchLease | None] = ContextVar("focus_batch", default=None)
@@ -141,6 +142,14 @@ def ensure_target(reader: object) -> None:
     lease._front_pid = lease._front_pid or _front_pid(reader)
     if command_target.pin(reader) is not None:
         lease.owns_pin = True
+
+
+def expect(host: FocusActionHost, action: Action, snapshot: Snapshot | None) -> None:
+    """Note what the action may do to its app. In a borrowed front, what comes forward is the person's app."""
+    command_target.expect(action, snapshot, host.reader,
+                          lambda: host.stop.is_set() or action_stopped(action.verb))
+    if (lease := _CURRENT.get()) is not None and lease.has_borrowed:
+        handover.forget()
 
 
 def allow_pointer(host: FocusActionHost, line: str) -> Result | None:
