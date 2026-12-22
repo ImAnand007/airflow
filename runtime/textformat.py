@@ -1,9 +1,25 @@
 from __future__ import annotations
 
+from collections.abc import Iterable
+from dataclasses import replace
 from functools import lru_cache
+from typing import TYPE_CHECKING
 
+from .actions import Action, parse_line
+from .clipboard_shortcuts import normalized_keys
 from .lang import available, document, fold
+from .relevance.tokens import words
+from .result import DONE
 from .world.phrasing import naming_words, spoken
+
+if TYPE_CHECKING:
+    from .session_types import Report
+
+FORMAT_KEYS = frozenset(("cmd+b", "cmd+i", "cmd+u"))
+# With a point of a picture, or on something that is content, a press may select what it lands on.
+VERBS_THAT_SELECT_NOTHING = frozenset(("press", "focus", "menu", "scroll", "open_app", "open_path", "open_url", "wait",
+                                       "look", "read", "done"))
+CONTENT_KINDS = frozenset(("row", "cell", "link", "icon", "column", "canvas"))
 
 
 def names_its_text(request: str, code: str) -> bool:
@@ -15,6 +31,42 @@ def names_its_text(request: str, code: str) -> bool:
 
     first, *others = named
     return any(word not in formats and word not in _listed(code, "beside") for word in others)
+
+
+def formats_nothing(steps: Iterable[Action]) -> bool:
+    """Whether these steps turn a format on or off and none of them can have selected or written the text for it."""
+    taken = tuple(steps)
+
+    return any(map(_is_a_format, taken)) and all(_is_a_format(step) or _selects_nothing(step) for step in taken)
+
+
+def missed_its_text(report: Report) -> bool:
+    """Whether a task that names a text to format only pressed the format, which then acts on nothing it named."""
+    if not names_its_text(report.transcript, report.lang):
+        return False
+
+    done = (entry for entry in report.actions if entry["status"] == DONE)
+    lines = ((entry, parse_line(entry["line"])) for entry in done)
+
+    return formats_nothing(replace(line, kind=entry.get("kind") or line.kind, label=entry.get("label") or line.label)
+                           for entry, line in lines if line is not None)
+
+
+def _is_a_format(step: Action) -> bool:
+    if step.verb == "key":
+        return normalized_keys(step.text or "") in FORMAT_KEYS
+
+    return step.verb == "press" and _selects_nothing(step) and not _names().isdisjoint(words(step.label))
+
+
+def _selects_nothing(step: Action) -> bool:
+    return step.verb in VERBS_THAT_SELECT_NOTHING and step.start is None and step.kind not in CONTENT_KINDS
+
+
+@lru_cache(maxsize=1)
+def _names() -> frozenset[str]:
+    """The names of the formats in every language: an app may not speak the user's."""
+    return frozenset().union(*(_listed(code, "names") for code in available()))
 
 
 @lru_cache(maxsize=128)

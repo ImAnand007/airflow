@@ -2,11 +2,15 @@ from __future__ import annotations
 
 import pytest
 
+from runtime.actions import parse_line
 from runtime.fast import BRAIN, Step
 from runtime.live import LiveCommand
 from runtime.quantity import is_beyond_a_press
-from runtime.textformat import names_its_text
+from runtime.session_types import Report
+from runtime.textformat import formats_nothing, missed_its_text, names_its_text
 from tests.support.live_fakes import FakeExecutor, FakeRouter, FakeSession
+
+PRESSED = 'press checkbox "Bold (⌘B)"'
 
 
 @pytest.mark.parametrize(("code", "text", "is_named"), [
@@ -22,6 +26,25 @@ from tests.support.live_fakes import FakeExecutor, FakeRouter, FakeSession
 def test_a_format_said_with_the_text_it_is_for_is_more_than_one_press(code: str, text: str, is_named: bool) -> None:
     assert names_its_text(text, code) is is_named
     assert is_beyond_a_press(text, code, None) is is_named
+
+
+@pytest.mark.parametrize(("lines", "is_empty"), [
+    ([PRESSED], True), (["key cmd+b"], True), (['open_app "Notes"', "focus #3", 'press menu "Format > Bold"'], True),
+    (['press checkbox "Negrita"'], True), ([], False), (['press button "Share"'], False),
+    (['select_text "Lima"', PRESSED], False), (["select all", "key cmd+b"], False), (["drag #9 1 2 30 2", PRESSED], False),
+    (["press #9 40 20", "key cmd+shift+right", PRESSED], False), (["open #9 40 20", PRESSED], False),
+    (["key cmd+a", PRESSED], False), ([PRESSED, 'type "Lima"'], False), (['press row "Lima"', PRESSED], False)])
+def test_a_format_acts_on_nothing_when_no_step_selected_or_wrote_a_text(lines: list[str], is_empty: bool) -> None:
+    assert formats_nothing(map(parse_line, lines)) is is_empty
+
+
+@pytest.mark.parametrize(("transcript", "status", "is_missed"), [
+    ("make the title bold", "done", True), ("turn on bold", "done", False), ("make the title bold", "failed", False)])
+def test_a_task_misses_its_text_when_it_named_one_and_the_format_ran_alone(transcript: str, status: str, is_missed: bool) -> None:
+    report = Report(lang="en", transcript=transcript)
+    report.actions = [{"line": "press #4", "status": status, "kind": "checkbox", "label": "Bold (⌘B)"}]
+
+    assert missed_its_text(report) is is_missed
 
 
 @pytest.mark.parametrize(("request_text", "planned", "chosen"), [("poné en negrita el título", 1, 0), ("poné negrita", 0, 1)])

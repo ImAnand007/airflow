@@ -3,11 +3,16 @@ from __future__ import annotations
 import threading
 import time
 
+import pytest
+
 from runtime import longtask
 from runtime.actions import parse
 from runtime.judge.schema import Answer
+from runtime.judging.early import start_early
+from runtime.judging.evidence import EvidenceRequest
 from runtime.planner import Call
-from tests.planning.test_judging_completion import Judge, JudgedBoard
+from runtime.session_types import Report
+from tests.planning.test_judging_completion import Judge, JudgedBoard, judging_for
 from tests.planning.test_longtask import BoardSession, Planner
 
 
@@ -90,3 +95,14 @@ def test_a_planner_wait_in_a_long_request_spends_a_turn() -> None:
     assert session.ex.ran == ["press #1", "press #2", "press #3"]
     assert not report.finished
     assert len(planner.turns) == 5
+
+
+@pytest.mark.parametrize(("transcript", "is_finished"), [("make the title bold", False), ("turn on bold", True)])
+def test_an_early_completion_never_ends_a_format_that_missed_the_text_it_is_for(transcript: str, is_finished: bool) -> None:
+    report = Report(lang="en", transcript=transcript)
+    report.actions = [{"line": "press #4", "status": "done", "kind": "button", "label": "Bold"}]
+    evidence = EvidenceRequest(report)
+
+    early = start_early(judging_for(Judge({"task_done": 0.95})), evidence)
+
+    assert early.answer_for(evidence) == 0.95 and early.is_finished() is is_finished

@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING
 from ..judge.questions import task_done
 from ..progress.tracker import UNVERIFIED, Progress
 from ..result import DONE, DRY, NOOP, STALE
+from ..textformat import missed_its_text
 from .core import Judging
 from .evidence import EvidenceRequest, evidence_for
 
@@ -16,6 +17,8 @@ if TYPE_CHECKING:
 NOT_DONE = "The check could not see the request completed. Look once more and reply done again if it is complete."
 NOTHING_DONE = "nothing was done: the planner declared the request finished before any action"
 ACT_FIRST = "Nothing has been done yet. Run the action the request needs, or answer why it cannot be done."
+SELECT_FIRST = ("The format was pressed, but no step of this task selected the text it is for. If the picture does not show "
+                "that text with the format, select it and apply the format to it. Else reply done again.")
 
 
 @dataclass(frozen=True)
@@ -84,6 +87,10 @@ def should_replan(completion: Completion, judging: Judging | None) -> bool:
     if progress is None:
         report.finished = True
         return False
+    if SELECT_FIRST not in progress.history and missed_its_text(report):
+        report.answer = ""
+        progress.history.append(SELECT_FIRST)
+        return True
     if progress.goal is not None or judging is None:
         return progress.request_finish()
     if progress.judge_objection_standing:

@@ -7,6 +7,7 @@ from ..actions import ParseError, parse_line
 from ..judge.questions import task_done
 from ..progress import edits
 from ..progress.tracker import Progress
+from ..textformat import missed_its_text
 from .completion import has_pending_evidence, report_allows_success
 from .core import Judging
 from .evidence import EvidenceRequest, evidence_for
@@ -41,7 +42,7 @@ class EarlyDone:
         probability = self._probability
         if probability is None or probability < self._judging.early_done_threshold:
             return False
-        if not report_allows_success(report):
+        if not report_allows_success(report) or missed_its_text(report):
             return False
         if self._progress is not None:
             return not has_pending_evidence(self._progress)
