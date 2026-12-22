@@ -990,13 +990,8 @@ class Executor(CursorActions):
         if self._is_stopped():
             return Result(STOPPED, a.line())
         path = os.path.realpath(os.path.expanduser((a.text or "").strip()))
-        home = os.path.realpath(os.path.expanduser("~"))
-        is_strict = strictness.is_strict()
-        is_document = not is_strict and os.path.isfile(path) and not os.access(path, os.X_OK)
-        if path.endswith(".app") or not (os.path.isdir(path) or is_document):
-            return Result(FAILED, a.line(), "not a folder" if is_strict else "no folder or document at that path")
-        if is_strict and not (path == home or path.startswith(home + os.sep) or path == "/Applications"):
-            return Result(FAILED, a.line(), "only folders in the home folder, or /Applications")
+        if refused := strictness.path_refusal(path):
+            return Result(FAILED, a.line(), refused)
         if self._is_stopped():
             return Result(STOPPED, a.line())
         background = self._opens_in_background()
