@@ -18,7 +18,7 @@ from . import lang as L, livecontrol, me, pasteguard, pointfresh, pointrules, se
 from . import target as command_target, targetwindow, valuecontrol, vision
 from .actions import Action
 from .axtree import Element, Snapshot, safety_rules
-from . import canvasedit, drawing, menus
+from . import axtree, canvasedit, drawing, menus
 from .consent import focus_matches, selection_matches
 from .controls import reports_enabled, reports_focused
 from .cursor import Cursor, CursorActions
@@ -75,7 +75,6 @@ SHORTCUTS = {"copy": "cmd+c", "paste": "cmd+v", "select all": "cmd+a", "back": "
 # The verbs that act on one element and must not act on one that changed since it was read.
 def axtree_rules() -> dict:
     """data/safety.yaml, through the reader's cache."""
-    from . import axtree
     return axtree.safety_rules()
 
 
@@ -191,7 +190,6 @@ class Executor(CursorActions):
             r.detail = (r.detail + "; " if r.detail else "") + "brought to the front for this"
         r.ms = round((time.perf_counter() - t0) * 1e3, 1)
         if not self.dry_run and action.verb not in ("done", "wait", "read", "look", "answer", "draw", "note", "erase", "confirm"):
-            from . import axtree
             axtree.forget_menus(is_in_page=pointfresh.is_in_page(action, snap, self.point_origin))
             self._ctx.is_after_a_combo = action.verb == "key" and "+" in (action.text or "")
         return r
@@ -588,7 +586,6 @@ class Executor(CursorActions):
         return None
 
     def _same_selection(self, original: Snapshot | None, destructive_key: bool = False) -> bool:
-        from . import axtree
         from .safety import deletion_state_matches
 
         if original is None:
@@ -1933,7 +1930,6 @@ class Executor(CursorActions):
             if not names:
                 return False
             if snap is None:
-                from . import axtree
                 snap = axtree.capture(self.reader, menus=False)
             wanted = {str(n).casefold() for n in names}
             return any(e.label.casefold() in wanted for e in snap.elements)
@@ -2006,7 +2002,6 @@ class Executor(CursorActions):
             return
         if snap is None:
             try:
-                from . import axtree
                 snap = axtree.capture(self.reader, menus=False, max_nodes=300, budget_s=0.3)
             except Exception:  # noqa: BLE001
                 return
@@ -2120,8 +2115,6 @@ class Executor(CursorActions):
                 return changed
 
         if a.dx is not None and (snap.binding or risk):
-            from . import axtree
-
             current = axtree.capture(self.reader, menus=False)
             if current.binding != snap.binding or not offset_matches(a, snap, current):
                 return Result(STALE, a.line(), "the offset destination changed before the drag")
@@ -2161,7 +2154,6 @@ class Executor(CursorActions):
         if not name:
             return ""
         try:
-            from . import axtree
             self.reader.pump(0.45)
             after = axtree.capture(self.reader, menus=False, max_nodes=900, budget_s=0.6)
         except Exception:  # noqa: BLE001
