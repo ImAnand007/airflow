@@ -21,6 +21,8 @@ from runtime.intelligence.routing import Routing
 from runtime.measurement import Measurement
 from runtime.metrics import Store
 from runtime.planner import ChatBrain
+from runtime.progress.cycles import CYCLE
+from runtime.progress.messages import ANSWER_SIGHT_HINT, NO_EFFECT, TEXT_CHANGED
 
 TERRA = "openai/gpt-6.1-terra"
 SONNET = "anthropic/claude-sonnet-5"
@@ -136,14 +138,21 @@ def test_recovery_starts_a_new_exchange_and_does_not_leak_to_the_next_task(tmp_p
     assert REQUEST.transcript not in str(bodies[1]["messages"])
 
 
-def test_a_turn_told_what_earlier_clicks_showed_thinks_before_it_answers(tmp_path: Path) -> None:
+@pytest.mark.parametrize(("history", "notes", "thinks"), [
+    ([], [clicktrail.HINT], True),
+    (["press #1", NO_EFFECT], None, True),
+    (['answer "I cannot see it"', ANSWER_SIGHT_HINT], None, True),
+    (["press #1", CYCLE.format(width=1, count=2), NO_EFFECT], None, True),
+    (["press #1", NO_EFFECT, "press #2", TEXT_CHANGED], None, False),
+    (["press #1"], ["a note"], False),
+])
+def test_a_turn_thinks_only_when_there_is_something_to_work_out(tmp_path: Path, history: list[str],
+                                                                notes: list[str] | None, thinks: bool) -> None:
     gateway = Gateway(tmp_path / "usage", POLICY)
-    for notes in ([clicktrail.HINT], ["a note"]):
-        list(gateway.dispatch.plan("en", "press Blue", None, [], notes))
+    list(gateway.dispatch.plan("en", "press Blue", None, history, notes))
     gateway.close()
 
-    bodies = [json.loads(request.content) for request in gateway.requests]
-    assert [body["reasoning"] for body in bodies] == [{"effort": "low"}, {"enabled": False}]
+    assert json.loads(gateway.requests[0].content)["reasoning"] == ({"effort": "low"} if thinks else {"enabled": False})
 
 
 def test_a_picture_turn_follows_escalation_to_a_model_that_reads_pictures(tmp_path: Path) -> None:

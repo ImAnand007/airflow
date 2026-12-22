@@ -7,6 +7,7 @@ NO_EFFECT = "Nothing changed on the screen. Check for a rejection or a pending o
 ALREADY_IN_FRONT = "The app or page the line opened is already in front."
 UNKNOWN = "The result is not visible. Do not repeat an action whose effect is uncertain."
 REJECTED = "The input was rejected. Check the current screen before trying a different action."
+ANSWER_SIGHT_HINT = "Read the screen or look at it before answering from it."
 STUCK = "the task stopped because it repeated actions without progress"
 UNVERIFIED = "the requested result could not be verified"
 GOAL_PENDING = "Not finished: the screen does not show \"{target}\" yet. Send the next action that leads to it."

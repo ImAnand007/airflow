@@ -6,7 +6,7 @@ from runtime.executor import Result
 from runtime.notebook import Notebook, PageReads
 from runtime.notebook.limits import LATEST_READ_CHARS, MAX_READS, MAX_TOTAL_CHARS, OLDER_READ_CHARS
 from runtime.planner import Call
-from runtime.session import ANSWER_SIGHT_HINT
+from runtime.progress.messages import ANSWER_SIGHT_HINT
 from runtime.sessionfront import CONTROLS_PAGE_NOTE
 from tests.support.longtask_fakes import BoardSession, Hands, Planner
 

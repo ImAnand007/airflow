@@ -5,7 +5,7 @@ from copy import copy
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING
 
-from .. import clicktrail, local_endpoint, model_options
+from .. import afterthought, local_endpoint, model_options
 from ..actions import Action
 from ..errors import Interrupted
 from ..snapshot import Snapshot
@@ -109,7 +109,7 @@ class Dispatch:
         brain.route = route.category or route.tier
         if self.controls.policy.model or route.category or route.model != brain.model:
             brain.selected_model = route.model
-        brain.limited_reasoning = route.reasoning or clicktrail.is_told(request.notes)
+        brain.limited_reasoning = route.reasoning or afterthought.is_called_for(request.history, request.notes)
 
         if request.conversation:
             request.conversation.select_model(brain.selected_model or brain.escalated or brain.model)

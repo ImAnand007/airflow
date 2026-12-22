@@ -33,6 +33,7 @@ from .picturescreen import PictureScreen
 from .planner import BrainError, ChatBrain
 from .pointfresh import PointLine, revive_point_line
 from .progress.goals import Outcome, parse_goal
+from .progress.messages import ANSWER_SIGHT_HINT
 from .progress.reading import Recognizer, read_goal_text
 from .progress.tracker import Progress, STUCK, UNVERIFIED
 from .progress.traversal import Traversal
@@ -53,7 +54,6 @@ LOG = os.path.join(environment.variable("LOGS") or os.path.join(axtree.ROOT, "lo
 SUPERSEDED_LINE = ("skipped", SUPERSEDED)
 NOT_ALLOWED_LINE = ("skipped", "not allowed for a sentence without a known verb")
 STALE_LINE = (STALE, STALE_READ)
-ANSWER_SIGHT_HINT = "Read the screen or look at it before answering from it."
 UNMASKED_SECRET_ERROR = "the request carried an unmasked secret"
 DETAIL_CHARS = 80            # how much of an action's detail the planner history keeps (a copy's first words)
 

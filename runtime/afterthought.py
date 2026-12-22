@@ -1,0 +1,23 @@
+from __future__ import annotations
+
+from collections.abc import Sequence
+from itertools import takewhile
+
+from . import clicktrail
+from .actions import VERBS
+from .actiontiming import extract_verb
+from .judging.completion import ACT_FIRST, NOT_DONE
+from .progress.cycles import CYCLE
+from .progress.messages import ANSWER_SIGHT_HINT, NO_EFFECT, REJECTED, UNKNOWN
+from .switching import ALREADY_SEEN
+from .taskends import KEEP_ACTING, STALE_REPLAN
+
+SETBACKS = tuple(hint.partition("{")[0] for hint in (
+    NO_EFFECT, REJECTED, UNKNOWN, ANSWER_SIGHT_HINT, ACT_FIRST, NOT_DONE, CYCLE, ALREADY_SEEN, KEEP_ACTING, STALE_REPLAN))
+
+
+def is_called_for(history: Sequence[str], notes: Sequence[str] | None) -> bool:
+    """Whether a turn has something to work out: its last step came to nothing, or it is told what clicks uncovered."""
+    said_since = takewhile(lambda line: extract_verb(line) not in VERBS, reversed(history))
+
+    return clicktrail.is_told(notes) or any(line.startswith(SETBACKS) for line in said_since)

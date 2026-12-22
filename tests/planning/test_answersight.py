@@ -1,6 +1,7 @@
 from __future__ import annotations
 
-from runtime.session import ANSWER_SIGHT_HINT, Report
+from runtime.progress.messages import ANSWER_SIGHT_HINT
+from runtime.session import Report
 from tests.support.longtask_fakes import BoardSession, Planner
 
 
