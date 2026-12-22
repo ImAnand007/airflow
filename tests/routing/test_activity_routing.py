@@ -247,3 +247,21 @@ def test_an_activity_without_a_planner_says_so_and_presses_nothing(code: str, te
 
     assert executor.ran == [] and local.calls == []
     assert report.error == activity_message(code)
+
+
+WORKED_OUT = [
+    ("es", "Adiviná la palabra de cinco letras antes de quedarte sin intentos"),
+    ("es", "adivinar el número secreto"),
+    ("es", "Descifrá el código de cuatro colores"),
+    ("es", "deducí quién fue con las pistas"),
+    ("es", "salí del laberinto"),
+    ("en", "Guess the five letter word before you run out of tries"),
+    ("en", "figure out the secret number"),
+    ("en", "decipher the four colour code"),
+    ("en", "get out of the maze"),
+]
+
+
+@pytest.mark.parametrize(("code", "text"), WORKED_OUT)
+def test_a_request_to_work_something_out_is_an_activity(code: str, text: str) -> None:
+    assert activity_like(text, code)
