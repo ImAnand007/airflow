@@ -173,6 +173,7 @@ class Dispatch:
         self.controls.measurement.sent()
         pending: list[Action] = []
         outcome = "interrupted"
+        is_uncharged = False
         try:
             for action in stream:
                 self.last = brain.last
@@ -187,6 +188,7 @@ class Dispatch:
             raise
         except BrainError as error:
             outcome = {401: "auth", 403: "auth", 402: "quota", 429: "quota"}.get(error.status_code, "error")
+            is_uncharged = outcome in ("auth", "quota") or error.is_uncharged and not brain.last.cut
             raise
         finally:
             close = getattr(stream, "close", None)
@@ -195,7 +197,7 @@ class Dispatch:
             self.last = brain.last
             event = event_for(brain.last, outcome, request.picture is not None)
             self.controls.measurement.model(event)
-            cost = 0.0 if outcome in ("auth", "quota") and event.cost_usd is None else event.cost_usd
+            cost = 0.0 if is_uncharged and event.cost_usd is None else event.cost_usd
             if not is_local:
                 self.controls.allowance.settle(month, cost)
 

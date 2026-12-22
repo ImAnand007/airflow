@@ -7,7 +7,7 @@ import httpx
 
 from . import model_options
 from .completions import ReplyCut, refusal_mentions_reasoning, refusal_reason, refuses_pictures
-from .errors import BrainError
+from .errors import BrainError, Unanswered
 from .providers import registry
 
 if TYPE_CHECKING:
@@ -41,10 +41,15 @@ class Refused(Exception):
 def refusal_error(response: httpx.Response, provider: str) -> BrainError:
     """The error for a refused request, carrying the vendor's own short reason when it has one."""
     reason = refusal_reason(response)
-    if reason is None:
-        return BrainError(f"{provider} HTTP {response.status_code}", response.status_code)
+    message = f"{provider} HTTP {response.status_code}"
 
-    return BrainError(f"{provider} HTTP {response.status_code}: {reason}", response.status_code)
+    return BrainError(message if reason is None else f"{message}: {reason}", response.status_code, is_uncharged=True)
+
+
+def lost_error(error: httpx.HTTPError, provider: str) -> Unanswered:
+    """The error for a request with no answer, which costs nothing when it never reached the service."""
+    return Unanswered(f"{provider}: {type(error).__name__}",
+                      is_uncharged=isinstance(error, (httpx.ConnectError, httpx.ConnectTimeout)))
 
 
 def next_attempt(call: Call, attempt: Attempt, refused: Refused) -> Attempt:

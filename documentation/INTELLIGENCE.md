@@ -227,7 +227,8 @@ metered API calls made through Freefall while enabled, starting at activation. I
 available and estimates supported Gemini prices from tokens. Provider invoices can differ.
 
 Freefall checks the limit before each metered API call. One call can take the total over the limit.
-A pending call or unknown charge pauses further API calls while a limit is set. The counter resets
+A pending call or unknown charge pauses further API calls while a limit is set. A call that never
+reached the service, or that it refused, counts as no charge and pauses nothing. The counter resets
 at the start of the next local calendar month. Clearing or pausing usage history leaves this
 separate monthly total intact. Nonsecret policy preferences live in `intelligence.json` beside the
 database, including `latency_routing`.

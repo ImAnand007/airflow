@@ -12,7 +12,7 @@ from . import environment, local_endpoint, localrequest, model_options, retrying
 from .actions import Action
 from .axtree import Snapshot
 from .completions import CUT_REPLY, ReplyCut, StreamFailure, actions_from_stream
-from .errors import BrainError, Interrupted, Unanswered
+from .errors import BrainError, Interrupted
 from .interruption import guarded_lines
 from .prompt import LOOK_LINE as LOOK_LINE, _read_prompt_file as _read_prompt_file
 from .prompt import system_prompt
@@ -278,7 +278,7 @@ class ChatBrain:
         except StreamFailure as failure:
             raise BrainError(f"{self.provider} stream failed", failure.status_code) from None
         except httpx.HTTPError as error:
-            raise Unanswered(f"{self.provider}: {type(error).__name__}") from None
+            raise retrying.lost_error(error, self.provider) from None
         finally:
             trace.answer(call.text)
 
