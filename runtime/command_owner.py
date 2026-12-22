@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import threading
 
+from .hush import is_stop_phrase
+
 _NO_OWNER = object()
 
 
@@ -58,6 +60,18 @@ class VoiceLease:
             raise
 
         return True
+
+    def stop_other_command(self, text: str) -> None:
+        """Stop the typed command that kept this utterance out, when a stop phrase was said."""
+        if self._owner is None or not is_stop_phrase(text):
+            return
+
+        token = object()
+        if self._owner.try_acquire(token):
+            self._owner.release(token)
+            return
+
+        self._live.ex.stop.set()
 
     def stream_started(self, origin: object) -> None:
         """Remember when the stream began and read the pointer from it when allowed."""
