@@ -9,7 +9,7 @@ if TYPE_CHECKING:
 def run_conversation(service: Service) -> bool:
     """Run the selected conversation or report why the command loop must take over."""
     from .realtime.build import saved_conversation_backend
-    from .realtime.runner import ENDED_MESSAGES, Reason
+    from .realtime.runner import ENDED_MESSAGES, SESSION_FAILED_MESSAGE, Reason
 
     selected = saved_conversation_backend()
     warning_count = len(service.warnings)
@@ -47,9 +47,9 @@ def run_conversation(service: Service) -> bool:
     runner.start()
     runner.wait()
     _close_player(service)
-    if runner.reason not in (Reason.MICROPHONE, Reason.FAILED) or service.is_set():
+    if runner.reason == Reason.STOPPED or service.is_set():
         return True
-    message = ENDED_MESSAGES[runner.reason]
+    message = ENDED_MESSAGES.get(runner.reason, SESSION_FAILED_MESSAGE)
     service.warnings.append(message)
     _failed(service, selected, message)
     return False
