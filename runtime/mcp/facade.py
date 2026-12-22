@@ -9,8 +9,11 @@ from typing import ContextManager, Protocol, runtime_checkable
 
 from .. import target
 from ..actions import Action
+from ..errors import BrainError
+from ..live_results import _safe_error_message
 from ..recall.access import untrusted
 from ..result import STALE
+from . import wire
 from .arguments import AUTOMATIC_LANGUAGE
 from .cancellation import Cancellation, CancellationMark
 from .enums import Mode, TaskStatus
@@ -134,6 +137,9 @@ class ServiceFacade:
     def _run_task(self, identifier: str, command: _Command) -> None:
         try:
             answer = self._run_command(command)
+        except wire.RpcError as error:
+            self._tasks.finish(identifier, TaskStatus.FAILED, error.message)
+            return
         except Exception as error:  # noqa: BLE001  a task's failure is its status, not a crash
             self._tasks.finish(identifier, TaskStatus.FAILED, type(error).__name__)
             return
@@ -215,10 +221,17 @@ class ServiceFacade:
     def _ensure_live(self) -> object:
         live = getattr(self._service, "live", None)
         if live is None:
-            self._service.build()
+            self._build()
             live = self._service.live
             self._apply_mode()
         return live
+
+    def _build(self) -> None:
+        try:
+            self._service.build()
+        except (PermissionError, BrainError) as error:
+            reason = getattr(error, "strerror", None) or str(error)    # a file the system refused is not named
+            raise wire.RpcError(wire.INTERNAL_ERROR, _safe_error_message(reason)) from error
 
     def _is_live(self, live: object) -> bool:
         if self._mode is not Mode.ACT:

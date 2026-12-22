@@ -63,7 +63,8 @@ An unknown method gets `-32601`, malformed parameters `-32602`, a line that is n
 a message that is not a valid JSON-RPC request `-32600` and a message over one mebibyte `-32700`.
 An action that fails, a malformed line and an unknown task answer with `isError: true` and the
 reason in its text, so the agent can correct itself; an unexpected handler error answers with
-`-32603`.
+`-32603`. When Freefall cannot start, because a permission, a guard or the local model is missing,
+the error says which one.
 
 ## Action batches
 
