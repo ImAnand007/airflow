@@ -589,6 +589,8 @@ README carries the measured table and its conditions.
   step does something. The rescue takes over for as
   long as it opens new places, then hands the task back. An exact repeated cycle still stops a task,
   unless it waited between the rounds.
+- `runtime/progress/unfilled.py` notices a small window with an empty field that a task opened and left twice
+  with nothing written in it. While it is in front again, the planner is told to fill it in or to leave it.
 - `runtime/contextanswer.py` answers visible-text, controls and screen-summary requests from one
   fresh snapshot with bounded, deduplicated text. It fails closed on
   sensitive content or protected controls, terminal screens (by bundle, title, name or embedded

@@ -15,6 +15,7 @@ from .gestures import Sample
 from .identity import Identities
 from .places import FOCUS, Place, Slot
 from .screen import Screen
+from .unfilled import UnfilledForms
 
 GOING_ROUND = (
     "You are going in circles: {steps} keep bringing back the same screens, and only figures that move by themselves "
@@ -52,6 +53,7 @@ class Visit:
 
 class RoundTrips:
     def __init__(self) -> None:
+        self._forms = UnfilledForms()
         self.opened_new_place = False
         self._visits: list[Visit] = []
         self._place: Place | None = None
@@ -83,6 +85,8 @@ class RoundTrips:
         """
         place, before = self._read(snapshot, screen), self._place
         self._place = place
+        has_moved_place = before is not None and before.words != place.words
+        self._forms.observe(place.words, snapshot, has_moved_place=has_moved_place)
         if before is not None and not is_after_step:
             self._note_what_moves_alone(before, place)
         self._is_settled, self._has_unseen_step = not is_after_step, False
@@ -106,6 +110,7 @@ class RoundTrips:
         if self._place is None:
             return
 
+        self._forms.add(action)
         line = history[entry] if entry is not None else ""
         self._visits.append(Visit(places.operation(action, snapshot), self._place, _name(line),
                                   _has_waited(history[:entry]), not self._has_unseen_step))
@@ -127,6 +132,9 @@ class RoundTrips:
 
     def notes(self) -> list[str]:
         """What the planner has to be told until it opens a place that is new to the task."""
+        return self._forms.notes() or self._tell_circle()
+
+    def _tell_circle(self) -> list[str]:
         if not self.is_going_round:
             return []
 
