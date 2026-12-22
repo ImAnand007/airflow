@@ -47,6 +47,9 @@ All notable changes to Freefall are documented in this file. The format is based
   So is the name of a file in a common folder: "save it as groceries in Documents" also serves the next file.
 - **What was learned can be shared.** Settings > Learned and `python -m runtime.world export` and `import`
   give another person the skills that worked, without your data. See [MEMORY.md](MEMORY.md#sharing-what-was-learned).
+- **A request with a condition is carried out.** "Fill in the form and don't send it", "find all the pairs" and
+  "set the dark theme without changing anything else" go to the planner whole instead of ending with
+  "I did nothing" or one press, and an app is never opened on a local guess the request does not name.
 - **Text with no place named goes to the page**, not to the address field above it.
 - **The spending limit of a request is a setting.** One request may spend US$10 instead of US$1 as shipped, and
   Settings > Behavior changes the amount or removes the limit (`most_usd`) without a relaunch.
