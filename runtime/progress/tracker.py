@@ -34,7 +34,7 @@ class Progress:
         self.goal = goal
         self.reached = False
         self.current: Screen | None = None
-        self._last: Action | None = None
+        self._last = self._unseen = None     # the step to judge, and the one read whose picture is still to come
         self._ran: tuple[Action | None, Snapshot | None] = (None, None)
         self.gesture: Gesture | None = None
         self._entry = self._marked = None
@@ -113,8 +113,7 @@ class Progress:
         if before and (action or self._feedback in {NO_EFFECT, UNKNOWN}):
             change = (self._origin or before).change(after, self.gesture)
             if change:
-                self._origin = None
-                self.gesture = None
+                self._origin = self.gesture = None
             if not change and before.pixels and after.pixels:
                 self.current = replace(after, pixels=before.pixels, appearance=before.appearance)
             if (not change and action and action.verb == "key" and action.text in ("cmd+n", "command+n")
@@ -136,14 +135,17 @@ class Progress:
         self._delayed = False
         self._can_confirm = bool(action and self._feedback == NO_EFFECT and self._no_effect_run == 1
                                  and (self._counter is not None or self._pending_edits))
-        self.has_new_effect = pending and not self._feedback and fingerprint not in self._observed
+        is_new = fingerprint not in self._observed
+        self.has_new_effect = pending and not self._feedback and is_new
         self.saw_effect = self.saw_effect or self.has_new_effect
         self._observed.add(fingerprint)
 
         if self.goal is not None and not self._pending_edits and not self._still_pending(snapshot, action, counter_result):
             return False
-        if action and not self.report.error and not self.has_new_effect:
-            return self._check_cycle(action)
+        step = action or self._unseen
+        self._unseen = step if before and before.pixels and not after.pixels else None
+        if step and not self.report.error and (self._feedback or not is_new):
+            return self._check_cycle(step)
 
         return not self.report.error
 
@@ -162,8 +164,7 @@ class Progress:
     def _observe_change(self, before: Screen, change: str, snapshot: Snapshot) -> None:
         entry, self._entry, self._moved_elsewhere = self._entry, None, False
         if change and is_rejected(snapshot):
-            self._no_effect_run = 0
-            self._feedback = REJECTED
+            self._feedback, self._no_effect_run = REJECTED, 0
         elif change:
             unmark_no_effect(self.history, self._marked)
             tell_effect(self.history, self._marked if entry is None else entry, *self._ran, snapshot)
@@ -183,8 +184,7 @@ class Progress:
             self._moved_elsewhere = self.gesture is not None and before.differs(self.current)
             self._marked = None if self._moved_elsewhere else mark_no_effect(self.history, entry)
         else:
-            self._feedback = UNKNOWN
-            self._no_effect_run = 0
+            self._feedback, self._no_effect_run = UNKNOWN, 0
 
         self.history.append(CHANGED_ELSEWHERE if self._moved_elsewhere else self._feedback)
 

@@ -1,7 +1,13 @@
+from base64 import b64encode
+from io import BytesIO
+
 import pytest
+from PIL import Image
 
 from runtime.actions import Action
 from runtime.binding import Binding
+from runtime.look import Picture
+from runtime.progress.cycles import CYCLE
 from runtime.progress.tracker import STUCK, Progress
 from runtime.session_types import Report
 from runtime.snapshot import Element, Snapshot
@@ -60,3 +66,27 @@ def test_a_title_that_counts_is_not_a_new_effect() -> None:
 
     assert not all(still_going)
     assert progress.report.error == STUCK
+
+
+def test_a_round_trip_is_noticed_when_each_picture_comes_after_the_read() -> None:
+    def tab(name: str) -> Snapshot:
+        return Snapshot({"pid": 1}, elements=[Element(1, "AXRadioButton", "radio", name, selected=True)])
+
+    pictures = {"Mail": _picture_of(40), "Privacy": _picture_of(200)}
+    history: list[str] = []
+    progress = Progress(Report("en", ""), history, None)
+    assert progress.observe(tab("Mail"), pictures["Mail"])
+
+    for name in ["Privacy", "Mail"] * 2:
+        progress.applied(Action("press", target=1))
+        assert progress.observe(tab(name))
+        assert progress.observe(tab(name), pictures[name])
+
+    assert history[-1] == CYCLE.format(width=2, count=2)
+
+
+def _picture_of(shade: int) -> Picture:
+    image, buffer = Image.new("RGB", (400, 300), (shade, shade, shade)), BytesIO()
+    image.save(buffer, format="PNG")
+
+    return Picture("data:image/png;base64," + b64encode(buffer.getvalue()).decode("ascii"), 1, 400, 300, 1.0)
