@@ -181,6 +181,7 @@ class _Pack:
         self.app_words = {L.fold(str(w)) for w in f.get("app_words") or []}
         self.page_words = _phrases(f.get("page_words"))
         self.target_noise = _phrases(f.get("target_noise"))
+        self.trailing_noise = _phrases(f.get("trailing_noise"))
         self.open_actions = _phrases(f.get("open_actions"))
         self.open_prefixes = _phrases(f.get("open_prefixes"))
         self.want_words = _phrases(f.get("want_words"))

@@ -607,7 +607,7 @@ class Router:
         """(status, line) for what an `open` clause names."""
         self._memory_hit = None
         tok = self._clean(p, tok)
-        if not tok:
+        if not tok or self._nth(p, tok):
             return (BRAIN if closed else WAIT), None
         name = " ".join(tok)
         if self._memory is not None:                          # a taught preference wins over everything
@@ -648,6 +648,8 @@ class Router:
             return READY, f'open_url "{search}"'
         if path := application_after_filler(p, tok, idx):
             return READY, _app_line(path)
+        if haste := _ends(tok, p.trailing_noise):
+            return self._target(p, tok[:-haste], closed)
         return self._approximate(name, idx, sites) if len(name) >= 5 else (BRAIN, None)
 
     def _approximate(self, name: str, installed: dict[str, str], sites: dict[str, str]) -> tuple[str, str | None]:
@@ -765,9 +767,7 @@ class Router:
         return negation.guard(text, code).holds or parse_goal(text, code) is not None
 
     def language(self, text: str, code: str) -> str:
-        """The language whose pack understands the command's verb: the detected one when it
-        does, else the first other pack that does (language detection on three words is often
-        wrong, and a brand name can pull it anywhere)."""
+        """The language whose pack understands the command's verb: the detected one, else the first that does."""
         resolved_code, _ = self._language_and_clauses(text, code)
         return resolved_code
 

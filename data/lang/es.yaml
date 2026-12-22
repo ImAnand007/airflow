@@ -879,7 +879,10 @@ fast:
   # Request and place qualifiers that do not name a target ("Abrime Maps para mí",
   # "Twitch en el navegador"). They are safe to strip: the closed-set lookup still decides.
   target_noise: ["para mí", "en el navegador", "en un navegador", "en este navegador",
-                 "en la computadora", "en esta computadora", "abierta en la computadora", ahora]
+                 "en la computadora", "en esta computadora", "abierta en la computadora", ahora, "ahora mismo", "ya mismo",
+                 gracias, "muchas gracias", "mil gracias"]
+  # Words of haste that a name may also end with ("Pedidos Ya"): dropped only when the whole name is unknown.
+  trailing_noise: [ya]
   # Core open verbs a polite or modal prefix may wrap ("¿Podés lanzar Messages?"). The prefix
   # only removes the request wrapper; the action verb and the closed-set target still decide,
   # and motion or show verbs are not wrapped.

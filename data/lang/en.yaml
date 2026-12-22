@@ -777,6 +777,8 @@ fast:
   target_noise: ["for me", "in the browser", "in a browser", "in this browser",
                  "on the computer", "open on the computer", now, "right now", again,
                  thanks, "thank you", "thanks a lot", "thank you very much"]
+  # Words of haste that a name may also end with: dropped only when the whole name is unknown.
+  trailing_noise: ["right away"]
   # Core open verbs a polite or modal prefix may wrap ("Could you please launch Notes"). The
   # prefix only removes the request wrapper; the action verb and the closed-set target still
   # decide, and motion or screen verbs are not wrapped.
