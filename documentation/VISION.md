@@ -35,6 +35,10 @@ Each section states its options, what its output means and what it does not cove
 - **Point clicks and drags (`runtime/pointwords.py`).** Before judging a point action, the runtime
   crops at most 240 by 84 points around the point and reads it with `accurate` directly, keeping
   each text whose box is within 14 points of the point, else using the accessibility name.
+  Every check of a click captures the window again; `runtime/rereading.py` runs the recognizer again
+  only when a pixel of that crop, its size, the languages or the level changed since the last read. A
+  pass that gave no labels is never kept, since Vision answers the same when it fails, so the next check
+  recognizes the crop again.
   `runtime/surfacewords.py` reads a page's drawing surface with `accurate` directly.
 - **Previously authorized images (`runtime/host/recognition.py: recognize_lines`).** Whole lines
   with `accurate` only, `max_words_per_line=1`, no fallback pass.
@@ -64,12 +68,13 @@ Each section states its options, what its output means and what it does not cove
 - **Safety readers stay separate.** Cloud picture authorization
   (`runtime/picturescreen.py: is_safe_text`), while `look.strict` is true, reads the immutable
   capture with `accurate` then `fast`; point and drag judgement (`runtime/pointrules.py`,
-  `runtime/pointwords.py: words_at`) reads the current crop at the point with `accurate`; surface
-  word lookup (`runtime/surfacewords.py`) reads fresh with `accurate`; and previously authorized
-  images use `recognize_lines` with `accurate`. Cached or partial labels can come from an earlier
-  frame or crop and are not keyed to a safety decision, so safety never consumes them and fails
-  closed on recognition errors. The incremental cache does not replace, skip or alter any of these
-  checks.
+  `runtime/pointwords.py: words_at`) reads the current crop at the point with `accurate`, or gives
+  again the labels that pass found in a crop with exactly the same pixels, never an empty or failed
+  pass; surface word lookup (`runtime/surfacewords.py`) reads fresh with `accurate`; and previously
+  authorized images use `recognize_lines` with `accurate`. Incremental labels, cached or partial, can
+  come from an earlier frame or crop and are not keyed to a safety decision, so safety never consumes
+  them and fails closed on recognition errors. The incremental cache does not replace, skip or alter
+  any of these checks.
 - **Planner click feedback (`runtime/clickmark.py`, `runtime/look.py`,
   `runtime/pictureencoding.py`).** One successful point click (`press`, `open` or `menu` with a
   point; not `drag` or an element press) is remembered as the latest click, bound to its picture

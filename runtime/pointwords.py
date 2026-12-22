@@ -4,7 +4,8 @@ import threading
 from dataclasses import dataclass
 
 from . import ground, vision
-from .host import crop
+from .host import crop, ocrbridge
+from .rereading import RereadWords
 
 # How far around a point the words under it are read, before a click on it is judged. A region of
 # 240 x 84 points is the widest crop that keeps the recogniser fast: from 244 points wide it costs
@@ -21,7 +22,8 @@ NAMING_ATTRIBUTES = ("AXTitle", "AXDescription", "AXHelp")
 VALUE_ATTRIBUTE = "AXValue"
 VALUE_NAMED_ROLES = ("AXStaticText",)
 
-
+# One click reads its point again right before it lands: a fresh capture with the same pixels says the same.
+_read_again = RereadWords(vision.read_text, ocrbridge.default_graphics())
 _warming = False
 
 
@@ -34,7 +36,7 @@ class Under:
     name: str = ""             # the name accessibility gives what is at the point: a name anchor
 
 
-def under(reader, pid: int | None, x: float, y: float, grab=vision.grab, read=vision.read_text,
+def under(reader, pid: int | None, x: float, y: float, grab=vision.grab, read=_read_again,
           allowed=vision.available, name=None) -> Under:
     """Read what is at a point: first the words on the screen there, and when there are none (an
     icon) the name the accessibility tree has for what is under it. Never raises: what cannot be
