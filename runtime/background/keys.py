@@ -257,7 +257,9 @@ class PidBridge:
         create = Quartz.CGEventCreateScrollWheelEvent
 
         def post(step: float) -> None:
-            events.post(create(None, Quartz.kCGScrollEventUnitPixel, 1, step), pid)
+            event = create(None, Quartz.kCGScrollEventUnitPixel, 1, step)
+            Quartz.CGEventSetFlags(event, 0)
+            events.post(event, pid)
 
         return wheel_in_steps(post, dy, self._should_stop)
 

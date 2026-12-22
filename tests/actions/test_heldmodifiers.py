@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import sys
 from collections.abc import Iterator
 from dataclasses import dataclass, field
 
@@ -8,6 +9,7 @@ import pytest
 from runtime import keys
 from runtime.background import PidBridge
 from runtime.host import events
+from runtime.scroll import _QuartzEvents
 
 COMMAND = 1 << 20
 
@@ -30,6 +32,7 @@ class SessionKeyboard:
     kCGMouseButtonLeft, kCGMouseButtonRight = 0, 1
     kCGMouseEventClickState = 13
     kCGEventFlagMaskCommand = COMMAND
+    kCGScrollEventUnitPixel = 0
 
     def __init__(self) -> None:
         self.held = 0
@@ -40,6 +43,9 @@ class SessionKeyboard:
 
     def CGEventCreateMouseEvent(self, source: None, kind: int, point: tuple[float, float], button: int) -> Event:
         return Event(self.held, point=point)
+
+    def CGEventCreateScrollWheelEvent(self, source: None, unit: int, wheels: int, pixels: float) -> Event:
+        return Event(self.held)
 
     def CGEventCreate(self, source: None) -> Event:
         return Event(self.held)
@@ -86,3 +92,16 @@ def test_the_pointer_after_a_key_combo_does_not_hold_the_modifier_of_the_combo(s
 
     pointer_events = session.posted[sent_before:]
     assert pointer_events and all(event.flags == 0 for event in pointer_events)
+
+
+@pytest.mark.parametrize("turn", [
+    lambda: _QuartzEvents().wheel(-100.0),
+    lambda: PidBridge().wheel(-100.0, 41),
+])
+def test_the_wheel_after_a_key_combo_does_not_hold_the_modifier_of_the_combo(session, monkeypatch, turn) -> None:
+    monkeypatch.setitem(sys.modules, "Quartz", session)
+    keys.press("cmd+b")
+
+    turn()
+
+    assert session.posted[-1].flags == 0

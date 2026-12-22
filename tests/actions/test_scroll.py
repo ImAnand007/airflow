@@ -146,7 +146,7 @@ def test_importing_and_building_touch_no_quartz():
 
 
 class FakeQuartz(types.ModuleType):
-    """Just enough Quartz for _QuartzEvents.wheel, recording what gets posted."""
+    CGEventSetFlags = staticmethod(lambda event, flags: None)
 
     def __init__(self):
         super().__init__("Quartz")

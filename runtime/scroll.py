@@ -71,6 +71,7 @@ class _QuartzEvents:
     def wheel(self, dy: float) -> None:
         import Quartz as Q
         ev = Q.CGEventCreateScrollWheelEvent(None, Q.kCGScrollEventUnitPixel, 1, dy)
+        Q.CGEventSetFlags(ev, 0)     # with the modifier of the last combo, a turn of the wheel would zoom
         keys._post(ev)
 
     def screen_height(self) -> float:
