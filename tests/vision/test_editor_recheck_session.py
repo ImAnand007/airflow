@@ -88,7 +88,7 @@ def test_native_editor_follow_up_runs_after_a_verified_edit(follow_up: str) -> N
 
     assert report.pictures
     assert report.stale_dropped == 0
-    assert scenario.ran == [TYPE, follow_up]
+    assert report.executed == [TYPE, follow_up]
 
 
 @pytest.mark.parametrize("follow_up", ["key enter", "select all", "focus #2"])

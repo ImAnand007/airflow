@@ -6,6 +6,7 @@ from dataclasses import replace
 import pytest
 
 from runtime.actions import Action
+from runtime.chain import HAS_KEYBOARD
 from runtime.desktopstate import NotificationMetadata
 from runtime.executor import DONE, STALE, Result
 from runtime.screencache import ScreenCache
@@ -223,3 +224,19 @@ def test_the_selected_words_are_known_by_the_number_their_text_has_now() -> None
 
     assert ran == ['select_text #3 "Friday"', "copy"]
     assert report.stale_dropped == 0
+
+
+def test_a_focus_on_the_text_that_has_the_keyboard_is_answered_without_running_it() -> None:
+    report, ran, planner = Page(focused=True).run(f"{FOCUS}\n{SELECT}")
+
+    assert ran == [SELECT]
+    assert report.executed == [FOCUS, SELECT]
+    assert any(HAS_KEYBOARD in line for line in planner.turns[1]["history"])
+
+
+def test_a_focus_runs_when_another_control_also_has_the_keyboard() -> None:
+    page = Page(focused=True)
+    page.bold.focused = True
+    _, ran, _ = page.run(FOCUS)
+
+    assert ran == [FOCUS]
