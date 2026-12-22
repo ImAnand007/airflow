@@ -30,6 +30,7 @@ def test_the_known_first_part_of_a_request_with_a_condition_is_not_carried_out_f
 def test_a_task_that_waited_for_something_teaches_nothing() -> None:
     first, *rest = LEARNING
 
-    report, desk, _ = ask("make a folder called Taxes in Notes", [first, 'wait "the notes are loaded"', *rest, NAMING])
+    report, desk, _ = ask("make a folder called Taxes in Notes once the notes are there",
+                          [first, 'wait "the notes are there"', *rest, NAMING])
 
     assert desk.rows == ["Taxes"] and store.load().skills == {}

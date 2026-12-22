@@ -685,7 +685,7 @@ A request may depend on something that has not happened yet ("if she declines, p
 `wait "what it waits for"`, and that line puts the task on watch (`runtime/onwatch.py`). It knows the
 line from one paragraph after the command, added only when the words hold a condition or a time
 (`runtime/awaited.py`, `data/lang/*.yaml: awaited`); a question with those words is still answered at
-once. A request with a condition that the rules leave open is planned whole, because neither the
+once, and in a request without them a wait that names something is a plain wait. A request with a condition that the rules leave open is planned whole, because neither the
 selector nor a learned step can check the condition. While the task is on watch:
 
 - The screen is read locally every 0.25 s (`runtime/otherside.py`). A change of words or controls goes

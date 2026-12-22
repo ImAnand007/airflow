@@ -4,12 +4,14 @@ import re
 from math import inf
 from typing import TYPE_CHECKING
 
+from .awaited import hint
 from .longtask import WAIT_CEILING_SECONDS, Budget
 from .sightings import Sightings
 
 if TYPE_CHECKING:
     from .actions import Action
     from .progress.tracker import Progress
+    from .session_types import Report
     from .snapshot import Snapshot
 
 NOT_YET = ("You are on watch for what you said you wait for. If it has not happened and still can, reply only wait. If it "
@@ -41,6 +43,8 @@ class Watch:
     def waits(self, action: Action, snapshot: Snapshot, *, has_acted: bool) -> bool:
         """Take in a wait of the planner, which goes on watch when it says what it waits for.
 
+        A planner that was not told of the watch only names what loads, so its wait stays a short one.
+
         Args:
             action: The line of the wait.
             snapshot: The screen the reply was planned on.
@@ -49,8 +53,12 @@ class Watch:
         Returns:
             Whether the watch starts here.
         """
-        progress, starts = self.progress, bool(action.text) and not self.is_on
-        if progress is None or not (self.is_on or starts):
+        progress = self.progress
+        if progress is None:
+            return False
+
+        starts = bool(action.text) and not self.is_on and self._was_told_how(progress.report)
+        if not (self.is_on or starts):
             return False
         if starts:
             self._begin(f"{progress.report.transcript} {action.text}")
@@ -114,6 +122,10 @@ class Watch:
                               "wait_budget_s": NEVER, "idle_waits": NEVER, "wait_ceiling_s": ceiling}
         self.budget.long = False
         self.budget.lengthen()
+
+    @staticmethod
+    def _was_told_how(report: Report) -> bool:
+        return bool(hint(report.transcript, report.lang))
 
     def _reminds(self) -> bool:
         if self.progress is None or not self._owes_a_reminder:

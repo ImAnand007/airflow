@@ -71,3 +71,14 @@ def test_a_done_after_an_action_of_its_own_reply_gets_no_reminder() -> None:
 
     assert report.finished and page.ex.ran == ['copy "Declined"']
     assert not _is_reminded(page)
+
+
+@pytest.mark.parametrize(("request_text", "language"), [("open the report", "en"), ("abrí el informe", "es")])
+def test_a_wait_that_names_what_loads_keeps_its_limits_when_the_request_waits_for_nothing(request_text: str,
+                                                                                         language: str) -> None:
+    named, plain = _page('wait "the report loads"'), _page("wait")
+
+    reports = [page.ask(request_text, language) for page in (named, plain)]
+
+    assert reports[0].error == reports[1].error != ""
+    assert named.reader.now == plain.reader.now < DECLINES_AT

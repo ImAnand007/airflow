@@ -392,7 +392,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
                     if action.verb == "wait":
                         if watch.waits(action, snap, has_acted=ran > 0):
                             self._teach_nothing()
-                        seconds = budget.begin_wait(after_action=ran > 0 and not action.text)
+                        seconds = budget.begin_wait(after_action=ran > 0 and not (watch.is_on and action.text))
                         if seconds is None:
                             rep.note = rep.error = nothing_came(lang)
                             break
