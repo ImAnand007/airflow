@@ -4,7 +4,7 @@ import re
 from collections.abc import Sequence
 
 from .actions import VERBS
-from .clicktrail import PICTURE_NOTE
+from .clicktrail import has_picture
 from .result import FAILED, STALE
 
 DRAG_BETWEEN_POINTS = re.compile(rf"drag #\d+ \d+ \d+ \d+ \d+(?!.*   -> (?:{FAILED}|{STALE}): )")
@@ -16,7 +16,7 @@ COMPARE_FIRST = (
 
 def hint(history: Sequence[str], notes: Sequence[str] | None) -> str:
     """What to check in a new picture when the last action was a drag between two points, or an empty text."""
-    if not notes or not notes[-1].startswith(PICTURE_NOTE):
+    if not has_picture(notes):
         return ""
 
     last = next((entry for entry in reversed(history) if entry.partition(" ")[0] in VERBS), "")

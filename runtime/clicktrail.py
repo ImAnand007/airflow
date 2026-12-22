@@ -91,9 +91,14 @@ def is_told(notes: Sequence[str] | None) -> bool:
     return any(HINT in note for note in notes or ())
 
 
+def has_picture(notes: Sequence[str] | None) -> bool:
+    """Whether a picture goes with these notes: its own note is always the last one."""
+    return bool(notes) and notes[-1].startswith(PICTURE_NOTE)
+
+
 def is_shown(notes: Sequence[str] | None) -> bool:
-    """Whether the picture's own note, always the last one, says it carries the trail: a page's text never does."""
-    return bool(notes) and notes[-1].startswith(PICTURE_NOTE) and notes[-1].endswith(HINT)
+    """Whether the picture's own note says it carries the trail: a page's text never does."""
+    return has_picture(notes) and notes[-1].endswith(HINT)
 
 
 def _tile(mark: clickmark.ClickMark, spot: tuple[int, int], shown: Image.Image,
