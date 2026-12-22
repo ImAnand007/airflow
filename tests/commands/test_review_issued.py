@@ -102,3 +102,20 @@ def test_a_row_is_vetoed_when_the_request_names_a_button_inside_it() -> None:
     button = Element(2, "AXButton", "button", "Share", handle="share", frame=[340, 40, 40, 20])
 
     assert not _allows_pressing_the_first([row, button], "press share", "Share")
+
+
+def test_a_control_is_not_vetoed_for_a_request_that_asks_for_a_result_and_not_for_a_control() -> None:
+    cell = Element(1, "AXTextField", "textfield", "Row 1, column 1", handle="cell", frame=[0, 40, 40, 40])
+    title = Element(2, "AXButton", "button", "Sudoku", handle="title", frame=[0, 0, 80, 20])
+    listed = Snapshot(app={"pid": 7, "name": "Browser"}, window="Page", elements=[cell, title],
+                      binding=Binding(window="a window"))
+
+    def allows(request: str) -> bool:
+        review, rules = IntentReview(lambda: listed), router()
+        review.begin(NamingBrain("Sudoku"), Reader(), request, "en")
+        review.prepare(rules.parse(request, "en", final=True), rules)
+
+        return review.allows(Action("type", target=1, text="5"), listed)
+
+    assert allows("solve the sudoku")
+    assert not allows("press sudoku")

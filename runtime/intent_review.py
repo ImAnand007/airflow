@@ -24,6 +24,7 @@ from .snapshot import Element, Snapshot
 
 MINIMUM_CONFLICT = 0.55
 MAXIMUM_REQUEST = 1024
+NAMES_NO_CONTROL = frozenset(("goal", "none", "recipe", "repeat", "task"))    # "none": no rule knows what is asked
 
 
 def supports_review(brain: object) -> bool:
@@ -214,7 +215,7 @@ class IntentReview:
         return True
 
     def _conflict(self, action: Action, items: list[Element], scores: list[float]) -> bool:
-        if len(self.steps) != 1 or self.steps[0].intent in ("task", "goal", "recipe", "repeat"):
+        if len(self.steps) != 1 or self.steps[0].intent in NAMES_NO_CONTROL:
             return False
         if action.verb == "open_app" and self.destination and self.steps[0].status == BRAIN:
             if words(action.text or "") != words(self.destination):
