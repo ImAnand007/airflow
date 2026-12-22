@@ -496,7 +496,8 @@ def _walk_window(backend, window, limits=None, clock=time.perf_counter, keep_han
     def children_of(node: dict, raw: dict):
         kids = W.window_children(node, raw)
         if node is root[0] and isinstance(kids, (list, tuple)):
-            kids, scoped[0] = _top_of_window(careful, kids[:limits.max_children], probed, kids)
+            attributes = [_probe(careful, kid) for kid in kids[:limits.max_children]]
+            kids, scoped[0] = scope.top_of_window(attributes, probed, kids)
         ctx, last[0] = last[0], None
         if ctx is not None and isinstance(kids, (list, tuple)):
             for k in kids:
@@ -509,24 +510,6 @@ def _walk_window(backend, window, limits=None, clock=time.perf_counter, keep_han
     if scoped[0]:
         stats["scope"] = scoped[0]
     return tree, stats
-
-
-def _top_of_window(backend, kids: list, probed: dict, every_kid: list) -> tuple[list, str]:
-    """The children of a window to walk: its sheet alone when one is attached, else all of them.
-
-    Each child is read here with what the walk asks of it, and that read is kept in `probed` for
-    the walk to take instead of asking again, so knowing what is on top costs no extra call.
-    """
-    attributes = [_probe(backend, kid) for kid in kids]
-    on_top = scope.surface_on_top([None if read is None else read.get("AXRole") for read in attributes])
-    if on_top is not None:
-        probed[id(kids[on_top])] = attributes[on_top]
-        return [kids[on_top]], scope.SHEET
-
-    for kid, read in zip(kids, attributes):
-        if read is not None:
-            probed[id(kid)] = read
-    return every_kid, ""
 
 
 def _probe(backend, kid) -> dict | None:
