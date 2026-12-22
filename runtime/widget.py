@@ -8,7 +8,7 @@ from .controls import CHOICE_ROLES, NUMBER_ROLES, short_kind
 # value itself, so nothing the user typed or chose is stored.
 STATE_KINDS = frozenset({
     "textfield", "textarea", "radio", "checkbox", "switch", "slider", "stepper",
-    "popup", "menubutton", "combobox", "tab", "row", "cell",
+    "popup", "menubutton", "combobox", "tab", "row", "cell", "datefield",
 })
 # A menu button or a pop-up only opens a fixed list to pick from and never takes typed text; a
 # combobox also accepts typing. The choices come from runtime/controls.py so the two cannot drift.

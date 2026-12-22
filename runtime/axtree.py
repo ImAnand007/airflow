@@ -485,7 +485,7 @@ def _walk_window(backend, window, limits=None, clock=time.perf_counter, keep_han
         descend, child = _visit_below_fold(node, raw, depth, state)
         if reports_selected(raw.get("AXSelected")) and node.get("role") in SELECTABLE_ROLES:
             node["selected"] = True
-        widgetstate.mark_announced_selection(node, raw, announced)
+        widgetstate.note_state(node, raw, announced)
         last[0] = (child.get("clip"), bool(child.get("below"))) if isinstance(child, dict) and child.get("in_web") else None
         if node.get("offscreen"):
             hidden[0] += 1
