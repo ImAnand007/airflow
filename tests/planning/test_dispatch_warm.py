@@ -40,6 +40,11 @@ class Programs:
         return self.waiting.pop(0)
 
 
+class ClosedProcess(FakeProcess):
+    def send(self, text: str) -> None:
+        raise BrokenPipeError("the program is gone")
+
+
 def no_backup() -> Brain:
     raise AssertionError("the backup is never started speculatively")
 
@@ -152,3 +157,16 @@ def test_a_program_with_no_waiting_mode_is_not_started_early(dispatch_over: Buil
 
 def test_a_program_that_cannot_start_early_does_not_raise(dispatch_over: Build, tmp_path: Path) -> None:
     dispatch_over(claude_brain(refuse_to_start, tmp_path)).warm()
+
+
+@pytest.mark.parametrize("lost", [FakeProcess(), ClosedProcess()], ids=["ended", "closed"])
+def test_a_waiting_program_that_died_is_replaced_by_a_fresh_one(
+    dispatch_over: Build, tmp_path: Path, lost: FakeProcess,
+) -> None:
+    programs = Programs(lost, FakeProcess(lines=ANSWER))
+    dispatch = dispatch_over(claude_brain(programs, tmp_path))
+    dispatch.warm()
+
+    assert lines_of(dispatch) == ["done"]
+    assert lost.stopped is True
+    assert "--input-format" in programs.calls[0] and "--input-format" not in programs.calls[1]

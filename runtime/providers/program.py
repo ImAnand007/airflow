@@ -8,6 +8,7 @@ from dataclasses import replace
 from typing import Callable, Iterator, Protocol
 
 from ..actions import Action, LineStream
+from ..errors import Unanswered
 from ..snapshot import Snapshot
 from ..planner import BrainError, Call, system_prompt, user_message
 from .catalogue import ProgramSettings
@@ -162,7 +163,7 @@ class ProgramBrain:
                     raise BrainError(f"{self.name} exited with status {result.returncode}")
             elif not parser.finished:
                 self._cut(call, lines)
-                raise BrainError(f"{self.name} ended before it finished")
+                raise self._failure(f"{self.name} ended before it finished", call, waiting)
             for action in lines.finish():
                 call.ms_first_line = self._first_line(call, started)
                 yield action
@@ -171,12 +172,20 @@ class ProgramBrain:
         except TimeoutError as error:
             raise BrainError(f"{self.name} did not answer within {self._timeout_in_seconds:g} seconds") from error
         except (OSError, UnicodeError, ValueError):
-            raise BrainError(f"the {self.name} program failed") from None
+            raise self._failure(f"the {self.name} program failed", call, waiting) from None
         finally:
             if process is not None:
                 process.stop()
             call.ms_total = round((time.perf_counter() - started) * 1e3, 1)
             call.errors = lines.errors
+
+    @staticmethod
+    def _failure(message: str, call: Call, waiting: Process | None) -> BrainError:
+        """A program that died while it waited says nothing about the request, so a fresh one may answer it."""
+        if waiting is not None and not call.text:
+            return Unanswered(message)
+
+        return BrainError(message)
 
     @staticmethod
     def _cut(call: Call, lines: LineStream) -> None:
