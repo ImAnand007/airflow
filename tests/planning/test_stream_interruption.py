@@ -81,12 +81,13 @@ class Harness:
         backup: Callable[[], Brain] | None = None,
         revision: Revision | None = None,
         on_line: Callable[[int], None] | None = None,
+        provider: str = "gemini",
     ) -> None:
         self.recorder = Recorder()
         self.measurement = Measurement(self.recorder)
         self.allowance = Allowance(path / "budget.sqlite3", lambda: datetime(2026, 12, 1, tzinfo=timezone.utc))
         controls = Controls(policy, self.allowance, self.measurement, current, backup, revision)
-        self.brain = ChatBrain("gemini", api_key="fake")
+        self.brain = ChatBrain(provider, api_key="fake")
         self.brain.log_usage = False
         self.brain.http.close()
         self.http = FakeHttp(responses, on_line)
@@ -262,6 +263,7 @@ def test_interrupted_budget_settles_pending_and_fails_closed_when_charge_is_unkn
         policy=policy,
         current=lambda: not stop.is_set(),
         on_line=lambda index: stop.set() if index == cancel_at else None,
+        provider="openrouter",
     )
     stream = h.dispatch.plan("en", "request", None, [])
 

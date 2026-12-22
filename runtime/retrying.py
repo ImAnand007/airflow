@@ -10,6 +10,7 @@ from .completions import ReplyCut, StreamFailure
 from .completions import refusal_mentions_reasoning, refusal_reason, refusal_status, refuses_pictures
 from .errors import BrainError, Unanswered, Unreadable, api_error
 from .providers import registry
+from .unsettled import forget_request
 
 if TYPE_CHECKING:
     from .planner import Call
@@ -47,14 +48,18 @@ def refusal_error(response: httpx.Response, provider: str) -> BrainError:
     return api_error(message if reason is None else f"{message}: {reason}", refusal_status(response), is_uncharged=True)
 
 
-def lost_error(error: httpx.HTTPError, provider: str) -> Unanswered:
+def lost_error(error: httpx.HTTPError, provider: str, call: Call) -> Unanswered:
     """The error for a request with no answer, which costs nothing when it never reached the service."""
-    return Unanswered(f"{provider}: {type(error).__name__}",
-                      is_uncharged=isinstance(error, (httpx.ConnectError, httpx.ConnectTimeout)))
+    is_uncharged = isinstance(error, (httpx.ConnectError, httpx.ConnectTimeout))
+    if is_uncharged:
+        forget_request(call)
+
+    return Unanswered(f"{provider}: {type(error).__name__}", is_uncharged=is_uncharged)
 
 
 def next_attempt(call: Call, attempt: Attempt, refused: Refused) -> Attempt:
     """The one retry a refusal allows, or the first refusal raised when none is left."""
+    forget_request(call)
     vendor = registry.vendor_for(call.provider)
     reads_no_pictures = vendor is not None and vendor.is_local and refuses_pictures(refused.response)
     decision = model_options.Refusal(refusal_status(refused.response), refused.body, call.has_picture,

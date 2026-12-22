@@ -275,6 +275,7 @@ def actions_from_stream(lines: Iterable[str], call: Call, started: float) -> Ite
         call.text += text
         yield from _timed(stream.feed(text), call, started)
 
+    call.is_whole = closed or bool(ended)
     call.cut = ended in CUT_FINISH_REASONS if ended else not closed
     if call.cut and call.ms_first_line is None:
         raise ReplyCut(ended == TRUNCATED_FINISH_REASON, is_lost=not ended)

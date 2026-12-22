@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING
 
 import httpx
 
-from . import environment, local_endpoint, localrequest, model_options, retrying, usage
+from . import environment, local_endpoint, localrequest, model_options, retrying, unsettled
 from .actions import Action
 from .axtree import Snapshot
 from .completions import CUT_REPLY, ReplyCut, StreamFailure, actions_from_stream
@@ -55,6 +55,8 @@ class Call:
     effective_route: str = model_options.DEFAULT_ROUTING
     has_picture: bool = False
     picture_omitted: bool = False     # a picture was wanted and this model reads none: the turn went without it
+    is_whole: bool = False            # the last request's reply reached its own end
+    unsettled: list[unsettled.Ceiling] = field(default_factory=list)     # requests whose cost never came
     cut: bool = False                 # the reply ended before the model did: its unfinished last line was not run
 
 
@@ -223,7 +225,7 @@ class ChatBrain:
         """Yield this turn's lines, retrying once where the provider allows it."""
         while True:
             body = self._body(call, attempt)
-            spent = usage.spend_of(call)
+            spent = unsettled.open_request(call, body)
             try:
                 for action in self._one_try(call, attempt, body):
                     delivered.append(action.line())
@@ -237,7 +239,7 @@ class ChatBrain:
             except retrying.Refused as refused:
                 attempt = retrying.next_attempt(call, attempt, refused)
             finally:
-                usage.add_spend(call, spent)
+                unsettled.close_request(call, spent)
 
     def _body(self, call: Call, attempt: retrying.Attempt) -> dict[str, object]:
         """The request body for one attempt, with the room that attempt is allowed."""
@@ -278,7 +280,7 @@ class ChatBrain:
         except StreamFailure as failure:
             raise retrying.stream_error(failure, f"{self.provider} stream failed") from None
         except httpx.HTTPError as error:
-            raise retrying.lost_error(error, self.provider) from None
+            raise retrying.lost_error(error, self.provider, call) from None
         finally:
             trace.answer(call.text)
 

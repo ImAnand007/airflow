@@ -223,7 +223,7 @@ class AnthropicBrain:
         except StreamFailure as failure:
             raise stream_error(failure, "anthropic stream failed") from None
         except httpx.HTTPError as error:
-            raise lost_error(error, self.provider) from None
+            raise lost_error(error, self.provider, call) from None
         except Interrupted:
             interrupted = True
             raise

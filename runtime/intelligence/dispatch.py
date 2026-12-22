@@ -17,6 +17,7 @@ from .budget import Allowance
 from .catalog import FAST, THINKING
 from .feedback import verified_outcome
 from .policy import Policy, account_for
+from .pricing import settled
 from .request import Request, event_for
 from .routing import Routing, is_lengthened
 
@@ -201,7 +202,7 @@ class Dispatch:
             self.last = brain.last
             event = event_for(brain.last, outcome, request.picture is not None)
             self.controls.measurement.model(event)
-            cost = 0.0 if is_uncharged and event.cost_usd is None else event.cost_usd
+            cost = event.cost_usd or 0.0 if is_uncharged else settled(brain.last)
             if not is_local:
                 self.controls.allowance.settle(month, cost)
 
