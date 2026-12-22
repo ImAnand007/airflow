@@ -63,12 +63,18 @@ def revive_point_line(line: PointLine) -> Action | None:
         return None
 
     # The capture goes first: a picture of a whole window adds its element to the read it is taken on.
-    taken = line.pictures.take(line.fresh) if line.pictures is not None else None
+    taken = _compared(line.pictures, line.fresh) if line.pictures is not None else None
     after = _same_surface_in(before, line.fresh)
     if after is None or not _pixels_unchanged(line, taken):
         return None
 
     return replace(line.action, target=after.id)
+
+
+def _compared(pictures: PictureRequest, fresh: Snapshot) -> Picture | None:
+    pictures.budget.allow_local()
+
+    return pictures.take(fresh)
 
 
 def follow_own_click(line: PointLine, clicked: Action) -> Action | None:

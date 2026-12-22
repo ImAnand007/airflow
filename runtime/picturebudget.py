@@ -71,6 +71,11 @@ class PictureBudget:
             self.limit = max(self.limit, max(0, limit))
             return self.taken < self.limit
 
+    def allow_local(self) -> None:
+        """Make room for one capture that is only compared on this Mac, so it takes none from the planner."""
+        with self._lock:
+            self.limit += 1
+
     @property
     def remaining(self) -> int:
         """Return the number of captures still available."""

@@ -47,3 +47,17 @@ def test_an_oversized_point_is_clamped_before_the_picture_is_cropped() -> None:
     kept = kept_after(planned, fresh, pixels, "press #1 999999999999 999999999999")
 
     assert kept is not None
+
+
+def test_comparing_the_place_of_each_click_takes_no_picture_from_the_planner() -> None:
+    planned = board()
+    pixels = pixels_for(planned)
+    picture = pictured(planned, pixels)
+    request = picture_request(PictureReader(board()), pixels, lambda: True)
+    left = request.budget.remaining
+
+    for _ in range(left + 3):
+        line = PointLine(parse_line("press #1 300 200"), planned, board(), picture, request)
+        assert revive_point_line(line) is not None
+
+    assert request.budget.remaining == left
