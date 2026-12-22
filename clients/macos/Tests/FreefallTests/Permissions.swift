@@ -51,7 +51,7 @@ import Testing
 @MainActor @Test func screenRecordingIsAskedForSoTheOpenedPaneListsTheApp() {
     var steps: [String] = []
     let access = SystemAccess(
-        openSettings: { steps.append($0.query() ?? "") },
+        openSettings: { steps.append($0.absoluteString) },
         askForScreenRecording: {
             steps.append("asked")
             return false
@@ -59,5 +59,7 @@ import Testing
 
     access.openScreenRecording()
 
-    #expect(steps == ["asked", "Privacy_ScreenCapture"])
+    #expect(steps == [
+        "asked", "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture",
+    ])
 }
