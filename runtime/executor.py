@@ -1514,7 +1514,8 @@ class Executor(CursorActions):
         if len(fields) == 1:
             return fields[0], None
         if fields:
-            return None, Result(FAILED, line, controlaction.name_the_fields(fields))
+            named = Result(FAILED, line, controlaction.name_the_fields(fields))
+            return None, named if strictness.is_strict() else None
 
         return None, self._dialog_text_refusal(snap, line)
 
