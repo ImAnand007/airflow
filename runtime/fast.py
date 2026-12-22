@@ -1010,22 +1010,22 @@ class Router:
                     p, quoted.strip_quotation_marks(query_words), keep_articles, literal=bool(quoted.find_spans(after)))
                 destination = leading_site or (config().get("play_site") if video else site)
                 here = site_search_url(destination, q, code) if q else None
-                named = playback.named_site_search(context, after) if q else None
-                known = named or here                         # a site named in the clause wins over the one in front
+                known = (playback.named_site_search(context, after) or here) if q else None      # a named site wins
                 web = config()["search_url"].format(q=urllib.parse.quote_plus(q))
                 asked = playback.named_site(context, after) or leading_site or (site if opened else None)
-                is_unasked = query_words == after.split() and playback.is_unasked_web_search(known or web, web, asked)
+                is_web_asked = query_words != after.split() or not p.own_things.web_verbs.isdisjoint(tok[:vlen])
+                is_unasked = not is_web_asked and playback.is_unasked_web_search(known or web, web, asked)
                 is_own = is_unasked and p.own_things.are_searched(tok, vlen)
                 is_web_search = not here or (here == web and not opened and not leading_site)
                 if not (closed and q):
                     status, line = (BRAIN if closed else WAIT), None
                 elif is_own or (is_web_search and ownsearch.is_own_search(p, _SITES, after)):
                     status, line = BRAIN, None                # the web does not have what only the user has
-                elif not known and (opened or site) and not browser:
+                elif not (known or is_web_asked or browser) and (opened or site):
                     status, line = BRAIN, None                # something is open but we do not know how it searches
                 else:                                         # a web search when no site is open, or only a browser
                     status, line = READY, f'open_url "{known or web}"'
-                    is_unplaced = is_unasked and not (opened or site) and p.own_things.web_verbs.isdisjoint(tok[:vlen])
+                    is_unplaced = is_unasked and not (opened or site)
             elif intent == "play":
                 after_tokens, after_quoted = playback.site_tokens(after)
                 named_url, words = playback.split_named_site(context, after_tokens, after_quoted)
