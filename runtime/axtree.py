@@ -60,7 +60,7 @@ def secure_roles() -> frozenset[str]:
     return frozenset(safety_rules().get("secure_subroles") or [])
 
 
-# The app's menu bar, kept briefly (measured 40 to 85 ms); actions, window changes and MENU_KEEP_S discard it.
+# The app's menu bar, kept briefly (measured 40 to 250 ms); actions, window changes and MENU_KEEP_S discard it.
 MENU_KEEP_S = 4.0
 _MENU: dict = {}
 
@@ -146,10 +146,11 @@ def _context_items(reader) -> list[tuple]:
     return out
 
 
-def forget_menus() -> None:
-    """Forget what was read before Freefall acted: the menus now, and any kept read of a window
-    (runtime/reuse.py) through the count of actions it was read under."""
-    _MENU.clear()
+def forget_menus(is_in_page: bool = False) -> None:
+    """Forget what was read before Freefall acted: any kept read of a window (runtime/reuse.py) through the count of
+    actions, and the menus, which stay after an action inside a page: a page does not change its app's menus."""
+    if not is_in_page:
+        _MENU.clear()
     _ACTIONS[0] += 1
 
 

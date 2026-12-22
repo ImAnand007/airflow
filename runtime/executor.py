@@ -190,7 +190,7 @@ class Executor(CursorActions):
         r.ms = round((time.perf_counter() - t0) * 1e3, 1)
         if not self.dry_run and action.verb not in ("done", "wait", "read", "look", "answer", "draw", "note", "erase", "confirm"):
             from . import axtree
-            axtree.forget_menus()                     # what was just done may have changed what the menus offer
+            axtree.forget_menus(is_in_page=element is not None and element.in_web)
         return r
 
     def _ask(self, risk: Risk, lang_code: str) -> bool:
