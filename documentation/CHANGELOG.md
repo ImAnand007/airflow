@@ -39,6 +39,8 @@ All notable changes to Freefall are documented in this file. The format is based
   failures. Saying that the result was wrong takes back what the task taught.
 - **A reply goes on past a screen change** when the next control is predictable, and names it by kind
   and name instead of waiting for another turn.
+- **What a control showed is remembered.** Something that a press uncovers and that is covered again later,
+  such as a card or an answer, goes with the next picture, also when the control was pressed by its name.
 - **Games and boards.** The squares of a grid with repeated names carry their position, a move and the
   wait for the other side go in one reply, and a page that draws without telling the browser is
   pictured again.
