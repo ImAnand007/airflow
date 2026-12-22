@@ -38,8 +38,10 @@ import Observation
     package var nativeGranted: Bool { microphone && accessibility && inputMonitoring }
     /// Whether requests run at once or wait for approval.
     package var mode: Mode { status.settings?.mode ?? .act }
-    /// Whether a live spoken conversation is on.
-    package var isConversing: Bool { status.settings?.isConversationActive ?? false }
+    /// Whether a live spoken conversation is on and the core is running it.
+    package var isConversing: Bool {
+        status.state != .stopped && status.settings?.isConversationActive == true
+    }
     /// Recoverable notice from the core, shown until it is dismissed.
     package var warning: String? { status.warning.map { strings.liveWarning(for: $0) } }
     package var granted: Bool {

@@ -11,6 +11,11 @@ private let actModeSettings = #""type":"settings","settings":{"language":"en","a
 private let guideModeSettings = #""type":"settings","settings":{"language":"en","activation":"hold","#
     + #""hold_key":"right_option","cloud":"auto","account":"key","mode":"guide"}"#
 
+private let liveSettings = #""type":"settings","settings":{"language":"en","activation":"hold","#
+    + #""hold_key":"right_option","cloud":"auto","account":"key","conversation":"gemini"}"#
+
+private let modelDownload = #""type":"download","name":"model","done":1,"total":2"#
+
 private func panelStatus(_ records: [String]) throws -> CoreStatus {
     var status = CoreStatus()
     for record in records {
@@ -54,4 +59,35 @@ private func panelStatus(_ records: [String]) throws -> CoreStatus {
     ])
 
     #expect(PanelPhase(guide) == .guiding)
+}
+
+@Test @MainActor func aStoppedCoreCanBeStartedWithALiveConversationSaved() throws {
+    let guide = makeGuide()
+    guide.status = try panelStatus([liveSettings, #""type":"state","value":"stopped""#])
+
+    #expect(!guide.isConversing)
+    #expect(PanelPhase(guide) == .resting)
+    #expect(PanelPhase(guide).offersToggle)
+
+    guide.status = try panelStatus([liveSettings, #""type":"state","value":"idle""#])
+
+    #expect(guide.isConversing)
+    #expect(PanelPhase(guide) == .conversing)
+}
+
+@Test @MainActor func aLostCoreIsNotShownAsALiveConversation() async throws {
+    let pipe = MemoryTransport()
+    let session = CoreSession(transport: pipe)
+    let updates = await session.updates()
+    await session.connect()
+    for record in [liveSettings, #""type":"state","value":"listening""#] {
+        pipe.receive(Data("{\"v\":1,\(record)}".utf8))
+    }
+    await pipe.close()
+
+    let guide = makeGuide()
+    for await status in updates { await guide.update(status, session: session) }
+
+    #expect(PanelPhase(guide) == .resting)
+    #expect(PanelLines(guide: guide).subtitle(for: PanelPhase(guide)) == guide.strings.text(.disconnected))
 }

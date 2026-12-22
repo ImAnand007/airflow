@@ -35,6 +35,9 @@ enum PanelPhase: Equatable {
             self = .resting
         }
     }
+
+    /// Whether the header holds the switch that starts and stops listening.
+    var offersToggle: Bool { self == .resting || self == .warning }
 }
 
 /// The menu bar panel: what opens when the person presses the cloud.
@@ -70,7 +73,7 @@ package struct Panel: View {
     }
 
     private func toggle(for phase: PanelPhase) -> PanelToggle? {
-        guard phase == .resting || phase == .warning else { return nil }
+        guard phase.offersToggle else { return nil }
         let status = guide.status
         guard status.isReady && !guide.visible else { return nil }
         let on = status.state != .stopped
