@@ -99,9 +99,9 @@ class Watch:
 
         advice = self._advice.current(self._sightings.quiet_seconds())
         self._news_shown = self._sightings.news_count
-        has_news = self._news_shown > self._news_told
+        has_to_decide = self._news_shown > self._news_told or self.was_reminded or bool(advice)
 
-        return [WatchNote(note, advice, is_quiet=self._is_declared and not has_news and not advice)]
+        return [WatchNote(note, advice, is_quiet=self._is_declared and not has_to_decide)]
 
     def sends_back_done(self, *, has_acted: bool) -> bool:
         """Whether a done right after the planner's own wait gets a reminder, once for each wait, before it counts.

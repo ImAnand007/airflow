@@ -71,3 +71,14 @@ def test_the_turn_after_a_step_may_bring_what_came_while_it_ran() -> None:
         watch.round_goes_on(ran_an_action=False, has_only_told=False)
 
     assert quiet_turns == [False, True]
+
+
+def test_a_turn_that_has_to_say_whether_the_task_is_over_is_not_a_quiet_one() -> None:
+    watch = _watch_that_told_its_first_turn()
+    watch.progress.report.tell("Ana declined and Luis was called.")
+
+    assert watch.round_goes_on(ran_an_action=False, has_only_told=True)
+    assert not watchadvice.is_quiet(watch.notes())
+
+    watch.waits(AWAITED, _shows("Pending"), has_acted=False)
+    assert watchadvice.is_quiet(watch.notes())
