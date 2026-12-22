@@ -1,6 +1,9 @@
 from __future__ import annotations
 
+from collections.abc import Mapping, Sequence
+
 from ..longtask import MAX_REPEATS
+from ..result import STALE
 
 MOST_DROPPED = 30
 
@@ -16,14 +19,14 @@ class Misses:
 
         return self._count
 
-    def may_go_on(self, line: str, *, is_dropped: bool) -> bool:
+    def may_go_on(self, line: str, watched: Sequence[Mapping[str, object]]) -> bool:
         """Count a line that failed or went stale, and say whether the task may still go on.
 
         Args:
             line: The line that did not run.
-            is_dropped: Whether a screen that moves on its own dropped it, which may happen more often.
+            watched: What the task did, while it is on watch: a screen that moves on its own may drop a line more often.
         """
-        if not is_dropped:
+        if not watched or watched[-1].get("status") != STALE:
             return self.add(line) < MAX_REPEATS
 
         self._dropped += 1

@@ -9,7 +9,6 @@ from ..snapshot import Snapshot
 from ..longtask import MAX_REPEATS, MOST_STEPS, RECENT_ACTIONS
 from ..loops import is_looping, requested_key_repetitions, skips_loop_check
 from ..look import Picture, always
-from ..result import STALE
 from ..rows import is_forward_scroll
 from . import edits, readouts, waiting
 from .cycles import CYCLE, PlaceClicks, repeated_cycle
@@ -51,8 +50,7 @@ class Progress:
         self.has_new_effect = self.needs_final_scroll = self.asked_to_act = self.saw_effect = False
         self._attempts: deque[tuple[int, int]] = deque(maxlen=MOST_STEPS)
         self._feedback, self._challenged, self._follows_unseen, self._moved_elsewhere = "", False, False, False
-        self.cycle_steps = self._goal_reminders = 0
-        self._misses, self._no_effect_run = Misses(), 0
+        self._misses, self.cycle_steps, self._goal_reminders, self._no_effect_run = Misses(), 0, 0, 0
 
     @property
     def ineffective_run(self) -> int:
@@ -243,9 +241,8 @@ class Progress:
     def forget(self) -> None:
         """Reset the loop counters and the effects seen so far, keeping the last unverified one."""
         self._attempts.clear()
-        self._challenged = self.saw_effect = False
-        self._no_effect_run, self._marked = 0, None
         self.trips.forget()
+        self._challenged, self.saw_effect, self._no_effect_run, self._marked = False, False, 0, None
 
     def goes_on_watch(self) -> None:
         """Let the planner say when the task ends: the text its request names may be only what it waits for."""
@@ -253,15 +250,13 @@ class Progress:
 
     def missed(self, action: Action) -> bool:
         """Count a line that failed or went stale, False the third time in a row. On watch more may go stale."""
-        is_dropped = self.on_watch and bool(self.report.actions) and self.report.actions[-1].get("status") == STALE
-        return self._misses.may_go_on(action.line(), is_dropped=is_dropped) or self._halt(action)
+        return self._misses.may_go_on(action.line(), self.report.actions if self.on_watch else ()) or self._halt(action)
 
     def _check_cycle(self, action: Action) -> bool:
         attempts = list(self._attempts)
         requested = is_requested_repeat(attempts, action, self.report)
-        repeated_without_effect = bool((self._pending_edits or self.gesture)
-                                       and self._no_effect_run >= MAX_REPEATS)
-        cycle = repeated_cycle(attempts, self._fingerprint(), repeated_without_effect)
+        is_without_effect = bool(self._pending_edits or self.gesture) and self._no_effect_run >= MAX_REPEATS
+        cycle = repeated_cycle(attempts, self._fingerprint(), is_without_effect)
         if cycle.halts and not requested and (self._challenged or not self._follows_unseen):
             return self._halt(action, cycle.width * MAX_REPEATS)
 
@@ -274,16 +269,15 @@ class Progress:
         return screen_fingerprint(self.current, self._counter, self._identities)
 
     def _halt(self, action: Action, steps: int = 0) -> bool:
-        if not requested_key_repetitions(action, self.report) and self.trips.waits_between(steps):
-            return True
-
-        self.report.repeated, self.report.error = action.line(), STUCK
-        return False
+        goes_on = not requested_key_repetitions(action, self.report) and self.trips.waits_between(steps)
+        if not goes_on:
+            self.report.repeated, self.report.error = action.line(), STUCK
+        return goes_on
 
     def gave_up(self) -> bool:
         """Whether done came before any action ran or answer was given, unless a wait was all that was asked."""
-        has_waited = waiting.is_over(self.report, self.history, self._observed)
-        return not (self.report.executed or self.report.answer or has_waited)
+        return not (self.report.executed or self.report.answer
+                    or waiting.is_over(self.report, self.history, self._observed))
 
     def request_finish(self) -> bool:
         """Allow one corrective turn when a planner declares an unverified success."""
