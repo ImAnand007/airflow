@@ -34,3 +34,17 @@ def _lines(request: str, is_final: bool = True) -> list[tuple[str, tuple[str, ..
 ])
 def test_a_dictated_note_keeps_only_what_it_has_to_say(request_text: str) -> None:
     assert _lines(request_text) == [(READY, ('open_app "Notes"', "key cmd+n", 'type "buy milk"'))]
+
+
+@pytest.mark.parametrize(("request_text", "line"), [
+    ("can you go to YouTube", 'open_url "https://www.youtube.com"'),
+    ("could you bring up Slack please", 'open_app "Slack"'),
+    ("can you pull up my calendar", 'open_app "Calendar"'),
+    ("visit apple.com", 'open_url "https://apple.com"'),
+    ("open Safari, thanks", 'open_app "Safari"'),
+    ("open Safari. Thank you.", 'open_app "Safari"'),
+    ("open Slack again", 'open_app "Slack"'),
+    ("open Chrome", 'open_app "Google Chrome"'),
+])
+def test_everyday_ways_to_ask_for_a_place_open_it_with_no_model(request_text: str, line: str) -> None:
+    assert _lines(request_text) == [(READY, line)]
