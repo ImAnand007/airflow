@@ -99,7 +99,7 @@ def test_a_task_that_is_not_on_watch_is_told_of_every_figure_that_changes() -> N
 
 
 @pytest.mark.parametrize(("before", "after", "is_the_same"), [
-    ("43Hushgate Arming", "9Hushgate Arming", True),
+    ("43Alarm Arming", "9Alarm Arming", True),
     ("$28.90", "$1,029.10", True),
     ("Bid 28.84", "", False),
     ("Arming", "Armed", False),
