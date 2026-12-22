@@ -1,10 +1,16 @@
 import FreefallCore
+import FreefallProtocol
 
 /// What the Learned page says, in both languages.
 enum LearnedWording {
     static let byApp = Phrase("By app", "Por app")
     static let share = Phrase("Share", "Compartir")
     static let noneYet = Phrase("I have not learned a skill yet.", "Todavía no aprendí ninguna habilidad.")
+    static let shippedHeading = Phrase("Ready-made", "Ya incluidas")
+    static let useShipped = Phrase("Use the skills that come with Freefall", "Usar las habilidades que trae Freefall")
+    static let useShippedHint = Phrase(
+        "They were seen to work before they shipped. Yours come first, and one I use here becomes yours.",
+        "Se vieron funcionar antes de incluirlas. Las tuyas van primero, y la que uso acá pasa a ser tuya.")
     static let exportHint = Phrase(
         "What worked, without what you typed, your files or your details. It is plain text: read it before you send it.",
         "Lo que funcionó, sin lo que escribiste, tus archivos ni tus datos. Es texto: leelo antes de mandarlo.")
@@ -32,6 +38,11 @@ enum LearnedWording {
 
     static func skills(_ count: Int) -> Phrase {
         count == 1 ? Phrase("1 skill", "1 habilidad") : Phrase("\(count) skills", "\(count) habilidades")
+    }
+
+    /// How many of the skills that came with Freefall can run here, nothing while they are off or not counted.
+    static func shipped(_ learned: Learned?, isOn: Bool) -> Phrase? {
+        isOn ? learned?.shipped.map(skills) : nil
     }
 
     /// What the last file came to, said beside the button that started it.

@@ -13,6 +13,7 @@ struct LearnedSection: View {
     var body: some View {
         VStack(alignment: .leading, spacing: SettingsDesign.pageGap) {
             if !apps.isEmpty { known } else if guide.status.learned != nil { noneYet }
+            ShippedSection(guide: guide)
             sharing
         }
         .task(id: guide.status.isReady) {
