@@ -21,6 +21,7 @@ if TYPE_CHECKING:
     from desktop.overlay.client import Overlay
 
     from .activation import Activation, Settings
+    from .intelligence.connection import Connection
     from .lessons import FailureReport
     from .lessonsstore import LessonStore
     from .realtime.runner import ConversationRunner
@@ -64,7 +65,6 @@ class Service:
         self.capture = None                # runtime.captureprobe.Watch: the capture self-test, when looking is on
         self.audio_out = None              # the live conversation's player, when one is running
 
-    # ---------------------------------------------------------------- events
     def _emit(self, kind: str, data: dict) -> None:
         if self._closed:
             return                       # a retired generation must not wake the one that replaced it
@@ -79,15 +79,13 @@ class Service:
                 data = self._masked_transcript(data)
         if kind == "state":
             self._on_state(data.get("value", "idle"))
-        if kind == "answer" and data.get("text"):
-            # What the agent has to tell the user: shown on the overlay.
-            if self.overlay is not None:
-                self.overlay.answer(data["text"])
         if self.overlay is not None:
             if kind == "state":
                 self.overlay.state(data.get("value", "idle"))
             elif kind == "transcript":
                 self.overlay.transcript(data.get("text", ""), data.get("lang", ""))
+            elif kind == "answer" and data.get("text"):
+                self.overlay.answer(data["text"])
         if self.on_event is not None:
             try:
                 self.on_event(kind, data)
@@ -144,7 +142,6 @@ class Service:
         except (OSError, ValueError):  # a store that cannot be trusted is dropped, never logged
             self.lessons = None
 
-    # ---------------------------------------------------------------- idle models
     def _on_state(self, value: str) -> None:
         """Update model activity and the idle release timer."""
         if value in ("listening", "thinking", "acting"):
@@ -193,12 +190,13 @@ class Service:
 
     def _warn(self, message: str) -> None:
         """Tell the client a warning it has not been told yet."""
-        if not message or message in self.warnings:
-            return
+        if message and message not in self.warnings:
+            self._tell_warning(message)
+
+    def _tell_warning(self, message: str) -> None:
         self.warnings.append(message)
         self._emit("warning", {"message": message})
 
-    # ---------------------------------------------------------------- assembly
     def _load_selector(self) -> object:
         import action as selector
         return selector.make(self.brain_name, self._selector_is_trained)
@@ -238,8 +236,7 @@ class Service:
         self.trigger = loaded["trigger"]
         self.backend = loaded["speech"]
         if not getattr(self.brain, "cloud", False) and not self._selector_is_trained():
-            self.warnings.append("the trained selector is not installed (models/selector): "
-                                 "the untrained base model is in use")
+            self._warn("the trained selector is not installed (models/selector): the untrained base model is in use")
 
     def _install_guards(self) -> tuple[StopFlag, TakeoverWatcher | None]:
         """Share one verified guard set across all acting services."""
@@ -325,7 +322,6 @@ class Service:
                 from .fast import Router
                 from .memory import Memory
                 self._check_open()
-                from .intelligence.connection import configure
                 from . import host
                 from .deixis.ontop import OnTop
                 from .pointer import PointerRecorder, SystemPointer
@@ -336,7 +332,7 @@ class Service:
                 self._check_open()
                 automatic = self.brain_name in (None, "auto") and not environment.variable("BRAIN")
                 if not self.dry_run:
-                    self.connection = configure(self.live, automatic and self._selector_is_trained(), self.warnings.append)
+                    self.connection = self._connect_planner(automatic and self._selector_is_trained())
                     self.live.addressing.set_judge(
                         addressing.connected_judge(self.connection) if self.connection else None, addressing.limits())
                 from transcription import second as second_hearing
@@ -351,6 +347,10 @@ class Service:
                 raise
             if not self.dry_run:
                 self.capture = captureprobe.start_watch(self.reader, self.default_lang, self._warn)
+
+    def _connect_planner(self, automatic: bool) -> Connection | None:
+        from .intelligence.connection import configure
+        return configure(self.live, automatic, self._tell_warning)
 
     def _fetch_models(self) -> None:
         """Fetch missing models when a download address is configured."""
@@ -368,9 +368,9 @@ class Service:
 
             models.ensure(on_progress=show, should_stop=lambda: self._closed)
         except models.ModelsError as e:
-            self.warnings.append(f"the models could not be fetched ({e})")
+            self._warn(f"the models could not be fetched ({e})")
         except Exception as e:  # noqa: BLE001  no network, a full disk: the start says so and goes on
-            self.warnings.append(f"the models could not be fetched ({type(e).__name__}: {e})")
+            self._warn(f"the models could not be fetched ({type(e).__name__}: {e})")
         finally:
             self._emit("download", {"done": 0, "total": 0})
 

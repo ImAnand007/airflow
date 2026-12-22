@@ -89,6 +89,7 @@ class Connection:
         self.allowance = Allowance(folder / "usage.sqlite3")
         self._generation = 0
         self._loaded = -1
+        self._warned = -1
         self.lock = RLock()
         self.plans_path = configured_path()
         self.live.plans_path = self.plans_path
@@ -113,6 +114,12 @@ class Connection:
                 self._connect(generation)
             self._loaded = generation
         except (ValueError, OSError, BrainError):
+            self._warn_once(generation)
+
+    def _warn_once(self, generation: int) -> None:
+        """Say that the planner is unavailable once for each choice of account, not at every command."""
+        if self._warned != generation:
+            self._warned = generation
             self.warn("Cloud planner unavailable. Check Intelligence settings.")
 
     def _connect(self, generation: int) -> None:
