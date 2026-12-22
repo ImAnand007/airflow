@@ -925,6 +925,8 @@ gone by ends the wait. The wait lasts up to 8 s where the window moves and 6 s w
 (`limits.py: PlaceLimits`), and ends at once with a stop or another window (`identity.py`). When nothing comes the reply
 ends, its next line is not sent and the planner is told why. In a request that holds a condition it puts the task on
 watch, as `wait "what"` does (`runtime/onwatch.py`).
+There, in a quiet window, one with no step under it becomes a
+`wait` for anything new on the screen, which may show in another part of it (`runtime/moving/placeless.py`).
 
 `steer #N x y` takes what goes along by itself and turns with the arrow keys to a point of the picture, or to several in
 their order: `steer #N x y x y` (`runtime/steering/`). Everything it needs from moment to moment is decided on this Mac, so

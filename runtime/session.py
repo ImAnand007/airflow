@@ -6,7 +6,7 @@ from collections.abc import Callable
 from dataclasses import replace
 
 from . import axtree, chainfollow, clickmark, dictated, historyprivacy, longtask, look as looking
-from . import briefing, onwatch, planhints, plandispatch, replanwait, roundpicture, settling, surface, vision
+from . import awaited, briefing, onwatch, planhints, plandispatch, replanwait, roundpicture, settling, surface, vision
 from . import callrecord, diagnostics, environment, fast, hitcheck, otherside, target as command_target
 from .appnotes import select
 from .perception.repaint import Repaint
@@ -174,7 +174,8 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
         turns, wants_early = TurnWaits.for_request(transcript, lang), False
         is_over = lambda: self.ex.stop.is_set() or self._was_superseded(ticket)
         may_run = lambda action: action.verb not in forbid or (permit is not None and permit(action))
-        motion = MovingSurface(Pace(self.monotonic, self.reader, is_over), self.watches, self.place_limits)
+        motion = MovingSurface(Pace(self.monotonic, self.reader, is_over), self.watches, self.place_limits,
+                               awaits_news=bool(awaited.hint(transcript, lang)))
         words = WordWaits(motion.pace, self._window_only, watch, budget, history, lang)
         visual = first_observation or VisualTurn(is_over, motion.watch, repaint=Repaint(
             hitcheck.center_check(self.reader), hitcheck.point_check(self.reader, getattr(self.ex, "read_point", None)),
