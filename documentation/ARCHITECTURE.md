@@ -474,7 +474,8 @@ README carries the measured table and its conditions.
   resolves `Quartz` lazily on first use. It tags Airflow events with a magic user-data field,
   tracks keys, modifiers and mouse buttons the agent still holds, routes events to the session
   tap, hardware tap or target pid, and exposes pointer position, idle time, release and media
-  keys (AppKit imported lazily).
+  keys (AppKit imported lazily). Every pointer and wheel event is posted with no modifiers: the
+  system gives a new event the ones of the last posted combo, which stay set after its release.
 - `runtime/keys.py` builds on `events`: parses combos, chooses layout strokes, types in chunks or
   physical key strokes for hardware apps, clicks, glides and drags while checking `should_stop`,
   and releases only inputs it owns. It reads locale settings from Foundation lazily.
@@ -679,6 +680,10 @@ open menu asks for one of its choices, which may write the same value in another
 That one turn asks OpenRouter for low reasoning effort (`runtime/intelligence/dispatch.py`). An activity,
 a recovery round and the advanced option ask for it whatever the last step did; see
 [INTELLIGENCE.md](INTELLIGENCE.md#route-by-kind-and-account).
+
+Three or more clicks in a row at about one place of a drawing that only switch between two screens
+are told as such, with what to do next, on that turn alone (`runtime/progress/cycles.py: PlaceClicks`).
+That turn also thinks. It never stops the task: the stop for an exact repeated cycle is separate.
 
 The lines of one reply run in order until one fails, is refused, goes stale or the reply ends, up to
 `data/fast.yaml: chain_lines`. One rule decides whether a later line may run after the screen
