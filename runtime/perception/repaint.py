@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING
 from .. import linebreaks, strictness
 from ..actions import Action
 from ..binding import is_same_title
+from ..controlaction import TEXT_INPUT_KINDS
 from ..ownstep import POINT_VERBS, are_clicks_on_points, can_redraw_place
 from ..picturebudget import PictureContext, take_context
 from ..revision import located
@@ -18,7 +19,6 @@ if TYPE_CHECKING:
     from .watch import Watch
 
 CLICKS = frozenset({"press", "open", "menu"})
-LINE_KINDS = frozenset({"textfield", "combobox", "searchfield"})
 CLOSING_KEYS = frozenset({"enter", "tab"})
 KEYBOARD_VERBS = frozenset({"type", "paste", "key"})
 
@@ -68,7 +68,7 @@ def _is_typed_in_a_page(last: Action, action: Action, snapshot: Snapshot) -> boo
     if field is None or not field.in_web or action.text not in CLOSING_KEYS:
         return False
 
-    is_held = field.kind in LINE_KINDS and field.value.strip() == (last.text or "").strip()
+    is_held = field.kind in TEXT_INPUT_KINDS and field.value.strip() == (last.text or "").strip()
     return is_held or writes_a_document(field, snapshot.elements)
 
 

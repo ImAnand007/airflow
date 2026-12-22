@@ -20,6 +20,7 @@ if TYPE_CHECKING:
     from ..desktopstate.guard import StructuralGuard, StructuralReads
 
 MAX_READS = 4
+TEXT_VERBS = frozenset({"type", "paste"})
 SELECTING_VERBS = frozenset({"select", "select_text"})
 KEYBOARD_VERBS = SELECTING_VERBS | {"key", "type", "save", "copy", "scroll"}
 CONTROL_VERBS = frozenset({"press", "open", "menu", "focus", "type", "select_text"})
@@ -58,13 +59,16 @@ class Recheck:
 
 
 def _still_applies(action: Action, before: Snapshot, after: Snapshot, last: Action | None) -> bool:
-    if not _is_plain(action, before) or not _is_plain(located(action, before, after), after) or not _has_app(before, after):
+    reads = (action, before), (located(action, before, after), after)
+    if not _has_app(before, after) or not all(_is_plain(*read, last) and _has_known_effect(*read, last) for read in reads):
         return False
     if action.target is None and before.is_windowless:
         return action.verb == "key" and after.is_windowless
     if last is not None and last.verb in SELECTING_VERBS:
         before = _with_words_selected(last, before, after)
     elif action.target is None and last is not None:
+        if classify(action, before) is not None:
+            return _is_same_field(before, after) and _is_same_keyboard(before, after)
         return _is_same_field(before, after) if last.verb == "type" or _presses_enter(action) else True
     if action.target is None and action.verb in WINDOW_VERBS and not strictness.is_strict():
         return _is_same_view(before, after)
@@ -82,17 +86,19 @@ def _with_words_selected(last: Action, before: Snapshot, after: Snapshot) -> Sna
                 selected=element.selected and element.handle not in turned_off) for element in before.elements])
 
 
-def _is_plain(action: Action, snapshot: Snapshot) -> bool:
-    """Whether the effect depends only on where it lands: no risk, no point of a picture, no strict editor rule."""
+def _is_plain(action: Action, snapshot: Snapshot, last: Action | None) -> bool:
+    """Whether the effect depends only on where it lands: no point of a picture, no strict editor rule."""
     if action.verb not in _verbs(action) or action.start is not None:
         return False
     if is_erase(action) and strictness.is_strict():
         return False
-    if not _ends_a_line_of_a_document(action, snapshot) and (
-            editor.names_textarea(action, snapshot) or _presses_enter(action) and _is_in_a_page(snapshot)):
+    is_in_a_page = _is_in_a_page(snapshot)
+    is_free = is_in_a_page and not (strictness.is_strict() or _follows_a_text(last)) or _ends_a_line_of_a_document(
+        action, snapshot)
+    if not is_free and (editor.names_textarea(action, snapshot) or _presses_enter(action) and is_in_a_page):
         return False
 
-    return not _failed(snapshot) and (_names_its_control(action) or classify(action, snapshot) is None)
+    return not _failed(snapshot)
 
 
 def _verbs(action: Action) -> frozenset[str]:
@@ -104,9 +110,23 @@ def _verbs(action: Action) -> frozenset[str]:
     return LIVE_KEYBOARD_VERBS if action.target is None else LIVE_CONTROL_VERBS
 
 
-def _names_its_control(action: Action) -> bool:
-    """Whether a line can only do what it was planned to, whatever moves around it: a purchase on a page of prices."""
-    return action.target is not None and not strictness.is_strict()
+def _has_known_effect(action: Action, snapshot: Snapshot, last: Action | None) -> bool:
+    """Whether a line can only do what it was planned to, whatever moves around it: a purchase on a page of prices.
+
+    An erase takes the rows the planner saw selected, never the ones that a step before it may have selected, and
+    nothing is sent after a text that was not seen to arrive.
+    """
+    risk = classify(action, snapshot)
+    if risk is None or strictness.is_strict():
+        return risk is None
+    if risk.kind == "delete" and action.target is None:
+        return last is None and bool(selected_rows(snapshot))
+
+    return action.target is not None or not _follows_a_text(last)
+
+
+def _follows_a_text(last: Action | None) -> bool:
+    return last is not None and last.verb in TEXT_VERBS
 
 
 def _presses_enter(action: Action) -> bool:

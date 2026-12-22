@@ -129,9 +129,8 @@ def test_a_control_is_followed_to_its_new_number() -> None:
     assert located(PRESS, screen(), fresh) == replace(PRESS, target=4)
 
 
-@pytest.mark.parametrize("action", [Action("key", text="delete"), Action("press", target=3, start=(1, 2))])
-def test_erasing_and_drawn_actions_keep_the_strict_rule(action: Action) -> None:
-    assert settled(action, [screen()]) is None
+def test_a_line_on_a_point_is_not_judged_by_what_the_window_lists() -> None:
+    assert settled(Action("press", target=3, start=(1, 2)), [screen()]) is None
 
 
 CELL = Element(4, "AXTextArea", "textarea", "", handle="keys", frame=[0, 0, 9, 9], focused=True, in_web=True)
@@ -156,18 +155,26 @@ def test_enter_ends_a_line_of_a_document_that_did_not_change_on_a_page_that_neve
 
     assert settled(enter, [written], before=written, reasons=noisy) is written
     assert settled(enter, [screen(CELL, SAVE)], before=written, reasons=noisy) is None
-    assert settled(Action("key", text="cmd+enter"), [written], before=written, reasons=noisy) is None
 
     monkeypatch.setenv("AIRFLOW_STRICT", "1")
+    assert settled(Action("key", text="cmd+enter"), [written], before=written, reasons=noisy) is None
     assert settled(enter, [written], before=written, reasons=noisy) is None
 
 
 @pytest.mark.parametrize("element", [
     replace(CELL, label="Message Ana"), replace(CELL, role="AXTextField", kind="textfield")])
-def test_enter_that_may_send_what_is_written_in_a_page_keeps_the_strict_rule(element: Element) -> None:
-    page = screen(element, SAVE)
+def test_enter_sends_what_is_written_in_a_page_only_when_it_is_what_was_planned(
+        element: Element, monkeypatch: pytest.MonkeyPatch) -> None:
+    enter, noisy = Action("key", text="enter"), ("content",) * MAX_READS
+    page, rewritten = screen(element, SAVE), screen(replace(element, value="other"), SAVE)
 
-    assert settled(Action("key", text="enter"), [page], before=page) is None
+    assert settled(enter, [page], before=page, reasons=noisy) is page
+    assert settled(enter, [rewritten], before=page, reasons=noisy) is None
+    assert settled(enter, [screen(replace(element, focused=False), SAVE)], before=page, reasons=noisy) is None
+    assert settled(enter, [page], before=page, reasons=noisy, last_verb="type") is None
+
+    monkeypatch.setenv("AIRFLOW_STRICT", "1")
+    assert settled(enter, [page], before=page) is None
 
 
 @pytest.mark.parametrize("fresh", [
@@ -178,11 +185,28 @@ def test_nothing_is_erased_where_the_keyboard_or_what_it_holds_is_another(fresh:
     assert settled(DELETE, [fresh], before=screen(CELL, SAVE)) is None
 
 
-@pytest.mark.parametrize("last_verb", ["", "press", "key"])
-def test_a_selected_row_is_never_erased_by_a_plan_of_an_earlier_read(last_verb: str) -> None:
-    rows = screen(replace(CELL, in_web=False), ROW, SAVE)
+@pytest.mark.parametrize(("last_verb", "is_strict", "runs"), [
+    ("", False, True), ("press", False, False), ("key", False, False), ("", True, False)])
+def test_only_the_rows_that_were_selected_when_the_erase_was_planned_are_erased(
+        last_verb: str, is_strict: bool, runs: bool, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("AIRFLOW_STRICT", str(int(is_strict)))
+    rows, noisy = screen(), ("content",) * MAX_READS
 
-    assert settled(DELETE, [rows], before=rows, last_verb=last_verb) is None
+    assert (settled(DELETE, [rows], reasons=noisy, last_verb=last_verb) is rows) is runs
+
+
+@pytest.mark.parametrize("elements", [
+    (LIST, replace(ROW, label="gamma", handle="gamma"), SAVE), (LIST, replace(ROW, selected=False), SAVE),
+    (LIST, ROW, replace(ROW, id=5, label="beta", handle="beta"), SAVE),
+])
+def test_another_selection_than_the_planned_one_is_not_erased(elements: tuple[Element, ...]) -> None:
+    assert settled(DELETE, [screen(*elements)]) is None
+
+
+def test_an_erase_with_nothing_selected_in_the_plan_is_not_run_on_a_newer_read() -> None:
+    nothing = screen(LIST, replace(ROW, selected=False), SAVE)
+
+    assert settled(DELETE, [nothing], before=nothing) is None
 
 
 def test_the_words_of_a_page_are_erased_by_an_earlier_plan_although_a_tab_of_it_is_selected() -> None:
@@ -221,7 +245,8 @@ def test_a_page_that_never_rests_is_scrolled() -> None:
     assert settled(Action("scroll", text="down"), [fresh], reasons=("content",)) is fresh
 
 
-def test_enter_on_a_page_keeps_the_strict_rule() -> None:
+def test_enter_on_a_page_keeps_the_strict_rule_with_the_gates_on(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("AIRFLOW_STRICT", "1")
     page = screen(replace(LIST, in_web=True), ROW, SAVE)
 
     assert settled(Action("key", text="shift+enter"), [page], before=page) is None

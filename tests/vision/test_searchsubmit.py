@@ -136,13 +136,24 @@ def test_a_fresh_plan_can_submit_a_stable_query_despite_a_blinking_caret(change:
     assert search.ran == [ENTER]
 
 
-@pytest.mark.parametrize("change", ["value", "motion", "dialog"])
-def test_enter_on_a_replanned_query_still_rejects_destination_changes(change: str) -> None:
+@pytest.mark.parametrize(("change", "is_strict"), [("value", False), ("value", True), ("motion", True), ("dialog", True)])
+def test_enter_on_a_replanned_query_still_rejects_destination_changes(
+        change: str, is_strict: bool, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("AIRFLOW_STRICT", str(int(is_strict)))
     search = Search()
     search.field.value = "mechanical keyboard"
     search.run(ENTER, change)
 
     assert not search.ran
+
+
+@pytest.mark.parametrize("change", ["motion", "dialog"])
+def test_enter_runs_in_the_planned_field_with_the_planned_text_whatever_the_page_draws(change: str) -> None:
+    search = Search()
+    search.field.value = "mechanical keyboard"
+    search.run(f"{ENTER}\ndone", change)
+
+    assert search.ran == [ENTER]
 
 
 def test_typing_alone_never_creates_an_enter() -> None:
