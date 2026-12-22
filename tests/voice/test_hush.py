@@ -41,6 +41,17 @@ def test_a_short_decode_with_a_stop_phrase_is_a_stop(said):
     assert is_stop_phrase(said)
 
 
+@pytest.mark.parametrize("said", ["Hey Freefall, stop", "Hola Freefall, pará.", "che freefall, basta",
+                                  "Hey, free fall, that's enough", "hey computer, stop"])
+def test_a_stop_said_after_the_greeting_is_a_stop(said):
+    assert is_stop_phrase(said)
+
+
+@pytest.mark.parametrize("said", ["Hey Freefall", "Hey Freefall, open Notes", "hola freefall, abrí la parada"])
+def test_the_greeting_alone_or_before_another_request_is_not_a_stop(said):
+    assert not is_stop_phrase(said)
+
+
 @pytest.mark.parametrize("said", ["abrí el documento para mañana a la tarde", "comprá pan para el desayuno de hoy",
                                   "parada", "this is not enough to stop the music now please", ""])
 def test_a_long_sentence_or_a_longer_word_is_not_a_stop(said):

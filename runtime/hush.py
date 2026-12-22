@@ -14,6 +14,7 @@ from .audio_stop import StopMark, capture_stop, may_replay
 from .lang import all_packs, fold
 from .phase import LongPhase
 from .safety import StopFlag
+from .wake import Wake
 
 # A stop is a few words said at a running task: a stop phrase and nothing else, fillers aside.
 # A sentence that merely contains one ("para" is also Spanish for "for") is not a stop.
@@ -54,6 +55,11 @@ def _stop_words() -> tuple[str, ...]:
     return tuple(sorted({word for pack in all_packs() for phrase in pack.stop_phrases for word in phrase.split()}))
 
 
+@lru_cache(maxsize=1)
+def _wake() -> Wake:
+    return Wake()
+
+
 def _can_retry(text: str) -> bool:
     words = _WORDS.findall(fold(text))
     if len(words) != 2:
@@ -88,8 +94,8 @@ def _only_stop_commands(words: tuple[str, ...], phrases: _Phrases) -> bool:
 
 
 def is_stop_phrase(text: str) -> bool:
-    """Recognize a short stop command surrounded only by optional fillers."""
-    words = tuple(_WORDS.findall(fold(text or "")))
+    """Recognize a short stop command after an optional greeting, surrounded only by optional fillers."""
+    words = tuple(_WORDS.findall(fold(_wake().without_address(text or ""))))
     if not words or len(words) > LONGEST_STOP_IN_WORDS:
         return False
 
