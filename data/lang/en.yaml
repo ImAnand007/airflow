@@ -884,6 +884,12 @@ answers:
 wake: ["hey che", "computer", "hey computer", "hey chay", "hey shay", "hey chey",
        "hey airflow", "hey air flow"]
 
+# How a page refuses something for what it is and not for when: what is only unavailable now may be free later
+# (runtime/progress/refusals.py).
+refusals: ["already been", "already requested", "already taken", "already in use", "already exists", "already added",
+           "already booked", "already invited", "no longer available", "not eligible", "cannot be added",
+           "can't be added", "could not be added", "couldn't be added"]
+
 # What a request waits for ("until there is a winner"): a text to look for on the screen when it is quoted,
 # written as a name or said to be a text, and else only a description, which no text shows word for word
 # (runtime/progress/described.py). Every word is folded: lowercase and without accents.

@@ -1001,6 +1001,11 @@ wake: ["che", "ché", "chè", "che compu", "oye che", "hola che",
        "oye airflow", "oye air flow", "oye irflow", "oye y flow", "oye i flow", "oye ai flow", "oye ay flow",
        "che airflow", "che air flow", "che irflow", "che ai flow"]
 
+# Cómo rechaza una página algo por lo que es y no por cuándo: lo que solo no está disponible ahora puede liberarse
+# (runtime/progress/refusals.py).
+refusals: ["ya fue", "ya se pidió", "ya está en uso", "ya está tomado", "ya existe", "ya se agregó", "ya está reservado",
+           "ya no está disponible", "no es elegible", "no se puede agregar", "no se pudo agregar"]
+
 # Lo que espera un pedido ("hasta que haya un ganador"): un texto que se busca en la pantalla cuando está entre
 # comillas, escrito como un nombre o dicho como texto, y si no solo una descripción, que ningún texto muestra
 # palabra por palabra (runtime/progress/described.py). Cada palabra va en minúsculas y sin acentos.

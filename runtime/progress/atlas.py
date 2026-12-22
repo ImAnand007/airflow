@@ -87,6 +87,10 @@ class Atlas:
 
         return ["\n".join([*read, SEEN_BEFORE, *leads])] if leads else []
 
+    def find_sections(self) -> list[Lead]:
+        """The unopened controls that lead to the other parts of what is open, in the order of the screen."""
+        return self._sort_leads()[2][:MOST_LEADS] if self._here in self._sights else []
+
     def _tell_leads(self, sees_content: bool) -> list[str]:
         """The controls to open next: the ones in front, and only when there are none, those that take a way back."""
         here, elsewhere, sections = self._sort_leads()

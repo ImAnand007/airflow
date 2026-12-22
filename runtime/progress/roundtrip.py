@@ -15,6 +15,7 @@ from .effectmark import ENTRY_SEPARATOR
 from .gestures import Sample
 from .identity import Identities
 from .places import FOCUS, Place, Slot
+from .refusals import Refusals
 from .screen import Screen
 from .unfilled import UnfilledForms
 
@@ -54,7 +55,7 @@ class Visit:
 
 class RoundTrips:
     def __init__(self, request: str = "") -> None:
-        self._atlas, self._forms = Atlas(request), UnfilledForms()
+        self._atlas, self._forms, self._refusals = Atlas(request), UnfilledForms(), Refusals()
         self.opened_new_place = False
         self._visits: list[Visit] = []
         self._place: Place | None = None
@@ -90,6 +91,7 @@ class RoundTrips:
         place, before = self._read(snapshot, screen), self._place
         self._place = place
         self._chart(uncalmed or snapshot, before, place)
+        self._refusals.observe(snapshot, is_after_step=is_after_step)
         if before is not None and not is_after_step:
             self._note_what_moves_alone(before, place)
         self._is_settled, self._has_unseen_step = not is_after_step, False
@@ -115,6 +117,7 @@ class RoundTrips:
 
         self._forms.add(action)
         self._atlas.add(action, snapshot)
+        self._refusals.add(action, snapshot)
         self._is_answered = False
         line = history[entry] if entry is not None else ""
         self._visits.append(Visit(places.operation(action, snapshot), self._place, _name(line),
@@ -147,6 +150,8 @@ class RoundTrips:
         circle, is_answered, self._is_answered = self._tell_circle(), self._is_answered, True
         if is_answered:
             return circle
+        if sees_content and self._refusals.is_told:
+            return self._refusals.notes(self._atlas.find_sections())
 
         return [*circle, *self._atlas.notes(sees_content=sees_content)]
 
