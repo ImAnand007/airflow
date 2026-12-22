@@ -85,6 +85,10 @@ Tasks:
 - A panel, a menu or a view that is opened again is no longer taken for a hidden place, such as a card, so the planner is
   not told to keep opening the rest without waiting.
 - A task that opens and cancels the same panel again and again is told so, also when the app builds the panel anew.
+- A task that goes round the same places of a page with a clock, a countdown or ages is told so, with the places it has
+  already opened, and the stuck-task rescue takes over. A score, a quantity or a page number that the steps move is not
+  a circle.
+- A task that waits between the rounds of a loop is no longer ended for repeating itself.
 - The planner thinks when it looks at what it just wrote, so work that is done is not written again as often.
 - Choosing something in a place no longer waits for a menu with the name of that place.
 - A slider named in Spanish with a preposition before its name is found.

@@ -578,6 +578,16 @@ README carries the measured table and its conditions.
   renumbered ids, advancing counters and forward scrolling are not stagnation
   (`runtime/progress/stagnation.py`). A rescue round that changed the screen hands the task back
   with only the loop error cleared (`runtime/escalation.py`).
+- `runtime/progress/roundtrip.py` notices a task that goes in circles on screens where something moves
+  by itself. `places.py` reads a screen as its words, with every figure kept apart, so an age or a
+  countdown does not make it another place. The same steps three times over on the same places are a
+  circle when most of the rounds moved no figure: one that the steps move (a score, a quantity, a page
+  number) changes in each of them. A figure seen to move while nothing was done, after two different
+  steps or in a second read in a row, is left out, and so are the pixels of a control that names one.
+  A circle never ends the task. The planner is told the steps it repeats and the places it has opened,
+  and thinks, until it opens a new place or another step does something. The rescue takes over for as
+  long as it opens new places, then hands the task back. An exact repeated cycle still stops a task,
+  unless it waited between the rounds.
 - `runtime/contextanswer.py` answers visible-text, controls and screen-summary requests from one
   fresh snapshot with bounded, deduplicated text. It fails closed on
   sensitive content or protected controls, terminal screens (by bundle, title, name or embedded
