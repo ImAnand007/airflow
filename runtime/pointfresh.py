@@ -116,6 +116,20 @@ def control_at(snapshot: Snapshot, point: ground.Point) -> Element | None:
     return min(found, key=lambda element: element.frame[2] * element.frame[3], default=None)
 
 
+def is_in_page(action: Action, snapshot: Snapshot | None, origin: list[float] | None) -> bool:
+    """Whether an action lands inside a page: on an element of it, or on a point no control of the app is at."""
+    element = snapshot.get(action.target) if snapshot is not None and action.target is not None else None
+    if element is None or element.in_web or action.start is None:
+        return element is not None and element.in_web
+    if element.kind != SURFACE_KIND or snapshot.binding is None or snapshot.binding.page is None:
+        return False
+
+    place = ground.relative(origin or element.frame, action.start)
+    is_on_a_control = any(ground.is_frame(other.frame) and ground.inside(other.frame, place.point)
+                          for other in snapshot.elements if not other.in_web and other.kind != SURFACE_KIND)
+    return place.is_grounded and not is_on_a_control
+
+
 def _is_same_control(planned: Snapshot, fresh: Snapshot, point: ground.Point) -> bool:
     before, after = control_at(planned, point), control_at(fresh, point)
     if before is None or after is None:

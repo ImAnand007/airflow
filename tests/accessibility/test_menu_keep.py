@@ -4,6 +4,7 @@ import pytest
 from runtime import axtree
 from runtime.actions import parse_line
 from runtime.axtree import Element, Snapshot
+from runtime.binding import Binding
 from runtime.executor import DONE, Executor, Result
 from runtime.safety import AllowAll, StopFlag
 
@@ -56,6 +57,24 @@ def test_a_step_inside_a_page_leaves_the_menus_of_its_app_as_they_were(in_web, r
     axtree._menus(reader, 7, "Doc")
 
     QuietExecutor(reader, AllowAll(), StopFlag()).run(parse_line("press #1"), page, "en")
+    axtree._menus(reader, 7, "Doc")
+
+    assert reader.reads == reads
+
+
+@pytest.mark.parametrize(("point", "page", "reads"), [
+    ("300 300", "web", 1), ("20 20", "web", 2), ("300 300", None, 2)])
+def test_a_point_of_the_page_in_a_picture_of_the_window_leaves_the_menus_too(
+        point: str, page: str | None, reads: int) -> None:
+    axtree.forget_menus()
+    reader = Reader()
+    window = Element(1, "AXImage", "canvas", "the whole window", frame=[0.0, 0.0, 800.0, 600.0], seen=True)
+    toolbar = Element(2, "AXButton", "button", "Back", frame=[0.0, 0.0, 60.0, 40.0], handle="back")
+    shown = Snapshot(app={"bundle_id": "x", "pid": 7}, window="Doc", elements=[window, toolbar],
+                     binding=Binding("window", page=page))
+    axtree._menus(reader, 7, "Doc")
+
+    QuietExecutor(reader, AllowAll(), StopFlag()).run(parse_line(f"press #1 {point}"), shown, "en")
     axtree._menus(reader, 7, "Doc")
 
     assert reader.reads == reads

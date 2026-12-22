@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from runtime.actions import parse_line
 from runtime.axtree import Element
-from runtime.executor import STALE, Executor
+from runtime.executor import DONE, STALE, Executor
 from runtime.safety import AllowAll
 from tests.actions.test_glides import (
     FakeReader,
@@ -136,3 +136,21 @@ def test_a_point_click_rechecks_the_content_after_the_ring() -> None:
     result = executor.run(parse_line("press #1 10 10"), snapshot(target), "en")
 
     assert overlay.rings and result.status == STALE and recording.clicks == []
+
+
+def test_a_point_click_with_a_drawn_cursor_is_read_when_judged_and_right_before_the_click() -> None:
+    from runtime.pointwords import Under
+
+    target = Element(id=1, role="AXButton", kind="button", label="Board",
+                     frame=[100.0, 100.0, 40.0, 20.0], handle="board")
+    reader = FakeReader({"board": {"AXRole": "AXButton", "AXTitle": "Board", "AXFrame": target.frame}})
+    recording, reads = RecordingInput(), []
+
+    def read_point(*args: object) -> Under:
+        reads.append(args)
+        return Under(readable=True, inside=True, words="Board", name="")
+
+    executor = Executor(reader, AllowAll(), read_point=read_point, input_device=recording, overlay=VirtualOverlay())
+    result = executor.run(parse_line("press #1 10 10"), snapshot(target), "en")
+
+    assert result.status == DONE and len(recording.clicks) == 1 and len(reads) == 2

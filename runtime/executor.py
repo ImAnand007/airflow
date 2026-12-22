@@ -12,9 +12,9 @@ from vendor.opendive.mac import tree as T
 
 from . import apps, backgroundedit, capabilities, chain, clipboard, controlaction, copydispatch, copyguard
 from . import fileguard, linebreaks, livefield, menushortcut, savepanel, strictness
-from . import clipboard_shortcuts, handback, hitcheck, host, keys, liveapps, point
+from . import clickmark, clipboard_shortcuts, handback, hitcheck, host, keys, liveapps, point
 from .background import Events, Ports, Request, as_result, deliver, key_request, press_request, scroll_request, typing_request, verify
-from . import lang as L, livecontrol, me, pasteguard, pointrules, seencheck, selection as text_selection, surface
+from . import lang as L, livecontrol, me, pasteguard, pointfresh, pointrules, seencheck, selection as text_selection, surface
 from . import successor, target as command_target, targetwindow, valuecontrol, vision
 from .actions import Action
 from .axtree import Element, Snapshot, safety_rules
@@ -192,7 +192,7 @@ class Executor(CursorActions):
         r.ms = round((time.perf_counter() - t0) * 1e3, 1)
         if not self.dry_run and action.verb not in ("done", "wait", "read", "look", "answer", "draw", "note", "erase", "confirm"):
             from . import axtree
-            axtree.forget_menus(is_in_page=element is not None and element.in_web)
+            axtree.forget_menus(is_in_page=pointfresh.is_in_page(action, snap, self.point_origin))
         return r
 
     def _ask(self, risk: Risk, lang_code: str) -> bool:
@@ -446,7 +446,8 @@ class Executor(CursorActions):
                     return changed
 
                 self._ctx.pointed, self._ctx.lang = pointed, lang_code
-                if (reason := self._point_change_reason(a, snap)) is not None:
+                is_read_at_the_click = self.overlay is not None and a.verb in clickmark.POINT_VERBS    # in _do_point
+                if not is_read_at_the_click and (reason := self._point_change_reason(a, snap)) is not None:
                     return Result(STALE, line, reason)
                 if risk and pasteguard.fingerprint(a, judged, risk, revision) != fingerprint:
                     return Result(STALE, line, "the action changed before dispatch")
