@@ -948,6 +948,14 @@ world:
              "me puedes", "me podrías", "quiero que", "necesito que", "te pido que", quiero, necesito, quisiera]
   # Lo que viene después de esto, al final de un pedido, es un texto entero y no un nombre.
   dictation: ["que diga", "que digan", "con el texto", "con la frase"]
+  # Lo que sigue a una conjunción nunca se separa de lo anterior cuando dice algo de esto: vuelve sobre lo anterior
+  # o sobre la pantalla como estaba, o les pone una condición o un orden a las dos partes.
+  refers_back: [lo, "me la", "me los", "me las", "se la", "se los", "se las", esto, eso, este, esta, estos, estas, ese,
+                esa, esos, esas, aquel, aquella, aquello, acá, aquí, ahí, allá, allí, ambos, ambas, "los dos", "las dos",
+                mismo, misma, llamalo, llamala, "en vez", "en lugar", pero, salvo, excepto, sin, si, cuando, hasta,
+                mientras, antes]
+  # Terminaciones que hacen lo mismo dentro de un verbo: "guardala", "mandáselo".
+  pronoun_endings: [lo, la, los, las, le, les, selo, sela, selos, selas, melo, mela, melos, melas]
   # Cada grupo dice lo mismo de varias formas (sin importar los acentos). La primera representa a las demás.
   same:
     - [creá, crear, creame, crearme, creés, "me creés", creás, "me creás", hacé, hacer, haz, haceme, hazme, hacerme,

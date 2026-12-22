@@ -140,7 +140,17 @@ def _is_dictation(clause: tuple[str, ...], known: _Words) -> bool:
 
 def should_wait(text: str, code: str) -> bool:
     """Keep risk and possible corrections out of speculative routing and drafts."""
-    return names_risk(text, code) or _words(code).negators.occurs_in(_folded_words(text))
+    return names_risk(text, code) or negates(text, code)
+
+
+def negates(text: str, code: str) -> bool:
+    """Whether any word takes something back or forbids it."""
+    return _words(code).negators.occurs_in(_folded_words(text))
+
+
+def dictates(text: str, code: str) -> bool:
+    """Whether any words are those that open a dictated text."""
+    return PhraseIndex(_words(code).dictation).occurs_in(_folded_words(text))
 
 
 def names_risk(text: str, code: str) -> bool:

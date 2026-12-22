@@ -8,7 +8,7 @@ from ..result import Result
 from ..scope import SHEET
 from ..snapshot import Snapshot
 from . import controls, store
-from .learn import learn
+from .learn import learn, learn_effects
 from .name import name_skills, renamed
 from .parameters import contents
 from .schema import Episode, Outcome, Performed, Skill, World
@@ -36,6 +36,8 @@ class Trace:
     taught: set[str] = field(default_factory=set)              # names of the skills that were learned from it
     older: dict[str, Skill] = field(default_factory=dict)      # the other skills it changed, as they were before
     is_wrong: bool = False                                     # the user said so: nothing is learned from it
+    is_stopped: bool = False                                   # the user was stopping it or saying more when it ended
+    prefix: str = ""                                           # the first part of the sentence, when it ran by itself
 
     def step(self, action: Action, snapshot: Snapshot, result: Result) -> None:
         """Keep one step a planner took, or a gap when its control cannot be found again."""
@@ -108,7 +110,8 @@ class Trace:
 def keep(report: Report, trace: Trace, brain: Brain, is_whole: bool) -> None:
     """Score the skills that ran and, after a task that ended well, learn what it did.
 
-    The words of a request are kept only when the whole of it was done here.
+    The words of a request are kept only when the whole of it was done here. A task that failed by itself only
+    teaches what its steps brought up.
     """
     learned: tuple[Skill, ...] = ()
 
@@ -120,8 +123,9 @@ def keep(report: Report, trace: Trace, brain: Brain, is_whole: bool) -> None:
         known, world = world, _scored(world, trace)
         if _ended_well(report):
             request = report.transcript if is_whole and not report.answer else ""
-            world, learned = learn(world, Episode(request, report.lang, tuple(trace.steps), tuple(trace.ran),
-                                                  tuple(trace.private), trace.broken, tuple(trace.values)))
+            world, learned = learn(world, _episode(request, report.lang, trace))
+        elif not (report.stopped or report.refused or trace.is_stopped):
+            world = learn_effects(world, _episode(report.transcript, report.lang, trace))
 
         return trace.changed(known, world)
 
@@ -129,6 +133,11 @@ def keep(report: Report, trace: Trace, brain: Brain, is_whole: bool) -> None:
     if learned:
         names = name_skills(brain, _template(world, learned), report.lang, learned)
         store.update(lambda current: trace.changed(current, renamed(current, names)))
+
+
+def _episode(request: str, lang: str, trace: Trace) -> Episode:
+    return Episode(request, lang, tuple(trace.steps), tuple(trace.ran), tuple(trace.private), trace.broken,
+                   tuple(trace.values))
 
 
 def _template(world: World, learned: tuple[Skill, ...]) -> str:

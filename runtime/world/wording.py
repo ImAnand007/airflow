@@ -12,7 +12,7 @@ def captured_alike(ask: str, transcript: str, lang: str) -> dict[str, str] | Non
     Only the courtesy around a sentence and the phrases that its language lists as the same may differ. Any
     other word that is new, missing or somewhere else makes it another request.
     """
-    return values_in(_asked(ask, lang), Sentence(transcript, lang, _said(transcript, lang)))
+    return values_in(_asked(ask, lang), Sentence(transcript, lang, canonical(transcript, lang)))
 
 
 @lru_cache(maxsize=1024)
@@ -26,8 +26,8 @@ def _asked(ask: str, lang: str) -> tuple[tuple[Words, ...], Words]:
 
 
 @lru_cache(maxsize=16)
-def _said(transcript: str, lang: str) -> tuple[Word, ...]:
-    """The phrases of a sentence, each folded to the one that stands for all that say the same."""
+def canonical(transcript: str, lang: str) -> tuple[Word, ...]:
+    """The phrases of a sentence without its courtesy, each folded to the one that stands for all that say the same."""
     words = spoken(transcript)
     folded = tuple(word.folded for word in words)
     words = words[_courtesy_before(folded, lang):len(words) - _courtesy_after(folded, lang)]

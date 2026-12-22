@@ -105,7 +105,7 @@ def naming_words(words: Words, lang: str) -> Words:
 @cache
 def phrases(lang: str, block: str, name: str) -> PhraseIndex:
     """The phrases of one list of a language, none when the language or the list does not exist."""
-    return _index(map(str, listed_in(lang, block, name)))
+    return index_of(map(str, listed_in(lang, block, name)))
 
 
 def listed_in(lang: str, block: str, name: str) -> Sequence[object]:
@@ -214,10 +214,11 @@ def _empty_words(lang: str) -> PhraseIndex:
     listed = [*(phrase for name in EMPTY_WORDS for phrase in fast.get(name) or ()),
               *(fast.get("deixis") or {}).get("words", ())]
 
-    return _index(map(str, listed))
+    return index_of(map(str, listed))
 
 
-def _index(listed: Iterable[str]) -> PhraseIndex:
+def index_of(listed: Iterable[str]) -> PhraseIndex:
+    """These phrases with their words folded as those of a sentence, the longest first."""
     found = {tuple(word.folded for word in spoken(phrase)) for phrase in listed}
 
     return PhraseIndex(sorted(found - {()}, key=len, reverse=True))

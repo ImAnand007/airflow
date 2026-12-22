@@ -97,11 +97,11 @@ def test_a_task_that_did_not_end_well_repairs_nothing() -> None:
     assert store.load().skills["create folder"].losses == 1
 
 
-def test_a_failed_task_teaches_nothing() -> None:
+def test_a_failed_task_that_only_opened_an_app_teaches_nothing() -> None:
     report, _, _ = ask("make a folder called Taxes in Notes", ['open_app "Notes"'])
 
     assert not report.finished
-    assert store.load().skills == {}
+    assert store.load() == World()
 
 
 def test_what_was_typed_is_never_stored(world_file: str) -> None:

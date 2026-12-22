@@ -13,6 +13,7 @@ from .commands import item_of
 from .controls import KEYBOARD_VERBS
 from .fields import PLACEHOLDER, fill
 from .phrasing import captured, naming_words
+from .prefix import Prefix, prefixes
 from .schema import App, Request, Skill, World
 from .wording import captured_alike
 
@@ -40,14 +41,23 @@ def known(world: World, transcript: str, lang: str, bundle: str) -> tuple[Action
         The lines with the user's values in them, or None when the sentence is new, asks for anything
         more, can be read in two ways or needs a skill that is not trusted.
     """
-    here = [request for request in world.requests
-            if request.lang == lang and _can_run(request, world.skills) and _is_meant_here(request, world, bundle)]
-    for heard in (captured, captured_alike):
-        said = [(request, heard(request.ask, transcript, lang)) for request in here]
-        readings = {tuple(fill(line, values) for line in _needed(request.lines, world.skills))
-                    for request, values in said if values is not None}
+    readings = _readings(world, Prefix(transcript), lang, bundle)
+
+    return readings.pop() if len(readings) == 1 else None
+
+
+def known_prefix(world: World, transcript: str, lang: str, bundle: str) -> tuple[str, tuple[Action, ...]] | None:
+    """The longest first part of a sentence that a learned request says, and the lines that carry it out.
+
+    None when the whole sentence is known or when it, or a longer part of it, can be read in two ways.
+    """
+    if _readings(world, Prefix(transcript), lang, bundle):
+        return None
+
+    for prefix in prefixes(transcript, lang):
+        readings = _readings(world, prefix, lang, bundle)
         if readings:
-            return readings.pop() if len(readings) == 1 else None
+            return (prefix.text, readings.pop()) if len(readings) == 1 else None
 
     return None
 
@@ -104,6 +114,20 @@ def commands_note(world: World, request: str, bundle: str) -> str:
     closest = sorted(found, key=lambda entry: -entry[0])[:MAX_COMMANDS_SHOWN]
 
     return "\n".join(line for _, line in closest)
+
+
+def _readings(world: World, said: Prefix, lang: str, bundle: str) -> set[tuple[Action, ...]]:
+    """The lines of every request that says the same, only of those with these very words when there is any."""
+    here = [request for request in world.requests
+            if request.lang == lang and _can_run(request, world.skills) and _is_meant_here(request, world, bundle)]
+    for heard in (captured, captured_alike):
+        found = [(request, heard(request.ask, said.text, lang)) for request in here]
+        readings = {tuple(fill(line, values) for line in _needed(request.lines, world.skills))
+                    for request, values in found if values is not None and said.holds(values.values())}
+        if readings:
+            return readings
+
+    return set()
 
 
 def _can_run(request: Request, skills: Mapping[str, Skill]) -> bool:

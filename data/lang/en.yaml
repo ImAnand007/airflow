@@ -825,6 +825,12 @@ world:
              "could you please", "I want you to", "I need you to", "I'd like you to", "I want to", "I need to"]
   # What comes after this, at the end of a request, is a whole text and not a name.
   dictation: ["that says", "that say", "saying", "with the text"]
+  # What follows a joining word is never parted from what comes before it when it says one of these: it points back
+  # at it or at the screen as it was, or sets a condition or an order on both.
+  refers_back: [it, its, them, this, that, these, those, here, there, both, same, instead, but, except, without, if,
+                unless, when, until, while, before, after]
+  # Endings that point back from inside a verb. English has none.
+  pronoun_endings: []
   # Each group says the same in several ways. The first one stands for the others.
   same:
     - [create, make, "create me", "make me"]
