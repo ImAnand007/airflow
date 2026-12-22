@@ -233,7 +233,9 @@ when both site entries have the same address.
   the result.
 - `runtime/look.py` owns `PictureRequest`: consent, budget reservation, capture, and single-use
   `ok_to_send` verification at the planner boundary. It reuses the last picture while the app
-  reports no change, and `always()` turns the every-turn picture on. `runtime/pictureencoding.py`
+  reports no change, and `always()` turns the every-turn picture on. No picture is taken while a
+  context menu is open: `runtime/roundpicture.py` gives again the one its place was named on, already
+  sent in that task, with the place marked. `runtime/pictureencoding.py`
   crops, draws rulers and encodes the JPEG; `runtime/ocrprivacy.py` detects sensitive readings;
   `runtime/seencheck.py` verifies that a seen target has a finite, positive frame and fresh words
   under its point before dispatch.
