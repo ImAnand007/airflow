@@ -8,6 +8,7 @@ from threading import Thread
 from typing import TYPE_CHECKING
 
 from ..actions import Action
+from ..effects import Effect
 from ..progress.effectmark import CHOSEN, ENTRY_SEPARATOR
 from ..result import DONE, FAILED, STOPPED, Result
 from ..textformat import formats_nothing, names_its_text
@@ -100,6 +101,8 @@ class Course:
         self.saw(snapshot)
         if result.ok:
             self.trace.step(action, snapshot, result)
+        elif result.effect is Effect.PARTIAL:
+            self.trace.steps.append(None)       # half a text stays in the field: what follows alone would not make it
 
     def saw(self, snapshot: Snapshot) -> None:
         """Take a read as the effect of the last step."""
