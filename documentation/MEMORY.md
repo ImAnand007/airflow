@@ -285,3 +285,31 @@ skills:
 - "Learn this app" ("aprendé esta app") visits the tabs and the sidebar of the app in front, and the
   tabs inside each, only when asked. The names of the rows of a sidebar are not kept.
   Under `commands` it keeps the items of its menus that have a shortcut, without opening a menu.
+
+### Sharing what was learned
+
+One person can give another what Freefall learned, so a small local model starts out knowing how. Use
+Settings > Learned in the client, or the command line:
+
+```bash
+python -m runtime.world export ~/Documents/skills.yaml --app Finder   # leave --app out for every app
+python -m runtime.world import ~/Downloads/skills.yaml
+```
+
+The file has the format of `world.yaml`, so it can be read before it is sent or imported.
+
+- **What leaves** (`runtime/world/share.py`, `impersonal.py`): the skills that worked at least once and
+  still do, the requests that need nothing else, and the app maps. An entry is left out whole when it
+  holds a value that is not a parameter (text, an address, a file, the name of a row or a link), a path
+  under a home folder, something that looks like personal data or something from your details. The words
+  of a request that Freefall could not tell apart as a value can remain, so read the file first.
+- **What is never taken or given**: a skill with a step that shows a risk by its words, such as a
+  control that sends or deletes, or any typing in a terminal. A risk that only the screen shows, such as
+  a value that turns out to name such a control, is found by `runtime/safety.py` when the skill runs,
+  and a skill stops there like any learned one. Nothing in the file can change that. A request whose
+  values add words you do not say, such as an address around them, is left out too.
+- **What an import changes**: it only adds. A skill with the same steps as one you have is that one, a
+  different one with a taken name gets a number, and a request that one of yours would also answer to is
+  left out. Once a limit is reached the rest is left out, and nothing of yours makes room for it.
+- **Trust starts from zero.** The record in the file is ignored: an imported skill runs at once and is
+  retired after failing twice here, and it is exported again only after it worked here.

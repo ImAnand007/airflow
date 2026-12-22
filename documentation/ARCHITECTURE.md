@@ -532,7 +532,8 @@ README carries the measured table and its conditions.
   executor's own scroll, because browsers offer no such action. The state of a switch or a checkbox is
   part of what a skill expects, so one that is already on is not pressed again. A local planner first chooses among
   the skills alone, without reading the screen, because its prompt is the slow part. `store.py` and
-  `codec.py` keep `world.yaml`. "Learn this app" (`voice.py`, `explore.py`) visits the tabs of the
+  `codec.py` keep `world.yaml`; `share.py`, `impersonal.py` and `exchange.py` give the part that is not
+  about anyone to another person and add what another person gives. "Learn this app" (`voice.py`, `explore.py`) visits the tabs of the
   app in front, the rows of its sidebar and the tabs inside each, records what each tab shows and opens
   again what was open; nothing explores on its own. `navigation.py` says which places can be visited:
   a sidebar only when it divides the app, never next to a list or a text, where its rows are the
