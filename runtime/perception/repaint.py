@@ -8,6 +8,7 @@ from .. import linebreaks, strictness
 from ..actions import Action
 from ..binding import is_same_title
 from ..picturebudget import PictureContext, take_context
+from ..risklabels import writes_a_document
 from ..snapshot import Element, Snapshot
 from .meaning import located
 from .schema import Region
@@ -55,13 +56,22 @@ def is_insisted_on(refused: Action | None, action: Action) -> bool:
 def are_own_keys(last: Action | None, action: Action, snapshot: Snapshot) -> bool:
     """Whether a line sends keys where the line before it typed, a table or a field of a page: what is drawn there
     is its own text."""
-    field = next((element for element in snapshot.elements if element.focused), None)
-    is_a_field = (field is not None and field.in_web and field.kind in LINE_KINDS and not strictness.is_strict()
-                  and last is not None and field.value.strip() == (last.text or "").strip() and action.text == "enter")
-    if last is None or not (is_a_field or linebreaks.is_in_a_table(None, snapshot)):
+    if last is None or strictness.is_strict():
+        return False
+    if not (linebreaks.is_in_a_table(None, snapshot) or _is_typed_in_a_page(last, action, snapshot)):
         return False
 
     return last.verb in KEYBOARD_VERBS and action.verb in KEYBOARD_VERBS and action.target is None
+
+
+def _is_typed_in_a_page(last: Action, action: Action, snapshot: Snapshot) -> bool:
+    """Whether Enter closes what was typed in a field of a page that holds it, or in a document, which redraws it."""
+    field = next((element for element in snapshot.elements if element.focused), None)
+    if field is None or not field.in_web or action.text != "enter":
+        return False
+
+    is_held = field.kind in LINE_KINDS and field.value.strip() == (last.text or "").strip()
+    return is_held or writes_a_document(field, snapshot.elements)
 
 
 def looks_the_same(watch: Watch, regions: tuple[Region, ...] | None) -> bool:
