@@ -5,6 +5,7 @@ from collections.abc import Callable
 from typing import Protocol
 
 from .controls import reports_selected
+from .rows import ROW_KINDS
 from .snapshot import Element
 
 PICTURE_ROLES = ("AXImage", "AXIcon")
@@ -21,12 +22,14 @@ class Accessibility(Protocol):
     def set_attr(self, element: object, name: str, value: object) -> int: ...
 
 
-def is_listed_picture(element: Element, accessibility: Accessibility) -> bool:
-    """Whether this is a picture that a list holds as one of its items, such as a file shown as an icon."""
-    if element.role not in PICTURE_ROLES or element.in_web or element.seen:
+def is_list_item(element: Element, accessibility: Accessibility) -> bool:
+    """Whether a list of the app holds this element as one of its items: a row, a cell, a file shown as an icon."""
+    if element.in_web:
         return False
+    if element.role not in PICTURE_ROLES:
+        return element.kind in ROW_KINDS
 
-    return bool(_lists(_holders(element.handle, accessibility), accessibility))
+    return not element.seen and bool(_lists(_holders(element.handle, accessibility), accessibility))
 
 
 def select_picture(element: Element, accessibility: Accessibility, sleep: Callable[[float], None] = time.sleep) -> bool:

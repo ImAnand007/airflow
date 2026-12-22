@@ -11,7 +11,10 @@ from runtime.executor import DONE, Executor
 from runtime.safety import AllowAll
 from runtime.snapshot import Element, Snapshot
 
+from .background_fakes import FakeEvents
+
 FILES = {"name": "Files", "bundle_id": "org.example.files", "pid": 11, "path": "/Applications/Files.app"}
+NOTES = {"name": "Notes", "bundle_id": "org.example.notes", "pid": 12, "path": "/Applications/Notes.app"}
 FRAME = [100.0, 100.0, 60.0, 60.0]
 
 
@@ -119,3 +122,21 @@ def test_opening_a_picture_that_is_in_no_list_presses_it() -> None:
 
     assert result.status == DONE and not hands.clicks
     assert reader.ax.AS.performed == [("item", "AXPress")]
+
+
+@pytest.mark.parametrize(("role", "kind", "holder", "chosen"), [
+    ("AXRow", "row", {"AXRole": "AXOutline", "AXSelectedRows": []}, "AXSelectedRows"),
+    ("AXImage", "icon", {"AXRole": "AXList", "AXSelectedChildren": []}, "AXSelectedChildren")])
+def test_a_press_on_an_item_of_a_list_behind_another_app_selects_it_and_does_not_open_it(
+        role: str, kind: str, holder: dict[str, object], chosen: str) -> None:
+    snapshot, nodes = _item(role, kind, holder)
+    reader = Reader(nodes, FILES)
+    executor = Executor(reader, AllowAll(), input_device=Hands())
+    executor.pid_events = FakeEvents()
+    assert command_target.pin(reader) is not None
+    reader.in_front = NOTES
+
+    result = executor.run(parse_line("press #1"), snapshot, "en")
+
+    assert (result.status, result.detail) == (DONE, "selected")
+    assert nodes["list"][chosen] == ["item"] and reader.ax.AS.performed == []

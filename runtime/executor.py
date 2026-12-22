@@ -35,7 +35,7 @@ from .safety import question as risk_question
 from .pageedge import FrontPage, scroll_page
 from .scroll import Scroller
 from .scroll_target import compute_scroll_zone
-from .selectitem import is_listed_picture, select_picture
+from .selectitem import is_list_item, select_picture
 from .window_action import move_window
 
 AX_CANNOT_COMPLETE, AX_ATTRIBUTE_UNSUPPORTED, AX_INVALID_ELEMENT = -25204, -25205, -25202
@@ -1087,9 +1087,8 @@ class Executor(CursorActions):
             return self._do_point(a, el, snap, risk)
         if el.seen and not seencheck.has_usable_frame(el):
             return Result(STALE, a.line(), seencheck.STALE_SEEN)
-        is_item = el.kind in ("row", "cell") or is_listed_picture(el, self.reader.ax)
-        if (copydispatch.is_explicit_copy(a, el, snap) or not is_item
-                or el.in_web or not (el.frame and el.frame[2] > 0 and el.frame[3] > 0)):
+        if (copydispatch.is_explicit_copy(a, el, snap) or not is_list_item(el, self.reader.ax)
+                or not (el.frame and el.frame[2] > 0 and el.frame[3] > 0)):
             return self._do_press(a, el, snap, risk)
         if not self._point_at(el, snap) or self._is_stopped():
             return Result(STOPPED, a.line())
@@ -1129,7 +1128,9 @@ class Executor(CursorActions):
         is_paste_action = pasteguard.is_paste_action(a, el, snap)
         is_copy_action = copydispatch.is_explicit_copy(a, el, snap)
         request = press_request(self.reader, el) if not (is_paste_action or is_copy_action) else None
-        if (delivered := self._deliver_in_target(a.line(), request, el)) is not None:
+        # The press action of an item of a list can open it, so its list is asked to select it first.
+        is_item = not el.seen and is_list_item(el, self.reader.ax)
+        if not is_item and (delivered := self._deliver_in_target(a.line(), request, el)) is not None:
             return delivered
         if not self._point_at(el, snap):                # stopped before or while the pointer was on its way
             return Result(STOPPED, a.line())
@@ -1183,6 +1184,8 @@ class Executor(CursorActions):
             return Result(STOPPED, a.line())
         if select_picture(el, self.reader.ax):
             return Result(DONE, a.line(), "selected", risk=risk.kind if risk else None)
+        if is_item and (delivered := self._deliver_in_target(a.line(), request, el)) is not None:
+            return delivered
         AS = self.reader.ax.AS
         err = AS.AXUIElementPerformAction(el.handle, "AXPress")
         err = err[0] if isinstance(err, tuple) else err
