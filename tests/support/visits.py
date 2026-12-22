@@ -58,8 +58,8 @@ class Walk:
 
         return self
 
-    def told(self) -> str:
-        return "\n".join(self.progress.planning())
+    def told(self, sees_content: bool = True) -> str:
+        return "\n".join(self.progress.planning(sees_content))
 
 
 class NotedPlanner(Planner):

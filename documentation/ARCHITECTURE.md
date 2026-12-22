@@ -591,6 +591,11 @@ README carries the measured table and its conditions.
   unless it waited between the rounds.
 - `runtime/progress/unfilled.py` notices a small window with an empty field that a task opened and left twice
   with nothing written in it. While it is in front again, the planner is told to fill it in or to leave it.
+- `runtime/progress/atlas.py` keeps the last places of a task, only on this Mac. When most of its last changes of
+  place brought back one already read, with no figure moved and nothing written meanwhile, the planner is told once
+  for each step what those places said about the request (`telling.py`) and which links and rows close to it were
+  never opened (`leads.py`): the ones in front, or else those of other places and the parts of what is open. A
+  control with a risk is never one of them, and a planner that sees no content is told only names of controls.
 - `runtime/contextanswer.py` answers visible-text, controls and screen-summary requests from one
   fresh snapshot with bounded, deduplicated text. It fails closed on
   sensitive content or protected controls, terminal screens (by bundle, title, name or embedded

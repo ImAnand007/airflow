@@ -10,6 +10,7 @@ from ..actiontiming import EFFECT_VERBS, extract_verb
 from ..longtask import MAX_REPEATS, is_wait
 from ..snapshot import Snapshot
 from . import places
+from .atlas import Atlas
 from .effectmark import ENTRY_SEPARATOR
 from .gestures import Sample
 from .identity import Identities
@@ -52,13 +53,15 @@ class Visit:
 
 
 class RoundTrips:
-    def __init__(self) -> None:
-        self._forms = UnfilledForms()
+    def __init__(self, request: str = "") -> None:
+        self._atlas, self._forms = Atlas(request), UnfilledForms()
         self.opened_new_place = False
         self._visits: list[Visit] = []
         self._place: Place | None = None
         self._is_settled = self._has_unseen_step = False
+        self._is_answered = False           # what was told once is not told again to a planner that chose to wait
         self._seen: set[int] = set()
+        self._latest: dict[int, Place] = {}
         self._opened: dict[str, str] = {}
         self._pictures = Identities()
         self._detail: Sample | None = None
@@ -72,21 +75,21 @@ class RoundTrips:
         """Whether the last steps went in a circle and nothing new came of any other step since."""
         return bool(self._circle)
 
-    def observe(self, snapshot: Snapshot, screen: Screen, *, is_after_step: bool) -> int:
+    def observe(self, snapshot: Snapshot, screen: Screen, *, is_after_step: bool, uncalmed: Snapshot | None = None) -> int:
         """Compare a read with the ones of the same place before it.
 
         Args:
             snapshot: The read, with its clocks calmed.
             screen: The same read with what its own picture shows, if it has one.
             is_after_step: Whether a step ran since the read before.
+            uncalmed: The read as it came, for the times it shows.
 
         Returns:
             How many steps the sequence that goes round took, or 0.
         """
         place, before = self._read(snapshot, screen), self._place
         self._place = place
-        has_moved_place = before is not None and before.words != place.words
-        self._forms.observe(place.words, snapshot, has_moved_place=has_moved_place)
+        self._chart(uncalmed or snapshot, before, place)
         if before is not None and not is_after_step:
             self._note_what_moves_alone(before, place)
         self._is_settled, self._has_unseen_step = not is_after_step, False
@@ -111,6 +114,8 @@ class RoundTrips:
             return
 
         self._forms.add(action)
+        self._atlas.add(action, snapshot)
+        self._is_answered = False
         line = history[entry] if entry is not None else ""
         self._visits.append(Visit(places.operation(action, snapshot), self._place, _name(line),
                                   _has_waited(history[:entry]), not self._has_unseen_step))
@@ -130,9 +135,20 @@ class RoundTrips:
         self._visits.clear()
         self.opened_new_place = False
 
-    def notes(self) -> list[str]:
-        """What the planner has to be told until it opens a place that is new to the task."""
-        return self._forms.notes() or self._tell_circle()
+    def notes(self, *, sees_content: bool = False) -> list[str]:
+        """What the planner has to be told until it opens a place that is new to the task.
+
+        Args:
+            sees_content: Whether the planner may be told texts of the window, and not only names of controls.
+        """
+        if form := self._forms.notes():
+            return form
+
+        circle, is_answered, self._is_answered = self._tell_circle(), self._is_answered, True
+        if is_answered:
+            return circle
+
+        return [*circle, *self._atlas.notes(sees_content=sees_content)]
 
     def _tell_circle(self) -> list[str]:
         if not self.is_going_round:
@@ -153,6 +169,18 @@ class RoundTrips:
             self._detail = detail
 
         return replace(places.read(snapshot), picture=self._pictures.picture(pixels), drawing=self._drawing)
+
+    def _chart(self, snapshot: Snapshot, before: Place | None, place: Place) -> None:
+        """Note a read for what is told of the places seen: a step that stays on its place opens none."""
+        has_moved_place = before is not None and before.words != place.words
+        earlier = self._latest.get(place.words)
+        if has_moved_place:
+            is_idle = earlier is not None and not self._has_moved(earlier, place)
+            self._atlas.arrive(is_new=earlier is None, is_idle=is_idle)
+
+        self._latest[place.words] = place
+        self._forms.observe(place.words, snapshot, has_moved_place=has_moved_place)
+        self._atlas.observe(place.words, snapshot, self._visits[-1].name if self._visits else "")
 
     def _open(self, place: Place) -> None:
         self._seen.add(place.words)

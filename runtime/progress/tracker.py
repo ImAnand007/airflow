@@ -46,7 +46,7 @@ class Progress:
         self._counter_origin: tuple[int, Binding] | None = None
         self._pending_edits: list[edits.ControlEdit] = []
         self.observed: set[int] = set()
-        self._identities, self._clicks, self.trips = Identities(), PlaceClicks(), RoundTrips()
+        self._identities, self._clicks, self.trips = Identities(), PlaceClicks(), RoundTrips(report.transcript)
         self._readouts: readouts.Readouts | None = None
         self.has_new_effect = self.needs_final_scroll = self.asked_to_act = self.saw_effect = False
         self._attempts: deque[tuple[int, int]] = deque(maxlen=MOST_STEPS)
@@ -103,7 +103,7 @@ class Progress:
         calmed = calm(snapshot)
         after = Screen.read(calmed, picture)
         action, before, self._last = self._last, self.current, None
-        self.cycle_steps = self.trips.observe(calmed, after, is_after_step=action is not None)
+        self.cycle_steps = self.trips.observe(calmed, after, is_after_step=action is not None, uncalmed=snapshot)
         self.current = after
         counter_result, previous_counter = None, self._counter
         if self.goal and self.goal.counter:
@@ -186,12 +186,12 @@ class Progress:
 
         self.history.append(CHANGED_ELSEWHERE if self._moved_elsewhere else self._feedback)
 
-    def planning(self) -> list[str]:
+    def planning(self, sees_content: bool = False) -> list[str]:
         """Count a replan shown the failed step as the corrective turn, and give what it has to be told."""
         self._challenged = self._challenged or bool(self._feedback)
         self.current = self.current and self.current.without_older_picture()
 
-        return [*self._clicks.notes(self._fingerprint()), *self.trips.notes()] if self.current else []
+        return [*self._clicks.notes(self._fingerprint()), *self.trips.notes(sees_content=sees_content)] if self.current else []
 
     def can_run(self, action: Action, snapshot: Snapshot | None = None) -> bool:
         """Stop loops and ask which readout matters before repeating an ambiguous press."""

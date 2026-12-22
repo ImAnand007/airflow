@@ -296,7 +296,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
                     rep.note = rep.error = budget.spent_note(elapsed, rep.cost_usd)
                     break
                 if progress:
-                    given += progress.planning()
+                    given += progress.planning(sees)
                 if escalation is not None:
                     escalation.planned()
                 short_prompt = None
