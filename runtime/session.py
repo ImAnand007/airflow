@@ -24,6 +24,7 @@ from .judging.completion import Completion, report_allows_success
 from .judging.evidence import EvidenceRequest
 from .judging.hooks import JudgedSession, early_for
 from .judging.progress import JudgingProgress
+from .moving.limits import PlaceLimits
 from .moving.pace import Pace
 from .moving.surface import MovingSurface
 from .notebook import PageReads
@@ -83,6 +84,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
     chain_settle_s = 0.08    # what an action is given to start showing its effect
     chain_poll_s = 0.08      # between two reads of a screen that is still moving
     chain_confirm_s = 0.15   # before believing that an action changed nothing
+    place_limits = PlaceLimits()     # how long a line of a reply waits for a place of the window to change
     max_pictures = longtask.MOST_PICTURES
     max_steps = longtask.MOST_STEPS
     picture_request: looking.PictureRequest | None = None
@@ -170,7 +172,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
         turns, wants_early = TurnWaits.for_request(transcript, lang), False
         is_over = lambda: self.ex.stop.is_set() or self._was_superseded(ticket)
         may_run = lambda action: action.verb not in forbid or (permit is not None and permit(action))
-        motion = MovingSurface(Pace(self.monotonic, self.reader, is_over), self.watches)
+        motion = MovingSurface(Pace(self.monotonic, self.reader, is_over), self.watches, self.place_limits)
         visual = first_observation or VisualTurn(is_over, motion.watch, repaint=Repaint(
             hitcheck.center_check(self.reader), hitcheck.point_check(self.reader, getattr(self.ex, "read_point", None))))
         ocr_cache = self._ocr_cache()
@@ -335,6 +337,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
                 reply = Reply(self.generation, snap, behind_menu(reply, snap))
                 picture_available = picture is not None
                 plan = request.suggestions(reply.once(turns.lines(plan, budget.automatic)), picture.element_id if picture else None)
+                plan = motion.lines(plan, history)
                 held = []                           # (a line read ahead, the screen read it was checked on)
                 while True:
                     action, bound = held.pop() if held else (next(plan, None), reply.generation)
@@ -382,9 +385,13 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
                         if cloud and (max_rounds is None or automatic) and budget.lengthen():
                             history.append(budget.extension_note())
                         continue
-                    if action.seconds is not None:            # the planner timed the next line itself
+                    if action.seconds is not None or action.is_trap:      # the planner timed the next line itself
                         round_wait.read_only_replan = replan = True
-                        if motion.pace.holds(action.seconds, history, action.line()):
+                        if motion.can_watch(action):
+                            round_wait.idle_wait = True
+                            if watch.waits(action, snap, has_acted=ran > 0):
+                                self._teach_nothing()
+                        if motion.holds(action, history):
                             continue
                         break
                     if action.verb == "wait" and not cloud:   # the selector thinks the command is unfinished
@@ -464,8 +471,8 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
                         break
                     self.ex.point_origin = surface.sent_frame(reply.snapshot, picture, getattr(self.brain, "last", None))
                     at_once = motion.takes(action, snap, self.ex)
-                    if not at_once:
-                        motion.arrive()
+                    if not at_once and not motion.lets(action.line(), history):
+                        break
                     heard = self._listen(snap)                # what the app says from here on is about this action
                     chained_key = action.verb == "key" and snap is not reply.snapshot
                     read = self._window_only if chained_key else (lambda: self._read_front(None))
@@ -495,7 +502,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
                     ran += 1
                     is_browser = self._is_browser((snap.app or {}).get("bundle_id"))
                     before = snap if res.status == DONE and not is_dry_run else None
-                    if not at_once:
+                    if motion.has_to_settle(at_once):
                         round_wait.record_action(action, heard if cloud else None, is_browser=is_browser,
                                                  snapshot=before, is_direct=not (res.fallback or res.risk),
                                                  read_back=settling.verified_success(res))
@@ -503,7 +510,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
                     debug.result(action.verb, res.status)
                     touched = snap.get(action.target) if action.target is not None and snap is not None else None
                     callrecord.record_action(rep, callrecord.Ran(action, res, touched, drafted, now - t0))
-                    acted = True
+                    acted = acted or not motion.unmet
                     logged = f"  {res.status:8s} {res.action}" + (f"   ({res.detail})" if res.detail else "")
                     self.log(logged if keep_words() else f"  {res.status:8s} {redact_line(res.action)}")
                     if res.status in (STOPPED, REFUSED):      # the user said no: the request ends here
@@ -517,7 +524,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
                         break
                     if not res.ok:
                         history.append(f"{res.action}   -> {res.status}: {res.detail}")
-                        replan = not progress or progress.missed(action)
+                        replan = bool(motion.unmet) or not progress or progress.missed(action)
                         break
                     copy_line = f"{res.action}   -> {res.status}" if action.verb == "copy" and not cloud else ""
                     effect = res.detail[:DETAIL_CHARS] if res.detail and (not cloud or sees) and not copy_line else ""   # a file's name is content

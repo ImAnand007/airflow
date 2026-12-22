@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from dataclasses import dataclass
+
 LONGEST_WAIT_IN_SECONDS = 10.0       # one `wait 0.8` of a reply
 LONGEST_SERIES_IN_SECONDS = 20.0     # every wait of a reply together: past it, the screen is seen again first
 WAIT_STEP_IN_SECONDS = 0.05          # how often a wait looks at the stop
@@ -38,3 +40,19 @@ LEAST_ALIKE_IN_A_SCROLL = 5          # this many things with one speed are one s
 BETWEEN_TURNS_PACE_IN_SECONDS = 0.15   # the views taken while the next turn opens, which its picture is measured with
 LONGEST_BETWEEN_TURNS_IN_SECONDS = 3.0
 SENDING_IN_SECONDS = 0.15              # from a line that arrives to the event it sends, as measured in live tasks
+
+# A wait for a place: `wait #1 350 729`.
+LONGEST_RESTLESS_IN_SECONDS = 1.5
+HALF_PLACE_IN_POINTS = 8                       # looked at on each side of the point
+HALF_PLACE_ACROSS_IN_POINTS = 12               # more, across the way of what is known to go there
+PAUSE_BETWEEN_LOOKS_IN_SECONDS = 0.015
+SENDING_LAG_IN_SECONDS = 0.02                  # from the look that shows it to the event of the next line
+SECONDS_A_LOOK = 0.04                          # until one was timed here
+MOST_LOOKS_MISSED = 3                          # in a row: one may fail while the window server is busy
+FRESH_IN_SECONDS = 0.5                         # the watch saw the window this long ago at most, or it is asked again
+
+
+@dataclass(frozen=True)
+class PlaceLimits:
+    quiet_in_seconds: float = 20.0       # in a window that is quiet until something happens in it
+    moving_in_seconds: float = 8.0       # what moves gets there soon or goes elsewhere

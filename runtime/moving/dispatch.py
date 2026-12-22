@@ -13,6 +13,8 @@ WINDOW_CHANGED = "the window changed since the picture was taken"
 
 
 class Moment(Protocol):
+    unmet: str
+
     def is_same_window(self) -> bool: ...
 
     def arrive(self) -> bool: ...
@@ -37,7 +39,7 @@ def send(host: Host, action: Action, snapshot: Snapshot, moment: Moment) -> Resu
     if not moment.is_same_window():
         return Result(STALE, line, WINDOW_CHANGED)
     if not moment.arrive():
-        return Result(STOPPED, line)
+        return Result(STALE, line, moment.unmet) if moment.unmet else Result(STOPPED, line)
 
     with host.focus_acting():
         return _send_key(host, action) if action.verb == "key" else _send_click(host, action, snapshot)

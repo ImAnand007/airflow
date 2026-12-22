@@ -1,8 +1,8 @@
 from __future__ import annotations
 
 from collections import deque
-from collections.abc import Callable
-from dataclasses import replace
+from collections.abc import Iterator
+from dataclasses import dataclass, replace
 from functools import partial
 from statistics import fmean
 from typing import TYPE_CHECKING
@@ -12,13 +12,16 @@ from ..perception.capture import Source, start_watch
 from ..perception.schema import View
 from ..lookidentity import WINDOW_ROLE
 from ..picturebudget import PictureContext, take_context
+from ..progress.messages import CHANGES_SCREEN
 from ..snapshot import Snapshot
 from . import rules, telling, words
 from .between import BetweenTurns
 from .drift import Drift
 from .earlier import EarlierPictures
-from .limits import MOST_TURNS_ON_ONE_READ, REPLIES_MEASURED, SENDING_IN_SECONDS
+from .identity import SameWindow
+from .limits import MOST_TURNS_ON_ONE_READ, REPLIES_MEASURED, SENDING_IN_SECONDS, PlaceLimits
 from .pace import Pace
+from .placewait import PlaceWaits, Scene
 from .reel import Reel
 
 if TYPE_CHECKING:
@@ -27,18 +30,36 @@ if TYPE_CHECKING:
     from ..look import Picture
     from ..perception.watch import Watch
     from ..picturescreen import Captured, PictureScreen
+    from .schema import Mover, Point
+
+
+NOT_SENT = "not done: {reason}"
+END_OF_REPLY = "what came after it"
+
+
+@dataclass(frozen=True)
+class InFront:
+    screen: PictureScreen
+    context: PictureContext
+    view: View
+    window: SameWindow
 
 
 class MovingSurface:
-    def __init__(self, pace: Pace, reads: StructuralReads | None) -> None:
+    def __init__(self, pace: Pace, reads: StructuralReads | None, limits: PlaceLimits = PlaceLimits()) -> None:
         """Keep, for one request, whether the window in front moves by itself and what that allows."""
         self.pace = pace
         self.is_moving = False
         self._reads = reads
         self._drift, self._earlier, self._reel = Drift(), EarlierPictures(), Reel()
         self._between = BetweenTurns(pace.clock, pace.stopped)
-        self._holds: Callable[[], bool] | None = None     # whether the window of this turn is still the one in front
+        self._places = PlaceWaits(pace, limits)
+        self._in_front: InFront | None = None             # the window this turn's picture is of, while it is watched
+        self._is_series = self._has_sent = False          # whether this reply waits for a place; whether a line went out
         self._shown: tuple[int, Binding] | None = None    # the process and the document the earlier pictures are of
+        self._pictured_at = 0.0
+        self._movers: tuple[Mover, ...] = ()              # what the planner was told of this turn's picture
+        self._planned_on: Snapshot | None = None
         self._read: Snapshot | None = None                # what this turn was planned on, while only timed lines ran
         self._turns_on_one_read = 0
         self._replies_in_seconds: deque[float] = deque(maxlen=REPLIES_MEASURED)
@@ -47,7 +68,10 @@ class MovingSurface:
         """Start a turn on the picture its reply is asked on: the times of the reply count from it."""
         self.close()
         self._drift.begin(None)
-        self._holds, self._read = None, snapshot
+        self._in_front, self._read = None, snapshot
+        self._is_series = self._has_sent = False
+        self._planned_on, self._movers = snapshot, ()
+        self._places.begin()
         context = take_context(snapshot)
         shown = (context.pid, context.binding) if context is not None else None
         if shown != self._shown or not self.is_moving:
@@ -59,7 +83,8 @@ class MovingSurface:
         observation = picture.observation if picture is not None else None
         if observation is not None:
             self._reel.keep(observation)
-        self.pace.begin(self.pace.clock() if observation is None else observation.thumbnail.captured_at)
+        self._pictured_at = self.pace.clock() if observation is None else observation.thumbnail.captured_at
+        self.pace.begin(self._pictured_at)
 
     def told(self, picture: Picture) -> Picture:
         """The planner's copy of the picture, with what it needs to plan ahead when the window moves by itself."""
@@ -76,11 +101,13 @@ class MovingSurface:
     def watch(self, screen: PictureScreen, context: PictureContext, initial: View) -> Watch:
         """The watch of a turn, which also tells whether the window moves while the planner thinks."""
         self._drift.begin(initial)
-        self._holds = partial(screen.identity_holds, context)
+        window = SameWindow(partial(screen.identity_holds, context), self.pace.clock)
+        self._in_front = InFront(screen, context, initial, window)
         source = Source(context, initial, partial(self._saw, context))
         self._between.watched(screen, source)
+        window.watch = start_watch(screen, source, self.pace.stopped, on_visual_change=visual_sink(self._reads, context))
 
-        return start_watch(screen, source, self.pace.stopped, on_visual_change=visual_sink(self._reads, context))
+        return window.watch
 
     def reply_begins(self) -> None:
         """Decide on what was seen before the first line of a reply: from here on, its own lines draw too."""
@@ -108,18 +135,66 @@ class MovingSurface:
 
     def takes(self, action: Action, snapshot: Snapshot, hands: rules.Hands) -> bool:
         """Whether a line goes out at its time with nothing read before or after it."""
-        is_taken = self.is_moving and self._holds is not None and rules.goes_at_once(action, snapshot, hands)
+        is_timed = (self.is_moving or self._is_series) and self._in_front is not None
+        is_taken = is_timed and rules.goes_at_once(action, snapshot, hands)
         self._read = self._read if is_taken else None
 
         return is_taken
 
     def is_same_window(self) -> bool:
         """Whether the window, its page and its app are the ones the picture of this turn showed."""
-        return self._holds is not None and self._holds()
+        return self._in_front is not None and self._in_front.window.holds()
+
+    @property
+    def unmet(self) -> str:
+        """Why a line that waited for a place was not sent; empty when none was held back."""
+        return self._places.unmet
+
+    def holds(self, action: Action, history: list[str]) -> bool:
+        """Hold the next line for the seconds or the place a wait names; False when the reply ends there."""
+        if not action.is_trap:
+            return self.pace.holds(action.seconds, history, action.line())
+
+        history.append(action.line())
+        self._is_series = True
+        self._places.set(self._place_of(action), self._scene())
+
+        return True
+
+    def can_watch(self, action: Action) -> bool:
+        """Whether a wait names a place of the window this turn's picture is of."""
+        return action.is_trap and self._in_front is not None and self._place_of(action) is not None
 
     def arrive(self) -> bool:
-        """Wait for the moment of the next line; False when the command was stopped."""
-        return self.pace.arrive()
+        """Wait for the moment of the next line; False when it does not come, or the command was stopped."""
+        is_going_on = self.pace.arrive() and self._places.comes(self._is_app_in_front)
+        self.pace.since, self._has_sent = self.pace.clock(), True
+
+        return is_going_on
+
+    def lets(self, line: str, history: list[str]) -> bool:
+        """Wait for the moment of a line that runs with every check; False when what it waits for does not come."""
+        if self.arrive() or not self.unmet:
+            return True
+
+        history.append(f"{line}   -> {NOT_SENT.format(reason=self.unmet)}")
+
+        return False
+
+    def lines(self, plan: Iterator[Action], history: list[str]) -> Iterator[Action]:
+        """The lines of a reply, which ends where one that sends nothing, as look, waits for a place and nothing comes."""
+        for action in plan:
+            is_sent = action.verb in CHANGES_SCREEN and not action.finds_itself
+            if self._places.is_pending and not is_sent and not self.lets(action.line(), history):
+                return
+            yield action
+
+        if self._places.is_pending:
+            self.lets(END_OF_REPLY, history)
+
+    def has_to_settle(self, was_at_once: bool) -> bool:
+        """Whether the next turn waits for what a line did to show: not where the window never rests, nor for no line."""
+        return not was_at_once or not (self.is_moving or self.unmet)
 
     def terms(self, is_at_once: bool) -> dict[str, MovingSurface]:
         """What the executor is given of this surface for one line: nothing when it runs with every check."""
@@ -129,17 +204,39 @@ class MovingSurface:
         """Stop what goes on between two turns."""
         self._between.close()
 
+    def _place_of(self, action: Action) -> Point | None:
+        element = self._planned_on.get(action.target) if self._planned_on is not None else None
+
+        return rules.place_of(action, element, None)
+
+    def _is_app_in_front(self) -> bool:
+        return self._in_front is not None and self._in_front.screen.has_app_in_front(self._in_front.context)
+
+    def _scene(self) -> Scene | None:
+        """What is known of the window when a wait for a place begins, None when no watch looks at it."""
+        from .measure import movers_in
+
+        in_front, shots = self._in_front, self._reel.shots()
+        if in_front is None:
+            return None
+
+        return Scene(in_front.screen, in_front.view, in_front.window, shots,
+                     movers=(movers_in(shots) or self._movers) if self.is_moving and not self._has_sent else (),
+                     pictured_at=self._pictured_at, is_moving=self.is_moving, follows_the_picture=not self._has_sent)
+
     def _measured(self, picture: Picture, seconds: float) -> str:
         from .measure import movers_in
 
-        pictured_at = self.pace.since
+        pictured_at, self._movers = self._pictured_at, movers_in(self._reel.shots())
 
-        return words.of(movers_in(self._reel.shots()), picture.geometry.frame, pictured_at, pictured_at + seconds)
+        return words.of(self._movers, picture.geometry.frame, pictured_at, pictured_at + seconds)
 
     def _saw(self, context: PictureContext, captured: Captured, view: View) -> None:
         if (context.pid, context.binding) != self._shown:
             return
 
+        if self._in_front is not None:
+            self._in_front.window.was_seen()
         self._reel.keep(view)
         self._drift.saw(view)
         if self.is_moving or self._drift.moves():

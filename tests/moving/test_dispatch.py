@@ -13,6 +13,7 @@ from tests.support.keyfakes import Keyboard, LiveReader
 class Moment:
     is_same: bool = True
     goes_on: bool = True
+    unmet: str = ""
 
     def is_same_window(self) -> bool:
         return self.is_same
@@ -63,6 +64,14 @@ def test_nothing_is_sent_after_a_stop() -> None:
     result = hands.run(parse_line("key down"), page(), "en", moment=Moment(goes_on=False))
 
     assert result.status == STOPPED and hands.pressed == []
+
+
+def test_nothing_is_sent_when_what_a_line_waits_for_does_not_come() -> None:
+    hands = Hands()
+
+    result = hands.run(parse_line("key down"), page(), "en", moment=Moment(goes_on=False, unmet="nothing changed there"))
+
+    assert (result.status, result.detail) == (STALE, "nothing changed there") and hands.pressed == []
 
 
 def test_a_timed_line_is_never_learned_as_a_step_of_its_own() -> None:

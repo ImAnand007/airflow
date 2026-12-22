@@ -45,7 +45,7 @@ class Watch:
         self._deadline = Deadline(budget.clock)
 
     def waits(self, action: Action, snapshot: Snapshot, *, has_acted: bool) -> bool:
-        """Take in a wait of the planner, which goes on watch when it says what it waits for.
+        """Take in a wait of the planner, which goes on watch when it says what it waits for, or at which place.
 
         A planner that was not told of the watch only names what loads, so its wait stays a short one.
 
@@ -61,23 +61,25 @@ class Watch:
         if progress is None:
             return False
 
-        starts = bool(action.awaited) and not self.is_on and self._was_told_how(progress.report)
+        says_what = bool(action.awaited) or action.is_trap
+        starts = says_what and not self.is_on and self._was_told_how(progress.report)
         if not (self.is_on or starts):
             return False
         if starts:
-            self._begin(f"{progress.report.transcript} {action.text}")
+            self._begin(f"{progress.report.transcript} {action.awaited}")
             progress.goes_on_watch()
 
         if has_acted:
             self._acted(before_the_watch=starts)
         else:
             self.saw(snapshot)
-        if action.awaited and not self._is_declared:
-            progress.history.append(action.line())
+        if says_what and not self._is_declared:
+            progress.history.extend((action.line(),) if action.awaited else ())       # a wait for a place is told as it ends
             self._is_declared = True
 
         progress.report.tell("")             # told before what is awaited happened, so it is not how the task ends
-        self._has_waited, self._owes_a_reminder, self.was_reminded = True, self._is_declared, False
+        self._has_waited = not action.is_trap      # the line behind a place runs in the same reply, and ends the wait
+        self._owes_a_reminder, self.was_reminded = self._is_declared, False
 
         return starts
 

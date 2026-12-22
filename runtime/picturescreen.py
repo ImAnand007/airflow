@@ -77,6 +77,12 @@ class PictureScreen:
         """Whether the exact process, window and document are still selected, with targeted calls."""
         return self._selected(context, self.pixels()) is not None
 
+    def has_app_in_front(self, context: PictureContext) -> bool:
+        """Whether the app of a picture still answers for the command: quick to ask, and says nothing of its window."""
+        current = self._answering(context.pid)
+
+        return bool(current) and (current.get("pid"), current.get("bundle_id")) == (context.pid, context.bundle_id)
+
     def _selected(self, source: Snapshot | PictureContext, pixels: host.Pixels) -> tuple[int, list[float]] | None:
         binding = source.binding
         if binding is None or target.window_closed():
