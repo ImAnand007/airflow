@@ -35,6 +35,7 @@ from .safety import question as risk_question
 from .pageedge import FrontPage, scroll_page
 from .scroll import Scroller
 from .scroll_target import compute_scroll_zone
+from .selectitem import select_picture
 from .window_action import move_window
 
 AX_CANNOT_COMPLETE, AX_ATTRIBUTE_UNSUPPORTED, AX_INVALID_ELEMENT = -25204, -25205, -25202
@@ -1179,6 +1180,8 @@ class Executor(CursorActions):
             return refused
         if self._is_stopped():
             return Result(STOPPED, a.line())
+        if select_picture(el, self.reader.ax):
+            return Result(DONE, a.line(), "selected", risk=risk.kind if risk else None)
         AS = self.reader.ax.AS
         err = AS.AXUIElementPerformAction(el.handle, "AXPress")
         err = err[0] if isinstance(err, tuple) else err

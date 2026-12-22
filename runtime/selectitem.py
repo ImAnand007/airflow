@@ -1,0 +1,59 @@
+from __future__ import annotations
+
+import time
+from collections.abc import Callable
+from typing import Protocol
+
+from .controls import reports_selected
+from .snapshot import Element
+
+PICTURE_ROLES = ("AXImage", "AXIcon")
+MOST_PARENTS = 4                             # between a picture and the list that holds it
+LONGEST_WAIT_SECONDS = 0.3
+POLL_SECONDS = 0.02
+
+
+class Accessibility(Protocol):
+    def attr(self, element: object, name: str) -> object: ...
+
+    def attr_raw(self, element: object, name: str) -> object: ...
+
+    def set_attr(self, element: object, name: str, value: object) -> int: ...
+
+
+def select_picture(element: Element, accessibility: Accessibility, sleep: Callable[[float], None] = time.sleep) -> bool:
+    """Make a picture the selection of the list that holds it, and say whether the list took it.
+
+    A file shown as an icon accepts a press and does nothing with it: only its list can select it.
+    """
+    if element.role not in PICTURE_ROLES or element.in_web:
+        return False
+
+    holders = _holders(element.handle, accessibility)
+    items = [element.handle, *holders[:1]]               # a list holds the picture itself, or the box around it
+    lists = [holder for holder in holders if accessibility.attr_raw(holder, "AXSelectedChildren") is not None]
+    if not lists:
+        return False
+
+    return any(accessibility.set_attr(lists[0], "AXSelectedChildren", [item]) == 0
+               and _is_selected(element, accessibility, sleep) for item in reversed(items) if item is not lists[0])
+
+
+def _holders(handle: object, accessibility: Accessibility) -> list[object]:
+    holders: list[object] = []
+    while len(holders) < MOST_PARENTS:
+        handle = accessibility.attr_raw(handle, "AXParent")
+        if handle is None:
+            break
+        holders.append(handle)
+
+    return holders
+
+
+def _is_selected(element: Element, accessibility: Accessibility, sleep: Callable[[float], None]) -> bool:
+    for _ in range(round(LONGEST_WAIT_SECONDS / POLL_SECONDS)):
+        if reports_selected(accessibility.attr(element.handle, "AXSelected")):
+            return True
+        sleep(POLL_SECONDS)
+
+    return False
