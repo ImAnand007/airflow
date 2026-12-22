@@ -46,6 +46,8 @@ pub struct Changes {
     pub metrics: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub most_usd: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub shipped_skills: Option<bool>,
 }
 
 impl Changes {
@@ -86,6 +88,7 @@ impl Changes {
             idle_release: reader::optional_bool(map, "idle_release", "changes.idle_release")?,
             metrics: reader::optional_bool(map, "metrics", "changes.metrics")?,
             most_usd: reader::optional_dollars(map, "most_usd", "changes.most_usd")?,
+            shipped_skills: reader::optional_bool(map, "shipped_skills", "changes.shipped_skills")?,
         })
     }
 }

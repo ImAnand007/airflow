@@ -140,8 +140,9 @@ draft:
 # how long an app is given to report anything about an action before its window is looked at instead.
 # quiet_s: how long without a report counts as "it has stopped". poll_s: the short interval between
 # two reads of a moving window. settle_quiet_s: how long the window has to read the same before the
-# action is believed to have shown its effect. An action the executor already read back is not waited
-# for at all.
+# action is believed to have shown its effect. An action whose effect the executor read back itself is not
+# waited for, unless it had a fallback or a risk, ran in a browser, a dialog or a menu, or opened or
+# switched an app, a tab or a window (runtime/replanwait.py: is_same_app_change).
 waits:
   events: true
   first_s: 0.3
@@ -268,13 +269,15 @@ play_site: "https://www.youtube.com"
 routines:
   voice: false
 
-# What Freefall learns from the tasks it finishes (runtime/world): the steps that worked, kept as
-# world.yaml in the application support folder, so a task done once is not planned again. The file
-# is owner-only and can be read and edited by hand; clearing the history deletes it. FREEFALL_WORLD=1
-# or 0 decides it for one run, and FREEFALL_WORLD_FILE names another file.
+# What Freefall learns from its tasks (runtime/world): the steps that worked, kept as world.yaml in the
+# application support folder, so a task done once is not planned again. A task that failed by itself
+# leaves those seen to work on trial: only the planner may run them until a task that uses them ends
+# well. The file is owner-only and can be read and edited by hand; clearing the history deletes it.
+# FREEFALL_WORLD=1 or 0 decides it for one run, and FREEFALL_WORLD_FILE names another file.
 # bundled: also know the skills in data/world, seen to work before they shipped. What the person's own file
-# holds comes first, and a skill from there moves to that file when it is used. FREEFALL_WORLD_BASE names
-# another folder for one run.
+# holds comes first, and a skill from there moves to that file when it is used. The choice saved in
+# Settings > Learned wins (runtime/preferences.py: shipped_skills). FREEFALL_WORLD_BASE names another
+# folder for one run.
 world:
   enabled: true
   bundled: true

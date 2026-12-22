@@ -174,6 +174,23 @@ func aSpendingLimitThatIsNotAnAcceptedAmountIsRejected(_ amount: String) {
     #expect(fields["most_usd"] as? Double == 0)
 }
 
+@Test func theSkillsThatShipAreOnWhenAbsentAndStayOutOfTheShape() throws {
+    let settings = try decodeSettings(legacySettings)
+
+    #expect(settings.shippedSkills)
+    #expect(try encodedFields(settings)["shipped_skills"] == nil)
+}
+
+@Test func theChoiceAboutTheSkillsThatShipRoundTripsAndRidesAChange() throws {
+    let line = #"{"language":"es","activation":"hold","hold_key":"fn","cloud":"auto","account":"key","shipped_skills":false}"#
+    let settings = try decodeSettings(line)
+    let change = try JSONSerialization.jsonObject(with: JSONEncoder().encode(Changes(\.shippedSkills, false)))
+
+    #expect(settings.shippedSkills == false)
+    #expect(try encodedFields(settings)["shipped_skills"] as? Bool == false)
+    #expect(change as? [String: Bool] == ["shipped_skills": false])
+}
+
 private func settingsLine(spendingLimit: String) -> String {
     #"{"language":"es","activation":"hold","hold_key":"fn","cloud":"auto","account":"key","most_usd":\#(spendingLimit)}"#
 }

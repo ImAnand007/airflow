@@ -23,6 +23,7 @@ class Settings:
     idle_release: bool = True
     metrics: bool = True
     most_usd: float = 10.0
+    shipped_skills: bool = True
     conversation_failed: bool | None = None
 
 
@@ -46,3 +47,4 @@ class Changes:
     idle_release: bool | None = None
     metrics: bool | None = None
     most_usd: float | None = None
+    shipped_skills: bool | None = None

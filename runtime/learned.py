@@ -30,15 +30,18 @@ def _shared(request: LearnedRequest) -> int | None:
 
 
 def _known(shared: int | None) -> wire.Learned:
-    """How many skills that can run are known in each app, the app with more of them first."""
-    from .world import store
+    """How many skills of the person can run in each app, the app with more of them first, and how many more can run
+    because they came with Freefall."""
+    from .world import layers, store
 
     world = store.load()
     counted = Counter(skill.app for skill in world.skills.values() if skill.is_trusted)
     names = {app.bundle: app.name for app in world.apps.values() if app.name}
     apps = [wire.LearnedApp(names.get(bundle, bundle), skills) for bundle, skills in counted.items()]
 
-    return wire.Learned(store.location(), tuple(sorted(apps, key=_place)), shared)
+    shipped = sum(skill.is_trusted for name, skill in layers.load().skills.items() if name not in world.skills)
+
+    return wire.Learned(store.location(), tuple(sorted(apps, key=_place)), shipped, shared)
 
 
 def _place(app: wire.LearnedApp) -> tuple[int, str]:

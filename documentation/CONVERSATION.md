@@ -66,9 +66,10 @@ The live model is given six tools (`data/prompts/realtime.yaml`):
 | `task` | Hand long work to the cloud planner on a worker thread: `delegate`, `status` or `stop`. |
 
 The instructions are in `data/prompts/realtime.txt`. The resolver
-(`runtime/realtime/resolver.py`) finds a described control from the accessibility tree first and
-from a picture second; role words come from each pack's `realtime.roles` block. A reference
-expires as soon as the screen changes or an `act` or `mark` line runs.
+(`runtime/realtime/resolver.py`) finds a described control in the accessibility tree; role words
+come from each pack's `realtime.roles` block. It does not search a picture, so a control the tree
+does not list is not found. A reference expires as soon as the screen changes or an `act` or `mark`
+line runs.
 
 ## Barge-in
 

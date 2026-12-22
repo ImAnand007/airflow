@@ -20,9 +20,23 @@ import Testing
         == Phrase("Nothing new in it", "No trajo nada nuevo"))
 }
 
+@Test func theSkillsThatShipAreCountedOnlyWhileTheyAreOn() throws {
+    let told = try learned(#""apps":[],"shipped":12"#)
+
+    #expect(LearnedWording.shipped(told, isOn: true) == Phrase("12 skills", "12 habilidades"))
+    #expect(LearnedWording.shipped(told, isOn: false) == nil)
+}
+
+@Test func aCoreThatDoesNotCountTheSkillsThatShipLeavesTheNumberOut() throws {
+    #expect(LearnedWording.shipped(try learned(#""apps":[]"#), isOn: true) == nil)
+    #expect(LearnedWording.shipped(nil, isOn: true) == nil)
+}
+
 @Test func theLearnedPageIsFoundByWhatItDoes() {
     #expect(SettingsPage.learned.matches("export", strings: Strings(language: "en")))
     #expect(SettingsPage.learned.matches("habilidades", strings: Strings(language: "es")))
+    #expect(SettingsPage.learned.matches("ready-made", strings: Strings(language: "en")))
+    #expect(SettingsPage.learned.matches("incluidas", strings: Strings(language: "es")))
 }
 
 @Test(.timeLimit(.minutes(1))) @MainActor func theGuideSendsOneFileAtATimeOnceTheCoreIsReady() async throws {
@@ -51,4 +65,8 @@ import Testing
     #expect(commands.filter { $0 == .learnedExport(SharedFile(path: "/Mis habilidades.yaml")) }.count == 1)
     #expect(!commands.contains(.learnedImport(SharedFile(path: "/Mis habilidades.yaml"))))
     await pipe.close()
+}
+
+private func learned(_ fields: String) throws -> Learned {
+    try JSONDecoder().decode(Learned.self, from: Data(#"{"file":"/world.yaml",\#(fields)}"#.utf8))
 }

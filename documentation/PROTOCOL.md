@@ -40,7 +40,7 @@ Every record has `v` (the protocol version, the integer `1`) and `type`.
 | `stop` | | Stop listening and stop any command in progress. |
 | `cancel` | | Stop the current command and keep listening (the stop button). |
 | `say` | `text` (string), `lang` (optional string) | A request typed instead of spoken. |
-| `settings_set` | `changes` (object: any of `language`, `activation`, `hold_key`, `cloud`, `account`, `background`, `show_targets`, `look`, `mode`, `speak_replies`, `conversation`, `look_always`, `judge`, `judge_model`, `look_strict`, `idle_release`, `metrics`, `most_usd`) | Change settings. The core answers `settings`. |
+| `settings_set` | `changes` (object: any of `language`, `activation`, `hold_key`, `cloud`, `account`, `background`, `show_targets`, `look`, `mode`, `speak_replies`, `conversation`, `look_always`, `judge`, `judge_model`, `look_strict`, `idle_release`, `metrics`, `most_usd`, `shipped_skills`) | Change settings. The core answers `settings`. |
 | `key_set` | `vendor` (string), `value` (string) | Store one vendor's API key in Freefall's own keychain entry. The value is never echoed, logged or reported back. The core answers `accounts`, or `error` when the vendor has no key or the value is not a single line. |
 | `models_list` | `vendor` (string) | Ask for the model ids a vendor offers. The core answers `models`. |
 | `history_clear` | | Forget what was learned from past requests: stored plans, the last run, and the decision log. The core answers `history_cleared`. |
@@ -98,7 +98,9 @@ models (speech, selector, prefilter) in memory instead of letting them go after
 timings from being recorded in the local usage log and metrics database. `most_usd` is the most
 dollars one request may spend, a number from 0 to 1000 where 0 means no limit; it is saved, the shipped
 `data/fast.yaml: long_task.most_usd` (10) stands until the person changes it, and it is read when a
-request starts.
+request starts. `shipped_skills` says whether the skills that came with the app are known; it is saved,
+the shipped `data/fast.yaml: world.bundled` (on) stands until the person changes it, and it is read each
+time what is known is loaded.
 
 ## From the core to the client
 
@@ -118,7 +120,7 @@ request starts.
 | `permissions` | `accessibility`, `microphone`, `screen_recording`, `automation`, each `granted`, `denied`, or `unknown` | What macOS allows the app. For compatibility, protocol v1 keeps `automation` for the Input Monitoring state; it is not the browser automation permission. |
 | `settings` | `settings` (object) | The settings after a change. |
 | `history_cleared` | `entries` (integer) | The answer to `history_clear`: how many stored entries were removed. |
-| `learned` | `file` (the path of the file it is kept in), `apps` (array, one entry per app with `name` and `skills`, the number of skills that can run); optional `shared` (integer: how many skills an export wrote or an import added) | The answer to the three `learned_` requests. |
+| `learned` | `file` (the path of the file it is kept in), `apps` (array, one entry per app with `name` and `skills`, the number of skills that can run); optional `shipped` (integer: how many more can run because they came with the app, 0 while `shipped_skills` is off) and `shared` (integer: how many skills an export wrote or an import added) | The answer to the three `learned_` requests. |
 | `level` | `value` (number from 0 to 1) | The microphone's loudness while the core listens, about twelve times a second. Never the audio. |
 | `looked` | `app` (the app whose window was pictured), `surface` (boolean: the picture shows a drawing surface of a page, not the whole window) | Sent before a picture of the screen is given to a cloud planner that accepts one; a client shows it. Never the picture or the window's text. |
 | `warning` | `message` | Something the person should know; the core goes on. |

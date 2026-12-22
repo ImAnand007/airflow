@@ -121,6 +121,7 @@ fn a_negative_number_of_skills_is_refused() {
     let counted =
         br#"{"v":1,"type":"learned","file":"/w.yaml","apps":[{"name":"Finder","skills":-1}]}"#;
     let shared = br#"{"v":1,"type":"learned","file":"/w.yaml","apps":[],"shared":-1}"#;
+    let shipped = br#"{"v":1,"type":"learned","file":"/w.yaml","apps":[],"shipped":-1}"#;
 
     assert_eq!(
         decode_event(counted),
@@ -129,5 +130,9 @@ fn a_negative_number_of_skills_is_refused() {
     assert_eq!(
         decode_event(shared),
         Err(WireError::InvalidField("learned.shared"))
+    );
+    assert_eq!(
+        decode_event(shipped),
+        Err(WireError::InvalidField("learned.shipped"))
     );
 }

@@ -294,9 +294,10 @@ status is a success (`done`, `dry_run` or `noop`), and no local effect or edit i
 asks the same question on its own thread while the planner works, and only an answer in time above
 the early threshold counts when the report and pending-evidence checks pass and the last action
 needs no local readback. `completion.py` reuses that answer, with its own thresholds, while the
-snapshot, the picture and the actions are the ones it was given for. The evidence is the request, the last ten action lines, the screen as text
-and the picture of the turn. A judge answer can add a turn or keep a task open; it never authorizes
-an action and never enters `runtime/safety.py`.
+snapshot, the picture and the actions are the ones it was given for. The evidence is the
+request, the last twenty action lines, the screen as text and the picture of the turn. A judge
+answer can add a turn or keep a task open; it never authorizes an action and never enters
+`runtime/safety.py`.
 
 ### Providers
 
@@ -388,9 +389,10 @@ Both batches stop at the first fault: a malformed or unresolved line, a failed a
 outside the `mark` whitelist, a stop or a guide-mode change ends the call and later lines do not
 run. Every tool call and delegated task runs as an untrusted caller (`runtime/recall/access.py`),
 so it cannot add, edit, forget or clear saved facts or taught aliases. `resolver.py` matches
-a described label to an element or a point of a picture, `pacing.py` limits how often a picture is
-sent (at most once a second, `runtime/realtime/settings.py`), and `bargein.py` cancels the reply,
-stops playback and sets the stop flag when the person speaks or says a stop phrase. `gemini.py`
+a described label to an element of the accessibility tree (it can also take a pointer model that
+reads a picture, but none is connected), `pacing.py` limits how often a picture is sent (at most
+once a second, `runtime/realtime/settings.py`), and `bargein.py` cancels the reply, stops playback
+and sets the stop flag when the person speaks or says a stop phrase. `gemini.py`
 speaks Gemini Live over `runtime/host/gemini_socket.py`; `openai.py` speaks OpenAI Realtime over
 `runtime/host/websocket.py`. The Gemini model is named in `data/realtime.yaml` (`gemini-live-1`),
 and the OpenAI model ships as `gpt-realtime` in `data/realtimeopenai.yaml`.
@@ -576,8 +578,8 @@ README carries the measured table and its conditions.
   restarts the listener (`runtime/service.py: restart`); a cloud or account change invalidates the
   connection, so the judge that decides whether always-listening speech was addressed is re-resolved
   (`runtime/addressing.py: ConnectedJudge`). `runtime/wiresettings.py` carries the settings the
-  client saves, including `judge`, `judge_model`, `look_strict`, `idle_release`, `metrics` and
-  `most_usd`, so they are no longer data-file-only.
+  client saves, including `judge`, `judge_model`, `look_strict`, `idle_release`, `metrics`,
+  `most_usd` and `shipped_skills`, so they are no longer data-file-only.
 - `runtime/statusflags.py` rides `checking` (a judge request for the current task is in flight) and
   `guiding` (the command runs under guide behaviour) on the `state` message (`runtime/server.py`).
 - `runtime/usage_log.py` writes `logs/usage.jsonl` only while recording is on (the saved `metrics`
@@ -661,6 +663,13 @@ Planner turns with notes also get a bounded summary after two action receipts. I
 the verbs and outcomes without arguments, paths or ids. A long task near its turn limit also
 gets a closing hint. Neither hint can authorize an action or prove completion. A task the
 planner left undone is never handed to the local selector (`runtime/live.py`).
+
+A turn is asked to think only when it has something to work out (`runtime/afterthought.py`): its last
+step came to nothing (no effect, a rejected input, a result that is not visible, a stale target, a
+repeated cycle, a `done` that was sent back), or its picture carries the click trail described below.
+That one turn asks OpenRouter for low reasoning effort (`runtime/intelligence/dispatch.py`). An activity,
+a recovery round and the advanced option ask for it whatever the last step did; see
+[INTELLIGENCE.md](INTELLIGENCE.md#route-by-kind-and-account).
 
 The lines of one reply run in order until one fails, is refused, goes stale or the reply ends, up to
 `data/fast.yaml: chain_lines`. One rule decides whether a later line may run after the screen
@@ -751,6 +760,13 @@ turn uses the planner's own model: an active escalation does not apply to it, an
 once, and if it rejects it the model is remembered as text only for the session
 (`runtime/model_options.py`). The tier travels with the request, so a picture turn keeps the model its
 request was planned on (`runtime/intelligence/routing.py`).
+
+The pictures of a request keep a click trail (`runtime/clicktrail.py`): a small piece of what each point
+the planner clicked showed after the click. Once a click goes back to one of those places, or hides what
+an earlier click of the same reply uncovered, the planner's copy of the picture carries under the window
+the pieces that are no longer on the screen, each with its `x y`. At most 32 are kept, and one is dropped
+when the window or the document is another one, or the window moved or changed size. The picture kept
+on this Mac is not changed (`runtime/look.py: PictureRequest.for_planner`).
 
 A point line planned on a picture survives a re-read when the surface is the same element in the same
 frame and the pictured region around its points did not change, so a page that renumbers its elements

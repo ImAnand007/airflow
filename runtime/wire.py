@@ -20,7 +20,7 @@ _MAXIMUM_JSON_DEPTH = 256
 _SHARED_SETTINGS_FIELDS = (("look_always", "boolean", False, ()), ("judge", "boolean", False, ()),
                            ("judge_model", "single_line", False, ()), ("look_strict", "boolean", False, ()),
                            ("idle_release", "boolean", False, ()), ("metrics", "boolean", False, ()),
-                           ("most_usd", "dollars", False, ()))
+                           ("most_usd", "dollars", False, ()), ("shipped_skills", "boolean", False, ()))
 
 # name -> (dataclass, ((field, kind, required, choices), ...)); "kind" is a simple type or "object"
 # with the shape to recurse into. `overlay` is validated on its own because its fields follow `op`.
@@ -73,7 +73,7 @@ _SHAPES: dict[str, tuple] = {
     "bye": (Bye, ()),
     "history_cleared": (HistoryCleared, (("entries", "integer", True, ()),)),
     "learned": (Learned, (("file", "string", True, ()), ("shared", "integer", False, ()),
-                          ("apps", "objects", True, ("learned_app",)))),
+                          ("shipped", "integer", False, ()), ("apps", "objects", True, ("learned_app",)))),
     "learned_app": (LearnedApp, (("name", "string", True, ()), ("skills", "integer", True, ()))),
     "level": (Level, (("value", "unit", True, ()),)),
     "looked": (Looked, (("app", "string", True, ()), ("surface", "boolean", True, ()))),

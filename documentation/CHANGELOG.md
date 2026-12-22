@@ -16,8 +16,9 @@ All notable changes to Freefall are documented in this file. The format is based
 - **It also learns from a task that failed.** The steps that were seen to work stay on trial: the planner
   may use them, and they never run by themselves until a task that uses them ends well.
 - **It can come knowing how.** Skills verified before a release ship in `data/world/`, under what your Mac
-  learns: yours come first, and one that you used, corrected or deleted is up to you from then on. See
-  [MEMORY.md](MEMORY.md#skills-that-come-with-freefall).
+  learns: yours come first, and one that you used, corrected or deleted is up to you from then on.
+  Settings > Learned counts them apart from yours and switches them off (`shipped_skills`) without a
+  relaunch. See [MEMORY.md](MEMORY.md#skills-that-come-with-freefall).
 - **"Learn this app"** visits the tabs of the app in front, its sidebar and the tabs inside each, and
   records what each tab shows and the menu items that have a shortcut, without opening a menu.
 - **Rules from what you say.** "No, always save it in Downloads" or "acá usá siempre la pestaña
