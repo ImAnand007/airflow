@@ -3,7 +3,7 @@ from __future__ import annotations
 from collections import Counter
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
-from math import log
+from math import inf, log
 from time import monotonic
 
 from .snapshot import Snapshot
@@ -11,7 +11,6 @@ from .snapshot import Snapshot
 WAITED = "wait   -> waited {n} time(s): nothing new yet"
 LENGTHENED = "long   -> this request may go on for up to {rounds} turns"
 CONTINUING = "long   -> keep working while new effects are verified. Check the requested outcome before done."
-SPENT = "the request reached its time or cost limit"
 TIME_LIMIT = "the request reached its time limit of {seconds} seconds"
 COST_LIMIT = "the request reached its cost limit of {dollars} dollars"
 STEP_LIMIT = "the request reached its action limit"
@@ -22,7 +21,7 @@ SUMMARY = " Executor counts for omitted lines"
 HISTORY_HEAD = 6
 MOST_PICTURES = 16
 LONGEST_SECONDS = 1800
-MOST_DOLLARS = 1.0
+MOST_DOLLARS = 10.0
 LONG_ROUNDS = 300
 MOST_STEPS = 300
 RECENT_ACTIONS = 10
@@ -36,8 +35,10 @@ DEFAULT_IDLE_ROUNDS = 3
 
 
 def settings() -> dict:
+    from . import preferences
     from .fast import config
-    return config().get("long_task") or {}
+    limits = config().get("long_task") or {}
+    return {**limits, "most_usd": preferences.most_usd(float(limits.get("most_usd", MOST_DOLLARS)))}
 
 
 def idle_wait_limit() -> int:
@@ -75,7 +76,7 @@ class Budget:
     def __post_init__(self) -> None:
         limits = self.limits
         self.longest_s = float(limits.get("longest_s", LONGEST_SECONDS))
-        self.most_usd = float(limits.get("most_usd", MOST_DOLLARS))
+        self.most_usd = float(limits.get("most_usd", MOST_DOLLARS)) or inf
         self.pictures = max(self.rounds, self._picture_floor())
 
     def _picture_floor(self) -> int:

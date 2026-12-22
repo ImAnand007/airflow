@@ -3,7 +3,7 @@ import pytest
 from runtime.actions import Action
 from runtime.axtree import Snapshot
 from runtime.executor import STALE
-from runtime.longtask import STEP_LIMIT, Budget
+from runtime.longtask import MOST_DOLLARS, STEP_LIMIT, Budget
 from runtime.look import Picture
 from runtime.progress.tracker import STUCK, UNVERIFIED
 from runtime.session import FrontContext
@@ -12,12 +12,12 @@ from tests.support.progress_fakes import RecordingPlanner, Replay
 
 def test_limits_apply_before_and_after_lengthening_a_request() -> None:
     budget = Budget(4, 16)
-    assert budget.is_spent(1800, 0) and budget.is_spent(0, 1)
+    assert budget.is_spent(1800, 0) and budget.is_spent(0, MOST_DOLLARS)
 
     budget.lengthen()
 
     assert budget.pictures == budget.rounds
-    assert budget.is_spent(1800, 0) and budget.is_spent(0, 1)
+    assert budget.is_spent(1800, 0) and budget.is_spent(0, MOST_DOLLARS)
 
 
 def test_a_counter_stops_the_request_before_another_press_in_the_same_reply() -> None:
@@ -209,7 +209,7 @@ def test_a_picture_goal_is_checked_when_the_reply_ends(texts: list[str]) -> None
 class ExpensivePlanner(RecordingPlanner):
     def plan(self, language: str, transcript: str, snapshot: Snapshot, history: list[str]) -> list[Action]:
         reply = super().plan(language, transcript, snapshot, history)
-        self.last.cost_usd = 1.0
+        self.last.cost_usd = MOST_DOLLARS
         return reply
 
 
@@ -219,7 +219,7 @@ def test_a_known_charge_for_the_current_turn_stops_its_first_action() -> None:
 
     report = replay.handle("Try", "en")
 
-    assert report.error and report.cost_usd == 1.0 and not replay.ex.lines
+    assert report.error and report.cost_usd == MOST_DOLLARS and not replay.ex.lines
 
 
 def test_chained_actions_cannot_exceed_the_long_task_step_limit() -> None:

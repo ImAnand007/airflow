@@ -146,3 +146,34 @@ private func encodedFields(_ settings: Settings) throws -> [String: Any] {
     let record = Data(#"{"v":1,"type":"settings_set","changes":{"account":"bogus"}}"#.utf8)
     #expect(throws: ProtocolError.self) { _ = try ClientMessage.decode(line: record) }
 }
+
+@Test func theSpendingLimitReadsTheShippedAmountWhenAbsentAndStaysOutOfTheShape() throws {
+    let settings = try decodeSettings(legacySettings)
+
+    #expect(settings.mostUsd == 10)
+    #expect(try encodedFields(settings)["most_usd"] == nil)
+}
+
+@Test(arguments: [0, 2.5, 1_000]) func theSpendingLimitRoundTripsThroughTheWire(_ dollars: Double) throws {
+    let settings = try decodeSettings(settingsLine(spendingLimit: "\(dollars)"))
+
+    #expect(settings.mostUsd == dollars)
+    #expect(try encodedFields(settings)["most_usd"] as? Double == dollars)
+}
+
+@Test(arguments: ["-1", "1000.5", "true", "\"10\""])
+func aSpendingLimitThatIsNotAnAcceptedAmountIsRejected(_ amount: String) {
+    #expect(throws: (any Error).self) { try decodeSettings(settingsLine(spendingLimit: amount)) }
+}
+
+@Test func aSpendingLimitChangeCarriesOnlyItsField() throws {
+    let change = Changes(\.mostUsd, SpendingLimit.none)
+    let fields = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(change)) as? [String: Any])
+
+    #expect(fields.count == 1)
+    #expect(fields["most_usd"] as? Double == 0)
+}
+
+private func settingsLine(spendingLimit: String) -> String {
+    #"{"language":"es","activation":"hold","hold_key":"fn","cloud":"auto","account":"key","most_usd":\#(spendingLimit)}"#
+}

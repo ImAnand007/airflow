@@ -108,6 +108,17 @@ enum JudgeModel {
     }
 }
 
+/// The most dollars one request may spend, as the wire carries it.
+public enum SpendingLimit {
+    /// The choice that lets a request spend without a limit.
+    public static let none = 0.0
+    /// The limit the core ships with.
+    public static let shipped = 10.0
+    static let maximum = 1_000.0
+
+    static func isValid(_ dollars: Double) -> Bool { (none...maximum).contains(dollars) }
+}
+
 /// Full preferences reported by the core.
 public struct Settings: Codable, Equatable, Sendable {
     /// Language pack or auto.
@@ -146,6 +157,8 @@ public struct Settings: Codable, Equatable, Sendable {
     public let idleRelease: Bool
     /// Whether times and results are recorded on this Mac.
     public let metrics: Bool
+    /// Most dollars one request may spend; zero is no limit.
+    public let mostUsd: Double
     private let presentFields: Set<CodingKeys>
 
     enum CodingKeys: String, CodingKey {
@@ -154,7 +167,7 @@ public struct Settings: Codable, Equatable, Sendable {
         case mode, speakReplies = "speak_replies", conversation
         case conversationFailed = "conversation_failed", lookAlways = "look_always"
         case judge, judgeModel = "judge_model", lookStrict = "look_strict"
-        case idleRelease = "idle_release", metrics
+        case idleRelease = "idle_release", metrics, mostUsd = "most_usd"
     }
 
     /// Whether a live conversation is selected and has not failed.
@@ -184,6 +197,8 @@ public struct Settings: Codable, Equatable, Sendable {
         lookStrict = try fields.decodeIfPresent(Bool.self, forKey: .lookStrict) ?? false
         idleRelease = try fields.decodeIfPresent(Bool.self, forKey: .idleRelease) ?? true
         metrics = try fields.decodeIfPresent(Bool.self, forKey: .metrics) ?? true
+        mostUsd = try fields.decodeIfPresent(Double.self, forKey: .mostUsd) ?? SpendingLimit.shipped
+        guard SpendingLimit.isValid(mostUsd) else { throw ProtocolError.invalid }
         presentFields = Set(fields.allKeys)
     }
 
@@ -210,6 +225,7 @@ public struct Settings: Codable, Equatable, Sendable {
         if presentFields.contains(.lookStrict) { try fields.encode(lookStrict, forKey: .lookStrict) }
         if presentFields.contains(.idleRelease) { try fields.encode(idleRelease, forKey: .idleRelease) }
         if presentFields.contains(.metrics) { try fields.encode(metrics, forKey: .metrics) }
+        if presentFields.contains(.mostUsd) { try fields.encode(mostUsd, forKey: .mostUsd) }
     }
 }
 
@@ -249,6 +265,8 @@ public struct Changes: Codable, Equatable, Sendable {
     public var idleRelease: Bool?
     /// Record times and results on this Mac.
     public var metrics: Bool?
+    /// Most dollars one request may spend; zero is no limit.
+    public var mostUsd: Double?
 
     /// Wire keys of the fields a change may carry.
     enum CodingKeys: String, CodingKey {
@@ -256,7 +274,7 @@ public struct Changes: Codable, Equatable, Sendable {
         case showTargets = "show_targets", look
         case mode, speakReplies = "speak_replies", conversation, lookAlways = "look_always"
         case judge, judgeModel = "judge_model", lookStrict = "look_strict"
-        case idleRelease = "idle_release", metrics
+        case idleRelease = "idle_release", metrics, mostUsd = "most_usd"
     }
 
     /// Builds a patch from one preference.

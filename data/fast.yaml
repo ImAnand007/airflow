@@ -307,13 +307,14 @@ escalation:
 # recheck's picture is returned to the allowance, so the planner still has one when the screen
 # changes.
 # With continue_on_progress, each verified new effect renews the turn, action and time
-# allowances of automatic and long tasks. The cost ceiling covers the entire request.
+# allowances of automatic and long tasks. The cost ceiling covers the entire request: most_usd is the
+# shipped one, 0 means no limit, and the client's saved choice wins (runtime/preferences.py).
 long_task:
   continue_on_progress: true
   rounds: 300
   pictures: 16
   longest_s: 1800
-  most_usd: 1.0
+  most_usd: 10.0
   wait_s: 1.0
   most_waits: 30
   wait_backoff: 2.0

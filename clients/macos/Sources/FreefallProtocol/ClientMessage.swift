@@ -121,6 +121,7 @@ public enum ClientMessage: Message {
             let changes = try fields.decode(Changes.self, forKey: .changes)
             guard changes.account?.isValidWireAccount ?? true else { throw ProtocolError.invalid }
             guard changes.judgeModel.map(JudgeModel.isValid) ?? true else { throw ProtocolError.invalid }
+            guard changes.mostUsd.map(SpendingLimit.isValid) ?? true else { throw ProtocolError.invalid }
             self = .settingsSet(changes)
         case "key_set": self = .keySet(try KeySet(from: decoder))
         case "models_list": self = .modelsList(try ModelsList(from: decoder))

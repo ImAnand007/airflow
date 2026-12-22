@@ -3,7 +3,7 @@ from __future__ import annotations
 import pytest
 
 from runtime.closingbudget import closing_hint
-from runtime.longtask import AutomaticTurns, Budget, COST_LIMIT, MOST_STEPS
+from runtime.longtask import AutomaticTurns, Budget, COST_LIMIT, MOST_DOLLARS, MOST_STEPS
 from runtime.session import Session
 from tests.support.longtask_fakes import BoardSession, Planner
 
@@ -37,10 +37,10 @@ def test_a_caller_limit_still_wins_over_continuation() -> None:
 
 
 def test_progress_does_not_reset_the_total_cost() -> None:
-    session = ContinuingBoard(Planner(["press #1"] * 20, cost=0.2))
+    session = ContinuingBoard(Planner(["press #1"] * 20, cost=MOST_DOLLARS / 5))
     report = session.handle("win the game", "en", max_rounds=AutomaticTurns(2))
 
-    assert report.error == COST_LIMIT.format(dollars=1.0)
+    assert report.error == COST_LIMIT.format(dollars=MOST_DOLLARS)
     assert len(session.ex.ran) < 6
 
 

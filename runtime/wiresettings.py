@@ -22,6 +22,7 @@ class Settings:
     look_strict: bool = False
     idle_release: bool = True
     metrics: bool = True
+    most_usd: float = 10.0
     conversation_failed: bool | None = None
 
 
@@ -44,3 +45,4 @@ class Changes:
     look_strict: bool | None = None
     idle_release: bool | None = None
     metrics: bool | None = None
+    most_usd: float | None = None

@@ -19,7 +19,8 @@ _VALUE_SHAPES = ("settings_values", "accounts_values", "changes", "background", 
 _MAXIMUM_JSON_DEPTH = 256
 _SHARED_SETTINGS_FIELDS = (("look_always", "boolean", False, ()), ("judge", "boolean", False, ()),
                            ("judge_model", "single_line", False, ()), ("look_strict", "boolean", False, ()),
-                           ("idle_release", "boolean", False, ()), ("metrics", "boolean", False, ()))
+                           ("idle_release", "boolean", False, ()), ("metrics", "boolean", False, ()),
+                           ("most_usd", "dollars", False, ()))
 
 
 # name -> (dataclass, ((field, kind, required, choices), ...)); "kind" is a simple type or "object"

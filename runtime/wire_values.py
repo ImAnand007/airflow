@@ -6,6 +6,7 @@ from collections.abc import Callable
 from runtime.wiretypes import WireError
 
 MAXIMUM_SINGLE_LINE_LENGTH = 200
+MAXIMUM_DOLLARS = 1000.0
 
 
 def encode_utf8(value: object, where: str) -> bytes:
@@ -78,6 +79,15 @@ def read_unit(value: object, where: str) -> float:
     return number
 
 
+def read_dollars(value: object, where: str) -> float:
+    """Check that a value is a finite amount of dollars within the accepted range and return it."""
+    amount = read_number(value, where)
+    if not 0.0 <= amount <= MAXIMUM_DOLLARS:
+        raise WireError(f"{where} must be between 0 and {MAXIMUM_DOLLARS:g}")
+
+    return amount
+
+
 def read_single_line(value: object, where: str) -> str:
     """Check that a value is one printable line of bounded length and return it."""
     text = read_string(value, where)
@@ -125,6 +135,7 @@ SIMPLE_READERS: dict[str, Callable[[object, str], object]] = {
     "languages": read_strings,
     "strings": read_strings,
     "unit": read_unit,
+    "dollars": read_dollars,
     "enum": read_string,
 }
 

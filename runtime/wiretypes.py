@@ -24,7 +24,7 @@ DRAW_SHAPES = ("circle", "box", "underline", "highlight", "arrow", "text")
 SETTINGS_FIELDS = ("language", "activation", "hold_key", "cloud", "account",
                    "background", "show_targets", "look",
                    "mode", "speak_replies", "conversation", "look_always",
-                   "judge", "judge_model", "look_strict", "idle_release", "metrics")
+                   "judge", "judge_model", "look_strict", "idle_release", "metrics", "most_usd")
 
 
 class WireError(ValueError):

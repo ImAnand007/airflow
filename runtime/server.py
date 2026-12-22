@@ -39,7 +39,7 @@ class SettingsStore:
     def read(self) -> wire.Settings:
         """The current settings: activation and hold key from runtime.activation, the cloud choice
         and the account from runtime.cloud, the rest from runtime.preferences."""
-        from . import activation, cloud, preferences
+        from . import activation, cloud, longtask, preferences
         from .fast import config
         saved = activation.load_settings()
         background_default = bool((config().get("background") or {}).get("enabled", True))
@@ -49,13 +49,13 @@ class SettingsStore:
                              cloud="auto" if cloud.allowed() and cloud.planner_name() != "none" else "off",
                              account=cloud.planner_name(), background=preferences.background_enabled(background_default),
                              show_targets=preferences.show_targets(True), look=preferences.look(look_default),
-                             mode=preferences.mode(),
+                             mode=preferences.mode(), look_always=preferences.look_always(),
                              speak_replies=preferences.speak_replies(), conversation=preferences.conversation(),
-                             look_always=preferences.look_always(),
                              judge=preferences.judge(bool((config().get("judge") or {}).get("enabled", True))),
                              judge_model=preferences.judge_model(str((config().get("judge") or {}).get("model") or "")),
                              look_strict=preferences.look_strict(bool((config().get("look") or {}).get("strict", True))),
-                             idle_release=preferences.idle_release(), metrics=preferences.metrics())
+                             idle_release=preferences.idle_release(), metrics=preferences.metrics(),
+                             most_usd=longtask.settings()["most_usd"])
 
     def apply(self, changes: wire.Changes) -> wire.Settings:
         """Store what a well-formed value names; an unknown language or key is left as it was."""

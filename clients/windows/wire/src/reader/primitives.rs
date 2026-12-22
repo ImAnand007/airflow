@@ -1,7 +1,7 @@
 use serde_json::{Map, Value};
 
 use crate::error::WireError;
-use crate::limits::MAX_SINGLE_LINE_LENGTH;
+use crate::limits::{MAX_DOLLARS, MAX_SINGLE_LINE_LENGTH};
 use crate::overlay::Frame;
 
 pub(crate) type Object = Map<String, Value>;
@@ -71,6 +71,16 @@ pub(crate) fn nonnegative_number(value: &Value, path: &'static str) -> Result<f6
     let parsed = number(value, path)?;
 
     if parsed < 0.0 {
+        return Err(WireError::InvalidField(path));
+    }
+
+    Ok(parsed)
+}
+
+pub(crate) fn dollars(value: &Value, path: &'static str) -> Result<f64, WireError> {
+    let parsed = nonnegative_number(value, path)?;
+
+    if parsed > MAX_DOLLARS {
         return Err(WireError::InvalidField(path));
     }
 

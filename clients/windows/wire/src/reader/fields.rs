@@ -2,7 +2,7 @@ use crate::error::WireError;
 use crate::overlay::Frame;
 
 use super::primitives::{
-    Object, boolean, field, frame, nonnegative, nonnegative_number, positive, read_enum,
+    Object, boolean, dollars, field, frame, nonnegative, nonnegative_number, positive, read_enum,
     single_line, string_ref, strings, unit,
 };
 
@@ -79,6 +79,17 @@ pub(crate) fn optional_nonnegative_number(
     match map.get(name) {
         None => Ok(None),
         Some(value) => Ok(Some(nonnegative_number(value, path)?)),
+    }
+}
+
+pub(crate) fn optional_dollars(
+    map: &Object,
+    name: &str,
+    path: &'static str,
+) -> Result<Option<f64>, WireError> {
+    match map.get(name) {
+        None => Ok(None),
+        Some(value) => Ok(Some(dollars(value, path)?)),
     }
 }
 

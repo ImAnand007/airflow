@@ -20,7 +20,7 @@ MODES = ("act", "guide")
 CONVERSATIONS = ("off", "gemini", "openai")
 PREFERENCE_FIELDS = ("background", "show_targets", "look", "mode", "speak_replies",
                      "conversation", "look_always", "judge", "judge_model", "look_strict",
-                     "idle_release", "metrics")
+                     "idle_release", "metrics", "most_usd")
 
 
 @dataclass(frozen=True)
@@ -37,6 +37,7 @@ class Preferences:
     look_strict: bool | None = None
     idle_release: bool | None = None
     metrics: bool | None = None
+    most_usd: float | None = None
     language: str = DEFAULT_LANGUAGE
 
 
@@ -143,6 +144,12 @@ def metrics() -> bool:
     return DEFAULT_METRICS if value is None else value
 
 
+def most_usd(default: float) -> float:
+    """The most dollars one request may spend, 0 for no limit; the shipped limit until the person chooses."""
+    value = current().most_usd
+    return default if value is None else value
+
+
 def _read(path: str | None) -> Preferences:
     try:
         with open(path or activation.settings_path(), encoding="utf-8") as file:
@@ -165,6 +172,7 @@ def _read(path: str | None) -> Preferences:
         look_strict=_boolean(data.get("look_strict")),
         idle_release=_boolean(data.get("idle_release")),
         metrics=_boolean(data.get("metrics")),
+        most_usd=_dollars(data.get("most_usd")),
     )
 
 
@@ -189,6 +197,14 @@ def _single_line(value: object) -> str | None:
     return value
 
 
+def _dollars(value: object) -> float | None:
+    from .wire_values import WireError, read_dollars
+    try:
+        return read_dollars(value, "most_usd")
+    except WireError:
+        return None
+
+
 def _choice(value: object, choices: tuple[str, ...]) -> str | None:
     return value if isinstance(value, str) and value in choices else None
 
@@ -200,7 +216,8 @@ def _written(preferences: Preferences) -> dict:
               "speak_replies": preferences.speak_replies, "conversation": preferences.conversation,
               "look_always": preferences.look_always, "judge": preferences.judge,
               "judge_model": preferences.judge_model, "look_strict": preferences.look_strict,
-              "idle_release": preferences.idle_release, "metrics": preferences.metrics}
+              "idle_release": preferences.idle_release, "metrics": preferences.metrics,
+              "most_usd": preferences.most_usd}
     return {name: value for name, value in values.items() if value is not None}
 
 
