@@ -55,6 +55,13 @@ def test_a_named_window_is_not_worked_on_by_sight_although_a_picture_goes_with_e
     assert live._only_by_sight(Step(0, "other", BRAIN, None, SAID), snapshot) is False
 
 
+def test_the_picture_taken_of_a_named_window_does_not_make_it_one_to_work_on_by_sight() -> None:
+    snapshot = named_window()
+    snapshot.elements.append(Element(12, look.WINDOW_ROLE, surface.SURFACE_KIND, "the whole window", seen=True))
+
+    assert look.is_needed(snapshot) is False
+
+
 def test_a_window_that_is_one_picture_is_worked_on_by_sight(monkeypatch, request):
     live = command(monkeypatch, request)
     snapshot = drawn_window()

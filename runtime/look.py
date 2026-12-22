@@ -27,7 +27,8 @@ _SIGHT_PROMPT: str | None = None
 
 def is_needed(snap: Snapshot) -> bool:
     """Whether a surface or sparse accessibility read needs a picture."""
-    return any(e.kind == surface.SURFACE_KIND for e in snap.elements) or vision.needed(snap)
+    has_surface = any(e.kind == surface.SURFACE_KIND and e.role != WINDOW_ROLE for e in snap.elements)
+    return has_surface or vision.needed(snap)
 
 
 def model() -> str:

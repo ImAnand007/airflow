@@ -313,7 +313,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
                     if self._stop_if_requested(rep) or self._was_superseded(ticket):
                         rep.note, rep.stopped = looking.NOT_TAKEN, True
                         break
-                    if (sight and plandispatch.accepts_parameter(self.brain, "system")):
+                    if sight and looking.is_needed(snap) and plandispatch.accepts_parameter(self.brain, "system"):
                         short_prompt = looking.sight_prompt()
                         if conversation is not None:
                             conversation.reset()

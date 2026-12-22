@@ -1,8 +1,11 @@
 from __future__ import annotations
 
+from dataclasses import replace
+
 from runtime.actions import parse
 from runtime.conversation import Conversation
 from runtime.planner import Call
+from runtime.snapshot import Snapshot
 from tests.planning.test_longtask import BoardSession, Planner
 
 
@@ -54,6 +57,25 @@ def test_a_sight_only_turn_still_starts_the_exchange_again() -> None:
     assert planner.calls and all(conversation is None for conversation, _ in planner.calls)
     assert planner.conversation is not None and planner.conversation.messages == [
         {"role": "system", "content": "SYS"}]
+
+
+class LoadingPage(SeeingBoard):
+    def _read_front(self, heard: object) -> Snapshot:
+        """Show a page whose controls come after the first look, as a page that loads does."""
+        shown = super()._read_front(heard)
+        if self.ex.ran:
+            shown.elements = [replace(shown.elements[0], id=place, kind="button", label=f"Card {place}", in_web=True)
+                              for place in range(1, 9)]
+        return shown
+
+
+def test_a_sight_only_turn_is_not_repeated_once_the_page_has_names() -> None:
+    planner = ConversationPlanner(["press #1 10 10", "done"])
+    session = LoadingPage(planner, rounds=3)
+
+    session.handle("press the black cross", "en", sight=True)
+
+    assert [conversation is None for conversation, _ in planner.calls] == [True, False]
 
 
 def test_a_brain_without_conversation_gets_only_the_picture() -> None:
