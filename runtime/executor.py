@@ -6,6 +6,7 @@ import threading
 import time
 from contextlib import AbstractContextManager, nullcontext
 from dataclasses import replace
+from functools import partial
 
 from vendor.opendive.mac import tree as T
 
@@ -1134,7 +1135,8 @@ class Executor(CursorActions):
             return Result(STALE, a.line(), seencheck.STALE_SEEN)
         is_paste_action = pasteguard.is_paste_action(a, el, snap)
         is_copy_action = copydispatch.is_explicit_copy(a, el, snap)
-        request = press_request(self.reader, el) if not (is_paste_action or is_copy_action) else None
+        is_at_point = partial(self._hit_verifies, el, snapshot=snap)
+        request = press_request(self.reader, el, is_at_point) if not (is_paste_action or is_copy_action) else None
         # The press action of an item of a list can open it, so its list is asked to select it first.
         is_item = not el.seen and is_list_item(el, self.reader.ax)
         if not is_item and (delivered := self._deliver_in_target(a.line(), request, el)) is not None:

@@ -129,8 +129,8 @@ def a_field(ax, value="hola", selected=None):
         ax.nodes["f"]["AXSelectedText"] = selected
 
 
-def press_request(frame=(100.0, 100.0, 40.0, 20.0)):
-    return Request(target=NOTES, operation=PRESS, handle="b", frame=frame)
+def press_request(frame=(100.0, 100.0, 40.0, 20.0), is_at_point=lambda x, y: True):
+    return Request(target=NOTES, operation=PRESS, handle="b", frame=frame, is_at_point=is_at_point)
 
 
 def typing_request(text="mundo"):

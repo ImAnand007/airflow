@@ -211,6 +211,7 @@ def test_a_press_the_bridge_refuses_is_clicked_for_the_process_and_never_moves_t
     behind.ax.nodes["b"] = {"AXRole": "AXButton", "AXTitle": "Archivo"}
     behind.ax.AS.actions["b"] = ["AXPress"]
     behind.ax.AS.problem = -25206
+    behind.ax.element_at = lambda pid, x, y: "b"
     delivered = []
 
     def click(x, y, pid, count=1, button="left"):

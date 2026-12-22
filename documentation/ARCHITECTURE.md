@@ -341,8 +341,9 @@ back (`verify.py`); a key or a text with no target control is reported as sent b
 back. A press or write whose native call raised or timed out is reported as accepted and final
 instead of being repeated; final outcomes end delivery, except paging keys read back as not moving
 the page, which leave the process wheel as the fallback. A press or typing target that is gone ends
-there instead of clicking at the frame it used to occupy, and the process wheel is turned in small
-steps. A non-final strategy that does not verify is remembered by `capabilities.py` for 60 seconds
+there instead of clicking at the frame it used to occupy. A click is posted only when a live hit test
+finds the control at its place; otherwise the ordinary press reveals it and checks again. The process
+wheel is turned in small steps. A non-final strategy that does not verify is remembered by `capabilities.py` for 60 seconds
 (at most 256 entries, keyed only by app, operation and strategy name) and not tried again until it
 expires; clearing history forgets these exclusions. A stop before or during delivery returns a
 stopped result and runs no fallback (`background/dispatch.py`). `refusals.py` refuses the shortcuts

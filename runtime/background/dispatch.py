@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from collections.abc import Callable
+
 from .. import capabilities
 from .. import target as command_target
 from .. import targetwindow
@@ -41,14 +43,21 @@ def target_of(reader: Reader) -> command_target.Target | None:
                                  window=window, window_number=number)
 
 
-def press_request(reader: Reader, control: Control | None) -> Request | None:
-    """The delivery of a press on one control, or None when there is nothing to press."""
+def press_request(reader: Reader, control: Control | None,
+                  is_at_point: Callable[[float, float], bool]) -> Request | None:
+    """The delivery of a press on one control, or None when there is nothing to press.
+
+    Args:
+        reader: The screen reader the target is looked up through.
+        control: The control to press, with its handle and the frame it was read at.
+        is_at_point: Whether the control is what the app shows at a point of the screen right now.
+    """
     target, handle = target_of(reader), _handle(control)
     if target is None or handle is None:
         return None
 
     return Request(target=target, operation=capabilities.BackgroundOperation.PRESS_CONTROL,
-                   handle=handle, frame=_frame(control))
+                   handle=handle, frame=_frame(control), is_at_point=is_at_point)
 
 
 def typing_request(reader: Reader, control: Control | None, text: str | None) -> Request | None:

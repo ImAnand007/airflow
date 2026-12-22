@@ -1,6 +1,6 @@
 from runtime.effects import Effect
 from runtime import capabilities
-from runtime.background import Delivery, deliver
+from runtime.background import Delivery, Request, deliver
 from runtime.background.press import ACCEPTED
 
 GENERAL_FAILURE = -25200
@@ -44,6 +44,45 @@ def test_a_press_the_accessibility_bridge_refuses_goes_to_the_process():
 
     assert outcome == Delivery("pid-events", True, effect=Effect.VERIFIED)
     assert ax.AS.performed == [("b", "AXPress")]
+
+
+def test_a_control_that_is_not_what_its_place_shows_is_never_clicked():
+    ax = FakeAX()
+    a_button(ax)
+    ax.AS.actions["b"] = ["AXPress"]
+    ax.AS.problem = -25206
+    events = FakeEvents()
+    asked = []
+
+    outcome = deliver(press_request(is_at_point=lambda x, y: asked.append((x, y))), ports(ax, events))
+
+    assert not outcome.ok
+    assert asked == [(120.0, 110.0)] and events.clicks == []
+    assert not capabilities.was_unverified(NOTES.bundle_id, PRESS, "pid-events")
+
+
+def test_a_press_nobody_gave_a_hit_test_is_never_clicked():
+    ax = FakeAX()
+    a_button(ax)
+    ax.AS.problem = -25206
+    events = FakeEvents()
+
+    outcome = deliver(Request(NOTES, PRESS, handle="b", frame=(100.0, 100.0, 40.0, 20.0)), ports(ax, events))
+
+    assert not outcome.ok and events.clicks == []
+
+
+def test_a_stop_during_the_hit_test_sends_no_click():
+    ax = FakeAX()
+    a_button(ax)
+    ax.AS.problem = -25206
+    events = FakeEvents()
+    stopped = []
+
+    outcome = deliver(press_request(is_at_point=lambda x, y: not stopped.append(True)),
+                      ports(ax, events, stop=lambda: bool(stopped)))
+
+    assert outcome.is_stopped and events.clicks == []
 
 
 def test_an_accepted_press_with_nothing_read_back_says_so():

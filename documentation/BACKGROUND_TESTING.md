@@ -147,7 +147,9 @@ that operation in order:
 - **Read back.** Every strategy that has a control reads it or its window after the delivery
   (`runtime/background/verify.py`). A press must change a state attribute or the window, a typed
   text must arrive, an inserted element must move. A press on an element that is gone ends there,
-  because a click at the frame it used to occupy would hit whatever took its place. A key or a text
+  because a click at the frame it used to occupy would hit whatever took its place. A click is posted
+  only when a live hit test finds the control at its place; one that moved, is covered or is scrolled
+  out of view goes to the ordinary press, which reveals it and checks again. A key or a text
   with no target control cannot be read back and is only reported as sent. A strategy that does not
   verify is remembered for the session and not tried again (`runtime/capabilities.py`), and the
   executor falls back to the ordinary rules: bring the target's window forward for that action or

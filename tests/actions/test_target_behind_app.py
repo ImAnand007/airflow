@@ -96,6 +96,10 @@ class Backend:
         node = self.nodes.get(handle, {})
         return {name: node[name] for name in names if name in node}
 
+    def element_at(self, pid, x, y):
+        left, top, width, height = BUTTON_FRAME
+        return "b" if left <= x <= left + width and top <= y <= top + height else "win"
+
     def app_element(self, pid):
         return f"app{int(pid)}"
 

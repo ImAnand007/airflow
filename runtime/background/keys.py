@@ -76,9 +76,12 @@ def _click(request: Request, ports: Ports) -> Delivery | None:
 
     before = verify.signature(ports.accessibility, request.handle)
     window_before = verify.window_signature(ports.accessibility, request.target.window)
+    x, y = frame[0] + frame[2] / 2, frame[1] + frame[3] / 2
+    # A control that moved, is covered or is scrolled out of view is left to the caller, which reveals it.
+    if not request.is_at_point(x, y):
+        return None
     if ports.should_stop():
         return stopped_delivery(PidEvents.name)
-    x, y = frame[0] + frame[2] / 2, frame[1] + frame[3] / 2
     if not ports.events.click(x, y, request.pid):
         return Delivery(PidEvents.name, False, "the click was not sent", effect=Effect.REJECTED)
     if ports.should_stop():

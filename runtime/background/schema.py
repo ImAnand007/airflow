@@ -46,6 +46,11 @@ class Control(Protocol):
     frame: list[float] | None
 
 
+def is_at_no_point(x: float, y: float) -> bool:
+    """The answer of a request nobody gave a hit test: no point was seen to show its control."""
+    return False
+
+
 @dataclass(frozen=True)
 class Request:
     target: Target
@@ -56,6 +61,7 @@ class Request:
     combo: str | None = None
     direction: str = ""
     replaces_value: bool = False    # the text takes the place of what the field holds
+    is_at_point: Callable[[float, float], bool] = is_at_no_point    # a live hit test for the control
 
     @property
     def pid(self) -> int:
