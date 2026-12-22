@@ -99,6 +99,21 @@ def test_a_clock_or_a_date_that_some_reads_miss_does_not_make_a_place_new(lost: 
     assert is_told(follow(steps, orders(0)))
 
 
+@pytest.mark.parametrize("redrawn", ["opened 4 min ago", "1:56:04 AM UTC"])
+def test_a_text_with_a_figure_that_some_reads_miss_does_not_make_a_place_new(redrawn: str) -> None:
+    steps = [(line, replace(after, texts=[*after.texts, *([redrawn] if turn // 2 % 3 else [])]))
+             for turn, (line, after) in enumerate(back_and_forth(3, ages=(1, 1, 1)))]
+
+    assert is_told(follow(steps, orders(0)))
+
+
+def test_opening_one_numbered_page_after_another_is_no_circle() -> None:
+    steps = [step for number in range(4) for step in (
+        (SHIPMENTS, page("Orders", "Shipments", texts=[f"Order {number}: {'ABCD'[number]} lamp"])), (ORDERS, orders(0)))]
+
+    assert not is_told(follow(steps, orders(0)))
+
+
 def test_two_rounds_are_not_yet_a_circle() -> None:
     assert not is_told(follow(back_and_forth(2), orders(0)))
 

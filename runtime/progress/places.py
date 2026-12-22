@@ -15,6 +15,7 @@ from .stagnation import EDITABLE_KINDS, TIME_TOKEN
 FIGURE = re.compile(r"\d+(?:[.,:/]\d+)*")
 FIGURE_MARK = "#"
 FOCUS = ("focus",)
+TEXT = "text"
 Slot = tuple[object, ...]
 Text = tuple[Slot, str]
 
@@ -28,8 +29,11 @@ class Place:
     drawing: int = 0                # how many times what is drawn changed until this read, down to the smallest mark
 
     def moved(self, later: Place) -> set[Slot]:
-        """The figures that both reads of one place show with another value."""
-        return {slot for slot in self.figures.keys() & later.figures.keys() if self.figures[slot] != later.figures[slot]}
+        """The figures that both reads of one place show with another value, and the texts with one that took others' place."""
+        moved = {slot for slot in self.figures.keys() & later.figures.keys() if self.figures[slot] != later.figures[slot]}
+        gone, came = _texts_of_only_the_first(self, later), _texts_of_only_the_first(later, self)
+
+        return moved | gone | came if gone and came else moved
 
     def is_pictured_with(self, other: Place) -> bool:
         """Whether both reads carry a picture to compare."""
@@ -39,18 +43,18 @@ class Place:
 def read(snapshot: Snapshot) -> Place:
     """Read a screen whose clocks are calmed as its words and its figures.
 
-    A page names a repeated text once and may lose one that is being redrawn, so its texts count as a set, and one that
-    is only a figure is no word of it.
+    A page names a repeated text once and may lose one that is being redrawn, as a clock or an age is all the time, so
+    its texts count as a set, and one that holds a figure is no word of it.
     """
     app = snapshot.app or {}
     shown = [element for element in snapshot.elements if _is_shown(element)]
     texts = [text for text in snapshot.texts if text.strip(" .") != TIME_TOKEN]
     marks = [((mark.x, mark.y), mark.text) for mark in snapshot.placed]
     words = (app.get("pid"), app.get("bundle_id"), snapshot.dialog, tuple(_describe(element) for element in shown),
-             frozenset(without_figures(text) for text in texts if not _is_bare(text)),
+             frozenset(text for text in texts if not _holds_a_figure(text)),
              tuple((place, without_figures(text)) for place, text in marks))
     focused = tuple(index for index, element in enumerate(shown) if element.focused)
-    figures = _figures([*_element_texts(shown), *((("text",), text) for text in texts), *marks])
+    figures = _figures([*_element_texts(shown), *(((TEXT,), text) for text in texts), *marks])
 
     has_clock = any(TIME_TOKEN in text for text in (*snapshot.texts, *(element.label for element in shown)))
 
@@ -114,6 +118,14 @@ def _describe(element: Element) -> tuple[object, ...]:
     return *_name(element), value, element.selected, element.enabled, element.marked
 
 
+def _holds_a_figure(text: str) -> bool:
+    return TIME_TOKEN in text or bool(FIGURE.search(text))
+
+
+def _texts_of_only_the_first(one: Place, other: Place) -> set[Slot]:
+    return {slot for slot in one.figures.keys() - other.figures.keys() if slot[0] == TEXT}
+
+
 def _is_bare(text: str) -> bool:
     """Whether a text is a figure with no word of its own, such as a date or a count."""
     return bool(FIGURE.search(text)) and not any(character.isalpha() for character in text)
@@ -131,7 +143,7 @@ def _figures(texts: Iterable[Text]) -> dict[Slot, tuple[int, ...]]:
     gathered: defaultdict[Slot, list[int]] = defaultdict(list)
     for place, text in texts:
         found = FIGURE.findall(text)
-        if found:
+        if found or TIME_TOKEN in text:
             slot = place if _is_bare(text) else (place[0], without_figures(text))
             gathered[slot].extend(hash(figure) for figure in found)
 
