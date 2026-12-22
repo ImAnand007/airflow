@@ -140,6 +140,7 @@ class StaticText:
     def __init__(self, document: bool = False) -> None:
         self.document = document
         self.labels: list[str] = []
+        self.whole: dict[str, None] = {}      # every text in full, also past what a planner is shown
         self.excluded: set[int] = set()
         self._positions: dict[str, int] = {}
 
@@ -152,6 +153,7 @@ class StaticText:
         if not label:
             return
 
+        self.whole[label] = None
         index = self._positions.get(label)
         if index is not None:
             if content:

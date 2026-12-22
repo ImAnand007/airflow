@@ -218,7 +218,8 @@ def capture(reader, app: dict | None = None, menus: bool = True, max_nodes: int 
 
     on_top = scope.CONTEXT_MENU if context else wstats.get("scope", "")
     return Snapshot(app=app, window=info.get("title") or "", elements=elements, texts=window.static.labels,
-                    excluded_texts=frozenset(window.static.excluded), taken=time.time(),
+                    excluded_texts=frozenset(window.static.excluded), whole_texts=tuple(window.static.whole),
+                    taken=time.time(),
                     dialog=window.dialog, context_menu=bool(context), scope=on_top,
                     placed=() if window.surface else placed.marks(info.get("tree") or {}, secure_roles()),
                     binding=Binding.capture(info.get("tree") or {}, getattr(reader, "ax", None)),

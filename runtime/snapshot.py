@@ -235,6 +235,7 @@ class Snapshot:
     binding: Binding | None = field(default=None, repr=False)
     excluded_texts: frozenset[int] = field(default_factory=frozenset, repr=False)
     placed: tuple[Mark, ...] = ()              # the short texts and tiles of a page, each at its place
+    whole_texts: tuple[str, ...] = field(default=(), repr=False)      # every text in full, for a wait on this Mac
 
     @property
     def is_windowless(self) -> bool:
