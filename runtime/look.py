@@ -137,8 +137,7 @@ class PictureRequest:
             click, self._click = self._click, None
         context = take_context(snapshot)
         spot = clickmark.spot_in(click, context, picture)
-        self._trail.seen_in(picture, context)
-        strip = self._trail.strip(picture.width)
+        strip = self._trail.under(picture, context)
 
         return picture if spot is None and strip is None else _marked_copy(picture, spot, strip)
 

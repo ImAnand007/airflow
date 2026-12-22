@@ -17,12 +17,14 @@ if TYPE_CHECKING:
 TILE_SIZE = (150, 110)
 CAPTION_HEIGHT = 18
 GAP = 8
-MOST_TILES = 12
+MOST_TILES = 32
 SAME_POINT_DISTANCE = 24
+LOOK_SIZE = (15, 11)
+SAME_LOOK = 20     # a glow or a grid line over a piece changes it less than what is drawn on it does
 BACKGROUND = (255, 255, 255)
 INK = (0, 0, 0)
-HINT = ("Under the window are small pieces of earlier pictures: what each point you clicked showed right after its "
-        "click, oldest first, with its x y. It may be hidden again now, so use them to remember it.")
+HINT = ("Under the window are small pieces of earlier pictures: what points you clicked showed before, each with its "
+        "x y, and do not show now. Use them to remember what is there.")
 
 
 @dataclass(frozen=True)
@@ -36,39 +38,40 @@ class ClickTrail:
     def __init__(self) -> None:
         self._waiting: list[clickmark.ClickMark] = []
         self._tiles: list[Tile] = []
+        self._goes_back = False
 
     def clicked(self, mark: clickmark.ClickMark) -> None:
         """Remember a click whose place the next picture shows."""
         self._waiting.append(mark)
 
-    def seen_in(self, picture: Picture, context: PictureContext | None) -> None:
-        """Keep what the places clicked since the last picture show in this one, and forget those of another view."""
+    def under(self, picture: Picture, context: PictureContext | None) -> Image.Image | None:
+        """What clicked places showed and this picture does not, once a click went back to one of them."""
         waiting, self._waiting = self._waiting, []
         self._tiles = [tile for tile in self._tiles if clickmark.spot_in(tile.mark, context, picture) == tile.spot]
-        spots = [(mark, clickmark.spot_in(mark, context, picture)) for mark in waiting]
-        shown = picture.image() if any(spot is not None for _, spot in spots) else None
+        self._goes_back = self._goes_back and bool(self._tiles)
+        shown = picture.image() if waiting or self._goes_back else None
         if shown is None:
-            return
-
-        self._tiles += [Tile(mark, spot, _piece(shown, spot)) for mark, spot in spots if spot is not None]
-        self._tiles = self._tiles[-MOST_TILES:]
-
-    def strip(self, width: int) -> Image.Image | None:
-        """The pieces kept, laid out under a picture this wide, once a click went back to a place already clicked."""
-        if not _goes_back([tile.spot for tile in self._tiles]):
             return None
 
-        return _laid_out(self._tiles, max(1, width // (TILE_SIZE[0] + GAP)))
+        for mark in waiting:
+            spot = clickmark.spot_in(mark, context, picture)
+            if spot is not None:
+                self._keep(Tile(mark, spot, _piece(shown, spot)))
+        hidden = [tile for tile in self._tiles if not _look_alike(tile.image, _piece(shown, tile.spot))]
+
+        return _laid_out(hidden, max(1, picture.width // (TILE_SIZE[0] + GAP))) if self._goes_back and hidden else None
+
+    def _keep(self, tile: Tile) -> None:
+        """Keep what a place shows, unless it was already seen showing that."""
+        there = [earlier for earlier in self._tiles if dist(earlier.spot, tile.spot) <= SAME_POINT_DISTANCE]
+        self._goes_back = self._goes_back or bool(there)
+        if not any(_look_alike(earlier.image, tile.image) for earlier in there):
+            self._tiles = [*self._tiles, tile][-MOST_TILES:]
 
 
 def is_told(notes: Sequence[str] | None) -> bool:
     """Whether a turn carries the trail, so what it shows has to be put together before answering."""
     return any(HINT in note for note in notes or ())
-
-
-def _goes_back(spots: Sequence[tuple[int, int]]) -> bool:
-    return any(dist(spot, earlier) <= SAME_POINT_DISTANCE
-               for index, spot in enumerate(spots) for earlier in spots[:index])
 
 
 def _piece(shown: Image.Image, spot: tuple[int, int]) -> Image.Image:
@@ -77,16 +80,25 @@ def _piece(shown: Image.Image, spot: tuple[int, int]) -> Image.Image:
     return shown.crop((left, top, left + TILE_SIZE[0], top + TILE_SIZE[1]))
 
 
+def _look_alike(one: Image.Image, other: Image.Image) -> bool:
+    from PIL import Image, ImageChops
+
+    small = (image.resize(LOOK_SIZE, Image.Resampling.BOX) for image in (one, other))
+
+    return ImageChops.difference(*small).convert("L").getextrema()[1] <= SAME_LOOK
+
+
 def _laid_out(tiles: Sequence[Tile], columns: int) -> Image.Image:
     from PIL import Image, ImageDraw
 
     width, height = TILE_SIZE[0] + GAP, TILE_SIZE[1] + CAPTION_HEIGHT + GAP
     rows = -(-len(tiles) // columns)
+    in_order = sorted(tiles, key=lambda tile: (tile.spot[1] // TILE_SIZE[1], tile.spot[0]))
     strip = Image.new("RGB", (min(columns, len(tiles)) * width, rows * height), BACKGROUND)
     pen = ImageDraw.Draw(strip)
-    for index, tile in enumerate(tiles):
+    for index, tile in enumerate(in_order):
         left, top = index % columns * width, index // columns * height
-        pen.text((left + GAP // 2, top + GAP // 2), f"{index + 1}. {tile.spot[0]} {tile.spot[1]}", fill=INK)
+        pen.text((left + GAP // 2, top + GAP // 2), f"{tile.spot[0]} {tile.spot[1]}", fill=INK)
         strip.paste(tile.image, (left, top + CAPTION_HEIGHT))
 
     return strip

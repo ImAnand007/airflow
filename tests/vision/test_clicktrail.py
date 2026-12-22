@@ -13,7 +13,7 @@ from runtime.snapshot import Snapshot
 from .test_clickmark_planner import APP, FakeScreen, Scene, decoded, request_for, snapshot, taken
 
 FIRST, SECOND = (317, 183), (137, 117)
-RED, BLUE = (200, 30, 30), (30, 30, 200)
+RED, BLUE, GRAY = (200, 30, 30), (30, 30, 200), (128, 128, 128)
 
 
 def painted(color: tuple[int, int, int]) -> Image.Image:
@@ -44,19 +44,29 @@ def test_clicks_on_new_places_send_the_window_alone() -> None:
     assert not clicktrail.is_told([second.note()])
 
 
-def test_a_return_to_a_place_brings_what_each_click_showed_under_the_window() -> None:
+def test_a_return_to_a_place_brings_what_the_places_clicked_no_longer_show() -> None:
     scene = Scene(snapshot())
     request = request_for(FakeScreen(scene))
     click(request, scene, FIRST, painted(RED))
     click(request, scene, SECOND, painted(BLUE))
 
-    back = click(request, scene, FIRST, painted((128, 128, 128)))
+    back = click(request, scene, FIRST, painted(GRAY))
 
     image, row = decoded(back), back.height + clicktrail.CAPTION_HEIGHT + 20
     assert back.has_trail and image.height > back.height
-    assert is_like(image.getpixel((30, row)), RED)
-    assert is_like(image.getpixel((30 + clicktrail.TILE_SIZE[0] + clicktrail.GAP, row)), BLUE)
+    assert is_like(image.getpixel((30, row)), BLUE)
+    assert is_like(image.getpixel((30 + clicktrail.TILE_SIZE[0] + clicktrail.GAP, row)), RED)
     assert f"{back.width} points wide and {back.height} high" in back.note() and clicktrail.is_told([back.note()])
+
+
+def test_what_a_place_shows_again_is_not_sent_twice() -> None:
+    scene = Scene(snapshot())
+    request = request_for(FakeScreen(scene))
+    click(request, scene, FIRST, painted(RED))
+
+    again = click(request, scene, FIRST, painted(RED))
+
+    assert not again.has_trail and decoded(again).height == again.height
 
 
 def test_two_clicks_before_one_picture_are_both_kept() -> None:
@@ -65,10 +75,14 @@ def test_two_clicks_before_one_picture_are_both_kept() -> None:
     first = taken(request, scene.snapshot)
     for x, y in (FIRST, SECOND, FIRST):
         request.remember_click(scene.snapshot, first, clickmark.for_action(parse_line(f"press #1 {x} {y}")))
+    request.for_planner(scene.snapshot, taken(request, scene.snapshot))
+    scene.image = painted(BLUE)
 
     shown = request.for_planner(scene.snapshot, taken(request, scene.snapshot))
 
-    assert shown.has_trail and decoded(shown).height > shown.height
+    row = shown.height + clicktrail.CAPTION_HEIGHT + 20
+    second = 30 + clicktrail.TILE_SIZE[0] + clicktrail.GAP
+    assert shown.has_trail and all(is_like(decoded(shown).getpixel((x, row)), GRAY) for x in (30, second))
 
 
 def test_another_document_forgets_the_places_clicked_before() -> None:
