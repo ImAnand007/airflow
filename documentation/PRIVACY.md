@@ -123,7 +123,8 @@ text or result to disk.
 When the planner is enabled by consent (see above), each request is text. A picture of the screen
 is included when looking is on (see "Looking at the screen"; on by default), `cloud_sees` is
 `content`, and the selected planner is a vision-capable API or gateway planner. The subscription
-CLI planners (`claude` and `chatgpt`) are text-only, and a local planner never receives a picture.
+CLI planners (`claude` and `chatgpt`) are text-only. A planner on a server of this Mac can be given the picture
+too when its model reads one, and that picture does not leave the Mac.
 The `cloud_sees` setting in `data/fast.yaml` controls how much of the window is described, and this
 section says what each value sends. In `cloud_sees: controls`, no picture is sent even if looking is
 enabled. With cloud planning enabled, looking on and `cloud_sees: content`, a supported
@@ -196,8 +197,8 @@ cropped to the page's drawing surface or the whole window in front, scaled to on
 and marked with rulers and a faint grid; it is not blurred or redacted inside. It goes to the same
 provider as the rest of the request, and the allowance is one picture per turn, shared with sight
 drafts, up to 16 per request or a long task's own turn count. The exact app, window and document are
-verified, and a picture is checked again against a fresh read before it is sent. A local planner and
-`cloud_sees: controls` never receive a picture.
+verified, and a picture is checked again against a fresh read before it is sent. With
+`cloud_sees: controls` no planner receives a picture.
 
 While `look.strict` is false as shipped, the capture-level privacy gates are suspended: a read that
 holds protected fields, card-like numbers or sensitive phrases no longer blocks the capture, and the

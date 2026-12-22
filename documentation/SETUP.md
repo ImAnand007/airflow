@@ -378,7 +378,7 @@ rejects it. With `look.strict: false` (the shipped setting) the
 sensitive content check and the pixel text check do not block that picture, so text visible only
 in the pixels can leave the Mac. Setting
 `look.strict: true` in `data/fast.yaml` restores those gates. Subscription programs (`claude` and `chatgpt`) are
-text-only, and a local planner never receives a picture. The exact window, process and document
+text-only, and the picture a planner on a server of this Mac may be given stays on the Mac. The exact window, process and document
 are verified before a capture and again before it is sent. Execution and risk classification stay
 local; `runtime/safety.py` decides risky effects. See [PRIVACY.md](PRIVACY.md) for the exact egress
 rules and [INTELLIGENCE.md](INTELLIGENCE.md) for accounts and budgets.
