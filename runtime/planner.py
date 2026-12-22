@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING
 
 import httpx
 
-from . import environment, local_endpoint, localrequest, model_options, retrying, unsettled
+from . import environment, local_endpoint, localrequest, model_options, retrying, streamend, unsettled
 from .actions import Action
 from .axtree import Snapshot
 from .completions import CUT_REPLY, ReplyCut, StreamFailure, actions_from_stream
@@ -265,18 +265,17 @@ class ChatBrain:
         t0 = time.perf_counter()
         trace = Trace.start(body["messages"])
         try:
-            with self.http.stream("POST", self.base_url + "/chat/completions", json=body, headers=headers) as response:
-                if response.status_code != 200:
-                    response.read()          # the retry reads its reason once the stream is closed
-                    raise retrying.Refused(response, body)
+            exchange = self.http.stream("POST", self.base_url + "/chat/completions", json=body, headers=headers)
+            with streamend.opened(exchange, call) as lines:
+                if lines.response.status_code != 200:
+                    lines.response.read()          # the retry reads its reason once the stream is closed
+                    raise retrying.Refused(lines.response, body)
                 if attempt.dropped_picture:
                     model_options.remember_text_only(self.provider, call.model)
                 if attempt.remembers_reasoning:
                     model_options.remember_rejects_disabled_reasoning(self.provider, call.model, self.reasoning_memory)
-                lines = response.iter_lines()
-                if self.guard is not None:
-                    lines = guarded_lines(lines, self.guard)
-                yield from actions_from_stream(lines, call, t0)
+                heard = lines if self.guard is None else guarded_lines(lines, self.guard)
+                yield from actions_from_stream(heard, call, t0)
         except StreamFailure as failure:
             raise retrying.stream_error(failure, f"{self.provider} stream failed") from None
         except httpx.HTTPError as error:
