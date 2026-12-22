@@ -69,6 +69,7 @@ class Performed:
     appeared: tuple[str, ...] = ()           # controls on the next read that were not on the one before
     state: str = ""                          # "on" or "off" once it ran, for a control that holds a state
     is_aside: bool = False                   # it only closed a window that was open before the task reached the app
+    has_closed_a_menu: bool = False          # it ran on an open menu, which is not there on the next read
 
 
 @dataclass(frozen=True)

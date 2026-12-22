@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from dataclasses import dataclass
+
 from ..actions import Action
 from ..snapshot import Snapshot
 from ..world import controls
@@ -9,16 +11,35 @@ ENTRY_SEPARATOR = "   -> "
 NO_EFFECT_MARK = ENTRY_SEPARATOR + "done, but nothing on screen changed"
 TOLD_VERBS = frozenset(("press", "open", "menu", "drag", "key"))
 MAX_NEWS_CHARACTERS = 200
+CLOSED = "the menu closed"
+CHOSEN = "chosen, and the menu closed: choosing it again does it twice"
 
 
-def tell_effect(history: list[str], entry: int | None, action: Action | None, before: Snapshot | None,
-                after: Snapshot) -> None:
+@dataclass(frozen=True)
+class Ran:
+    action: Action | None = None
+    before: Snapshot | None = None
+    behind: Snapshot | None = None        # the last read with no menu open: what one that closes shows again is no news
+
+    def then(self, action: Action, snapshot: Snapshot | None) -> Ran:
+        """The next step that ran, with the read it ran on."""
+        is_plain = snapshot is not None and not snapshot.context_menu
+
+        return Ran(action, snapshot, snapshot if is_plain else self.behind)
+
+
+def tell_effect(history: list[str], entry: int | None, ran: Ran, after: Snapshot) -> None:
     """Say on the entry of a step the state it left its control in and what it brought up: later screens no longer do."""
+    action, before = ran.action, ran.before
     if entry is None or action is None or before is None or action.verb not in TOLD_VERBS:
         return
 
     app = (before.app or {}).get("bundle_id") or ""
-    seen = controls.witnessed(Performed(controls.described(action, before), app, ""), before, after)
+    if before.context_menu and not after.context_menu:
+        history[entry] += f"{ENTRY_SEPARATOR}{CHOSEN if action.verb == 'press' else CLOSED}"
+        before = ran.behind or before
+
+    seen = controls.witnessed(Performed(controls.described(action, ran.before), app, ""), before, after)
     news = " ".join(", ".join((*seen.appeared, *(text for text in after.texts if text not in before.texts))).split())
     if seen.state:
         history[entry] += f"{ENTRY_SEPARATOR}now {seen.state}"

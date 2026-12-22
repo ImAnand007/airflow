@@ -6,7 +6,7 @@ import pytest
 
 from runtime.actions import parse_line
 from runtime.historyprivacy import safe_controls_line
-from runtime.progress.effectmark import MAX_NEWS_CHARACTERS
+from runtime.progress.effectmark import CHOSEN, CLOSED, MAX_NEWS_CHARACTERS
 from runtime.progress.tracker import Progress
 from runtime.session_types import Report
 from runtime.snapshot import Element, Snapshot
@@ -74,3 +74,41 @@ def test_a_password_field_is_not_told() -> None:
 
 def test_a_planner_that_only_sees_controls_is_not_told() -> None:
     assert safe_controls_line('press #2   -> brought up: row "ticket.pdf"') == "press #2"
+
+
+RENAME = Element(9, "AXMenuItem", "menuitem", "Rename", handle="rename")
+MENU = replace(screen(RENAME), context_menu=True)
+
+
+def told_after_a_menu(line: str, after: Snapshot) -> str:
+    """The history entry of a line that ran on the menu a line before it opened over the window."""
+    history: list[str] = ["menu #2"]
+    window = screen(SUMMARY, BACK, texts=("Path",))
+    progress = Progress(Report(lang="en", transcript="rename the ticket"), history, None)
+    progress.observe(window)
+    progress.applied(parse_line("menu #2"), window, entry=0)
+    progress.observe(MENU)
+    history.append(line)
+    progress.applied(parse_line(line), MENU, entry=len(history) - 1)
+    progress.observe(after)
+
+    return next(entry for entry in history if entry.startswith(line))
+
+
+def test_a_menu_that_closes_does_not_bring_up_the_window_it_was_over() -> None:
+    window = screen(SUMMARY, BACK, texts=("Path",))
+
+    assert told_after_a_menu("key escape", window) == f"key escape   -> {CLOSED}"
+
+
+def test_an_item_of_a_menu_is_told_as_chosen_with_what_is_new_since_before_the_menu() -> None:
+    name = Element(3, "AXTextField", "textfield", "New name", handle="name")
+
+    assert told_after_a_menu("press #9", screen(SUMMARY, BACK, name, texts=("Path",))) == (
+        f'press #9   -> {CHOSEN}   -> brought up: textfield "New name"')
+
+
+def test_an_item_that_opens_a_menu_of_its_own_is_not_told_as_chosen() -> None:
+    more = replace(MENU, elements=[RENAME, replace(RENAME, id=10, label="Rename all", handle="all")])
+
+    assert told_after_a_menu("press #9", more) == 'press #9   -> brought up: menuitem "Rename all"'

@@ -8,6 +8,7 @@ from threading import Thread
 from typing import TYPE_CHECKING
 
 from ..actions import Action
+from ..progress.effectmark import CHOSEN, ENTRY_SEPARATOR
 from ..result import DONE, FAILED, STOPPED, Result
 from . import match
 from .again import repetition
@@ -169,7 +170,8 @@ class Course:
             self.report.actions.append(self._entry(line, outcome.result))
             self.history.append(f"{line.line()}   -> {outcome.result.status}: {outcome.result.detail}")
         else:
-            self.history.append(line.line())
+            is_chosen = bool(outcome.steps) and outcome.steps[-1].has_closed_a_menu
+            self.history.append(line.line() + (f"{ENTRY_SEPARATOR}{CHOSEN}" if is_chosen else ""))
         self.report.stopped = outcome.result.status == STOPPED
         if self.report.ms_to_first_action is None and outcome.steps:
             self.report.ms_to_first_action = self.elapsed_ms()

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import pytest
 
+from runtime.progress.effectmark import CHOSEN
 from runtime.snapshot import Element, Snapshot
 from tests.support.longtask_fakes import BoardSession, Planner
 
@@ -45,6 +46,14 @@ def test_an_item_that_the_menu_has_is_pressed_in_the_same_round() -> None:
 
     assert session.ex.ran == ["menu #1", "press #12"]
     assert len(planner.turns) == 1
+
+
+def test_an_item_pressed_in_the_round_of_its_menu_is_told_as_chosen() -> None:
+    planner = Planner(['menu #1\npress menuitem "Rename"', "done"])
+
+    MenuSession(planner).handle("rename it", "en")
+
+    assert planner.turns[1]["history"][-1] == f'press menuitem "Rename"   -> {CHOSEN}'
 
 
 @pytest.mark.parametrize("line", ['press menuitem "Move"', 'press button "Control 2"', 'run "rename"'])

@@ -12,7 +12,7 @@ from ..look import Picture, always
 from ..rows import is_forward_scroll
 from . import edits, readouts, waiting
 from .cycles import CYCLE, PlaceClicks, repeated_cycle
-from .effectmark import mark_no_effect, tell_effect, unmark_no_effect
+from .effectmark import Ran, mark_no_effect, tell_effect, unmark_no_effect
 from .fingerprint import screen_fingerprint
 from .goals import Goal, Outcome, is_rejected
 from .identity import Identities, readback_origin
@@ -33,7 +33,7 @@ class Progress:
         self.reached = self.judge_objection_standing = False
         self.current: Screen | None = None
         self._last = self._unseen = None     # the step to judge, and the one read whose picture is still to come
-        self._ran: tuple[Action | None, Snapshot | None] = (None, None)
+        self._ran = Ran()
         self.gesture: Gesture | None = None
         self._entry = self._marked = None
         self._origin: Screen | None = None
@@ -162,7 +162,7 @@ class Progress:
             self._feedback, self._no_effect_run = REJECTED, 0
         elif change:
             unmark_no_effect(self.history, self._marked)
-            tell_effect(self.history, self._marked if entry is None else entry, *self._ran, snapshot)
+            tell_effect(self.history, self._marked if entry is None else entry, self._ran, snapshot)
             self._marked, self._feedback = None, ""
             self._challenged = False
             self._no_effect_run = 0
@@ -229,7 +229,7 @@ class Progress:
         self.gesture = detail.surface.gesture(action) if detail else None
         self._origin = self.current if self.gesture else None
         self._follows_unseen = self._last is not None       # the step before waits for a picture to be judged
-        self._last, self._entry, self._ran = action, entry, (action, snapshot)
+        self._last, self._entry, self._ran = action, entry, self._ran.then(action, snapshot)
         self._marked, self._goal_reminders = None, 0
         self._attempts.append((self._identities.action(action, snapshot), self._fingerprint()))
         self._clicks.add(action, snapshot, self._fingerprint())

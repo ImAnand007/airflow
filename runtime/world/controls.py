@@ -142,7 +142,11 @@ def witnessed(step: Performed, before: Snapshot, after: Snapshot) -> Performed:
     if step.action.verb in CHANGES_APP:
         return replace(step, app=bundle or step.app, app_name=str(app.get("name") or step.app_name), appeared=news)
 
-    return replace(step, appeared=news, state=_state_left(step, before, after)) if bundle == step.app else step
+    if bundle != step.app:
+        return step
+
+    return replace(step, appeared=news, state=_state_left(step, before, after),
+                   has_closed_a_menu=before.context_menu and not after.context_menu)
 
 
 def appeared(before: Snapshot, after: Snapshot) -> tuple[str, ...]:
