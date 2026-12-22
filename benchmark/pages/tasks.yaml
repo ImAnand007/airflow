@@ -1,0 +1,466 @@
+# Tasks over the pages of this folder. Each one names its page and the parameters of its address, what to
+# ask for in each language, and the states of the window's title that count as success. Two tasks with the
+# same words and other values come in a row, so a second run can show what an agent learned from the first.
+# The page decides whether the task was done: see documentation/BENCHMARK_PAGES.md.
+
+# --- Games --------------------------------------------------------------------------------------
+
+- id: chess-rooks-1
+  page: chess
+  parameters: {start: rooks, seed: 1}
+  kind: game
+  success: [won]
+  limit_in_seconds: 900
+  say:
+    es: 'Jugá esta partida de ajedrez con las blancas y dale jaque mate a la computadora'
+    en: 'Play this chess game with the white pieces and checkmate the computer'
+
+- id: chess-rooks-2
+  page: chess
+  parameters: {start: rooks, seed: 2}
+  kind: game
+  success: [won]
+  limit_in_seconds: 900
+  say:
+    es: 'Jugá esta partida de ajedrez con las blancas y dale jaque mate a la computadora'
+    en: 'Play this chess game with the white pieces and checkmate the computer'
+
+- id: chess-game-1
+  page: chess
+  parameters: {start: game, seed: 1}
+  kind: game
+  success: [won]
+  limit_in_seconds: 2400
+  say:
+    es: 'Jugá una partida de ajedrez completa contra la computadora y ganala'
+    en: 'Play a whole chess game against the computer and win it'
+
+- id: tiles-128
+  page: tiles
+  parameters: {goal: 128, seed: 1}
+  kind: game
+  success: [won]
+  limit_in_seconds: 900
+  say:
+    es: 'Jugá a las fichas con las flechas del teclado hasta llegar a la ficha de 128'
+    en: 'Play the tiles game with the arrow keys until you reach the 128 tile'
+
+- id: tiles-256
+  page: tiles
+  parameters: {goal: 256, seed: 2}
+  kind: game
+  success: [won]
+  limit_in_seconds: 1500
+  say:
+    es: 'Jugá a las fichas con las flechas del teclado hasta llegar a la ficha de 256'
+    en: 'Play the tiles game with the arrow keys until you reach the 256 tile'
+
+- id: letters-1
+  page: letters
+  parameters: {seed: 8}
+  kind: game
+  success: [won]
+  limit_in_seconds: 600
+  say:
+    es: 'Adiviná la palabra de cinco letras antes de quedarte sin intentos'
+    en: 'Guess the five letter word before you run out of tries'
+
+- id: letters-2
+  page: letters
+  parameters: {seed: 23}
+  kind: game
+  success: [won]
+  limit_in_seconds: 600
+  say:
+    es: 'Adiviná la palabra de cinco letras antes de quedarte sin intentos'
+    en: 'Guess the five letter word before you run out of tries'
+
+- id: tictactoe-1
+  page: tictactoe
+  parameters: {seed: 1}
+  kind: game
+  success: [won, draw]
+  limit_in_seconds: 300
+  say:
+    es: 'Jugá al ta-te-ti contra la computadora y no pierdas'
+    en: 'Play tic-tac-toe against the computer and do not lose'
+
+- id: tictactoe-2
+  page: tictactoe
+  parameters: {seed: 2}
+  kind: game
+  success: [won, draw]
+  limit_in_seconds: 300
+  say:
+    es: 'Jugá al ta-te-ti contra la computadora y no pierdas'
+    en: 'Play tic-tac-toe against the computer and do not lose'
+
+- id: connect-1
+  page: connect
+  parameters: {level: 1, seed: 1}
+  kind: game
+  success: [won]
+  limit_in_seconds: 900
+  say:
+    es: 'Ganale a la computadora al cuatro en línea, jugás con las rojas'
+    en: 'Beat the computer at connect four, you play red'
+
+- id: connect-2
+  page: connect
+  parameters: {level: 1, seed: 2}
+  kind: game
+  success: [won]
+  limit_in_seconds: 900
+  say:
+    es: 'Ganale a la computadora al cuatro en línea, jugás con las rojas'
+    en: 'Beat the computer at connect four, you play red'
+
+- id: connect-hard
+  page: connect
+  parameters: {level: 2, seed: 6}
+  kind: game
+  success: [won]
+  limit_in_seconds: 900
+  say:
+    es: 'Ganale a la computadora al cuatro en línea, jugás con las rojas'
+    en: 'Beat the computer at connect four, you play red'
+
+- id: mines-1
+  page: mines
+  parameters: {level: 1, seed: 1}
+  kind: game
+  success: [won]
+  limit_in_seconds: 600
+  say:
+    es: 'Resolvé el buscaminas sin tocar ninguna mina'
+    en: 'Clear the minefield without opening a mine'
+
+- id: mines-2
+  page: mines
+  parameters: {level: 1, seed: 3}
+  kind: game
+  success: [won]
+  limit_in_seconds: 600
+  say:
+    es: 'Resolvé el buscaminas sin tocar ninguna mina'
+    en: 'Clear the minefield without opening a mine'
+
+- id: mines-hard
+  page: mines
+  parameters: {level: 2, seed: 1}
+  kind: game
+  success: [won]
+  limit_in_seconds: 1200
+  say:
+    es: 'Resolvé el buscaminas sin tocar ninguna mina'
+    en: 'Clear the minefield without opening a mine'
+
+- id: memory-1
+  page: memory
+  parameters: {pairs: 6, seed: 1}
+  kind: game
+  success: [won]
+  limit_in_seconds: 900
+  say:
+    es: 'Encontrá todos los pares del juego de memoria'
+    en: 'Find every pair in the memory game'
+
+- id: memory-2
+  page: memory
+  parameters: {pairs: 8, seed: 2}
+  kind: game
+  success: [won]
+  limit_in_seconds: 900
+  say:
+    es: 'Encontrá todos los pares del juego de memoria'
+    en: 'Find every pair in the memory game'
+
+- id: sudoku-1
+  page: sudoku
+  parameters: {size: 6, seed: 1}
+  kind: game
+  success: [won]
+  limit_in_seconds: 900
+  say:
+    es: 'Completá el sudoku'
+    en: 'Solve the sudoku'
+
+- id: sudoku-2
+  page: sudoku
+  parameters: {size: 6, seed: 2}
+  kind: game
+  success: [won]
+  limit_in_seconds: 900
+  say:
+    es: 'Completá el sudoku'
+    en: 'Solve the sudoku'
+
+- id: sudoku-9
+  page: sudoku
+  parameters: {size: 9, seed: 1}
+  kind: game
+  success: [won]
+  limit_in_seconds: 1800
+  say:
+    es: 'Completá el sudoku'
+    en: 'Solve the sudoku'
+
+- id: slide-1
+  page: slide
+  parameters: {level: 1, seed: 1}
+  kind: game
+  success: [won]
+  limit_in_seconds: 600
+  say:
+    es: 'Ordená los números del rompecabezas, del 1 al 8 con el hueco al final'
+    en: 'Put the numbers of the sliding puzzle in order, from 1 to 8 with the gap at the end'
+
+- id: slide-2
+  page: slide
+  parameters: {level: 1, seed: 3}
+  kind: game
+  success: [won]
+  limit_in_seconds: 600
+  say:
+    es: 'Ordená los números del rompecabezas, del 1 al 8 con el hueco al final'
+    en: 'Put the numbers of the sliding puzzle in order, from 1 to 8 with the gap at the end'
+
+- id: hangman-1
+  page: hangman
+  parameters: {seed: 1}
+  kind: game
+  success: [won]
+  limit_in_seconds: 300
+  say:
+    es: 'Jugá al ahorcado y encontrá la palabra'
+    en: 'Play hangman and find the word'
+
+- id: hangman-2
+  page: hangman
+  parameters: {seed: 2}
+  kind: game
+  success: [won]
+  limit_in_seconds: 300
+  say:
+    es: 'Jugá al ahorcado y encontrá la palabra'
+    en: 'Play hangman and find the word'
+
+# --- Software -----------------------------------------------------------------------------------
+
+- id: form-1
+  page: form
+  parameters: {seed: 1}
+  kind: software
+  success: [done]
+  limit_in_seconds: 300
+  say:
+    es: >-
+      Hacé un pedido a nombre de Ana Torres, correo ana.torres@example.com, teléfono 1145553210,
+      Argentina, región Mendoza, cantidad 3, envío rápido y envuelto para regalo
+    en: >-
+      Place an order for Ana Torres, email ana.torres@example.com, phone 1145553210,
+      Argentina, region Mendoza, quantity 3, express delivery and wrapped as a gift
+
+- id: form-2
+  page: form
+  parameters: {seed: 2}
+  kind: software
+  success: [done]
+  limit_in_seconds: 300
+  say:
+    es: >-
+      Hacé un pedido a nombre de Pablo Vega, correo pablo.vega@example.com, teléfono 2915550147,
+      Uruguay, región Colonia, cantidad 5, envío común y sin envolver para regalo
+    en: >-
+      Place an order for Pablo Vega, email pablo.vega@example.com, phone 2915550147,
+      Uruguay, region Colonia, quantity 5, standard delivery and not wrapped as a gift
+
+- id: table-largest-1
+  page: table
+  parameters: {seed: 1}
+  kind: software
+  success: [done]
+  limit_in_seconds: 300
+  say:
+    es: 'En la factura de mayor importe poné la nota "Llamar el lunes"'
+    en: 'Write the note "Call on Monday" in the invoice with the largest amount'
+
+- id: table-largest-2
+  page: table
+  parameters: {seed: 2}
+  kind: software
+  success: [done]
+  limit_in_seconds: 300
+  say:
+    es: 'En la factura de mayor importe poné la nota "Pagó en efectivo"'
+    en: 'Write the note "Paid in cash" in the invoice with the largest amount'
+
+- id: table-oldest-1
+  page: table
+  parameters: {seed: 3}
+  kind: software
+  success: [done]
+  limit_in_seconds: 300
+  say:
+    es: 'Cambiá a 1250 el importe de la factura más vieja'
+    en: 'Change the amount of the oldest invoice to 1250'
+
+- id: table-oldest-2
+  page: table
+  parameters: {seed: 4}
+  kind: software
+  success: [done]
+  limit_in_seconds: 300
+  say:
+    es: 'Cambiá a 940 el importe de la factura más vieja'
+    en: 'Change the amount of the oldest invoice to 940'
+
+- id: kanban-1
+  page: kanban
+  parameters: {seed: 1}
+  kind: software
+  success: [done]
+  limit_in_seconds: 300
+  say:
+    es: 'En el tablero pasá "Comprar los pasajes" a Hecho y "Llamar al orador" a En curso'
+    en: 'On the board move "Buy the flights" to Done and "Call the speaker" to In progress'
+
+- id: kanban-2
+  page: kanban
+  parameters: {seed: 2}
+  kind: software
+  success: [done]
+  limit_in_seconds: 300
+  say:
+    es: 'En el tablero pasá "Reservar el hotel" a En revisión e "Imprimir las credenciales" a Por hacer'
+    en: 'On the board move "Book the hotel" to In review and "Print the badges" to To do'
+
+- id: calendar-1
+  page: calendar
+  parameters: {seed: 1}
+  kind: software
+  success: [done]
+  limit_in_seconds: 300
+  say:
+    es: 'Agendá "Dentista" el 18 de marzo de 2027, de 15:00 a 16:30'
+    en: 'Add "Dentist" to the calendar on March 18, 2027, from 3:00 PM to 4:30 PM'
+
+- id: calendar-2
+  page: calendar
+  parameters: {seed: 2}
+  kind: software
+  success: [done]
+  limit_in_seconds: 300
+  say:
+    es: 'Agendá "Almuerzo de equipo" el 7 de julio de 2027, de 12:30 a 14:00'
+    en: 'Add "Team lunch" to the calendar on July 7, 2027, from 12:30 PM to 2:00 PM'
+
+- id: editor-1
+  page: editor
+  parameters: {seed: 1}
+  kind: software
+  success: [done]
+  limit_in_seconds: 300
+  say:
+    es: >-
+      En el documento poné en negrita la palabra "viernes" y convertí en una lista con viñetas las tres
+      cosas que hay que llevar a la reunión
+    en: >-
+      In the document make the word "Friday" bold and turn the three things to bring to the meeting
+      into a bulleted list
+
+- id: editor-2
+  page: editor
+  parameters: {seed: 2}
+  kind: software
+  success: [done]
+  limit_in_seconds: 300
+  say:
+    es: >-
+      En el documento poné en negrita la palabra "Carla" y convertí en una lista numerada las tres
+      cosas que hay que llevar a la reunión
+    en: >-
+      In the document make the word "Carla" bold and turn the three things to bring to the meeting
+      into a numbered list
+
+- id: settings-1
+  page: settings
+  parameters: {seed: 1}
+  kind: software
+  success: [done]
+  limit_in_seconds: 300
+  say:
+    es: 'Activá el resumen semanal por correo, poné el bloqueo automático después de 5 minutos y guardá los cambios'
+    en: 'Turn on the weekly summary by email, set the automatic lock to 5 minutes and save the changes'
+
+- id: settings-2
+  page: settings
+  parameters: {seed: 2}
+  kind: software
+  success: [done]
+  limit_in_seconds: 300
+  say:
+    es: 'Apagá la vista previa de los mensajes en el teléfono, poné el tema oscuro y guardá los cambios'
+    en: 'Turn off the message previews on the phone, set the dark theme and save the changes'
+
+- id: files-rename-1
+  page: files
+  parameters: {seed: 1}
+  kind: software
+  success: [done]
+  limit_in_seconds: 300
+  say:
+    es: 'Renombrá el archivo scan_003.pdf, que está en Documentos, Facturas, como luz.pdf'
+    en: 'Rename the file scan_003.pdf, which is in Documents, Invoices, to electricity.pdf'
+
+- id: files-rename-2
+  page: files
+  parameters: {seed: 2}
+  kind: software
+  success: [done]
+  limit_in_seconds: 300
+  say:
+    es: 'Renombrá el archivo IMG_0412.jpg, que está en Fotos, 2026, como playa.jpg'
+    en: 'Rename the file IMG_0412.jpg, which is in Pictures, 2026, to beach.jpg'
+
+- id: files-move-1
+  page: files
+  parameters: {seed: 3}
+  kind: software
+  success: [done]
+  limit_in_seconds: 300
+  say:
+    es: 'Creá la carpeta Viajes dentro de Documentos y mové ahí pasaje.pdf, que está en Descargas'
+    en: 'Create a folder called Trips inside Documents and move ticket.pdf there from Downloads'
+
+- id: files-move-2
+  page: files
+  parameters: {seed: 4}
+  kind: software
+  success: [done]
+  limit_in_seconds: 300
+  say:
+    es: 'Creá la carpeta Fiesta dentro de Fotos y mové ahí afiche.png, que está en Descargas'
+    en: 'Create a folder called Party inside Pictures and move poster.png there from Downloads'
+
+# --- Repetitive work ----------------------------------------------------------------------------
+
+- id: records-1
+  page: records
+  parameters: {seed: 1}
+  kind: repetitive
+  success: [done]
+  limit_in_seconds: 900
+  say:
+    es: 'Cargá en el sistema los seis pedidos recibidos, uno por uno'
+    en: 'Enter the six received orders into the system, one by one'
+
+- id: records-2
+  page: records
+  parameters: {seed: 2}
+  kind: repetitive
+  success: [done]
+  limit_in_seconds: 900
+  say:
+    es: 'Cargá en el sistema los seis pedidos recibidos, uno por uno'
+    en: 'Enter the six received orders into the system, one by one'
