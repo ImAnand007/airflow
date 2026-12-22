@@ -74,7 +74,7 @@ def _automatic_family(account: str, choices: tuple[str, ...]) -> tuple[str, ...]
         return choices[:2]
 
     if account == "vercel":
-        return tuple(model for model in choices if model.startswith("google/"))
+        return tuple(model for model in choices if model.startswith("google/gemini-"))
 
     return choices
 
