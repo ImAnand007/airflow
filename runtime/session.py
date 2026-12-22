@@ -17,7 +17,7 @@ from . import target as command_target
 from .privatelog import MAX_LOG_BYTES as MAX_LOG_BYTES, append_jsonl as append_jsonl
 from .actions import TREE_CHANGING
 from .answerrequest import AnswerRequest
-from .chain import ends_for_closed_window, repeat_key
+from .chain import already_held, ends_for_closed_window, repeat_key
 from .closing import Closing, close_report, nothing_came
 from .escalation import Escalation, can_escalate
 from .executor import DONE, REFUSED, STALE, STOPPED, Executor
@@ -483,7 +483,8 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
                     rep.stale_kept += int(checked is not snap)
                     self.generation += int(checked is not snap)     # the rest of the reply names the older numbers
                     action, snap = located(action, snap, checked), checked
-                    res = self.ex.run(action, snap, lang)
+                    held_result = already_held(action, snap)
+                    res = held_result or self.ex.run(action, snap, lang)
                     self._keep_step(action, snap, res)
                     if pictures is not None:
                         if surface.is_web_document(snap):     # a page draws without its browser reporting a change
@@ -510,11 +511,8 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
                     from .actiontiming import is_effective_action
                     if rep.ms_to_first_action is None and is_effective_action(res.status, action.verb):
                         rep.ms_to_first_action = round((now - t0 - res.ms / 1e3) * 1e3, 1)
-                    if res.status == STOPPED:
-                        rep.stopped = True
-                        break
-                    if res.status == REFUSED:
-                        rep.refused = True                    # the user said no: the request ends here
+                    if res.status in (STOPPED, REFUSED):      # the user said no: the request ends here
+                        rep.stopped, rep.refused = res.status == STOPPED, res.status == REFUSED
                         break
                     if res.detail == command_target.WINDOW_CLOSED:
                         rep.stopped, rep.error = True, res.detail
@@ -533,6 +531,8 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
                     projection.append_result(entry, completed)
                     previous = key
                     replan = replan or single_action
+                    if held_result is not None:
+                        continue
                     if action.verb in TREE_CHANGING or action.verb in ('type', 'focus'):
                         picture_available = False
                     budget.reset_waits()

@@ -7,6 +7,7 @@ from . import target as command_target
 from .actions import Action
 from .binding import is_same_title
 from .liveapps import same_app_path
+from .result import DONE, Result
 from .revision import is_same_one
 from .snapshot import Element, Snapshot
 from .surface import SURFACE_KIND
@@ -16,6 +17,7 @@ if TYPE_CHECKING:
 
 
 STALE_CHAIN = "the destination changed before the next action"
+HAS_KEYBOARD = "it already has the keyboard"
 ACTS_ON_NOTHING = frozenset({"wait", "answer", "done"})
 
 
@@ -23,6 +25,15 @@ def repeat_key(action: Action, label: str | None) -> tuple:
     """Identify a line for the repeat guard: its verb, what it touches and what it does there."""
     return (action.verb, label, action.text, action.shape, action.start, action.end, action.dx, action.dy,
             action.target2, action.opens_in_new_tab)
+
+
+def already_held(action: Action, snapshot: Snapshot) -> Result | None:
+    """The answer to a line whose effect the screen already shows: a focus on the one control with the keyboard."""
+    focused = [element.id for element in snapshot.elements if element.focused]
+    if action.verb != "focus" or focused != [action.target]:
+        return None
+
+    return Result(DONE, action.line(), HAS_KEYBOARD)
 
 
 def ends_for_closed_window(report: Report) -> bool:

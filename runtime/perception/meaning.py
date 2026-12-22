@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING
 from ..actions import Action
 from ..clipboard_shortcuts import normalized_keys
 from ..consent import selected_rows
+from ..progress.edits import TOGGLES
 from ..revision import is_same_one, is_same_window
 from ..safety import classify, is_erase
 from ..snapshot import Element, Snapshot
@@ -16,7 +17,8 @@ if TYPE_CHECKING:
     from ..desktopstate.guard import StructuralGuard, StructuralReads
 
 MAX_READS = 4
-KEYBOARD_VERBS = frozenset({"key", "type", "save", "select_text"})
+SELECTING_VERBS = frozenset({"select", "select_text"})
+KEYBOARD_VERBS = SELECTING_VERBS | {"key", "type", "save", "copy"}
 CONTROL_VERBS = frozenset({"press", "open", "menu", "focus", "type", "select_text"})
 READ_ERRORS = (AttributeError, OSError, RuntimeError, TypeError, ValueError)
 
@@ -27,7 +29,7 @@ class Recheck:
     reads: StructuralReads | None
     read: Callable[[], Snapshot]
     stopped: Callable[[], bool]
-    last_verb: str = ""       # the step of this same reply that ran just before, whose effect may still be arriving
+    last: Action | None = None     # the step of this same reply that ran just before, whose effect may still be arriving
 
     def settled(self, action: Action, snapshot: Snapshot) -> Snapshot | None:
         """Read again until the action means the same on two reads in a row, or None when it no longer does."""
@@ -37,12 +39,12 @@ class Recheck:
                 fresh = self.read()
             except READ_ERRORS:
                 return None
-            if self.stopped() or not _still_applies(action, snapshot, fresh, self.last_verb):
+            if self.stopped() or not _still_applies(action, snapshot, fresh, self.last):
                 return None
 
             self.guard.arm(fresh, self.reads)
-            is_quiet = not self.last_verb and self.guard.rejection() in ("", "content")
-            if (number or is_quiet) and _still_applies(action, previous, fresh, ""):
+            is_quiet = self.last is None and self.guard.rejection() in ("", "content")
+            if (number or is_quiet) and _still_applies(action, previous, fresh, None):
                 return fresh
             previous = fresh
 
@@ -59,16 +61,27 @@ def located(action: Action, before: Snapshot, after: Snapshot) -> Action:
     return replace(action, target=found[0]) if len(found) == 1 else action
 
 
-def _still_applies(action: Action, before: Snapshot, after: Snapshot, last_verb: str) -> bool:
+def _still_applies(action: Action, before: Snapshot, after: Snapshot, last: Action | None) -> bool:
     if not _is_plain(action, before) or not _is_plain(located(action, before, after), after) or not _has_app(before, after):
         return False
     if action.target is None and before.is_windowless:
         return action.verb == "key" and after.is_windowless
-    if action.target is None and last_verb:
-        return _is_same_field(before, after) if last_verb == "type" or _presses_enter(action) else True
+    if last is not None and last.verb in SELECTING_VERBS:
+        before = _with_words_selected(last, before, after)
+    elif action.target is None and last is not None:
+        return _is_same_field(before, after) if last.verb == "type" or _presses_enter(action) else True
 
     return _is_same_place(before, after) and (
         _is_same_keyboard(before, after) if action.target is None else _is_same_control(action, before, after))
+
+
+def _with_words_selected(last: Action, before: Snapshot, after: Snapshot) -> Snapshot:
+    """The earlier read as selecting words leaves it: the keyboard in their text, and off a format they do not have."""
+    turned_off = {element.handle for element in after.elements if element.kind in TOGGLES and not element.selected}
+
+    return replace(before, elements=[
+        replace(element, focused=element.focused if last.target is None else element.id == last.target,
+                selected=element.selected and element.handle not in turned_off) for element in before.elements])
 
 
 def _is_plain(action: Action, snapshot: Snapshot) -> bool:

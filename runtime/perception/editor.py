@@ -95,17 +95,17 @@ def follow_up(action: Action, snapshot: Snapshot) -> Element | None:
 
 
 def names_textarea(action: Action, snapshot: Snapshot) -> bool:
-    """Whether a follow-up-shaped action refers to a native textarea control."""
+    """Whether a follow-up-shaped action refers to a native textarea control, or is an Enter in any textarea."""
     if submit.is_enter(action) or is_select_all(action):
         focused = [element for element in snapshot.elements if element.focused]
-        return len(focused) == 1 and focused[0].kind == "textarea"
+        return len(focused) == 1 and focused[0].kind == "textarea" and not (focused[0].in_web and is_select_all(action))
     if action.verb != "focus" or action.target is None:
         return False
     if isinstance(action.target, bool) or not isinstance(action.target, int) or action.target < 0:
         return False
     element = snapshot.get(action.target)
 
-    return element is not None and element.kind == "textarea"
+    return element is not None and element.kind == "textarea" and not element.in_web
 
 
 def matches(action: Action, original: Snapshot, fresh: Snapshot) -> bool | None:
