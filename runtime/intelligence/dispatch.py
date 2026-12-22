@@ -46,6 +46,7 @@ class Dispatch:
         self.sees_content = primary.sees_content
         self.last = Call()
         self.vault: Vault | None = None
+        self.origin: Snapshot | None = None
 
     def warm(self) -> None:
         """Never contact a retired account or start the fallback speculatively."""
@@ -130,7 +131,7 @@ class Dispatch:
         self._check_current(ticket)
         # Drafts can overlap. Each stream owns its own Call and vault reference.
         brain = copy(provider)
-        brain.vault = self.vault
+        brain.vault, brain.origin = self.vault, self.origin
         has_guard = hasattr(brain, "guard")
         is_local = _is_local_chat_brain(brain)
         if hasattr(brain, "log_usage"):

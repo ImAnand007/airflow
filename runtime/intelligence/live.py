@@ -90,6 +90,7 @@ class LivePlanner:
         self.provider = primary.provider
         self.sees_content = primary.sees_content
         self.vault: Vault | None = None
+        self.origin: Snapshot | None = None
         self.last = Call()
 
     def warm(self) -> None:
@@ -167,7 +168,7 @@ class LivePlanner:
                         notes: list[str] | None, conversation: Conversation | None, system: str) -> str:
         active = conversation if conversation is not None else Conversation(system)
         messages = active.ask(lang, transcript, snap, history, notes, private=not self.sees_content,
-                              values=True, vault=self.vault, cloud=True)
+                              values=True, vault=self.vault, cloud=True, origin=self.origin)
         return str(messages[-1]["content"])
 
     def _exchange(self, conversation: Conversation | None,
