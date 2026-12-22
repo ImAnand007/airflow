@@ -12,6 +12,8 @@
 #                 rejects it, the model is remembered as text only for the session.
 # account         the account name the user chooses; the vendor name when it is not given.
 #                 openrouter is the existing "key" account.
+# silence_s       optional: seconds without a single byte after which the request counts as lost and
+#                 is sent once more. Only for a vendor that keeps the stream alive while it works.
 #
 # The empty base_url of "compatible" means the user's own settings supply it (custom_base_url
 # and custom_model in the settings file, or FREEFALL_BASE_URL and FREEFALL_MODEL).
@@ -25,6 +27,7 @@ providers:
     wire: chat
     models_path: /models
     vision: unknown
+    silence_s: 15
   gemini:
     base_url: https://generativelanguage.googleapis.com/v1beta/openai
     key_env: GEMINI_API_KEY

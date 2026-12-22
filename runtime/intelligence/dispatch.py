@@ -68,11 +68,17 @@ class Dispatch:
                 yield action
             return
         except BrainError as error:
-            if yielded or error.status_code not in (402, 429) or not self.controls.backup:
+            is_quota = error.status_code in (402, 429)
+            if yielded or not (error.is_passing or is_quota and self.controls.backup):
                 raise
 
         if not self.controls.current() or (ticket and not revision.is_current(ticket)):
             raise BrainError("The request changed")
+        if not is_quota:
+            again = replace(request, conversation=self._fresh_conversation(request))
+            yield from self._attempt(self.primary, again, ticket)
+            return
+
         backup = self.controls.backup()
         if not self.sees_content and backup.sees_content:
             raise BrainError("The backup would receive additional window content")

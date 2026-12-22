@@ -13,7 +13,7 @@ from .. import local_endpoint, secrets
 from ..actions import Action, LineStream
 from ..axtree import ROOT
 from ..completions import CUT_REPLY, MAXIMUM_REPLY_CHARACTERS, ReplyCut, StreamFailure
-from ..errors import BrainError, Interrupted
+from ..errors import BrainError, Interrupted, Unanswered
 from ..interruption import guarded_lines
 from ..planner import Call, element_counts, pictured_frame, system_prompt, user_message
 from ..usage import ClaudeUsage
@@ -202,7 +202,7 @@ class AnthropicBrain:
         except StreamFailure as failure:
             raise BrainError("anthropic stream failed", failure.status_code) from None
         except httpx.HTTPError as error:
-            raise BrainError(f"anthropic: {type(error).__name__}") from None
+            raise Unanswered(f"anthropic: {type(error).__name__}") from None
         except Interrupted:
             interrupted = True
             raise

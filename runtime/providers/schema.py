@@ -17,6 +17,7 @@ class Vendor:
     wire: str
     models_path: str
     vision: str
+    silence_in_seconds: float | None = None
 
     @property
     def is_local(self) -> bool:

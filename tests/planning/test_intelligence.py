@@ -145,6 +145,40 @@ def test_only_a_quota_response_can_start_a_backup(tmp_path: Path, status: int, e
     assert backup.calls == expected
 
 
+@pytest.mark.parametrize("failure", [httpx.ReadTimeout("silent"), httpx.ConnectError("lost"), 503])
+def test_a_request_that_was_lost_before_any_line_is_sent_once_more(tmp_path: Path, failure: Exception | int) -> None:
+    path = tmp_path / "usage.sqlite3"
+    measurement = Measurement(Store(path))
+    gateway = Gateway("openrouter")
+
+    def loses_the_first(request: httpx.Request) -> httpx.Response:
+        answer = gateway.respond(request)
+        if gateway.calls > 1:
+            return answer
+        if isinstance(failure, int):
+            return httpx.Response(failure)
+        raise failure
+
+    gateway.brain.http = httpx.Client(transport=httpx.MockTransport(loses_the_first))
+    dispatch = VisualDispatch(gateway.brain, Controls(Policy(), Allowance(path), measurement, lambda: True))
+
+    assert [action.verb for action in dispatch.plan("en", "request", None, [])] == ["done"]
+    measurement.close()
+    assert gateway.calls == 2
+
+
+def test_a_request_that_is_lost_twice_is_not_sent_again(tmp_path: Path) -> None:
+    path = tmp_path / "usage.sqlite3"
+    measurement = Measurement(Store(path))
+    gateway = Gateway("openrouter", 503)
+    dispatch = VisualDispatch(gateway.brain, Controls(Policy(), Allowance(path), measurement, lambda: True))
+
+    with pytest.raises(BrainError):
+        list(dispatch.plan("en", "request", None, []))
+    measurement.close()
+    assert gateway.calls == 2
+
+
 def test_quota_after_a_partial_action_never_replays_it(tmp_path: Path) -> None:
     path = tmp_path / "usage.sqlite3"
     measurement = Measurement(Store(path))

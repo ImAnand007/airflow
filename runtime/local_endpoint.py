@@ -88,7 +88,8 @@ def local_base_url(endpoint: str, is_cloud: bool, error: Callable[[str], Excepti
     raise error(_LOCAL_ENDPOINT_ERROR)
 
 
-def make_http_client(timeout: float, is_cloud: bool, client_factory: Callable[..., httpx.Client]) -> httpx.Client:
+def make_http_client(timeout: float | httpx.Timeout, is_cloud: bool,
+                     client_factory: Callable[..., httpx.Client]) -> httpx.Client:
     """Build the planner HTTP client without environment proxies for local brains."""
     limits = httpx.Limits(keepalive_expiry=KEEPALIVE_EXPIRY_IN_SECONDS)
     if is_cloud:

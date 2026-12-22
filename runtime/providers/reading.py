@@ -12,9 +12,10 @@ from .schema import WIRES, VISION_VALUES, Quirk, Vendor
 DATA_PATH = Path(__file__).resolve().parents[2] / "data" / "providers.yaml"
 CLOUD_KEY_ENV_ERROR = "a cloud vendor needs a key name"
 LOCAL_BASE_URL_ERROR = "a local vendor needs a base_url"
+LONGEST_SILENCE_IN_SECONDS = 120
 _KEY_NAME_PATTERN = re.compile(r"[A-Z][A-Z0-9_]*\Z")
 _ENTRY_FIELDS = frozenset({"account", "base_url", "key_env", "cloud", "default_model", "wire",
-                           "models_path", "vision"})
+                           "models_path", "vision", "silence_s"})
 _QUIRK_FIELDS = frozenset({"prefixes", "rejects_temperature", "rejects_disabled_reasoning",
                            "minimum_max_tokens", "cache_system"})
 _QUIRK_REQUIRED = frozenset({"prefixes", "rejects_temperature", "rejects_disabled_reasoning",
@@ -81,6 +82,7 @@ def _parse_vendor(name: object, entry: object) -> Vendor:
         wire=_parse_wire(entry.get("wire"), name),
         models_path=_parse_models_path(entry.get("models_path"), name),
         vision=_parse_vision(entry.get("vision"), name),
+        silence_in_seconds=_parse_silence(entry.get("silence_s"), name),
     )
 
 
@@ -113,6 +115,15 @@ def _parse_base_url(raw: object, name: str, cloud: bool) -> str:
         raise ValueError(f"vendor {name!r} has an invalid base_url")
 
     return raw
+
+
+def _parse_silence(raw: object, name: str) -> float | None:
+    if raw is None:
+        return None
+    if type(raw) not in (int, float) or not 0 < raw <= LONGEST_SILENCE_IN_SECONDS:
+        raise ValueError(f"vendor {name!r} has an invalid silence_s")
+
+    return float(raw)
 
 
 def _parse_default_model(raw: object, name: str) -> str:

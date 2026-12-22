@@ -12,7 +12,7 @@ from . import environment, local_endpoint, model_options, retrying, usage
 from .actions import Action
 from .axtree import Snapshot
 from .completions import CUT_REPLY, ReplyCut, StreamFailure, actions_from_stream
-from .errors import BrainError, Interrupted
+from .errors import BrainError, Interrupted, Unanswered
 from .interruption import guarded_lines
 from .prompt import LOOK_FIRST as LOOK_FIRST, LOOK_LINE as LOOK_LINE, _read_prompt_file as _read_prompt_file
 from .prompt import system_prompt
@@ -27,7 +27,7 @@ if TYPE_CHECKING:
 
 PROVIDERS = {
     vendor.name: {"base_url": vendor.base_url, "model": vendor.default_model,
-                  "key_env": vendor.key_env, "cloud": vendor.cloud}
+                  "key_env": vendor.key_env, "cloud": vendor.cloud, "silence": vendor.silence_in_seconds}
     for vendor in provider_directory.vendors()
 }
 LATENCY_ROUTING = "latency"
@@ -91,7 +91,8 @@ class ChatBrain:
         if p["key_env"] and not self.api_key:
             raise BrainError(f"{p['key_env']} is not set")
         self.temperature, self.max_tokens = temperature, max_tokens
-        self.http = local_endpoint.make_http_client(timeout, self.cloud, httpx.Client)
+        self.http = local_endpoint.make_http_client(
+            httpx.Timeout(timeout, read=p["silence"] or timeout), self.cloud, httpx.Client)
         self.log_usage: bool = True
         self.last = Call()
         self.vault = None                # the user's own data and this utterance's secrets, when there are any
@@ -269,7 +270,7 @@ class ChatBrain:
         except StreamFailure as failure:
             raise BrainError(f"{self.provider} stream failed", failure.status_code) from None
         except httpx.HTTPError as error:
-            raise BrainError(f"{self.provider}: {type(error).__name__}") from None
+            raise Unanswered(f"{self.provider}: {type(error).__name__}") from None
         finally:
             trace.answer(call.text)
 
