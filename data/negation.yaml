@@ -5,6 +5,9 @@
 # `negators`: what negates. `dictation`: verbs that open dictated text, where a "no" is content.
 # `danger`: verbs and objects of the safety gate (sending, deleting, paying, passwords, terminal):
 # one named after a prohibition, or asked for and then forbidden, keeps the sentence from a planner.
+# `modes`: names that contain a negator ("no molestar"). One forbids nothing when only the words that switch a
+# mode come before it (`switches`, with `openers` among them) or it opens the whole request, and nothing or
+# one of `closers` comes after it: "no molestar a nadie" is still a prohibition.
 # Accents and curly apostrophes do not matter: both sides are folded before comparing.
 es:
   negators: ["no", nunca, jamás, jamas, tampoco, ni]
@@ -36,6 +39,15 @@ es:
            finalizar, finaliza, finalizá, finalices,
            contraseña, contraseñas, clave, claves, pin, pins, cvv, password,
            terminal, consola]
+  modes:
+    names: [no molestar]
+    switches: [modo, activá, activar, active, actives, activás, activame, desactivá, desactivar, desactive,
+               desactives, desactivame, encendé, enciende, encender, enciendas, prendé, prende, prender,
+               prendas, apagá, apaga, apagar, apagues, poné, pone, pon, poner, pongas, ponés, poneme, ponme,
+               ponela, ponelo, sacá, sacar, saques, sacame, quitá, quitar, quites, quitame]
+    openers: [el, en, me, podés, podrías, puedes, quiero, quiero que, necesito, necesito que, la compu en,
+              la computadora en, la mac en, mi mac en, mi compu en, mi computadora en]
+    closers: [por, hasta, durante, a las, a la una, desde, hoy, esta noche, en la compu, en la mac, en mi mac]
   replies:
     negated: "No hice nada. ¿Qué querés que haga?"
     dangerous: "No hice nada. ¿Qué querés hacer con esa acción riesgosa?"
@@ -62,6 +74,12 @@ en:
            subscribe, subscribes, subscribed, checkout, transfer, transfers, transferred,
            password, passwords, passcode, passcodes, pin, pins, cvv, cvc,
            terminal, console]
+  modes:
+    names: [do not disturb]
+    switches: [turn, switch, enable, disable, activate, deactivate, set, put]
+    openers: ["on", "off", to, the, me, can you, could you, i want to, i need to, my mac on, my mac to, my mac in,
+              my computer on, my computer to, my computer in, the mac on, the computer on]
+    closers: [mode, "on", "off", for, until, till, from, at, tonight, today, now]
   replies:
     negated: "I did nothing. What would you like me to do?"
     dangerous: "I did nothing. What would you like me to do about that risky action?"

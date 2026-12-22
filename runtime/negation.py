@@ -9,6 +9,7 @@ from functools import cache
 import yaml
 
 from . import lang
+from .modenames import ModeNames
 from .phrases import PhraseIndex
 
 _DATA = os.path.join(lang.ROOT, "data", "negation.yaml")
@@ -37,6 +38,7 @@ class _Words:
     boundaries: frozenset[str]
     dictation: tuple[tuple[str, ...], ...]
     fillers: tuple[tuple[str, ...], ...]
+    modes: ModeNames
     danger: frozenset[str]
     negated_reply: str
     dangerous_reply: str
@@ -85,6 +87,7 @@ def _known_words(code: str) -> _Words:
     conjunctions = {
         word for fast in fast_packs for phrase in _phrases(fast["conjunctions"]) for word in phrase
     }
+    fillers = tuple(phrase for fast in fast_packs for phrase in _phrases(fast["fillers"]))
     replies = primary["replies"]
     labels = lang.risk_words(code) if code in available else frozenset()
 
@@ -100,7 +103,9 @@ def _known_words(code: str) -> _Words:
         restart=collect_words("restart"),
         boundaries=collect_words("boundaries") | conjunctions,
         dictation=collect_phrases("dictation"),
-        fillers=tuple(phrase for fast in fast_packs for phrase in _phrases(fast["fillers"])),
+        fillers=fillers,
+        modes=ModeNames.of({key: tuple(phrase for pack in _base_packs().values() for phrase in _phrases(pack["modes"][key]))
+                            for key in ("names", "switches", "openers", "closers")}, fillers),
         danger=collect_words("danger") | labels,
         negated_reply=replies["negated"],
         dangerous_reply=replies["dangerous"],
@@ -109,18 +114,27 @@ def _known_words(code: str) -> _Words:
 
 
 def _clauses(text: str, known: _Words) -> Iterator[tuple[str, ...]]:
-    clause: list[str] = []
+    for clause in _clause_tokens(text, known):
+        yield _folded(clause)
+
+
+def _folded(clause: tuple[re.Match[str], ...]) -> tuple[str, ...]:
+    return tuple(_fold(token.group()) for token in clause)
+
+
+def _clause_tokens(text: str, known: _Words) -> Iterator[tuple[re.Match[str], ...]]:
+    clause: list[re.Match[str]] = []
     end = 0
     for match in _TOKEN.finditer(text):
         word = _fold(match.group())
         boundary = word in known.boundaries
-        pause = _PAUSE.search(text[end:match.start()]) and clause != [known.correction]
+        pause = _PAUSE.search(text[end:match.start()]) and _folded(tuple(clause)) != (known.correction,)
         if clause and (boundary or pause):
             yield tuple(clause)
             clause.clear()
 
         if not boundary:
-            clause.append(word)
+            clause.append(match)
         end = match.end()
 
     if clause:
@@ -132,6 +146,21 @@ def _without_fillers(clause: tuple[str, ...], known: _Words) -> tuple[str, ...]:
         clause = clause[len(filler):]
 
     return clause
+
+
+def _without_mode_names(text: str, known: _Words) -> str:
+    """The text at the same length with the names of modes blanked where they are asked for, not forbidden."""
+    if not known.modes.names.occurs_in(_folded_words(text)):
+        return text
+
+    clauses = [clause for clause in _clause_tokens(text, known) if _without_fillers(_folded(clause), known)]
+    for clause in clauses:
+        named = known.modes.asked_in(_folded(clause), is_whole_request=len(clauses) == 1)
+        if named:
+            start, end = clause[named][0].start(), clause[named][-1].end()
+            text = text[:start] + "_" * (end - start) + text[end:]
+
+    return text
 
 
 def _is_dictation(clause: tuple[str, ...], known: _Words) -> bool:
@@ -154,7 +183,9 @@ def should_wait(text: str, code: str) -> bool:
 
 def negates(text: str, code: str) -> bool:
     """Whether any word takes something back or forbids it."""
-    return _words(code).negators.occurs_in(_folded_words(text))
+    known = _words(code)
+
+    return known.negators.occurs_in(_folded_words(_without_mode_names(_normalize(text), known)))
 
 
 def dictates(text: str, code: str) -> bool:
@@ -179,7 +210,8 @@ def partial_reply(code: str) -> str:
 def guard(text: str, code: str) -> Guard:
     """Hold ambiguous commands, allowing only a clear leading restart or dictated content."""
     known = _words(code)
-    text = _normalize(text)
+    said = _normalize(text)
+    text = _without_mode_names(said, known)
     tokens = list(_TOKEN.finditer(text))
     words = tuple(_fold(token.group()) for token in tokens)
     if not known.negators.occurs_in(words):
@@ -188,7 +220,7 @@ def guard(text: str, code: str) -> Guard:
     if len(words) > 1 and words[0] == known.correction and words[1] in known.restart:
         gap = text[tokens[0].end():tokens[1].start()]
         if _PAUSE.search(gap) and known.danger.isdisjoint(words) and not known.negators.occurs_in(words[1:]):
-            return Guard(False, corrected=text[tokens[1].start():])
+            return Guard(False, corrected=said[tokens[1].start():])
 
     holds = False
     for clause in _clauses(text, known):
@@ -209,7 +241,7 @@ def asks_within_limits(text: str, code: str) -> bool:
     prohibition and a risk the same words ask for and forbid are not limits.
     """
     known = _words(code)
-    text = _normalize(text)
+    text = _without_mode_names(_normalize(text), known)
     if re.search(rf"\b{re.escape(known.correction)}\s*(?:{_PAUSE.pattern}|$)", _fold(text)):
         return False
 
