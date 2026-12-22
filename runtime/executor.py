@@ -10,11 +10,11 @@ from dataclasses import replace
 from vendor.opendive.mac import tree as T
 
 from . import apps, capabilities, chain, clipboard, controlaction, copydispatch, copyguard
-from . import fileguard, livefield, menushortcut, savepanel
+from . import fileguard, linebreaks, livefield, menushortcut, savepanel
 from . import clipboard_shortcuts, handback, hitcheck, host, keys, liveapps, point
 from .background import Events, Ports, Request, as_result, deliver, key_request, press_request, scroll_request, typing_request, verify
 from . import lang as L, livecontrol, me, pasteguard, pointrules, seencheck, selection as text_selection, surface
-from . import successor, target as command_target, targetwindow, vision
+from . import successor, target as command_target, targetwindow, valuecontrol, vision
 from .actions import Action
 from .axtree import Element, Snapshot, safety_rules
 from . import canvasedit, drawing
@@ -241,8 +241,8 @@ class Executor(CursorActions):
     def _type_text(self, text: str) -> bool:
         pid = self._key_process()
         if pid is None:
-            return keys.type_text(text, chunk=self._typing_chunk(), should_stop=self._is_stopped)
-        return keys.type_text(text, chunk=self._typing_chunk(), should_stop=self._is_stopped, pid=pid)
+            return keys.type_text(text, chunk=livefield.typing_chunk(self), should_stop=self._is_stopped)
+        return keys.type_text(text, chunk=livefield.typing_chunk(self), should_stop=self._is_stopped, pid=pid)
 
     def _opens_in_background(self) -> bool:
         """Whether what is opened must not take the screen from the app the user is in."""
@@ -326,7 +326,7 @@ class Executor(CursorActions):
                 return Result(FAILED, line, f"no element #{a.target} in the snapshot")
             if not el.enabled and a.verb in _ELEMENT_VERBS:
                 return Result(FAILED, line, "element is disabled")
-            if a.verb in ("type", "paste"):
+            if a.verb in ("type", "paste") and not valuecontrol.is_number_for(a, el):
                 refused = self._refuse_text_control(el, line)
                 if refused is not None:
                     return refused
@@ -1328,6 +1328,12 @@ class Executor(CursorActions):
         return fallback, None
 
     def _do_type(self, a, el, snap, risk) -> Result:
+        if (written := valuecontrol.write(self, a, el, snap)) is not None:
+            return written
+        typed = getattr(self._ctx, "text", None)
+        text = self._localised((a.text or "") if typed is None else typed)
+        if reason := linebreaks.refusal(text, el, snap):
+            return Result(FAILED, a.line(), reason)
         fallback = None
         if el is not None:
             fallback, refused = self._focus(a, el, snap, risk)
@@ -1338,8 +1344,6 @@ class Executor(CursorActions):
         allowed = self._hardware_input_allowed(a.line())
         if allowed is not None:
             return allowed
-        typed = getattr(self._ctx, "text", None)
-        text = self._localised((a.text or "") if typed is None else typed)
         request = None if el is not None and self._password_field(el) else typing_request(self.reader, el, text)
         if (delivered := self._deliver_in_target(a.line(), request)) is not None:
             return delivered
@@ -1381,21 +1385,6 @@ class Executor(CursorActions):
         if DECIMAL not in text:
             return text
         return text.replace(DECIMAL, keys.decimal_separator())
-
-    def _typing_chunk(self) -> int:
-        """How many characters go in one key event. A text field takes sixteen at a time, which is
-        what makes a long text quick. Anything else reads keys one by one (a calculator, a list
-        that selects as one types, a game): given "1234+5678=" in one piece it took the "1"."""
-        if self.dry_run:
-            return 16
-        try:
-            ax = self.reader.ax
-            front = self.reader.front() or {}
-            el = ax.attr_raw(ax.app_element(front["pid"]), "AXFocusedUIElement")
-            role = ax.attr(el, "AXRole") if el is not None else None
-        except Exception:  # noqa: BLE001
-            return 1
-        return 16 if role in ("AXTextField", "AXTextArea", "AXSearchField", "AXComboBox") else 1
 
     @staticmethod
     def _combo(a: Action) -> str | None:

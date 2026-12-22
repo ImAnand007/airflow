@@ -12,11 +12,13 @@ from .safety import Risk
 from .stopflag import StopFlag
 
 FIELD_DETAIL_CHARS = 80     # what the caller is told a written field now holds: enough to name it
+TEXT_FIELD_CHUNK = 16       # characters a text field takes in one key event, which is what makes a long text quick
 
 
 class LiveFieldHost(Protocol):
     reader: object
     stop: StopFlag
+    dry_run: bool
 
     def _secure(self) -> bool: ...
 
@@ -82,3 +84,19 @@ def text_detail(host: LiveFieldHost, action: Action, element: Element | None, sn
     held = backgroundedit.attribute_text(_accessibility(host), handle, "AXValue")
 
     return "" if held is None else f'the focused field now holds "{quote_field(held, FIELD_DETAIL_CHARS)}"'
+
+
+def typing_chunk(host: LiveFieldHost) -> int:
+    """How many characters go in one key event: anything but a text field (a calculator, a list that
+    selects as one types, a game) reads keys one by one, and given "1234+5678=" in one piece takes the "1"."""
+    if host.dry_run:
+        return TEXT_FIELD_CHUNK
+    try:
+        accessibility = _accessibility(host)
+        front = host.reader.front() or {}
+        focused = accessibility.attr_raw(accessibility.app_element(front["pid"]), "AXFocusedUIElement")
+        role = accessibility.attr(focused, "AXRole") if focused is not None else None
+    except Exception:  # noqa: BLE001  an app that cannot be asked gets its keys one by one
+        return 1
+
+    return TEXT_FIELD_CHUNK if role in backgroundedit.TEXT_EDITOR_ROLES else 1

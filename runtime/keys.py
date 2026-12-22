@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 import time
 from collections.abc import Callable
 
@@ -11,7 +12,7 @@ from .host.events import (
     pointer_position, release_modifiers as release_modifiers, release_own as _release_own,
     release_owned as release_owned, warm as warm,
 )
-from .layout import KEYCODES, Stroke
+from .layout import KEYCODES, MOVING_STROKES, Stroke
 
 _post = events.post
 _tap = events.tap
@@ -23,6 +24,7 @@ DRAG_HOLD_END_S = 0.3
 _PRESS_HOLD_SECONDS = 0.01
 _PHONE_HOLD_SECONDS = 0.008
 _PHONE_STEP_SECONDS = 0.012
+_MOVING_CHARACTER = re.compile("([\n\t])")
 
 
 class KeyError_(ValueError):
@@ -103,22 +105,26 @@ def press(combo: str, should_stop: Callable[[], bool] | None = None, pid: int | 
 
 def type_text(text: str, chunk: int = 16, delay: float = 0.004,
               should_stop: Callable[[], bool] | None = None, pid: int | None = None) -> bool:
-    """Use physical keys for single characters and Unicode for text fields or unmapped keys."""
+    """Use physical keys for single characters, line breaks and tabs, and Unicode for text fields or unmapped keys."""
     if is_hardware_app():
         return _type_as_keys(text, should_stop)
 
-    for start in range(0, len(text), chunk):
+    for part in _parts(text, chunk):
         if should_stop is not None and should_stop():
             return False
 
-        part = text[start:start + chunk]
-        stroke = layout.resolve(part) if chunk == 1 else None
+        stroke = MOVING_STROKES.get(part) or (layout.resolve(part) if chunk == 1 else None)
         for down in (True, False):
             events.send_key(stroke or part, down, pid)
 
         events.pause(delay)
 
     return True
+
+
+def _parts(text: str, chunk: int) -> list[str]:
+    """What each key event carries: a line break or a tab alone, and the rest in pieces."""
+    return [run[start:start + chunk] for run in _MOVING_CHARACTER.split(text) for start in range(0, len(run), chunk)]
 
 
 def _stroke(stroke: Stroke) -> None:

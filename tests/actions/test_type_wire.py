@@ -62,21 +62,22 @@ def test_type_quotes_backslashes_and_newlines_escape_together() -> None:
     assert line == 'type "say \\"a\\\\b\\"\\nnext"'
 
 
-def test_type_wire_escaped_newline_parses_as_literal_backslash_n() -> None:
-    parsed = parse_line('type "one\\ntwo"')
-
-    assert parsed is not None
-    assert parsed.text == r"one\ntwo"
+@pytest.mark.parametrize("head", ["type", "type #3", 'type textarea "Body"', "copy"])
+def test_a_text_to_write_or_to_copy_has_the_line_breaks_and_tabs_the_planner_wrote(head: str) -> None:
+    assert parse_line(rf'{head} "one\ntwo\tthree"').text == "one\ntwo\tthree"
 
 
-def test_serialized_type_newline_does_not_enable_multiline_wire_typing() -> None:
-    action = Action("type", text="one\ntwo")
+@pytest.mark.parametrize("verb", ["type", "copy"])
+def test_a_text_with_line_breaks_and_tabs_round_trips(verb: str) -> None:
+    text = 'Item\tPrice\nTea\t"3"\nC:\\new\\table'
 
-    parsed = parse_line(action.line())
+    assert parse_line(Action(verb, text=text).line()).text == text
 
-    assert parsed is not None
-    assert parsed.text == r"one\ntwo"
-    assert "\n" not in parsed.text
+
+@pytest.mark.parametrize("line", [r'open_path "~/a\nb"', r'open_url "https://example.com/a\nb"', r'save "~/a\nb"',
+                                  r'open_app "a\nb"'])
+def test_an_address_a_path_or_a_name_never_gets_a_line_break(line: str) -> None:
+    assert r"a\nb" in parse_line(line).text
 
 
 @pytest.mark.parametrize("verb", TEXT_VERBS)

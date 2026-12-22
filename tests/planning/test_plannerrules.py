@@ -79,5 +79,9 @@ def test_the_planner_prompt_fits_its_size_budget() -> None:
     assert len(_text().encode("utf-8")) <= 8192
 
 
-def test_planner_instructions_do_not_teach_literal_backslash_n_as_newline() -> None:
-    assert "\\n" not in _text()
+def test_the_planner_is_told_how_a_text_breaks_a_line_and_moves_through_a_table() -> None:
+    assert r"in a text \n breaks a line, \t goes to the next cell" in _text()
+
+
+def test_a_slider_a_stepper_and_a_date_take_their_value_in_one_line() -> None:
+    assert 'type #N "30"  set slider, stepper or date #N, written the way it is listed' in _text()

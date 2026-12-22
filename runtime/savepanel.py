@@ -5,17 +5,17 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from typing import Protocol
 
-from . import axtree, savedialog, savechecks, savefiles, savemenu
+from . import axtree, savedialog, savechecks, savefiles, savemenu, saveprompts
 from .actions import Action
 from .result import DONE, FAILED, Result, STOPPED
 from .savefiles import (FileStore as FileStore, LocalFiles as LocalFiles, SaveTarget as SaveTarget,
                         appended_extension, paths, written_path)
+from .saveprompts import CONFIRM_KEY
 from .savewords import FALLBACK_LANGUAGE as FALLBACK_LANGUAGE, message as message
 from .savewords import panel_failure as panel_failure
 from .snapshot import Element, Snapshot
 
 GO_TO_FOLDER_SHORTCUT = "cmd+shift+g"
-CONFIRM_KEY = "enter"
 SELECT_ALL_KEY = "cmd+a"
 CANCEL_KEY = "escape"
 PANEL_WAIT_IN_SECONDS = 4.0
@@ -171,13 +171,12 @@ class SavePanel:
         reason = self._key(CONFIRM_KEY, self._field_handle)
         if reason is not None:
             return self._fail_panel(action, reason)
-        closed = self._wait_until(self._panel_closed) is not None
-        replaced = False
-        if not closed and self._answer_replace(target):
-            replaced = True
-            closed = self._wait_until(self._panel_closed) is not None
+        closed, replaced = self._wait_until(self._panel_closed) is not None, False
+        for answer in (saveprompts.keep_extension, saveprompts.replace):
+            if not closed and answer(self, target):
+                closed, replaced = self._wait_until(self._panel_closed) is not None, answer is saveprompts.replace
         if not closed:
-            return self._fail_panel(action, "panel_stuck")
+            return self._fail_panel(action, "panel_stuck", saveprompts.text(self, panel))
         path = self._await_written(paths(target.path, extension), started)
         if path is None:
             return self._fail_panel(action, "not_written")
@@ -193,28 +192,22 @@ class SavePanel:
 
         return path
 
-    def _answer_replace(self, target: SaveTarget) -> bool:
-        """Answer the replace prompt of the file the request named: only while the save panel is
-        gone and the prompt names that file."""
-        if self.should_stop() or not self.files.exists(target.path):
-            return False
-        prompt = savedialog.dialog(self.reader, self.should_stop)
-        if prompt is None:
-            return False
-        if self._holds_the_panel(prompt) or not savechecks.names_file(prompt, target.name):
-            return False
-
-        return self.press(CONFIRM_KEY)
-
     def _cancel_panel(self) -> bool:
-        """Close the panel this action opened, by its cancel button or escape, and say whether it went."""
+        """Close the panel this action opened, after the question over it, and say whether it went."""
         self._close_sheets_over_the_panel()
+        if saveprompts.over(self) is not None:
+            self._cancel_dialog()
+            self._wait_until(lambda snapshot: self._panel_closed(snapshot) or self._holds_the_panel(snapshot))
+        self._cancel_dialog()
+
+        return self._wait_until(self._panel_closed) is not None
+
+    def _cancel_dialog(self) -> None:
+        """Close the dialog in front, by its cancel button or escape."""
         snapshot = savedialog.dialog(self.reader, self.should_stop)
         handle = savechecks.cancel_button(snapshot) if snapshot is not None else None
         if snapshot is not None and (handle is None or not savemenu.press(self.reader.ax, handle)):
             self.press(CANCEL_KEY)
-
-        return self._wait_until(self._panel_closed) is not None
 
     def _close_sheets_over_the_panel(self) -> None:
         """Close any sheet the panel this action opened put over it, so its own cancel can be pressed."""
@@ -278,15 +271,16 @@ class SavePanel:
 
         return Result(FAILED, action.line(), message(self.language, name))
 
-    def _fail_panel(self, action: Action, name: str) -> Result:
-        """Fail after a panel appeared: close the one this action opened and say whether it went."""
+    def _fail_panel(self, action: Action, name: str, question: str = "") -> Result:
+        """Fail after a panel appeared, with what it asked: close the one this action opened and say whether it went."""
         if self.should_stop():
             return Result(STOPPED, action.line())
+        reason = message(self.language, name) + (f': "{question}"' if question else "")
         if not self._opened:
-            return self._fail(action, name)
+            return Result(FAILED, action.line(), reason)
         state = message(self.language, "closed" if self._cancel_panel() else "open")
 
-        return Result(FAILED, action.line(), f"{message(self.language, name)} ({state})")
+        return Result(FAILED, action.line(), f"{reason} ({state})")
 
     def _wait_until(self, arrived: Callable[[Snapshot], bool]) -> Snapshot | None:
         deadline = self.now() + PANEL_WAIT_IN_SECONDS

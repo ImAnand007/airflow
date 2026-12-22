@@ -588,11 +588,15 @@ README carries the measured table and its conditions.
 - `runtime/recent.py` keeps the last requests in the same window in memory, bounded to four
   exchanges for three minutes, and gives them as a note only to a follow-up whose words the rules
   do not resolve (`data/prompts/recent.txt`); a changed place clears them.
+- `runtime/valuecontrol.py` sets a slider, a stepper or a date control through accessibility when a `type`
+  line gives it a number in its range or a date (`runtime/moments.py`), and reads it back;
+  `runtime/linebreaks.py` refuses a text with line breaks or tabs where Enter is classified as a risk.
 - `runtime/pointfresh.py` keeps a point line planned on a picture across a re-read when the pictured
   region around its points did not change.
 - `runtime/savepanel.py` saves the document in front through the app's own save-as panel: it goes to
   the folder with `cmd+shift+g`, sets the name, reads both back, answers the replace prompt for a
-  file the request named, and confirms the write. The file store is `runtime/savefiles.py`, the menu
+  file the request named and the question about its extension (`runtime/saveprompts.py`), and confirms
+  the write. The file store is `runtime/savefiles.py`, the menu
   entry is `runtime/savemenu.py`, the path must be inside the user's home folder, and a save over an
   existing file is classified as an overwrite in `runtime/safety.py`.
 - `runtime/aboutsearch.py` builds a known site's own search address for a topic named with an about

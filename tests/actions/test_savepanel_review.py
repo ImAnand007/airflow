@@ -129,7 +129,7 @@ def test_a_file_at_the_path_the_app_extends_is_not_replaced():
 
     result = saved(scene, files)
 
-    assert result.status == FAILED and result.detail == panel_failure("en", "panel_stuck", True)
+    assert result.status == FAILED and "already exists" in result.detail
     assert scene.pressed.count("enter") == 2
 
 
@@ -139,7 +139,9 @@ def test_a_dialog_that_does_not_name_the_file_is_never_answered():
 
     result = saved(scene, files)
 
-    assert result.status == FAILED and result.detail == panel_failure("en", "panel_stuck", False)
+    assert result.status == FAILED
+    assert result.detail == (f'{message("en", "panel_stuck")}: "the file could not be written / OK" '
+                             f'({message("en", "open")})')
     assert scene.modal_default == 0
 
 

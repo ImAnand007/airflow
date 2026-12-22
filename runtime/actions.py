@@ -109,7 +109,7 @@ def _parse_named(line: str, raw: str, shown: str) -> Action | None:
     verb, label = named["verb"] or "key", unescape(named["label"]).strip()
     if not label or (named["text"] is not None) != (verb == "type"):
         raise ParseError(f"a named control needs a label, and a text only for type: {shown}")
-    text = unescape(named["text"]) if verb == "type" else (named["combo"] or "").lower() or None
+    text = unescape(named["text"], verb) if verb == "type" else (named["combo"] or "").lower() or None
 
     return Action(verb, text=text, kind=named["kind"], label=label, raw=raw)
 
@@ -148,7 +148,7 @@ def parse_line(line: str) -> Action | None:
         raise ParseError(f"not an action line: {shown}")
     verb = m["verb"]
     target = parse_number(m["target"], shown) if m["target"] is not None else None
-    text = unescape(m["text"]) if m["text"] is not None else None
+    text = unescape(m["text"], verb) if m["text"] is not None else None
     bare = (m["bare"] or "").strip() or None
     shape = m["shape"]
     if verb == "key":

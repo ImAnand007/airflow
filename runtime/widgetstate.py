@@ -5,9 +5,24 @@ from collections.abc import Hashable, Iterable
 
 from vendor.opendive.mac import tree as T
 
+from . import moments
 from .controls import NUMBER_ROLES, number_text
 
 RANGE_SEPARATOR = ".."
+
+
+def note_state(node: dict, raw: dict, announced: set[object]) -> None:
+    """Keep what the plain walk drops of a control: the selection its container announced and the date it holds.
+
+    Args:
+        node: The neutral node being read.
+        raw: The attributes read for it.
+        announced: Handles containers named so far, extended with this node's own.
+    """
+    mark_announced_selection(node, raw, announced)
+
+    if moment := moments.shown(raw.get("AXValue")):
+        node["value"] = moment
 
 
 def mark_announced_selection(node: dict, raw: dict, announced: set[object]) -> None:

@@ -336,10 +336,10 @@ def _element(node: dict, region: str, read: _WindowRead, is_secure: bool) -> Ele
     if not is_secure and not label and role in _NAMED_BY_CONTENT:
         label = ax_labels.descendant_text(node, secure_roles())
         child_derived = bool(label)
-    if not label and role not in TEXT_ROLES:
+    value, lossy = _shown_value(node, role, is_secure)
+    if not label and not value and role not in TEXT_ROLES:
         return None                                     # nothing a brain could refer to
     web_link = role == "AXLink" and bool(node.get("in_web"))
-    value, lossy = _shown_value(node, role, is_secure)
     return Element(id=len(read.elements) + 1, role=role, kind="securefield" if is_secure else kind, label=label,
         subrole=sub, focused=bool(node.get("focused")), enabled=reports_enabled(node.get("enabled")), secure=is_secure,
         frame=node.get("frame"), handle=node.get(T.HANDLE), in_web=bool(node.get("in_web")), region=region,
@@ -485,7 +485,7 @@ def _walk_window(backend, window, limits=None, clock=time.perf_counter, keep_han
         descend, child = _visit_below_fold(node, raw, depth, state)
         if reports_selected(raw.get("AXSelected")) and node.get("role") in SELECTABLE_ROLES:
             node["selected"] = True
-        widgetstate.mark_announced_selection(node, raw, announced)
+        widgetstate.note_state(node, raw, announced)
         last[0] = (child.get("clip"), bool(child.get("below"))) if isinstance(child, dict) and child.get("in_web") else None
         if node.get("offscreen"):
             hidden[0] += 1

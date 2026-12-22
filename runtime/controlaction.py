@@ -77,7 +77,8 @@ def typing_refusal(element: ControlView, attributes: Mapping[str, object] | None
         return "a select-only control does not take typed text: press it and choose an option"
 
     if widget.is_numeric(element.kind) or element.role in controls.NUMBER_ROLES:
-        return "a slider or stepper moves with the arrow keys: the target is not an editable text field"
+        return ("a slider or stepper takes a number within its range, or moves with the arrow keys: "
+                "the target is not an editable text field")
 
     if attributes is not None and reports_read_only(attributes):
         return "the focused element is read-only" if is_focused else "element is read-only"
