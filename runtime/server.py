@@ -46,8 +46,8 @@ class SettingsStore:
         background_default = bool((config().get("background") or {}).get("enabled", True))
         look_default = bool((config().get("look") or {}).get("enabled", False))
         return wire.Settings(language=preferences.current().language, activation=saved.mode, hold_key=saved.hold_key,
-                             cloud="auto" if cloud.allowed() and cloud.planner_name() != "none" else "off",
-                             account=cloud.planner_name(), background=preferences.background_enabled(background_default),
+                             cloud="auto" if cloud.allowed() and cloud.reported_account() != "none" else "off",
+                             account=cloud.reported_account(), background=preferences.background_enabled(background_default),
                              show_targets=preferences.show_targets(True), look=preferences.look(look_default),
                              mode=preferences.mode(), look_always=preferences.look_always(),
                              speak_replies=preferences.speak_replies(), conversation=preferences.conversation(),

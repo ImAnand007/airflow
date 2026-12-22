@@ -160,6 +160,14 @@ def planner_name(environ=None, path: str | None = None) -> str:
     return _account(value) if isinstance(value, str) and value.strip() else "auto"
 
 
+def reported_account() -> str:
+    """The chosen account as a client may be told it: an account this build does not know is "none",
+    since no request can go to it and a client refuses the whole record that carries it."""
+    account = planner_name()
+
+    return account if is_known_account(account) else "none"
+
+
 def planner(environ=None, path: str | None = None):
     """The brain for the account the user chose, built. Raises BrainError when it cannot be: an
     unknown account, no stored key, or the program is not installed. Never picks another account
