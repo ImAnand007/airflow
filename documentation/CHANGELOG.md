@@ -37,6 +37,8 @@ Spreadsheets and documents:
   replaced or formatted, instead of by a point that may take the line beside. A change that ran is compared with the
   picture before anything else is done to the document.
 - To move a selected text box of a drawn document, the planner is told to take its outline and not its inside or a handle.
+- An erase in the text of a page runs although a tab or a row of that page is selected, and the planner is told when one
+  was held back and erased nothing.
 
 Listening and speaking:
 
