@@ -17,6 +17,8 @@
 #                 openrouter, thinking or not: first byte in 1.9 s at most, gaps of 0.5 s at most (86 requests).
 #                 anthropic documents that its stream stays open with events while the model thinks, but gives no
 #                 bound and was not measured here, so its value is a cautious one.
+#                 A server on this Mac says nothing while it reads the prompt: 31 s for the first screen of a task
+#                 (2,288 tokens) with a model of 30B parameters.
 #
 # The empty base_url of "compatible" means the user's own settings supply it (custom_base_url
 # and custom_model in the settings file, or FREEFALL_BASE_URL and FREEFALL_MODEL).
@@ -144,6 +146,7 @@ providers:
     wire: chat
     models_path: /models
     vision: unknown
+    silence_s: 120
   ollama:
     base_url: http://127.0.0.1:11434/v1
     key_env: null
@@ -152,6 +155,7 @@ providers:
     wire: chat
     models_path: /models
     vision: unknown
+    silence_s: 120
   lmstudio:
     base_url: http://127.0.0.1:1234/v1
     key_env: null
@@ -160,6 +164,7 @@ providers:
     wire: chat
     models_path: /models
     vision: unknown
+    silence_s: 120
   vllm:
     base_url: http://127.0.0.1:8000/v1
     key_env: null
@@ -168,6 +173,7 @@ providers:
     wire: chat
     models_path: /models
     vision: unknown
+    silence_s: 120
   compatible:
     base_url: ""
     key_env: COMPATIBLE_API_KEY

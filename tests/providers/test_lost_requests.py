@@ -22,6 +22,8 @@ from runtime.providers.schema import Vendor
 from tests.providers.test_subscription_choice import CLAUDE_EVENTS, SequentialRunner, provider_for
 from tests.support.providers_fakes import FakeProcess
 
+FIRST_SCREEN_IN_SECONDS = 31.0     # measured: 2,288 tokens read by a model of 30B parameters
+LOCAL_VENDORS = tuple(vendor for vendor in registry.vendors() if vendor.is_local)
 CLOUD_VENDORS = tuple(vendor for vendor in registry.vendors() if vendor.cloud)
 CUSTOM = CustomEndpoint("https://compatible.example/v1", "compatible-model")
 
@@ -92,6 +94,17 @@ def test_every_cloud_account_gives_up_a_connection_that_hangs_in_seconds(vendor:
 
     assert timeout.connect == CONNECT_TIMEOUT_IN_SECONDS
     assert timeout.read == (vendor.silence_in_seconds or 30.0)
+
+
+@pytest.mark.parametrize("vendor", LOCAL_VENDORS, ids=lambda vendor: vendor.name)
+def test_a_server_on_this_mac_has_time_to_read_the_first_screen(vendor: Vendor) -> None:
+    brain = ChatProvider(vendor, model="test-model").brain()
+    try:
+        timeout = brain.http.timeout
+    finally:
+        brain.http.close()
+
+    assert timeout.read > 2 * FIRST_SCREEN_IN_SECONDS
 
 
 def test_the_anthropic_stream_is_lost_before_the_whole_request_times_out() -> None:
