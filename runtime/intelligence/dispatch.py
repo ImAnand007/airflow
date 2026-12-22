@@ -137,7 +137,7 @@ class Dispatch:
         brain.route = route.category or route.tier
         if self.controls.policy.model or route.category or route.model != brain.model:
             brain.selected_model = route.model
-        brain.limited_reasoning = route.reasoning or _has_something_to_work_out(request)
+        brain.limited_reasoning = _has_something_to_work_out(request, route.reasoning)
 
         if request.conversation:
             request.conversation.select_model(brain.selected_model or brain.escalated or brain.model)
@@ -221,8 +221,8 @@ class Dispatch:
             raise Interrupted("The request changed")
 
 
-def _has_something_to_work_out(request: Request) -> bool:
-    return afterthought.is_called_for(request.history, request.notes, request.snapshot)
+def _has_something_to_work_out(request: Request, is_chosen: bool = False) -> bool:
+    return afterthought.is_called_for(request.history, request.notes, request.snapshot, is_chosen)
 
 
 def _is_local_chat_brain(brain: Brain) -> bool:

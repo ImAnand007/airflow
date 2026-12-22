@@ -724,7 +724,8 @@ repeated cycle, a `done` that was sent back), its picture carries the click trai
 looks at what it just wrote (with no thought a model writes the same again instead of ending), or an
 open menu asks for one of its choices, which may write the same value in another way (16:30, 4:30 p.m.).
 That one turn asks OpenRouter for low reasoning effort (`runtime/intelligence/dispatch.py`). An activity,
-a recovery round and the advanced option ask for it whatever the last step did; see
+a recovery round and the advanced option ask for it whatever the last step did, except where the window moves by
+itself: it goes on during the thought, so there only a step that came to nothing asks for it; see
 [INTELLIGENCE.md](INTELLIGENCE.md#route-by-kind-and-account).
 
 Three or more clicks in a row at about one place of a drawing that only switch between two screens
