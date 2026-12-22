@@ -66,21 +66,15 @@ def is_text_editor(accessibility: Accessibility, handle: object) -> bool:
     return isinstance(accessibility.attr(handle, "AXValue"), str)
 
 
-def can_selection_take_text(accessibility: Accessibility, handle: object, text: str) -> bool:
-    """Whether the field's own selection stands for the whole value the typed text brings: it is
-    the whole value, or a pre-selected part whose unselected tail the text already carries."""
+def would_keys_repeat_the_tail(accessibility: Accessibility, handle: object, text: str) -> bool:
+    """Whether keys typed over the selection would leave behind an end of the value the text already brings."""
     if is_secure_field(accessibility, handle):
         return False
 
     value = attribute_text(accessibility, handle, "AXValue")
-    if not value:
-        return False
-
     selected = attribute_text(accessibility, handle, "AXSelectedText")
-    if not selected:
-        return False
 
-    return selected == value or has_text_carrying_the_tail(value, selected, text)
+    return bool(value and selected) and has_text_carrying_the_tail(value, selected, text)
 
 
 def has_text_carrying_the_tail(value: str, selected: str, text: str) -> bool:

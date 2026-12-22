@@ -148,7 +148,7 @@ def test_escape_goes_through_the_normal_key_path(pinned, sent):
     assert result.status == DONE and sent == [("press", "escape")]
 
 
-def test_with_no_target_pinned_the_name_is_written_at_the_field(sent):
+def test_with_no_target_pinned_the_name_is_typed_at_the_field(sent):
     reader = FakeReader()
     reader.sent = sent
     reader.ax.nodes.setdefault(f"app{FINDER['pid']}", {})
@@ -156,8 +156,8 @@ def test_with_no_target_pinned_the_name_is_written_at_the_field(sent):
 
     result = type_the_name(reader)
 
-    assert result.status == DONE and sent == []
-    assert (FIELD, "AXValue", NAME) in reader.ax.sets
+    assert result.status == DONE and sent == [("type", NAME)]
+    assert not [change for change in reader.ax.sets if change[1] in ("AXValue", "AXSelectedText")]
 
 
 def test_an_unapproved_password_is_not_written_or_typed(pinned: FakeReader) -> None:

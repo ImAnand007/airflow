@@ -146,14 +146,14 @@ def type_into(reader: FakeReader, confirmer: ActionPolicy, executor_type: type[Q
     return executor_type(reader, confirmer).run(parse_line(f'type "{text}"'), window(), "es")
 
 
-def test_a_bare_type_lands_in_the_live_focused_field_absent_from_the_read() -> None:
+def test_a_bare_type_over_the_whole_selected_value_is_typed_with_keys() -> None:
     reader = reader_with_editor()
 
-    result = type_into(reader, AllowAll())
+    result = type_into(reader, AllowAll(), Typing)
 
     assert result.status == DONE and result.detail == f'the focused field now holds "{RENAMED}"'
     assert reader.ax.nodes[FIELD]["AXValue"] == RENAMED
-    assert reader.sent == []
+    assert reader.sent == [("type", RENAMED)] and reader.ax.sets == []
 
 
 def test_a_bare_paste_lands_in_the_live_focused_field_absent_from_the_read() -> None:
@@ -232,7 +232,7 @@ def test_a_field_that_already_has_the_keyboard_is_not_refocused() -> None:
     reader = reader_with_editor()
     reader.ax.refuses_focus = True
 
-    result = type_into(reader, AllowAll())
+    result = type_into(reader, AllowAll(), Typing)
 
     assert result.status == DONE and reader.ax.nodes[FIELD]["AXValue"] == RENAMED
     assert not [change for change in reader.ax.sets if change[1] == "AXFocused"]

@@ -94,33 +94,33 @@ def test_a_control_of_another_role_is_not_an_editor():
     assert backgroundedit.is_text_editor(ax, FIELD) is False
 
 
-def test_a_selection_of_the_whole_value_takes_the_whole_text():
+def test_keys_over_a_selection_of_the_whole_value_leave_nothing_behind():
     ax = FakeAX()
     a_field(ax, value="informe.txt", selected="informe.txt")
 
-    assert backgroundedit.can_selection_take_text(ax, FIELD, "revisado.txt") is True
+    assert backgroundedit.would_keys_repeat_the_tail(ax, FIELD, "revisado.txt") is False
 
 
 def test_a_pre_selected_start_the_text_completes_takes_the_whole_value():
     ax = FakeAX()
     a_field(ax, value="informe.txt", selected="informe")
 
-    assert backgroundedit.can_selection_take_text(ax, FIELD, "revisado") is False
-    assert backgroundedit.can_selection_take_text(ax, FIELD, "revisado.txt") is True
+    assert backgroundedit.would_keys_repeat_the_tail(ax, FIELD, "revisado") is False
+    assert backgroundedit.would_keys_repeat_the_tail(ax, FIELD, "revisado.txt") is True
 
 
 def test_a_selection_inside_the_value_stands_for_its_own_part():
     ax = FakeAX()
     a_field(ax, value="borrador-informe.txt", selected="informe")
 
-    assert backgroundedit.can_selection_take_text(ax, FIELD, "revisado.txt") is False
+    assert backgroundedit.would_keys_repeat_the_tail(ax, FIELD, "revisado.txt") is False
 
 
 def test_a_field_that_names_no_selection_takes_no_whole_value():
     ax = FakeAX()
     a_field(ax, value="informe.txt")
 
-    assert backgroundedit.can_selection_take_text(ax, FIELD, "revisado.txt") is False
+    assert backgroundedit.would_keys_repeat_the_tail(ax, FIELD, "revisado.txt") is False
 
 
 def test_a_secure_field_is_not_probed_for_its_value():
@@ -128,7 +128,7 @@ def test_a_secure_field_is_not_probed_for_its_value():
     a_field(ax, value="secreto", selected="secreto", AXSubrole="AXSecureTextField")
     ax.reads.clear()
 
-    assert backgroundedit.can_selection_take_text(ax, FIELD, "revisado") is False
+    assert backgroundedit.would_keys_repeat_the_tail(ax, FIELD, "revisado") is False
     assert "AXValue" not in ax.reads and "AXSelectedText" not in ax.reads
 
 
@@ -137,7 +137,7 @@ def test_a_selection_that_could_be_elsewhere_takes_no_whole_value():
     a_field(ax, value="abc abc", selected="abc")
 
     assert backgroundedit.has_text_carrying_the_tail("abc abc", "abc", "xyz abc") is False
-    assert backgroundedit.can_selection_take_text(ax, FIELD, "xyz abc") is False
+    assert backgroundedit.would_keys_repeat_the_tail(ax, FIELD, "xyz abc") is False
 
 
 def test_a_name_is_put_in_the_whole_field_and_read_back():

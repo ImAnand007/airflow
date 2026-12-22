@@ -62,8 +62,9 @@ def write(host: LiveFieldHost, action: Action, element: Element | None, snapshot
           text: str) -> Result | None:
     """Write the live focused field's own content through accessibility, or None to type it.
 
-    A window that is behind cannot take keys, so its focused field is written here. In front it
-    happens only for an editor that selected its whole value, so the text takes its place.
+    A window that is behind cannot take keys, so its focused field is written here. In front an app
+    may show what is written this way and never apply it, so it happens only when keys would leave
+    the end of the old value after the new one.
     """
     handle = element.handle if element is not None else None
     if action.target is not None or handle is None or element.seen:
@@ -75,20 +76,21 @@ def write(host: LiveFieldHost, action: Action, element: Element | None, snapshot
     if behind and host._focused_in_target() is None:
         return None
     is_typed = element.in_web or MOVING_CHARACTERS & set(text)     # a page only hears real keys
-    if not behind and (is_typed or not backgroundedit.can_selection_take_text(_accessibility(host), handle, text)):
+    accessibility = _accessibility(host)
+    if not behind and (is_typed or not backgroundedit.would_keys_repeat_the_tail(accessibility, handle, text)):
         return None
 
-    before = backgroundedit.attribute_text(_accessibility(host), handle)
+    before = backgroundedit.attribute_text(accessibility, handle)
     edit = backgroundedit.TextChange(handle, text, _field_lost(host, handle, snapshot))
-    edited = backgroundedit.replace_text(_accessibility(host), edit)
+    edited = backgroundedit.replace_text(accessibility, edit)
     if host.stop.is_set():
         return Result(STOPPED, action.line())
     if edited is None:
         return Result(FAILED, action.line(), "the focused field is not an editable text field") if behind else None
     if not edited:
-        is_typed_instead = not behind and backgroundedit.attribute_text(_accessibility(host), handle) == before
+        is_typed_instead = not behind and backgroundedit.attribute_text(accessibility, handle) == before
         return None if is_typed_instead else Result(FAILED, action.line(), "the focused field did not take the text")
-    held = backgroundedit.attribute_text(_accessibility(host), handle, "AXValue") or text
+    held = backgroundedit.attribute_text(accessibility, handle, "AXValue") or text
 
     return Result(DONE, action.line(), f'the focused field now holds "{quote_field(held, FIELD_DETAIL_CHARS)}"')
 
