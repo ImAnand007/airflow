@@ -1695,7 +1695,7 @@ class LiveCommand(LiveMemory, ResultNavigation, ScreenNavigation, statusflags.St
         if not steps or steps[0].control or steps[0].status == READY or self._point_shape(steps[0], lang) is not None:
             return
         # Words that do not even start like a command are usually a sentence still being misheard.
-        tasks = self.router.is_task(steps, text, lang)
+        tasks = self._plans_whole(steps, text, lang)
         by_sight = len(steps) == 1 and steps[0].intent != "none" and self._only_by_sight(steps[0], self.pre_snap)
         drafts_by_sight = bool(by_sight and settings.get("sight") and not tasks and not activity_like(text, lang))
         wanted = drafts_by_sight or (tasks and settings.get("enabled") and not config().get("planner_conversation"))
@@ -1889,7 +1889,7 @@ class LiveCommand(LiveMemory, ResultNavigation, ScreenNavigation, statusflags.St
 
         activity = not any(step.control or step.recipe for step in steps) and activity_like(text, lang)
         return (self.router.is_task(steps, text, lang) or activity or negation.asks_within_limits(text, lang)
-                or (len(steps) > 1 and not all(step.status == READY for step in steps)))
+                or ownplanner.outgrows_a_step(steps, self.deliberate))
 
     def _as_task(self, steps: list, text: str, lang: str) -> list:
         """What the rules do not resolve goes to the planner as one task; with no planner their own clauses run."""

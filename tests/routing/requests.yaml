@@ -17,6 +17,9 @@ planner:
     - Cargá en el sistema los seis pedidos recibidos, uno por uno
     - Carga los seis pedidos en el sistema uno por uno
     - Cargar cada pedido de la lista en el sistema
+    - Agendá "Dentista" el 18 de marzo de 2027, de 15:00 a 16:30
+    - Cambiá a 1250 el importe de la factura más vieja
+    - En la factura de mayor importe poné la nota "Llamar el lunes"
     - Borrá las filas repetidas, dejá la primera de cada una
     - Borrá las filas repetidas pero no borres los originales
     - Ordená la tabla por fecha y no borres ninguna fila
@@ -38,12 +41,15 @@ planner:
     - Play tic-tac-toe against the computer and do not lose
     - Play the next level and don't die
     - Clear the minefield without opening a mine
+    - Guess the five letter word before you run out of tries
     - Beat the computer at connect four, you play red
     - Keep playing until you win
     - Find every pair in the memory game
     - Find all the matching cards
     - Enter the six orders into the system, one by one
     - Load each of the orders into the system
+    - Add "Dentist" to the calendar on March 18, 2027, from 3:00 PM to 4:30 PM
+    - Change the amount of the oldest invoice to 1250
     - Write the note "Call on Monday" in the invoice with the largest amount
     - Delete the duplicate rows but keep the first of each
     - Sort the table by date and never delete a row

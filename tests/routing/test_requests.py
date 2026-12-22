@@ -162,6 +162,12 @@ def test_the_planner_may_open_what_a_local_guess_may_not() -> None:
     assert outcome.forbidden == [()]
 
 
+def test_a_long_sentence_nobody_addressed_gives_the_planner_no_hands() -> None:
+    outcome = _ask("we should tell grandma about the dinner on Friday with everybody", "en", is_deliberate=False)
+
+    assert "press" in outcome.forbidden[0] and "open_app" in outcome.forbidden[0]
+
+
 def test_a_limit_said_after_a_part_already_ran_reaches_the_planner_with_that_part() -> None:
     text = "abrí Notas y no abras Safari"
     outcome = _ask(text, "es", heard_first="abrí Notas")

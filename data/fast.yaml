@@ -8,6 +8,10 @@ min_selector_confidence_unknown: 0.9   # a phrase with no known verb runs only w
 # language with the 0.6B selector: at 0.7 it still answers 91% (es) / 87% (en) of them and is
 # right 96% / 95% of the time when it does (see documentation/DECISIONS.md).
 min_selector_confidence_cloud: 0.7
+# A clause the rules leave open with more words than this says more than one step on the screen, so
+# with a cloud planner it is planned whole instead of asked of the local selector. The one-step
+# phrases of data/eval/phrases.{es,en}.jsonl that are not a search have 7 words at most.
+longest_step_words: 8
 result_min_chars: 22                   # a page "result" is a link with a title at least this long
 browser_bundles:
   - com.apple.Safari

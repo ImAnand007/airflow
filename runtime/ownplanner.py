@@ -8,6 +8,7 @@ from .routing import activity_like, activity_message
 
 NEEDS_PLANNER = "this goal needs a planner"
 DEFAULT_TASK_ROUNDS = 16
+DEFAULT_LONGEST_STEP_IN_WORDS = 8
 
 
 class Clause(Protocol):
@@ -36,6 +37,22 @@ def as_one_task(steps: list[Step], fired: dict[int, str], text: str) -> list[Ste
     carried = left[0].text if left[0].intent == "task" else text
 
     return steps[:first] + [Step(left[0].index, "task", BRAIN, None, carried)]
+
+
+def outgrows_a_step(steps: list[Step], is_addressed: bool) -> bool:
+    """Whether what the rules leave open is more than one step: one of several clauses, or a long one.
+
+    What an opening, a search or a playback takes is a name or a query of any length, and a sentence
+    with no known verb counts only when it was said to Freefall on purpose.
+    """
+    left = [step for step in steps if step.status != READY]
+    if left and len(steps) > 1:
+        return True
+
+    counted = ("other", "none") if is_addressed else ("other",)
+    longest = int(config().get("longest_step_words", DEFAULT_LONGEST_STEP_IN_WORDS))
+
+    return any(step.intent in counted and len(step.text.split()) > longest for step in left)
 
 
 def run_or_refuse(live: object, step: Clause, lang: str, started: float, done: list[str]) -> str:
