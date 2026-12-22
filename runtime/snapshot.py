@@ -181,13 +181,14 @@ class Projection:
 
     def lists_menu(self, element: Element) -> bool:
         """Whether this is a menu-bar item a planner may read: with the content withheld only one with a
-        shortcut, and on a page also one the request names."""
+        shortcut, and on a page also one the request names and the headers of the menu bar the page draws."""
         if element.kind != "menu":
             return False
         if self.private:
             return bool(element.shortcut)
 
-        return not self.menu_shortcuts_only or bool(element.shortcut) or element.id in self.named_menu
+        is_listed = element.in_web or bool(element.shortcut) or element.id in self.named_menu
+        return is_listed or not self.menu_shortcuts_only
 
     def texts(self, texts: list[str]) -> list[str]:
         """The visible texts a planner reads, within the text limit; none when content is withheld."""
