@@ -10,7 +10,7 @@ from dataclasses import replace
 from vendor.opendive.mac import tree as T
 
 from . import apps, capabilities, chain, clipboard, controlaction, copydispatch, copyguard
-from . import fileguard, livefield, menushortcut, savepanel
+from . import fileguard, linebreaks, livefield, menushortcut, savepanel
 from . import clipboard_shortcuts, handback, hitcheck, host, keys, liveapps, point
 from .background import Events, Ports, Request, as_result, deliver, key_request, press_request, scroll_request, typing_request, verify
 from . import lang as L, livecontrol, me, pasteguard, pointrules, seencheck, selection as text_selection, surface
@@ -1330,6 +1330,10 @@ class Executor(CursorActions):
     def _do_type(self, a, el, snap, risk) -> Result:
         if (written := valuecontrol.write(self, a, el, snap)) is not None:
             return written
+        typed = getattr(self._ctx, "text", None)
+        text = self._localised((a.text or "") if typed is None else typed)
+        if reason := linebreaks.refusal(text, el, snap):
+            return Result(FAILED, a.line(), reason)
         fallback = None
         if el is not None:
             fallback, refused = self._focus(a, el, snap, risk)
@@ -1340,8 +1344,6 @@ class Executor(CursorActions):
         allowed = self._hardware_input_allowed(a.line())
         if allowed is not None:
             return allowed
-        typed = getattr(self._ctx, "text", None)
-        text = self._localised((a.text or "") if typed is None else typed)
         request = None if el is not None and self._password_field(el) else typing_request(self.reader, el, text)
         if (delivered := self._deliver_in_target(a.line(), request)) is not None:
             return delivered

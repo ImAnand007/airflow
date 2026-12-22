@@ -241,7 +241,7 @@ def test_quoted_markup_and_markdown_are_preserved() -> None:
     assert "**bold**" in actions[0].text and "<tool_call> tags" in actions[0].text
     assert "<｜DSML｜function_calls>" in actions[1].text and "<|tool_call|>" in actions[1].text
     assert actions[2].text == "https://example.com/?q=<tool_call>" and actions[2].opens_in_new_tab
-    assert actions[3].text == r"a\n<tool_call>\ndone"
+    assert actions[3].text == "a\n<tool_call>\ndone"
 
 
 def test_markdown_bullets_fences_and_quoted_comparisons_still_parse() -> None:

@@ -2,7 +2,11 @@ from __future__ import annotations
 
 import re
 
+WRITING_VERBS = frozenset({"type", "copy"})     # their text has lines and cells; an address, a path or a name has none
+
 _ESCAPED_CHARACTER = re.compile(r'\\([\\"])')
+_ESCAPED_WRITING = re.compile(r'\\([\\"nt])')
+_MOVING_CHARACTERS: dict[str, str] = {"n": "\n", "t": "\t"}
 
 _QUOTED_ESCAPES: dict[str, str] = {
     "\\": "\\\\",
@@ -36,6 +40,8 @@ def escape_line_breaks(text: str) -> str:
     return "".join(_LINE_BREAK_ESCAPES.get(character, character) for character in text)
 
 
-def unescape(text: str) -> str:
-    """Decode quoted escapes while leaving other backslash sequences literal."""
-    return _ESCAPED_CHARACTER.sub(r"\1", text)
+def unescape(text: str, verb: str = "") -> str:
+    """Decode quoted escapes, and the line breaks and tabs of a text to write, leaving other backslashes literal."""
+    escaped = _ESCAPED_WRITING if verb in WRITING_VERBS else _ESCAPED_CHARACTER
+
+    return escaped.sub(lambda found: _MOVING_CHARACTERS.get(found[1], found[1]), text)

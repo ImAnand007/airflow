@@ -77,12 +77,13 @@ _SHIFT = 0x0200 >> 8
 _OPTION = 0x0800 >> 8
 _MODIFIER_ROWS = ((0, ()), (_SHIFT, ('shift',)), (_OPTION, ('alt',)), (_OPTION | _SHIFT, ('alt', 'shift')))
 _PRINTABLE_KEYCODES = range(51)
+MOVING_STROKES: Mapping[str, Stroke] = {"\n": Stroke(KEYCODES["enter"], ()), "\t": Stroke(KEYCODES["tab"], ())}
 
 
 def phone_strokes(character: str) -> tuple[Stroke, ...]:
     """Translate a mirrored phone character using its US hardware keyboard."""
-    if character == '\n':
-        return (Stroke(KEYCODES['enter'], ()),)
+    if character in MOVING_STROKES:
+        return (MOVING_STROKES[character],)
 
     lower = character.lower()
     if lower in _ACCENTED:

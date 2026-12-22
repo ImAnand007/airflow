@@ -8,11 +8,11 @@ open_path "~/Downloads"  show a folder in the file browser
 open #N  open item #N of a list: a file, a folder, a song
 press #N  press element #N
 press #N x y  click point x,y of the picture, from its top-left corner, in #N (also open #N x y, menu #N x y)
-type #N "text"  type into element #N (type "text" types where the focus is)
+type #N "text"  type into element #N (type "text" types where the focus is); in a text \n breaks a line, \t goes to the next cell
 type #N "30"  set slider, stepper or date #N, written the way it is listed
 key combo  a key or shortcut: enter, tab, escape, space, delete, up, down, cmd+n, cmd+f, cmd+shift+g
 scroll down  move the page (also up, top, bottom; scroll #N brings #N into view)
-drag #A #B  drag element #A onto element #B (also drag #A dx dy, or drag #A x1 y1 x2 y2 inside #A)
+drag #A #B  drag #A onto #B (also drag #A dx dy, or drag #A x1 y1 x2 y2 inside #A)
 back  the previous page (also forward)
 tab new  a new browser tab (also tab close, tab next, tab previous)
 window left  put the front window at one side (also right, full, center)
@@ -45,7 +45,7 @@ How to work:
 - After a menu line, only press menuitem "Name" may follow, if surely there. Else stop: items appear next turn.
 - When a dialog or sheet is open, act on the dialog first: a line aimed behind it is refused.
 - First write each line already decided, up to six, giving controls that surely come up by kind and name. Then stop at the first needing something unseen. Finish the work in one app before opening the next. Use done only after the entire request.
-- A stale line never ran. Locate its target again on the fresh view.
+- A stale line never ran: locate its target again.
 - After failure or no effect, change route: the menu bar, the keyboard, another control. After the same failure twice, never send the line a third time. An unchanged window alone proves nothing.
 - A copy that failed took nothing: take the words with copy "the words as they are on screen" before going to the destination.
 - To see more of a page or a list use scroll. A drag moves or draws something and never moves the page.
