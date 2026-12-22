@@ -9,14 +9,13 @@ from ..actiontiming import EFFECT_VERBS, extract_verb
 from ..snapshot import Snapshot
 from ..world import controls
 from ..world.schema import Performed
-from . import switches
+from . import stagnation, switches
 
 ENTRY_SEPARATOR = "   -> "
 NO_EFFECT_MARK = ENTRY_SEPARATOR + "done, but nothing on screen changed"
 TOLD_VERBS = frozenset(("press", "open", "menu", "drag", "key"))
 SWITCHED = f"{ENTRY_SEPARATOR}switched: "
 MAX_NEWS_CHARACTERS = 200
-TICKING_CLOCK = re.compile(r"\b\d{1,2}:[0-5]\d:[0-5]\d\b")
 CLOSED = "the menu closed"
 CHOSEN = "chosen, and the menu closed: choosing it again does it twice"
 
@@ -47,18 +46,11 @@ def tell_effect(history: list[str], entry: int | None, ran: Ran, after: Snapshot
         before = ran.behind or before
 
     seen = controls.witnessed(Performed(controls.described(action, ran.before), app, ""), before, after)
-    news = " ".join(", ".join((*seen.appeared, *_new_texts(before, after))).split())
+    news = " ".join(", ".join((*seen.appeared, *stagnation.news(before, after))).split())
     if seen.state:
         history[entry] += f"{ENTRY_SEPARATOR}now {seen.state}"
     if news:
         history[entry] += f"{ENTRY_SEPARATOR}brought up: {news[:MAX_NEWS_CHARACTERS]}"
-
-
-def _new_texts(before: Snapshot, after: Snapshot) -> list[str]:
-    """The texts that only the second read shows, without those where only a running clock is another."""
-    known = {TICKING_CLOCK.sub("", text) for text in before.texts}
-
-    return [text for text in after.texts if TICKING_CLOCK.sub("", text) not in known]
 
 
 def has_just_chosen(history: Sequence[str]) -> bool:

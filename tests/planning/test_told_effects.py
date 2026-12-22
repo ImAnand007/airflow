@@ -6,7 +6,7 @@ import pytest
 
 from runtime.actions import parse_line
 from runtime.historyprivacy import safe_controls_line
-from runtime.progress.effectmark import CHOSEN, CLOSED, MAX_NEWS_CHARACTERS
+from runtime.progress.effectmark import CHOSEN, CLOSED, MAX_NEWS_CHARACTERS, NO_EFFECT_MARK
 from runtime.progress.tracker import Progress
 from runtime.session_types import Report
 from runtime.snapshot import Element, Snapshot
@@ -118,3 +118,21 @@ def test_an_item_that_opens_a_menu_of_its_own_is_not_told_as_chosen() -> None:
     more = replace(MENU, elements=[RENAME, replace(RENAME, id=10, label="Rename all", handle="all")])
 
     assert told_after_a_menu("press #9", more) == 'press #9   -> brought up: menuitem "Rename all"'
+
+
+def test_the_time_that_a_clock_shows_is_not_what_a_step_brought_up() -> None:
+    before = screen(BACK, texts=("Alerts", "18:58:32"))
+
+    assert told("press #2", before, screen(BACK, texts=("Alerts", "18:58:34", "Saved"))) == (
+        "press #2   -> brought up: Saved")
+    assert told("press #2", replace(before, texts=["Alerts"]), screen(BACK, texts=("Alerts", "18:58:34", "Saved"))) == (
+        "press #2   -> brought up: Saved")
+
+
+def test_an_hour_that_a_step_brought_up_is_told() -> None:
+    assert told("press #2", screen(BACK), screen(BACK, texts=("3:00 PM",))) == "press #2   -> brought up: 3:00 PM"
+
+
+def test_a_clock_that_some_reads_miss_does_not_pass_for_an_effect() -> None:
+    assert told("press #2", screen(BACK, texts=("Alerts", "18:58:32")), screen(BACK, texts=("Alerts",))) == (
+        f"press #2{NO_EFFECT_MARK}")

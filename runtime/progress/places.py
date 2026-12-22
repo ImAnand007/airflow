@@ -10,7 +10,7 @@ from ..picturepreview import THUMBNAIL
 from ..snapshot import Element, Snapshot
 from ..surface import SURFACE_KIND
 from ..widget import is_stateful
-from .stagnation import EDITABLE_KINDS, TIME_TOKEN
+from .stagnation import EDITABLE_KINDS, TIME_TOKEN, holds_a_time, is_only_a_clock
 
 FIGURE = re.compile(r"\d+(?:[.,:/]\d+)*")
 FIGURE_MARK = "#"
@@ -48,7 +48,7 @@ def read(snapshot: Snapshot) -> Place:
     """
     app = snapshot.app or {}
     shown = [element for element in snapshot.elements if _is_shown(element)]
-    texts = [text for text in snapshot.texts if text.strip(" .") != TIME_TOKEN]
+    texts = [text for text in snapshot.texts if not is_only_a_clock(text) and text.strip(" .") != TIME_TOKEN]
     marks = [((mark.x, mark.y), mark.text) for mark in snapshot.placed]
     words = (app.get("pid"), app.get("bundle_id"), snapshot.dialog, tuple(_describe(element) for element in shown),
              frozenset(text for text in texts if not _holds_a_figure(text)),
@@ -56,7 +56,7 @@ def read(snapshot: Snapshot) -> Place:
     focused = tuple(index for index, element in enumerate(shown) if element.focused)
     figures = _figures([*_element_texts(shown), *(((TEXT,), text) for text in texts), *marks])
 
-    has_clock = any(TIME_TOKEN in text for text in (*snapshot.texts, *(element.label for element in shown)))
+    has_clock = any(holds_a_time(text) for text in (*snapshot.texts, *(element.label for element in shown)))
 
     return Place(hash(words), {**figures, FOCUS: focused}, has_clock)
 
@@ -119,7 +119,7 @@ def _describe(element: Element) -> tuple[object, ...]:
 
 
 def _holds_a_figure(text: str) -> bool:
-    return TIME_TOKEN in text or bool(FIGURE.search(text))
+    return holds_a_time(text) or bool(FIGURE.search(text))
 
 
 def _texts_of_only_the_first(one: Place, other: Place) -> set[Slot]:
@@ -143,7 +143,7 @@ def _figures(texts: Iterable[Text]) -> dict[Slot, tuple[int, ...]]:
     gathered: defaultdict[Slot, list[int]] = defaultdict(list)
     for place, text in texts:
         found = FIGURE.findall(text)
-        if found or TIME_TOKEN in text:
+        if found or holds_a_time(text):
             slot = place if _is_bare(text) else (place[0], without_figures(text))
             gathered[slot].extend(hash(figure) for figure in found)
 

@@ -11,6 +11,7 @@ from ..snapshot import Element, Snapshot
 from ..widget import is_stateful
 
 TIME_TOKEN = "<time>"
+CLOCK_TOKEN = "<clock>"     # one that shows its seconds: it is redrawn all the time, and some reads miss it
 TIME_PATTERN = re.compile(
     r"(?<![\d:])(?:"
     r"(?:0[1-9]|1\d|2[0-3]):[0-5]\d:[0-5]\d(?:[.,]\d+)?(?:\s*[ap]\.?m\.?)?"
@@ -18,6 +19,7 @@ TIME_PATTERN = re.compile(
     r")(?![\d:])",
     re.IGNORECASE,
 )
+SECONDS = re.compile(r":\d+:")
 EDITABLE_KINDS = frozenset({"textfield", "textarea", "searchfield", "combobox", "datefield"})
 
 
@@ -31,8 +33,25 @@ def calm(snapshot: Snapshot) -> Snapshot:
     return replace(snapshot, texts=texts, elements=elements)
 
 
+def is_only_a_clock(text: str) -> bool:
+    """Whether a calmed text is a clock that shows its seconds and nothing else."""
+    return text.strip(" .") == CLOCK_TOKEN
+
+
+def holds_a_time(text: str) -> bool:
+    """Whether a calmed text shows the time of a clock."""
+    return TIME_TOKEN in text or CLOCK_TOKEN in text
+
+
+def news(before: Snapshot, after: Snapshot) -> list[str]:
+    """The texts of the later read that the earlier one does not have, where what a clock shows is none."""
+    known = set(calm(before).texts)
+
+    return [text for text in after.texts if (told := _calm_text(text)) not in known and not is_only_a_clock(told)]
+
+
 def _calm_text(text: str) -> str:
-    return TIME_PATTERN.sub(TIME_TOKEN, text)
+    return TIME_PATTERN.sub(lambda time: CLOCK_TOKEN if SECONDS.search(time[0]) else TIME_TOKEN, text)
 
 
 def _calm_element(element: Element) -> Element:

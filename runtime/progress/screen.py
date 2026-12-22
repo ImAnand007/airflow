@@ -13,6 +13,7 @@ from ..picturepreview import THUMBNAIL, grayscale
 from . import gestures
 from .messages import CONTROLS_CHANGED, DRAWING_CHANGED, MENUS_CHANGED, NUMBERS_CHANGED
 from .messages import TEXT_CHANGED, TITLE_CHANGED, WINDOW_CHANGED
+from .stagnation import is_only_a_clock
 from .traces import Gesture
 
 BRIGHTNESS_CHANGE = 16
@@ -144,6 +145,7 @@ class Screen:
     @classmethod
     def read(cls, snapshot: Snapshot, picture: Picture | None) -> Screen:
         """Keep transient local fingerprints without retaining screen text in the history."""
+        texts = [text for text in snapshot.texts if not is_only_a_clock(text)]     # a read may miss one that ticks
         app = snapshot.app or {}
         window = hash((app.get("pid"), app.get("bundle_id"), snapshot.dialog))
         window_handle = snapshot.binding.window if snapshot.binding else None
@@ -155,9 +157,9 @@ class Screen:
         named_native = bool(snapshot.window.strip() and window_handle is not None and snapshot.binding.page is None)
         numbers, menus = controlaction.control_fingerprints(_without_its_title(snapshot))
         pixels, detail = _previews(snapshot, picture)
-        tree = signature(replace(snapshot, window=""))
+        tree = signature(replace(snapshot, window="", texts=texts))
         controls = signature(replace(snapshot, window="", texts=[], placed=())) if detail and snapshot.texts else tree
-        return cls(tree, window, hash((tuple(snapshot.texts), snapshot.placed)), observable, pixels, named_native,
+        return cls(tree, window, hash((tuple(texts), snapshot.placed)), observable, pixels, named_native,
                    window_handle, _document_title(snapshot), numbers, menus, detail,
                    hash(detail.pixels) if detail else 0, controls,
                    wording=_wording(snapshot))
