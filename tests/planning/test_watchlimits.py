@@ -1,0 +1,63 @@
+from __future__ import annotations
+
+from itertools import pairwise
+
+import pytest
+
+from runtime.longtask import COST_LIMIT
+from runtime.otherside import SLICE_SECONDS
+from tests.planning.test_onwatch import DECLINES_AT, REQUEST, WAITED_FOR, _page, _responders
+from tests.support.watch_fakes import CALL_COST, LIMITS, TURN_SECONDS, Shown, TimedPlanner, WatchedPage
+
+
+def test_a_plain_wait_keeps_its_limits() -> None:
+    page = _page("wait")
+
+    report = page.ask(REQUEST)
+
+    assert report.error and page.reader.now < DECLINES_AT and page.ex.ran == []
+
+
+def test_the_cost_limit_ends_a_watch() -> None:
+    page = WatchedPage(TimedPlanner(lambda snapshot, turn: WAITED_FOR), lambda now, ran: "Samir Pending")
+
+    report = page.ask(REQUEST)
+
+    assert report.error == COST_LIMIT.format(dollars=LIMITS["most_usd"])
+    assert len(page.brain.asked_at) == round(LIMITS["most_usd"] / CALL_COST)
+
+
+def test_a_stop_ends_a_watch() -> None:
+    page = WatchedPage(TimedPlanner(lambda snapshot, turn: WAITED_FOR), _responders)
+    pump = page.reader.pump
+
+    def stop_after_a_while(seconds: float) -> None:
+        pump(seconds)
+        if page.reader.now > 20.0:
+            page.ex.stop.set()
+
+    page.reader.pump = stop_after_a_while
+    report = page.ask(REQUEST)
+
+    assert report.stopped and page.reader.now < 21.0
+
+
+def test_a_request_with_a_fixed_number_of_turns_is_not_put_on_watch() -> None:
+    page = _page(WAITED_FOR)
+
+    page.handle(REQUEST, "en", max_rounds=2)
+
+    assert page.reader.now < DECLINES_AT and len(page.brain.asked_at) == 2
+
+
+@pytest.mark.parametrize("shown", [
+    lambda now, ran: f"Bid 28.{int(now * 2) % 90:02d} at 9:41:{int(now) % 60:02d}",
+    lambda now, ran: f"Armed in {int(500 - now)}",
+])
+def test_figures_that_tick_reach_the_planner_every_few_seconds_and_not_on_every_tick(shown: Shown) -> None:
+    page = WatchedPage(TimedPlanner(lambda snapshot, turn: 'wait "it trades above 28.90"'), shown)
+
+    page.ask("If it trades above 28.90, buy 100")
+
+    waits = [later - earlier - TURN_SECONDS for earlier, later in pairwise(page.brain.asked_at)]
+    assert all(LIMITS["watch_figures_s"] <= wait <= LIMITS["watch_figures_s"] + 3 * SLICE_SECONDS for wait in waits)
