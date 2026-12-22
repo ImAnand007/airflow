@@ -273,6 +273,11 @@ skills:
   Saying it in other words counts as the same request when only courtesies or the phrases listed in
   `data/lang/<code>.yaml: world.same` differ; any other new word goes to the planner. After "that says"
   ("que diga") a whole text of up to 12 words is one value, and it is never stored.
+- A longer request that begins with a known one ("make a folder called Trips in Notes and open Safari")
+  runs that first part at once, and the cloud planner, told what ran, does the rest. It goes to the
+  planner whole when the part could end inside a name, a quotation or a dictated text, when the rest
+  does not start with another verb, denies something or points back (`world.refers_back`), and in
+  `cloud_sees: controls`, where the planner is not told what ran.
 - `apps` keeps which controls a step brought up. Rows, cells, links and document text are left out.
 - When an app changed and the planner finished what a skill could not, the skill keeps the new steps in
   place of the ones that failed.

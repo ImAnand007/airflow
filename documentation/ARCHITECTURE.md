@@ -524,7 +524,8 @@ README carries the measured table and its conditions.
   become the ones the planner finished with, when they use the same values and either bring up what
   the skill is known by or were all that the request asked for; `detours.py` leaves out the ways
   round and `privacy.py` what must not be written. `name.py` asks the planner in use for a
-  readable name in the background. `match.py` finds the skills for a request and `perform.py` runs
+  readable name in the background. `match.py` finds the skills for a request, or for the first part of a
+  longer one that `prefix.py` can tell from the rest, and `perform.py` runs
   them: each step waits for its control on a fresh read (`controls.py`, by kind and label), stops at
   the first difference and hands the rest back to the planner. A row, a cell, a link or a tab that is
   missing from a whole and still screen is looked for once by turning a few pages (`seek.py`): a list

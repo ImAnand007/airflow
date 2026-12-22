@@ -148,6 +148,11 @@ def negates(text: str, code: str) -> bool:
     return _words(code).negators.occurs_in(_folded_words(text))
 
 
+def dictates(text: str, code: str) -> bool:
+    """Whether any words are those that open a dictated text."""
+    return PhraseIndex(_words(code).dictation).occurs_in(_folded_words(text))
+
+
 def names_risk(text: str, code: str) -> bool:
     """Whether any word is one of the safety gate: sending, deleting, paying, passwords or the terminal."""
     return not _words(code).danger.isdisjoint(_folded_words(text))

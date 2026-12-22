@@ -36,6 +36,7 @@ class Trace:
     taught: set[str] = field(default_factory=set)              # names of the skills that were learned from it
     older: dict[str, Skill] = field(default_factory=dict)      # the other skills it changed, as they were before
     is_wrong: bool = False                                     # the user said so: nothing is learned from it
+    prefix: str = ""                                           # the first part of the sentence, when it ran by itself
 
     def step(self, action: Action, snapshot: Snapshot, result: Result) -> None:
         """Keep one step a planner took, or a gap when its control cannot be found again."""

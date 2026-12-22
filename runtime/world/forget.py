@@ -25,11 +25,12 @@ def _without(world: World, report: Report, trace: Trace) -> World:
     used = trace.taught | older.keys()
 
     return replace(world, skills=skills, requests=tuple(
-        request for request in world.requests if not _carries_out(request, report, used)))
+        request for request in world.requests
+        if not any(_carries_out(request, said, report.lang, used) for said in (report.transcript, trace.prefix))))
 
 
-def _carries_out(request: Request, report: Report, used: set[str]) -> bool:
-    """Whether a request answers the sentence of this task with a skill the task used."""
-    is_the_sentence = request.lang == report.lang and captured(request.ask, report.transcript, report.lang) is not None
+def _carries_out(request: Request, said: str, lang: str, used: set[str]) -> bool:
+    """Whether a request answers these words with a skill the task used."""
+    is_the_sentence = request.lang == lang and captured(request.ask, said, lang) is not None
 
     return is_the_sentence and any(line.text in used for line in request.lines)

@@ -49,7 +49,8 @@ class Course:
         self.is_whole = not self.history
 
     def begin(self, bundle: str) -> None:
-        """Carry out a request that is already known, or let a small planner choose among learned skills."""
+        """Carry out a request that is already known, or the first part of it that is. A small planner chooses among
+        learned skills instead."""
         request, lang = self.report.transcript, self.report.lang
         lines = match.known(self.world, request, lang, bundle)
         if lines:
@@ -57,7 +58,9 @@ class Course:
             return
 
         self.skills = match.relevant(self.world, request, bundle)
-        if self.skills and not self.brain.cloud:
+        if self.brain.cloud:
+            self._begin_prefix(bundle)
+        elif self.skills:
             self.follow(choose(self.brain, self.report, self._catalog()))
 
     def notes(self, bundle: str) -> list[str]:
@@ -112,6 +115,16 @@ class Course:
     def leave(self) -> None:
         """Teach nothing that is not written yet."""
         self.trace.is_wrong = True
+
+    def _begin_prefix(self, bundle: str) -> None:
+        """Carry out a known first part and leave the rest to the planner, when it is one that is told what ran."""
+        report = self.report
+        known = match.known_prefix(self.world, report.transcript, report.lang, bundle) if self.brain.sees_content else None
+        if known is None:
+            return
+
+        self.trace.prefix, lines = known
+        self.follow(iter(lines))
 
     def _keep(self) -> None:
         try:
