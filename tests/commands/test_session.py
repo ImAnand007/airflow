@@ -315,17 +315,26 @@ def test_a_conversation_planner_gets_the_bounded_history_of_a_long_request(monke
 
 
 # ----------------------------------------------------------------- the browser the person uses
-def test_the_planner_is_told_which_browser_pages_open_in(monkeypatch):
+def _browser_note(in_use: str | None) -> str:
+    session = Session(None, Executor(Reader(), AllowAll(), dry_run=True), Reader(), log=lambda *_: None)
+    session.ex.browser = in_use
+
+    return session._browser_note()
+
+
+@pytest.mark.parametrize(("in_use", "name"), [
+    (None, "Google Chrome"), ("/Applications/Safari.app", "Safari")])
+def test_the_planner_is_told_which_browser_pages_open_in(in_use: str | None, name: str, monkeypatch) -> None:
     import runtime.fast as F
     monkeypatch.setattr(F, "default_browser", lambda: "/Applications/Google Chrome.app")
-    note = Session._browser_note()
-    assert "Google Chrome" in note and "Never open another browser" in note and ".app" not in note
+    note = _browser_note(in_use)
+    assert f"browser is {name}:" in note and "Never open another browser" in note and ".app" not in note
 
 
 def test_nothing_is_said_when_the_browser_is_not_known(monkeypatch):
     import runtime.fast as F
     monkeypatch.setattr(F, "default_browser", lambda: None)
-    assert Session._browser_note() == ""
+    assert _browser_note(None) == ""
 
 
 class Presses:

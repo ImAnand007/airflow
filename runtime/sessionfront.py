@@ -130,13 +130,12 @@ class SessionFront:
             said += "\nA context menu is open: its items are the menuitem lines. Press the one you want, or close it with key escape before anything else."
         return said
 
-    @staticmethod
-    def _browser_note() -> str:
-        """Which browser pages open in, said to the planner: asked for "the web" it otherwise opens
-        the browser it knows best by name, which is not the one this person uses."""
+    def _browser_note(self) -> str:
+        """Which browser pages open in, said to the planner: asked for "the web" it otherwise opens the browser it
+        knows best by name. The one the person has in front is the one in use, whatever the default is."""
         try:
             from .fast import default_browser
-            path = default_browser()
+            path = getattr(self.ex, "browser", None) or default_browser()
         except Exception:  # noqa: BLE001
             path = None
         if not path:
