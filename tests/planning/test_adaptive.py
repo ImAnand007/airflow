@@ -156,6 +156,16 @@ def test_a_turn_thinks_only_when_there_is_something_to_work_out(tmp_path: Path, 
     assert json.loads(gateway.requests[0].content)["reasoning"] == ({"effort": "low"} if thinks else {"enabled": False})
 
 
+@pytest.mark.parametrize("is_open", [True, False])
+def test_a_turn_thinks_when_an_open_menu_asks_for_a_choice(tmp_path: Path, is_open: bool) -> None:
+    screen = Snapshot(app={}, context_menu=is_open, elements=[Element(1, "AXMenuItem", "menuitem", "4:30 p. m.")])
+    gateway = Gateway(tmp_path / "usage", POLICY)
+    list(gateway.dispatch.plan("en", "the meeting is at 16:30", screen, []))
+    gateway.close()
+
+    assert json.loads(gateway.requests[0].content)["reasoning"] == ({"effort": "low"} if is_open else {"enabled": False})
+
+
 def test_a_picture_turn_follows_escalation_to_a_model_that_reads_pictures(tmp_path: Path) -> None:
     gateway = Gateway(tmp_path / "usage", replace(POLICY, recovery_model=TERRA))
     gateway.dispatch.escalate(ESCALATION_MODEL)

@@ -117,7 +117,7 @@ class Dispatch:
     def _prepare(self, brain: Brain, request: Request, is_primary: bool) -> None:
         """Choose the model of this turn and how much it thinks. A subscription always keeps its own model."""
         if not isinstance(brain, RoutedBrain):
-            brain.limited_reasoning = is_primary and afterthought.is_called_for(request.history, request.notes)
+            brain.limited_reasoning = is_primary and _has_something_to_work_out(request)
             return
         if is_primary:
             self._route(brain, request)
@@ -132,7 +132,7 @@ class Dispatch:
         brain.route = route.category or route.tier
         if self.controls.policy.model or route.category or route.model != brain.model:
             brain.selected_model = route.model
-        brain.limited_reasoning = route.reasoning or afterthought.is_called_for(request.history, request.notes)
+        brain.limited_reasoning = route.reasoning or _has_something_to_work_out(request)
 
         if request.conversation:
             request.conversation.select_model(brain.selected_model or brain.escalated or brain.model)
@@ -212,6 +212,10 @@ class Dispatch:
         revision = self.controls.revision
         if ticket is not None and revision is not None and not revision.is_current(ticket):
             raise Interrupted("The request changed")
+
+
+def _has_something_to_work_out(request: Request) -> bool:
+    return afterthought.is_called_for(request.history, request.notes, request.snapshot)
 
 
 def _is_local_chat_brain(brain: Brain) -> bool:

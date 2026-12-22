@@ -105,7 +105,8 @@ Claude's short catalog names (`haiku`, `sonnet`, `opus`) are resolved to real mo
 The tier chooses the model only: a task round is not asked to think, except an activity, which asks
 for low reasoning from its first round. Reasoning is requested otherwise only when the advanced
 option below asks for it, on a recovery round, or on a turn that has something to work out: its last
-step came to nothing, or its picture shows what earlier clicks uncovered (`runtime/afterthought.py`).
+step came to nothing, its picture shows what earlier clicks uncovered, or an open menu asks for one of
+its choices (`runtime/afterthought.py`).
 A measured task round on a thinking model spent 400 to 1150 reasoning tokens and 4 to 13 seconds to
 produce one action line; the same model answers in about a second without reasoning.
 
