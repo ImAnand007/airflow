@@ -108,6 +108,11 @@ class LearnedSession:
         if self.courses is not None:
             self.courses.append(course)
 
+    def _teach_nothing(self) -> None:
+        """Learn nothing from a task that waited for something: its steps alone would run before it happens."""
+        if self.course is not None:
+            self.course.leave()
+
     def _is_guiding(self) -> bool:
         return getattr(self.ex, "active", False) or preferences.mode() == GUIDE_MODE
 

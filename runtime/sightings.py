@@ -1,0 +1,98 @@
+from __future__ import annotations
+
+import re
+from collections import deque
+from collections.abc import Callable, Iterable
+from dataclasses import dataclass
+
+from .snapshot import Snapshot
+
+MOST_SIGHTINGS = 12
+MOST_CHARACTERS = 160
+APPEARED = "appeared"
+WENT = "went"
+LEAD = "On watch for {seconds} s."
+CHANGES_LEAD = "Texts that appeared or went on the screen since then, with the second they did:"
+NO_CHANGES = "No text appeared or went on the screen since then."
+CONTAINERS = frozenset(("menu", "row"))
+
+_NOT_LETTERS = re.compile(r"[\W\d_]+")
+
+
+@dataclass(frozen=True)
+class Sighting:
+    second: int
+    change: str
+    text: str
+
+
+class Sightings:
+    def __init__(self, clock: Callable[[], float]) -> None:
+        """Remember which texts came and went, so that one that is gone by the planner's next turn is still told."""
+        self._clock = clock
+        self._began_at_s = 0.0
+        self._reads: dict[str, tuple[frozenset[str], frozenset[str]]] = {}
+        self._latest: dict[str, str] = {}
+        self._kept: deque[Sighting] = deque(maxlen=MOST_SIGHTINGS)
+
+    def begin(self) -> None:
+        """Count the seconds from now."""
+        self._began_at_s = self._clock()
+
+    def see(self, reader: str, snapshot: Snapshot) -> None:
+        """Compare a read with the one before it by the same reader: two readers may not list the same texts."""
+        shown = (frozenset(snapshot.texts), _labels(snapshot))
+        before = self._reads.get(reader)
+        self._reads[reader] = shown
+        if before is None:
+            return
+
+        for earlier, later in zip(before, shown, strict=True):
+            if changes := _changes(earlier, later):
+                self._keep(changes)
+                return
+
+    def forget_screen(self) -> None:
+        """Start from the next read: what an action of the task changed is no news."""
+        self._reads.clear()
+
+    def note(self) -> str:
+        """What came and went, for the planner."""
+        lead = LEAD.format(seconds=self._seconds())
+        if not self._kept:
+            return f"{lead} {NO_CHANGES}"
+
+        lines = [f'{sighting.second} s {sighting.change}: "{sighting.text}"' for sighting in self._kept]
+
+        return "\n".join((f"{lead} {CHANGES_LEAD}", *lines))
+
+    def _keep(self, changes: Iterable[tuple[str, str]]) -> None:
+        for change, text in changes:
+            if self._latest.get(text) != change:
+                self._latest[text] = change
+                self._kept.append(Sighting(self._seconds(), change, text[:MOST_CHARACTERS]))
+
+    def _seconds(self) -> int:
+        return int(self._clock() - self._began_at_s)
+
+
+def _labels(snapshot: Snapshot) -> frozenset[str]:
+    return frozenset(element.label for element in snapshot.elements
+                     if not element.offscreen and not element.secure and element.kind not in CONTAINERS)
+
+
+def _changes(before: frozenset[str], after: frozenset[str]) -> list[tuple[str, str]]:
+    """The texts of only one of two reads, without those where only a figure is another."""
+    worded_before, worded_after = _wordings(before), _wordings(after)
+    came = sorted(text for text in after - before if _wording(text) not in worded_before)
+    went = sorted(text for text in before - after if _wording(text) not in worded_after)
+
+    return [(APPEARED, text) for text in came] + [(WENT, text) for text in went]
+
+
+def _wordings(texts: frozenset[str]) -> frozenset[str]:
+    return frozenset(("", *map(_wording, texts)))
+
+
+def _wording(text: str) -> str:
+    return _NOT_LETTERS.sub(" ", text).strip()

@@ -3,7 +3,7 @@ from __future__ import annotations
 import re
 from collections.abc import Iterable
 
-from . import longtask, look, puthere
+from . import longtask, look, onwatch, puthere
 from .actions import VERBS, Action, ParseError, parse_line
 from .progress import effectmark, tracker
 from .snapshot import Element
@@ -29,7 +29,8 @@ _PROGRESS_HINTS = frozenset((
     "Nothing has been done yet. Run the action the request needs, or answer why it cannot be done.",
     *CHANGES,
 ))
-_SAFE_HINTS = frozenset((READ_HINT, STALE_REPLAN, longtask.CONTINUING, puthere.CORRECTIVE, *LOOK_HINTS, *_PROGRESS_HINTS))
+_SAFE_HINTS = frozenset((READ_HINT, STALE_REPLAN, longtask.CONTINUING, puthere.CORRECTIVE, onwatch.NOT_YET,
+                         *LOOK_HINTS, *_PROGRESS_HINTS))
 _HINT_TEMPLATES = (longtask.WAITED, longtask.LENGTHENED, longtask.EARLIER, tracker.CYCLE, KEEP_ACTING,
                    ALREADY_SEEN)
 _HINT_ONLY_VERBS = frozenset(("look", "long", "read", "wait"))

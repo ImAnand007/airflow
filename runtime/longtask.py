@@ -199,7 +199,7 @@ class Budget:
     def _task_wait(self) -> float | None:
         """Count a wait that spent its ceiling with nothing new; end the task once they add up."""
         self.idle_waits = self._waits_that_spent_their_ceiling()
-        if self.idle_waits >= idle_wait_limit():
+        if self.idle_waits >= self.limits.get("idle_waits", idle_wait_limit()):
             return None
 
         self.last_wait_turn = self.planner_turn

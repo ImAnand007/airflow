@@ -11,11 +11,13 @@ from .frames.gate import ChangeGate
 from .frames.policy import policy_for
 from .longtask import Budget, is_wait
 from .look import Picture, PictureRequest
+from .onwatch import QUICK_READ, Watch
 from .progress.messages import DRAWING_CHANGED
 from .progress.screen import Screen
 from .snapshot import Snapshot
 
 SLICE_SECONDS = 0.25
+FIGURES_SECONDS = 2.0
 
 
 class Pumper(Protocol):
@@ -40,6 +42,9 @@ class OtherSide:
     quick_screen: Screen | None = field(default=None, repr=False)
     rechecks: int = 0
     picture_gate: ChangeGate | None = field(default=None, repr=False)
+    watch: Watch | None = None
+    began_at_s: float = field(default=0.0, repr=False)
+    has_moved: bool = field(default=False, repr=False)
 
     def began(self, progress: Held, picture: Picture | None, settled: Snapshot | None = None) -> None:
         """Remember the screen a wait started on, and expect the effect to arrive late."""
@@ -47,13 +52,14 @@ class OtherSide:
         self.quick_screen = self.window_screen() if settled is None else None
         self.picture_gate = ChangeGate(policy_for()) if picture is not None else None
         self.picture_changed(picture)
+        self.began_at_s, self.has_moved = self.budget.clock(), False
         progress.expect_delayed_effect()
 
     def should_recheck(self, progress: Held, picture: Picture | None) -> bool:
         """Whether this round reads the screen again instead of asking the planner."""
-        screen_change = (self.waiting_screen.change(progress.current)
+        screen_change = (self.news(self.waiting_screen, progress.current)
                          if self.waiting_screen is not None and progress.current is not None else "")
-        picture_change = self.picture_changed(picture)
+        picture_change = self.picture_news(picture)
         if self.budget.is_waiting_for_other_side() and (screen_change or picture_change):
             self.record_change(progress.history, screen_change or DRAWING_CHANGED)
             self.waiting_screen = None
@@ -63,7 +69,36 @@ class OtherSide:
             return True
 
         return (self.budget.is_waiting_for_other_side() and self.waiting_screen is not None
-                and progress.current is not None and not self.waiting_screen.change(progress.current))
+                and progress.current is not None and not screen_change)
+
+    @property
+    def on_watch(self) -> bool:
+        """Whether the planner said what this task waits for."""
+        return self.watch is not None and self.watch.is_on
+
+    def news(self, before: Screen, after: Screen) -> str:
+        """What changed that the planner has to see now. On watch, figures that tick are told only now and then."""
+        change = before.change(after)
+        if change and self.on_watch and before.says_the_same(after) and not self.are_figures_due():
+            return ""
+
+        return change
+
+    def picture_news(self, picture: Picture | None) -> bool:
+        """Whether the picture changed. Its pixels do not tell an event from a clock, so on watch they are as figures."""
+        has_changed = self.picture_changed(picture)
+        if not self.on_watch:
+            return has_changed
+
+        self.has_moved = self.has_moved or has_changed
+
+        return self.has_moved and self.are_figures_due()
+
+    def are_figures_due(self) -> bool:
+        """Whether figures that change were kept from the planner for as long as they may be."""
+        kept_for_s = self.budget.clock() - self.began_at_s
+
+        return kept_for_s >= float(self.budget.limits.get("watch_figures_s", FIGURES_SECONDS))
 
     def picture_changed(self, picture: Picture | None) -> bool:
         """Compare the already captured picture with the wait's first picture."""
@@ -143,16 +178,21 @@ class OtherSide:
         """How the quick read during a wait differs from the one it started on, or None with nothing to compare."""
         after = self.window_screen() if self.quick_screen is not None else None
 
-        return self.quick_screen.change(after) if after is not None else None
+        return self.news(self.quick_screen, after) if after is not None else None
 
     def window_screen(self) -> Screen | None:
         """The quick read both sides of a wait compare on: no menus and no picture, once each."""
         if self.read_window is None:
             return None
         try:
-            return Screen.read(self.read_window(), None)
+            snapshot = self.read_window()
         except (OSError, RuntimeError, TypeError, ValueError):
             return None
+
+        if self.watch is not None:
+            self.watch.saw(snapshot, QUICK_READ)
+
+        return Screen.read(snapshot, None)
 
     def credit_picture(self) -> None:
         """Return a recheck's picture to the allowance the planner's own turns draw on."""

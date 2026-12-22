@@ -1,0 +1,78 @@
+from __future__ import annotations
+
+from dataclasses import replace
+
+from runtime.sightings import MOST_CHARACTERS, MOST_SIGHTINGS, Sightings
+from runtime.snapshot import Element, Snapshot
+from tests.support.longtask_fakes import board
+
+
+class Clock:
+    def __init__(self) -> None:
+        self.now = 50.0
+
+    def __call__(self) -> float:
+        return self.now
+
+
+def _shows(*texts: str, elements: list[Element] | None = None) -> Snapshot:
+    return replace(board(), texts=list(texts), elements=board().elements if elements is None else elements)
+
+
+def _watching(*reads: tuple[float, Snapshot]) -> str:
+    clock = Clock()
+    sightings = Sightings(clock)
+    sightings.begin()
+    for second, snapshot in reads:
+        clock.now = 50.0 + second
+        sightings.see("turn", snapshot)
+
+    return sightings.note()
+
+
+def test_a_text_that_came_and_went_is_told_with_its_seconds() -> None:
+    note = _watching((0, _shows("Chat")), (7, _shows("Chat", "Turn left at the bridge")), (9, _shows("Chat")))
+
+    assert note.startswith("On watch for 9 s.")
+    assert note.splitlines()[1:] == ['7 s appeared: "Turn left at the bridge"', '9 s went: "Turn left at the bridge"']
+
+
+def test_a_figure_that_ticks_is_not_told() -> None:
+    note = _watching((0, _shows("Bid 28.84", "9:41")), (1, _shows("Bid 28.90", "9:42")), (2, _shows("Bid 28.91", "9:43", "7")))
+
+    assert note == "On watch for 2 s. No text appeared or went on the screen since then."
+
+
+def test_a_control_is_told_when_no_text_changed() -> None:
+    controls = [*board().elements, Element(90, "AXButton", "button", "Accept", handle="accept")]
+    secret = Element(91, "AXTextField", "textfield", "Code word", secure=True, handle="code")
+
+    assert '3 s appeared: "Accept"' in _watching((0, _shows("Chat")), (3, _shows("Chat", elements=[*controls, secret])))
+    assert "Code word" not in _watching((0, _shows("Chat")), (3, _shows("Chat", elements=[*controls, secret])))
+
+
+def test_two_readers_that_list_other_texts_do_not_make_a_change_and_the_same_change_is_told_once() -> None:
+    sightings = Sightings(Clock())
+    for reader, snapshot in (("turn", _shows("Chat", "Footer")), ("quick", _shows("Chat")),
+                             ("quick", _shows("Chat", "Hello")), ("turn", _shows("Chat", "Footer", "Hello"))):
+        sightings.see(reader, snapshot)
+
+    assert "Footer" not in sightings.note() and sightings.note().count("Hello") == 1
+
+
+def test_what_an_action_of_the_task_changed_is_no_news() -> None:
+    sightings = Sightings(Clock())
+    sightings.see("turn", _shows("List"))
+    sightings.forget_screen()
+    sightings.see("turn", _shows("Details"))
+
+    assert "Details" not in sightings.note()
+
+
+def test_the_list_is_short_and_keeps_the_latest() -> None:
+    many = [(index, _shows(*("word" + "x" * place for place in range(index + 1)))) for index in range(30)]
+    note = _watching(*many, (40, _shows("y" * 1000)))
+
+    lines = note.splitlines()[1:]
+    assert len(lines) == MOST_SIGHTINGS
+    assert all(len(line) <= MOST_CHARACTERS + 30 for line in lines)

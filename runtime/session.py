@@ -7,7 +7,7 @@ from collections.abc import Callable
 from dataclasses import replace
 
 from . import axtree, chainfollow, clickmark, dictated, historyprivacy, longtask, look as looking, me
-from . import briefing, planhints, plandispatch, replanwait, roundpicture, settling, surface, vision
+from . import briefing, onwatch, planhints, plandispatch, replanwait, roundpicture, settling, surface, vision
 from . import busycontrol, callrecord, diagnostics, environment, fast, hitcheck, otherside, target as command_target
 from .appnotes import select
 from .perception.repaint import Repaint
@@ -147,7 +147,6 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
         controls = cloud and not sees
         window_picture_allowed = cloud and sees and not is_dry_run
         recall = RecallDelivery(transcript, lang)
-        is_draft = first_plan is not None
         projection = historyprivacy.PlannerHistory(history, controls=controls)
         asked_to_look = cannot_see = by_sight = asked_to_see = False
         pressed = None                     # the control the last step pressed: a read waits while it is shown as busy
@@ -165,14 +164,16 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
                 replay_picture = self._take_picture
             screen = PictureScreen(self.reader, self._picture_enabled if replay_picture else looking.is_enabled)
             pictures = looking.PictureRequest(screen, PictureBudget(budget.pictures))
-        other_side = otherside.OtherSide(self.reader, self.ex.stop.is_set, budget, pictures, self._window_only)
         tracks_progress = traversal is not None or (cloud and not is_dry_run)
         goal = traversal.goal if traversal else visible_goal(transcript, lang) if tracks_progress else None
         progress = Progress(rep, history, goal) if tracks_progress else None
+        watch = onwatch.Watch(budget, progress if budget.automatic or max_rounds is None else None)
+        other_side = otherside.OtherSide(self.reader, self.ex.stop.is_set, budget, pictures, self._window_only,
+                                         watch=watch)
         escalation = Escalation(self.brain) if progress is not None and can_escalate(self.brain) else None
         declare_done = lambda early=None: self.judging.complete(
             Completion(progress, EvidenceRequest(rep, snap, picture), automatic, early))
-        ends, rounds, reply = TaskEnds(declare_done), 0, None
+        ends, rounds, reply = TaskEnds(declare_done, watch), 0, None
         replan_wait = replanwait.ReplanWait(self.settle_s, _waits() if cloud else {}, clock=self.monotonic)
         conversation, brief = self._conversation(cloud), briefing.Briefing(transcript)
         turns, wants_early = TurnWaits.for_request(transcript, lang), False
@@ -242,19 +243,18 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
                         rep.answer, rep.finished = answer, True
                     break
 
-                replan = False
-                got_any = False
-                ran = 0
+                watch.saw(snap)
+                replan, got_any, ran = False, False, 0
                 front = self._front_context() if takes_notes else None
                 where = self._where(snap, cloud, front) if takes_notes else ""
                 page_notes = reads.turn_notes(controls=controls)
                 app_given = select.for_app(app_notes, snap) + (brief.notes(snap) if sees else [])
                 given = ([where] if where else []) + page_notes + app_given + self._learned_notes(snap)
                 if cloud and takes_notes:
-                    given += planhints.planner_notes(budget, rep, rounds)
+                    given += planhints.planner_notes(budget, rep, rounds) + (watch.notes() if sees else [])
                 given += recall.notes(RecallTurn(bundle_id=str((snap.app or {}).get("bundle_id") or ""),
                     is_guided=bool(getattr(self.ex, "active", False)), is_dry_run=is_dry_run,
-                    sees_content=sees, is_cloud=cloud, is_draft=is_draft, accepts_notes=takes_notes,
+                    sees_content=sees, is_cloud=cloud, is_draft=first_plan is not None, accepts_notes=takes_notes,
                     conversation=conversation))
                 wants_picture = (may_show and pending_plan is None and bool(snap.elements)
                                  and (looking.always() or asked_to_look or by_sight or looking.is_needed(snap)))
@@ -278,8 +278,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
                         break
                 elif escalation is not None and not escalation.advance(progress) and rep.error:
                     break
-                first_picture = None
-                verify_list_end = False
+                first_picture, verify_list_end = None, False
                 if progress and (automatic or budget.long):
                     budget.advance(rounds, progress.has_new_effect, elapsed=elapsed, actions=len(rep.actions))
                     if automatic and picture is None and replan_wait.confirm(
@@ -378,7 +377,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
                             if not rep.finished and not rep.error:
                                 rep.error = UNVERIFIED
                             break
-                        replan = declare_done(early_done)
+                        replan = watch.sends_back_done() or declare_done(early_done)
                         break
                     if not may_run(action):
                         rep.not_run(action.line(), NOT_ALLOWED_LINE, _elapsed_ms(t0))
@@ -391,7 +390,9 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
                         rep.waited = True
                         break
                     if action.verb == "wait":
-                        seconds = budget.begin_wait(after_action=ran > 0)
+                        if watch.waits(action, snap, has_acted=ran > 0):
+                            self._teach_nothing()
+                        seconds = budget.begin_wait(after_action=ran > 0 and not action.text)
                         if seconds is None:
                             rep.note = rep.error = nothing_came(lang)
                             break
@@ -561,9 +562,8 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
                 rep.sent_again += len(reply.sent_again)
                 if not traversal:
                     self._account(rep)
-                shared = snap
+                shared, wants_early = snap, acted
                 replan = ends.round_ended(Ending(rep, history, round_wait, cloud, got_any, acted, budget.continuing)) or replan
-                wants_early = acted
                 rescue_left = rep.error == STUCK and escalation is not None and escalation.may_continue()
                 if not rescue_left and (rep.finished or rep.stopped or rep.refused or rep.error or not replan):
                     break

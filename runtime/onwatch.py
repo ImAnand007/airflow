@@ -1,0 +1,131 @@
+from __future__ import annotations
+
+import re
+from math import inf
+from typing import TYPE_CHECKING
+
+from .longtask import WAIT_CEILING_SECONDS, Budget
+from .sightings import Sightings
+
+if TYPE_CHECKING:
+    from .actions import Action
+    from .progress.tracker import Progress
+    from .snapshot import Snapshot
+
+NOT_YET = ("You are on watch for what you said you wait for. If it has not happened and still can, reply only wait. If it "
+           "happened, do what was asked for it now. If all is done or it can no longer happen, say it again to end.")
+TURN_READ = "turn"
+QUICK_READ = "quick"
+NEVER = inf
+NO_BACKOFF = 1.0
+CLOCK_SECONDS = 5.0
+
+_HOUR = re.compile(r"\b\d{1,2}:\d{2}\b")
+
+
+class Watch:
+    def __init__(self, budget: Budget, progress: Progress | None) -> None:
+        """Keep a task alive from the planner's own `wait "something"` until a done or an answer after it.
+
+        Args:
+            budget: The allowance of the task, which a watch lets last as long as its time and cost do.
+            progress: The state of the task, or None for one that may not go on for longer than its first turns.
+        """
+        self.budget, self.progress = budget, progress
+        self.is_on = self.was_reminded = False
+        self._is_declared = False            # nothing was done on the Mac since the planner said what it waits for
+        self._owes_a_reminder = self._has_waited = self._was_sent_back = False
+        self._early_answer = ""
+        self._sightings = Sightings(budget.clock)
+
+    def waits(self, action: Action, snapshot: Snapshot, *, has_acted: bool) -> bool:
+        """Take in a wait of the planner, which goes on watch when it says what it waits for.
+
+        Args:
+            action: The line of the wait.
+            snapshot: The screen the reply was planned on.
+            has_acted: Whether something was done on the Mac before it in the same reply.
+
+        Returns:
+            Whether the watch starts here.
+        """
+        progress, starts = self.progress, bool(action.text) and not self.is_on
+        if progress is None or not (self.is_on or starts):
+            return False
+        if starts:
+            self._begin(f"{progress.report.transcript} {action.text}")
+            progress.goes_on_watch()
+
+        if has_acted:
+            self._acted()
+        else:
+            self.saw(snapshot)
+        if action.text and not self._is_declared:
+            progress.history.append(action.line())
+            self._is_declared = True
+
+        progress.report.tell("")             # told before what is awaited happened, so it is not how the task ends
+        self._has_waited, self._owes_a_reminder, self.was_reminded = True, self._is_declared, False
+
+        return starts
+
+    def saw(self, snapshot: Snapshot, reader: str = TURN_READ) -> None:
+        """Remember what one more read of the screen shows."""
+        if self.is_on:
+            self._sightings.see(reader, snapshot)
+
+    def notes(self) -> list[str]:
+        """How long the watch has lasted and what came and went, for the planner's next turn."""
+        return [self._sightings.note()] if self.is_on else []
+
+    def sends_back_done(self) -> bool:
+        """Whether a done right after the planner's own wait gets a reminder, once for each wait, before it counts."""
+        self._was_sent_back = self._reminds()
+
+        return self._was_sent_back
+
+    def round_goes_on(self, *, ran_an_action: bool, has_only_told: bool) -> bool:
+        """Whether a round that ended the task too early is followed by another, with the reminder in its history.
+
+        Args:
+            ran_an_action: Whether something was done on the Mac in the round.
+            has_only_told: Whether all the round did was to give an answer.
+        """
+        has_waited, self._has_waited = self._has_waited, False
+        was_sent_back, self._was_sent_back = self._was_sent_back, False
+        if ran_an_action and not has_waited:
+            self._acted()
+
+        return was_sent_back or (has_only_told and self._reminds())
+
+    def _begin(self, said: str) -> None:
+        self.is_on = True
+        self._sightings.begin()
+        limits = self.budget.limits
+        ceiling = float(limits.get("wait_ceiling_s", WAIT_CEILING_SECONDS))
+        if _HOUR.search(said):
+            ceiling = min(ceiling, float(limits.get("watch_clock_s", CLOCK_SECONDS)))
+
+        self.budget.limits = {**limits, "rounds": self.budget.longest_s, "wait_backoff": NO_BACKOFF,
+                              "wait_budget_s": NEVER, "idle_waits": NEVER, "wait_ceiling_s": ceiling}
+        self.budget.long = False
+        self.budget.lengthen()
+
+    def _reminds(self) -> bool:
+        if self.progress is None or not self._owes_a_reminder:
+            return False
+
+        self._owes_a_reminder, self.was_reminded = False, True
+        self._early_answer = self.progress.report.answer
+        self.progress.judge_objection_standing = True        # what the planner says next stands: nobody else is asked
+        self.progress.history.append(NOT_YET)
+
+        return True
+
+    def _acted(self) -> None:
+        if self.progress is not None and self._early_answer and self.progress.report.answer == self._early_answer:
+            self.progress.report.tell("")
+
+        self._early_answer = ""
+        self._is_declared = self._owes_a_reminder = self.was_reminded = False
+        self._sightings.forget_screen()

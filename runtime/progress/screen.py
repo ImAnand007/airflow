@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import base64
+import re
 from dataclasses import dataclass, field, replace
 from io import BytesIO
 
@@ -19,6 +20,7 @@ MINIMUM_REGION_PIXELS = 6
 LONG_LINE_SHARE = 0.015
 MAX_EXTENSION_LENGTH = 8
 PATH = " > "
+NOT_LETTERS = re.compile(r"[\W\d_]+")
 
 
 def _previews(snapshot: Snapshot, picture: Picture | None) -> tuple[bytes | None, gestures.Sample | None]:
@@ -110,6 +112,17 @@ def _document_title(snapshot: Snapshot) -> tuple[int, int] | None:
     return hash(letters), hash(extension.casefold())
 
 
+def _wording(snapshot: Snapshot) -> int:
+    """What a screen says and offers without its figures: a clock, a counter or a price that ticks does not change it."""
+    controls = (
+        f"{element.kind} {element.label} {'' if element.secure else element.value} "
+        f"{element.selected} {element.enabled} {element.marked}"
+        for element in snapshot.elements if not element.offscreen and element.kind != "menu" and not element.seen
+    )
+
+    return hash(NOT_LETTERS.sub(" ", "\n".join((*snapshot.texts, *controls))))
+
+
 @dataclass(frozen=True)
 class Screen:
     tree: int
@@ -126,6 +139,7 @@ class Screen:
     appearance: int = 0
     controls: int = 0
     has_older_picture: bool = False     # taken before a step that was already judged
+    wording: int = 0
 
     @classmethod
     def read(cls, snapshot: Snapshot, picture: Picture | None) -> Screen:
@@ -145,7 +159,8 @@ class Screen:
         controls = signature(replace(snapshot, window="", texts=[], placed=())) if detail and snapshot.texts else tree
         return cls(tree, window, hash((tuple(snapshot.texts), snapshot.placed)), observable, pixels, named_native,
                    window_handle, _document_title(snapshot), numbers, menus, detail,
-                   hash(detail.pixels) if detail else 0, controls)
+                   hash(detail.pixels) if detail else 0, controls,
+                   wording=_wording(snapshot))
 
     def change(self, after: Screen, gesture: Gesture | None = None) -> str:
         """Summarize the difference without revealing field values, labels or hidden content."""
@@ -190,6 +205,10 @@ class Screen:
     def without_older_picture(self) -> Screen:
         """This screen with its own picture or none: an older one would credit a step with what others drew."""
         return replace(self, pixels=None, appearance=0, has_older_picture=False) if self.has_older_picture else self
+
+    def says_the_same(self, after: Screen) -> bool:
+        """Whether two reads differ at most in figures, in the state of a menu or in pixels."""
+        return self.wording == after.wording and self.is_same_window(after)
 
     def is_same_window(self, other: Screen) -> bool:
         """Whether two reads are of one window of one app, under the same dialog."""

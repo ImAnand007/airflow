@@ -9,6 +9,7 @@ from ..snapshot import Snapshot
 from ..longtask import MAX_REPEATS, MOST_STEPS
 from ..loops import is_looping, skips_loop_check
 from ..look import Picture, always
+from ..result import STALE
 from ..rows import is_forward_scroll
 from . import edits, readouts, waiting
 from .cycles import CYCLE, PlaceClicks, repeated_cycle
@@ -31,7 +32,7 @@ class Progress:
     def __init__(self, report: Report, history: list[str], goal: Goal | None) -> None:
         self.report, self.history = report, history
         self.goal, self._possible_goal = (None, goal) if goal and goal.may_name_a_place else (goal, None)
-        self.reached = self.judge_objection_standing = False
+        self.reached = self.judge_objection_standing = self.on_watch = False
         self.current: Screen | None = None
         self._last = self._unseen = None     # the step to judge, and the one read whose picture is still to come
         self._ran = Ran()
@@ -242,9 +243,14 @@ class Progress:
         self._challenged = self.saw_effect = False
         self._no_effect_run, self._marked = 0, None
 
+    def goes_on_watch(self) -> None:
+        """Let the planner say when the task ends: the text its request names may be only what it waits for."""
+        self.on_watch, self.goal, self._possible_goal = True, None, None
+
     def missed(self, action: Action) -> bool:
-        """Count a line that failed or went stale; False when the same line missed three times in a row."""
-        return self._misses.add(action.line()) < MAX_REPEATS or self._halt(action)
+        """Count a line that failed or went stale, False the third time in a row. On watch a moving screen drops many."""
+        was_dropped = self.on_watch and bool(self.report.actions) and self.report.actions[-1].get("status") == STALE
+        return was_dropped or self._misses.add(action.line()) < MAX_REPEATS or self._halt(action)
 
     def _check_cycle(self, action: Action) -> bool:
         attempts = list(self._attempts)

@@ -334,6 +334,12 @@ long_task:
   wait_backoff: 2.0
   wait_ceiling_s: 16.0
   wait_budget_s: 8.0
+  # A task whose planner said what it waits for (runtime/onwatch.py) reads the screen all the time and asks the planner
+  # at once when its words or controls change, and every this many seconds while only figures or pixels do.
+  watch_figures_s: 2.0
+  # An hour of the day that ticks is no change, so with an hour in the request or in what is awaited ("until 14:30") a
+  # screen that stays the same goes back to the planner after this many seconds instead of `wait_ceiling_s`.
+  watch_clock_s: 5.0
 
 # What a cloud planner is shown of the window in front: "content" (texts and rows too) or
 # "controls" (only the names of buttons, links and fields). Only "content" allows a picture of

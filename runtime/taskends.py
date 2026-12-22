@@ -11,6 +11,7 @@ from .executor import DONE, NOOP, STALE
 from .switching import already_seen
 
 if TYPE_CHECKING:
+    from .onwatch import Watch
     from .replanwait import RoundState
     from .session_types import Report
 
@@ -68,13 +69,14 @@ class Ending:
 
 
 class TaskEnds:
-    def __init__(self, declare_done: Callable[[], bool] | None = None) -> None:
+    def __init__(self, declare_done: Callable[[], bool] | None = None, watch: Watch | None = None) -> None:
         """Count the rounds that should not happen again: silent replies and rounds with no action.
 
         Args:
             declare_done: Checks the request as a done of the planner is checked; True when it is sent back.
+            watch: What the planner said that the task waits for, when it did.
         """
-        self.declare_done = declare_done
+        self.declare_done, self.watch = declare_done, watch
         self.silent_replies = 0
         self.idle_rounds = 0
         self.asked_to_write = False
@@ -84,13 +86,15 @@ class TaskEnds:
     def round_ended(self, ending: Ending) -> bool:
         """Whether the next round asks the planner again, or the request ends here."""
         self.answers.read_round(ending.history, ending.ran_an_action)
-        if self._owes_a_write(ending):
+        if self._goes_on_watching(ending) or self._owes_a_write(ending):
             return True
 
         if _is_over(ending.report):
             return False
+        if self._ended_its_watch(ending):
+            return False
 
-        self.idle_rounds = self.idle_rounds + 1 if _is_idle(ending) else 0
+        self.idle_rounds = self.idle_rounds + 1 if self._is_idle(ending) else 0
         if ending.ran_an_action:
             self.recovered_stale = False
         if self._ended_with_an_answer(ending):
@@ -109,6 +113,32 @@ class TaskEnds:
             ending.history.append(note)
 
         return self._reply_goes_on(ending)
+
+    def _goes_on_watching(self, ending: Ending) -> bool:
+        """Whether the round only said that what the task waits for did not happen yet, and was reminded of the wait."""
+        if self.watch is None or _is_over(ending.report):
+            return False
+
+        return self.watch.round_goes_on(ran_an_action=ending.ran_an_action, has_only_told=_has_only_told(ending))
+
+    def _ended_its_watch(self, ending: Ending) -> bool:
+        """Whether the planner answered again after the reminder, which ends the task as a done does."""
+        if self.watch is None or self.declare_done is None or not self.watch.was_reminded or not _has_only_told(ending):
+            return False
+
+        self.declare_done()
+
+        return ending.report.finished
+
+    def _is_idle(self, ending: Ending) -> bool:
+        """A round with no action on the Mac and no local wait: no directive of its own is progress.
+
+        On watch the screen moves, so a round whose line was dropped for that reason tried to act.
+        """
+        if self.watch is not None and self.watch.is_on and _dropped_this_round(ending.report):
+            return False
+
+        return not (ending.ran_an_action or ending.round_wait.idle_wait)
 
     def _ended_with_an_answer(self, ending: Ending) -> bool:
         """Whether the round repeated an answer, or is the last one after an answer given twice.
@@ -188,6 +218,9 @@ def _dropped_this_round(report: Report) -> bool:
     return start is not None and start < len(report.actions) and report.actions[-1].get("status") == STALE
 
 
-def _is_idle(ending: Ending) -> bool:
-    """A round with no action on the Mac and no local wait: no directive of its own is progress."""
-    return not (ending.ran_an_action or ending.round_wait.idle_wait)
+def _has_only_told(ending: Ending) -> bool:
+    """Whether all that a round of the planner did was to give an answer."""
+    round_wait = ending.round_wait
+    has_done_more = ending.ran_an_action or round_wait.idle_wait or round_wait.read_only_replan
+
+    return bool(ending.had_a_line and ending.report.answer) and not has_done_more
