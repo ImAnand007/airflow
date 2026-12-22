@@ -9,9 +9,11 @@ import yaml
 
 from . import lang, menumarks
 from .grounding import Choice, Query, unique, words
-from .pack import _Pack, _content, _phrases
+from .pack import _Pack, _content, _phrases, _strip_phrases
 from .phrases import PhraseIndex
+from .playback import ends
 from .routing import Request, Target
+from .site_catalog import config
 from .snapshot import Element, Snapshot
 
 PLAY_ICONS = frozenset({"▶", "▶️", "▷", "⏵"})
@@ -74,6 +76,16 @@ def relative(pack: _Pack, subject: list[str]) -> bool:
     return bool((pack.references | rules.references).intersection(subject))
 
 
+def _names_a_site(tokens: list[str], pack: _Pack) -> bool:
+    """Whether these words are the whole name of a known site, one that may start like "chat gpt"."""
+    name = [token for token in _strip_phrases(tokens, pack.target_noise) if token not in pack.app_words]
+    while name and name[0] in pack.articles:
+        name = name[1:]
+    name = name[:len(name) - ends(name, pack.fillers)]
+
+    return " ".join(name) in config()["sites"]
+
+
 def _navigation(tokens: list[str], rules: Rules, pack: _Pack) -> Request | None:
     start = pack.fillers.width_at(tokens, 0)
     for phrase in rules.navigate:
@@ -82,7 +94,7 @@ def _navigation(tokens: list[str], rules: Rules, pack: _Pack) -> Request | None:
             continue                         # "a new tab" is none of those that are there
 
         subject = _content(tokens[end:], pack.fillers, pack.articles)
-        if len(subject) > 1 and subject[0] in rules.collections:
+        if len(subject) > 1 and subject[0] in rules.collections and not _names_a_site(tokens[end:], pack):
             boundary = max((i for i in range(end, len(tokens)) if tokens[i] in rules.connectors), default=end)
             topic = _content(tokens[boundary + 1:], pack.fillers, pack.articles)
             return Request(Target.TOPIC, frozenset(topic or subject[1:]))

@@ -138,3 +138,21 @@ def test_a_new_tab_is_opened_and_not_looked_for_on_screen(live: Commands, code: 
     step, = live.router.parse(text, code, final=True)
 
     assert step.recipe == ("tab new",)
+
+
+@pytest.mark.parametrize(("code", "text"), [
+    ("es", "abrí chat gpt"), ("es", "andá a chat gpt, por favor"), ("es", "abrí chat yipití"),
+    ("en", "open chat gpt"), ("en", "open the chat gpt app")])
+def test_a_site_named_like_a_chat_is_opened_and_not_looked_for_on_screen(live: Commands, code: str, text: str) -> None:
+    step, = live.router.parse(text, code, final=True)
+
+    assert (step.control, step.line) == (None, 'open_url "https://chatgpt.com"')
+
+
+@pytest.mark.parametrize(("code", "text"), [
+    ("es", "abrí el chat de gpt"), ("es", "abrí el chat gpt cuatro"), ("es", "abrí el chat Juan"),
+    ("en", "open the chat about gpt")])
+def test_a_chat_with_a_topic_is_still_looked_for_on_screen(live: Commands, code: str, text: str) -> None:
+    step, = live.router.parse(text, code, final=True)
+
+    assert step.control and not step.line

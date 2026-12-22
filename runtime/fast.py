@@ -634,11 +634,11 @@ class Router:
         sites = config()["sites"]
         if name in sites:
             compact = "".join(tok)
-            if closed and compact in idx and sites.get(compact) == sites[name]:
+            if not closed and any(k.startswith(name + " ") for k in sites):
+                return WAIT, None
+            if compact in idx and sites.get(compact) == sites[name]:
                 return READY, _app_line(idx[compact])
-            if closed or not any(k.startswith(name + " ") for k in sites):
-                return READY, f'open_url "{sites[name]}"'
-            return WAIT, None
+            return READY, f'open_url "{sites[name]}"'
         url = self._domain_site(p, tok)
         if url:
             return READY, f'open_url "{url}"'

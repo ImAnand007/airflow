@@ -18,3 +18,12 @@ def test_compact_name_does_not_shadow_an_unrelated_site() -> None:
     step, = router.parse("open google mail", "en", final=True)
 
     assert step.line == 'open_url "https://mail.google.com"'
+
+
+def test_the_installed_app_is_chosen_while_the_sentence_goes_on() -> None:
+    router = Router(apps_index=lambda: {"chatgpt": "/ChatGPT.app"})
+
+    partial, = router.parse("abrí chat gpt", "es")
+    final, = router.parse("abrí chat gpt", "es", final=True)
+
+    assert partial.line == final.line == 'open_app "ChatGPT"'
