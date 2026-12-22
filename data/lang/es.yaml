@@ -350,11 +350,14 @@ fast:
       do: ["key mute"]
     - say: ["volvé a la página {text}", "volver a la página {text}", "volvé al sitio {text}", "regresá a la página {text}"]
       do: ["back"]
-    - say: ["volvé a la página anterior", "volver a la página anterior", "volvé atrás", "volver atrás", "andá para atrás", "andá atrás", "atrás", "volvé", "página anterior", "retrocedé"]
+    - say: ["volvé a la página anterior", "volver a la página anterior", "volvé atrás", "volver atrás", "andá para atrás", "andá atrás", "atrás", "volvé",
+            "volvé para atrás", "volver para atrás", "vuelve atrás", "volvé hacia atrás", "ir para atrás", "ir atrás", "página anterior", "retrocedé"]
       do: ["back"]
     - say: ["andá a la página siguiente", "andá para adelante", "adelante", "página siguiente", "avanzá"]
       do: ["forward"]
-    - say: ["abrí una pestaña nueva", "abrir una pestaña nueva", "abrí una nueva pestaña", "abrir una nueva pestaña", "nueva pestaña", "pestaña nueva"]
+    - say: ["abrí una pestaña nueva", "abrir una pestaña nueva", "abrí una nueva pestaña", "abrir una nueva pestaña", "nueva pestaña", "pestaña nueva",
+            "abrime una pestaña nueva", "abrime una nueva pestaña", "abre una pestaña nueva", "abre una nueva pestaña",
+            "abrí otra pestaña", "abrime otra pestaña", "podés abrir una pestaña nueva", "podés abrir una nueva pestaña"]
       do: ["tab new"]
     - say: ["cerrá la pestaña", "cerrar la pestaña", "cerrá esta pestaña", "cerrá esa pestaña"]
       do: ["tab close"]
