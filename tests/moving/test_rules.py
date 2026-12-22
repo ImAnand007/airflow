@@ -52,3 +52,11 @@ def test_the_strict_guards_keep_every_check(monkeypatch: pytest.MonkeyPatch) -> 
     monkeypatch.setitem(config(), "guards", {"strict": True})
 
     assert not goes_at_once(parse_line("key down"), page(), HANDS)
+
+
+@pytest.mark.parametrize("allows", [True, False])
+def test_a_command_whose_request_is_reviewed_goes_at_once_with_what_the_review_allows(allows: bool) -> None:
+    review = SimpleNamespace(allows=lambda action, snapshot: allows)
+    hands = SimpleNamespace(reader=None, confirmer="direct", review=review, point_origin=None)
+
+    assert goes_at_once(parse_line("key down"), page(), hands) is allows

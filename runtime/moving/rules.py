@@ -14,10 +14,14 @@ CLICKS = frozenset({"press", "open"})
 PLAIN_MODIFIERS = frozenset({"shift"})
 
 
+class Review(Protocol):
+    def allows(self, action: Action, snapshot: Snapshot | None) -> bool: ...
+
+
 class Hands(Protocol):
     reader: object
     confirmer: ActionPolicy
-    review: object
+    review: Review | None
     point_origin: list[float] | None
 
 
@@ -26,14 +30,17 @@ def goes_at_once(action: Action, snapshot: Snapshot, hands: Hands) -> bool:
 
     A line with a risk, a name or a text field in its way takes the ordinary path, with every check.
     """
-    if strictness.is_strict() or getattr(hands, "review", None) is not None:
+    if strictness.is_strict():
         return False
     if snapshot.binding is None or snapshot.dialog or snapshot.scope or snapshot.context_menu:
         return False
     if not (_is_plain_key(action, snapshot) or _is_drawn_place(action, snapshot, hands)):
         return False
 
-    return classify(action, snapshot) is None and not command_target.is_target_behind(hands.reader)
+    is_free = classify(action, snapshot) is None and not command_target.is_target_behind(hands.reader)
+    review = getattr(hands, "review", None)
+
+    return is_free and (review is None or review.allows(action, snapshot))
 
 
 def place_of(action: Action, element: Element | None, origin: list[float] | None) -> ground.Point | None:
