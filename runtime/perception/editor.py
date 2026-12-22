@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from ..actions import Action
 from ..axtree import VALUE_LIMIT
+from ..binding import is_same_title
 from ..controlaction import is_editable_text
 from ..ground import is_frame
 from ..revision import is_same_one, is_same_window
@@ -151,7 +152,7 @@ def edit_matches(action: Action, previous: Snapshot, fresh: Snapshot) -> bool | 
 
 
 def _has_same_window(original: Snapshot, fresh: Snapshot) -> bool:
-    return is_same_window(original, fresh) and original.window == fresh.window
+    return is_same_window(original, fresh) and is_same_title(original, fresh)
 
 
 def _is_same_editor(element: Element, current: Element) -> bool:

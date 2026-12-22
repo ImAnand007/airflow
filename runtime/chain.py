@@ -5,6 +5,7 @@ from typing import TYPE_CHECKING
 from . import hosts
 from . import target as command_target
 from .actions import Action
+from .binding import is_same_title
 from .liveapps import same_app_path
 from .revision import is_same_one
 from .snapshot import Element, Snapshot
@@ -141,7 +142,7 @@ def can_chain_points(before: Snapshot, after: Snapshot, action: Action) -> bool:
         return False
     if before.binding is None or before.binding != after.binding:
         return False
-    if before.window != after.window:
+    if not is_same_title(before, after):
         return False
 
     return _same_surface(before, after, action.target) and _same_drop(before, after, action.target2)

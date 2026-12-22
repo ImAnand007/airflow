@@ -4,6 +4,7 @@ from collections import Counter
 from collections.abc import Callable
 from dataclasses import dataclass
 
+from runtime.binding import is_same_title
 from runtime.placed import Mark, mark_lines
 from runtime.snapshot import Element, Projection, Snapshot, projected_line, quote_field
 
@@ -26,6 +27,7 @@ _NOTHING_CHANGED = "Nothing changed on the screen since the last step."
 _SAME_IDS = "Everything else is as before, with the same ids."
 _RENUMBERED = ("Everything else is as before, but renumbered: "
                "use only ids from this message and the list below.")
+_TITLE_CHANGED = "The window title is now:"
 _DIALOG_OPENED = "A dialog opened."
 _DIALOG_CLOSED = "The dialog closed."
 _DIALOG_CHANGED = "The dialog changed."
@@ -47,6 +49,7 @@ class Diff:
     projection: Projection
     selected_window: list[Element] | None = None
     placed: tuple[Mark, ...] | None = None      # every mark of the page, when any of them moved
+    title: str | None = None                    # the new title, when the page changed its own
 
 
 def identity(element: Element) -> Identity:
@@ -94,6 +97,7 @@ def diff(before: Snapshot, after: Snapshot, private: bool = False, values: bool 
         projection=after_projection,
         selected_window=selected_window,
         placed=after.placed if before.placed != after.placed else None,
+        title=after.window if before.window != after.window else None,
     )
 
 
@@ -175,7 +179,7 @@ def _same_place(before: Snapshot, after: Snapshot) -> bool:
     """Whether both readings are the same window of a known app. An app with no bundle id and no
     name is not a place a difference can be trusted against: the whole screen is sent instead."""
     key = _app_key(before)
-    return bool(key) and key == _app_key(after) and before.window == after.window
+    return bool(key) and key == _app_key(after) and is_same_title(before, after)
 
 
 def _app_key(snapshot: Snapshot) -> str:
@@ -190,6 +194,8 @@ def _change_lines(d: Diff) -> list[str]:
     lines += [f"~ {projected_line(new, d.projection)}{_NOTE_GAP}(was: {_state_note(old, new, values)})"
               for old, new in d.changed]
 
+    if d.title is not None and values:
+        lines.append(f'{_TITLE_CHANGED} "{quote_field(d.title)}"')
     if d.texts_added or d.texts_removed:
         lines.append(_texts_line(d.texts_added, d.texts_removed))
 

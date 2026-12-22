@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from . import ground
+from .binding import is_same_title
 
 if TYPE_CHECKING:
     from PIL import Image
@@ -104,7 +105,7 @@ def identity_matches(click: ClickMark, context: PictureContext | None) -> bool:
 
     before = click.context
     return (before.pid == context.pid and before.bundle_id == context.bundle_id
-            and before.window == context.window and before.binding == context.binding)
+            and is_same_title(before, context) and before.binding == context.binding)
 
 
 def same_view(click: ClickMark, geometry: PictureGeometry) -> bool:

@@ -1,5 +1,8 @@
 """What changed between two readings of the screen: synthetic snapshots only, no Mac."""
+from dataclasses import replace
+
 from runtime.axtree import Element, Snapshot
+from runtime.binding import Binding
 from runtime.treediff import diff, identity, render, worth_it
 
 
@@ -160,6 +163,16 @@ def test_a_different_window_or_app_sends_the_whole_screen():
 
     assert not d_window.same_place and render(d_window, after_window) == ""
     assert not d_app.same_place and render(d_app, after_app) == ""
+
+
+def test_a_page_that_changed_its_own_title_sends_the_difference_and_the_new_title() -> None:
+    page = Binding("window", (0,), "page", "https://example.org/")
+    before = replace(snap([element(1, "button", "A")], window="Inbox"), binding=page)
+    after = replace(before, window="(1) Inbox")
+
+    change = diff(before, after)
+
+    assert change.same_place and 'The window title is now: "(1) Inbox"' in render(change, after)
 
 
 def test_the_same_app_is_recognised_by_bundle_id_or_by_name():

@@ -205,7 +205,6 @@ def test_a_click_is_translated_when_the_next_picture_shows_the_whole_window() ->
 @pytest.mark.parametrize("next_scene", [
     lambda: Scene(snapshot(canvas(), pid=8)),
     lambda: Scene(snapshot(canvas(), bundle_id="org.example.other")),
-    lambda: Scene(snapshot(canvas(), window="Other")),
     lambda: Scene(snapshot(canvas(), binding=Binding("window", (0,), "page", "https://board.example.org/other"))),
     lambda: Scene(snapshot(canvas(), binding=Binding("other-window", (0,), "page", "https://board.example.org/"))),
     lambda: Scene(snapshot(canvas()), frame=[41.0, 30.0, 800.0, 600.0]),

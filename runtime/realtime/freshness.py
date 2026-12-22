@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from runtime.actions import Action
+from runtime.binding import is_same_title
 from runtime.ground import is_finite, is_frame
 from runtime.revision import focus_matches, is_same_one, is_same_window, names_element, selection_matches
 from runtime.snapshot import Element, Snapshot
@@ -71,7 +72,7 @@ def _has_same_place(planned: Snapshot, fresh: Snapshot) -> bool:
         return False
 
     return (
-        planned.window == fresh.window
+        is_same_title(planned, fresh)
         and planned.dialog == fresh.dialog
         and planned.context_menu == fresh.context_menu
         and planned.scope == fresh.scope

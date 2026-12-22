@@ -115,7 +115,7 @@ CHANGED_IDENTITY: tuple[Snapshot, ...] = UNBINDABLE + (
     replace(base_snapshot(), app={**APP, "bundle_id": "org.example.other"}),
     replace(base_snapshot(), binding=Binding("other")),
     replace(base_snapshot(), binding=Binding("window", (0,), "page", "https://other.example.org/")),
-    replace(base_snapshot(), window="Other"), replace(base_snapshot(), dialog="sheet"))
+    replace(base_snapshot(), window="Other", binding=Binding("window")), replace(base_snapshot(), dialog="sheet"))
 BAD_GEOMETRY: tuple[tuple[Action, list[float] | None], ...] = (
     (Action("press", target=99), None), (Action("press", target=True), None),
     (Action("drag", target=1, dx=3), None), (Action("open_app", text="Notes", target=1), None),
@@ -247,6 +247,12 @@ def test_snapshot_identity_change_rejects_even_with_a_current_watch(changed: Sna
     scene = Scene()
 
     assert not scene.turn.is_current(PRESS, changed, None)
+
+
+def test_a_page_that_counts_in_its_own_title_keeps_its_identity() -> None:
+    scene = Scene()
+
+    assert scene.turn.is_current(PRESS, replace(scene.snap, window="(1) Board"), None)
 
 
 def test_snapshot_content_change_with_same_identity_stays_current() -> None:

@@ -158,3 +158,17 @@ def _absolute_string(value: object) -> str | None:
         return None
 
     return absolute_string if isinstance(absolute_string, str) else None
+
+
+class Titled(Protocol):
+    window: str
+    binding: Binding | None
+
+
+def is_same_title(before: Titled, after: Titled) -> bool:
+    """Whether two reads name the same content: a page does by its address, as its title may count what happens."""
+    if before.window == after.window:
+        return True
+
+    page = before.binding
+    return page is not None and page.page is not None and bool(page.url) and page == after.binding

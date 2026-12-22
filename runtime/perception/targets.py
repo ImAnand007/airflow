@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from ..actions import Action
+from ..binding import is_same_title
 from ..consent import deletion_state_matches, focus_matches, selected_rows, selection_matches
 from ..controlaction import is_editable_text
 from ..lookidentity import WINDOW_ROLE
@@ -73,7 +74,7 @@ def _same_values(original: Snapshot, fresh: Snapshot) -> bool:
 def _same_context(original: Snapshot, fresh: Snapshot) -> bool:
     if not original.binding or original.binding.window is None or not is_same_window(original, fresh):
         return False
-    if original.window != fresh.window or original.dialog != fresh.dialog or original.scope != fresh.scope:
+    if not is_same_title(original, fresh) or original.dialog != fresh.dialog or original.scope != fresh.scope:
         return False
     if original.context_menu or fresh.context_menu or fresh.stats.get("error"):
         return False

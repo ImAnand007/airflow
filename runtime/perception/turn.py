@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Protocol
 
 from ..actions import Action
+from ..binding import is_same_title
 from ..desktopstate.guard import StructuralGuard, StructuralReads, visual_sink
 from ..ground import is_frame
 from ..picturebudget import PictureContext, take_context
@@ -295,4 +296,4 @@ class VisualTurn:
 
         before = bound.context
         return (before.pid == current.pid and before.bundle_id == current.bundle_id
-                and before.window == current.window and before.binding == current.binding)
+                and is_same_title(before, current) and before.binding == current.binding)
