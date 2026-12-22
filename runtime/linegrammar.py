@@ -47,13 +47,14 @@ ARGUMENTS: Mapping[str, tuple[str, ...]] = {
     "again": ('text " " text (" " text " " text)*',),
     "copy": ("", "target", "text"),
     "paste": ("", "target"),
-    "wait": ("", "text"),
+    "wait": ("", "text", "seconds"),
     **dict.fromkeys(("back", "forward", "read", "look", "long", "done", "erase", "copy_page"), ("",)),
 }
 PARTS = (
     'target ::= "#" number',
     "number ::= [0-9]{1,5}",
     "offset ::= [+-]? number",
+    'seconds ::= [0-9]{1,2} ("." [0-9]{1,2})?',
     'point ::= " " number " " number',
     'named ::= [a-z]+ " " text',
     r'text ::= "\"" ([^"\\\n] | "\\" [^\n])* "\""',

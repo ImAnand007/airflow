@@ -4,8 +4,8 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field, replace
 
-from .actionnumber import ParseError, line_excerpt, parse_number
-from .actionpatterns import DRAG, LINE, MAX_NUMBER_DIGITS as MAX_NUMBER_DIGITS, NAMED, POINT, PROGRAM, QUOTED
+from .actionnumber import ParseError, line_excerpt, parse_number, parse_seconds
+from .actionpatterns import DRAG, LINE, MAX_NUMBER_DIGITS as MAX_NUMBER_DIGITS, NAMED, POINT, PROGRAM, QUOTED, SECONDS
 from .actiontext import compact_combo, escape, escape_line_breaks, unescape
 from .linerepair import LineRepair
 from .linestream import MAX_ERROR_LENGTH as MAX_ERROR_LENGTH, MAX_ERRORS as MAX_ERRORS, MAX_LINE_LENGTH, LineBuffer
@@ -30,7 +30,7 @@ WINDOW_WORDS = ("left", "right", "full", "center")
 class Action:
     verb: str
     target: int | None = None      # element id (#N) of the snapshot the brain saw
-    text: str | None = None        # quoted argument, or the key combo for `key`, or the direction for `scroll`
+    text: str | None = None        # quoted argument, the combo of `key`, the direction of `scroll`, the seconds or the event of `wait`
     shape: str | None = None       # draw only
     raw: str = ""
     target2: int | None = None     # drag only: the element to drop onto (#B)
@@ -53,6 +53,17 @@ class Action:
     def finds_itself(self) -> bool:
         """Whether the line locates and checks its own target when it runs (runtime/world/perform.py)."""
         return self.verb in ("run", "again") or bool(self.kind)
+
+    @property
+    def seconds(self) -> float | None:
+        """How long a timed wait holds the next line of its reply; None for every other line."""
+        is_timed = self.verb == "wait" and SECONDS.fullmatch(self.text or "") is not None
+        return float(self.text) if is_timed else None
+
+    @property
+    def awaited(self) -> str:
+        """What a wait says it stays for ("the download ends"); an empty text for every other line."""
+        return self.text or "" if self.verb == "wait" and self.seconds is None else ""
 
     def _named_line(self) -> str:
         head = f"key {self.text} on" if self.verb == "key" else self.verb
@@ -84,7 +95,7 @@ class Action:
         if self.start is not None:
             parts.append(f"{self.start[0]} {self.start[1]}")
         if self.text is not None:
-            if self.verb in ("key", "scroll", "select", "tab", "window"):
+            if self.verb in ("key", "scroll", "select", "tab", "window") or self.seconds is not None:
                 parts.append(escape_line_breaks(self.text))
             else:
                 parts.append(f'"{escape(self.text)}"')
@@ -158,7 +169,6 @@ def parse_line(line: str) -> Action | None:
             raise ParseError(f"key needs a combo: {shown}")
         return Action("key", text=compact_combo(combo), raw=raw)
     if verb == "scroll":
-        # Exactly one of a direction word or a #N target: "scroll down" or "scroll #12".
         if text is not None and bare is not None:
             raise ParseError(f"scroll takes one direction, not two: {shown}")
         direction = (bare or text or "").strip().lower()
@@ -170,8 +180,6 @@ def parse_line(line: str) -> Action | None:
             raise ParseError(f"scroll needs one of {', '.join(DIRECTIONS)} or #N: {shown}")
         return Action("scroll", text=direction, raw=raw)
     if verb in ("select", "tab", "window"):
-        # A bare word, never a quoted one: the syntax is exactly `select all` / `tab next` /
-        # `window left`.
         word = (bare or "").strip().lower()
         words = {"select": SELECT_WORDS, "tab": TAB_WORDS, "window": WINDOW_WORDS}[verb]
         if target is not None or text is not None or shape is not None or word not in words:
@@ -182,6 +190,8 @@ def parse_line(line: str) -> Action | None:
         if not text or target is not None or shape is not None or word not in ("", NEW_TAB_WORD):
             raise ParseError(f'open_url needs one quoted address, then optionally "{NEW_TAB_WORD}": {shown}')
         return Action("open_url", text=text, opens_in_new_tab=word == NEW_TAB_WORD, raw=raw)
+    if verb == "wait" and bare is not None and (target, text, shape) == (None, None, None):
+        return Action("wait", text=parse_seconds(bare, shown), raw=raw)
     if bare is not None:
         raise ParseError(f"unexpected text in {shown}")
     if verb in ("open_app", "open_path", "save", "confirm", "answer"):
@@ -200,8 +210,6 @@ def parse_line(line: str) -> Action | None:
         if target is not None or text is not None:
             raise ParseError(f"copy_page takes nothing: {shown}")
     elif verb in ("open", "focus", "menu", "press"):
-        # `open #N` is what a double click does to an item of a list; `menu #N` shows its own menu,
-        # whose items are the menuitem lines of the next screen.
         if target is None or text is not None:
             raise ParseError(f"{verb} needs #N: {shown}")
     elif verb == "select_text":
@@ -220,7 +228,6 @@ def parse_line(line: str) -> Action | None:
         if not text:
             raise ParseError(f"note needs a quoted text: {shown}")
     elif verb in ("run", "again"):
-        # The valid shapes are read above; anything reaching here is malformed.
         raise ParseError(f"{verb} needs quoted values and nothing else: {shown}")
     elif verb == "drag":
         raise ParseError(f"drag needs #A #B, #A dx dy or #A x1 y1 x2 y2: {shown}")

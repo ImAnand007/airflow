@@ -5,7 +5,7 @@ import time
 from collections.abc import Callable
 from dataclasses import replace
 
-from . import axtree, chainfollow, clickmark, dictated, historyprivacy, longtask, look as looking, me
+from . import axtree, chainfollow, clickmark, dictated, historyprivacy, longtask, look as looking
 from . import briefing, onwatch, planhints, plandispatch, replanwait, roundpicture, settling, surface, vision
 from . import busycontrol, callrecord, diagnostics, environment, fast, hitcheck, otherside, target as command_target
 from .appnotes import select
@@ -24,6 +24,7 @@ from .judging.completion import Completion, report_allows_success
 from .judging.evidence import EvidenceRequest
 from .judging.hooks import JudgedSession, early_for
 from .judging.progress import JudgingProgress
+from .moving.pace import Pace, not_held
 from .notebook import PageReads
 from .picturebudget import PictureBudget
 from .picturescreen import PictureScreen
@@ -172,7 +173,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
         may_run = lambda action: action.verb not in forbid or (permit is not None and permit(action))
         visual = first_observation or VisualTurn(is_over, repaint=Repaint(
             hitcheck.center_check(self.reader), hitcheck.point_check(self.reader, getattr(self.ex, "read_point", None))))
-        ocr_cache = self._ocr_cache()
+        ocr_cache, pace = self._ocr_cache(), Pace(self.monotonic, self.reader, is_over)
         try:
             if not (is_dry_run or single_action or traversal or look or sight or request.field_labels or "press" in forbid):
                 self._open_course(Opening(rep, history, t0, is_over, may_run))
@@ -332,6 +333,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
                 reply = Reply(self.generation, snap, behind_menu(reply, snap))
                 picture_available = picture is not None
                 plan = request.suggestions(reply.once(turns.lines(plan, budget.automatic)), picture.element_id if picture else None)
+                pace.begin(self.monotonic())
                 held = []                           # (a line read ahead, the screen read it was checked on)
                 while True:
                     action, bound = held.pop() if held else (next(plan, None), reply.generation)
@@ -377,6 +379,13 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
                         if cloud and (max_rounds is None or automatic) and budget.lengthen():
                             history.append(budget.extension_note())
                         continue
+                    if action.seconds is not None:            # the planner timed the next line itself
+                        round_wait.read_only_replan = replan = True
+                        is_held = pace.hold(action.seconds)
+                        history.append(action.line() if is_held else not_held(action.line()))
+                        if is_held:
+                            continue
+                        break
                     if action.verb == "wait" and not cloud:   # the selector thinks the command is unfinished
                         rep.waited = True
                         break
@@ -454,6 +463,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
                     if not cloud and again and action.verb not in ("key", "scroll"):
                         rep.finished, rep.repeated = True, action.line()
                         break
+                    pace.arrive()
                     heard = self._listen(snap)                # what the app says from here on is about this action
                     self.ex.point_origin = surface.sent_frame(reply.snapshot, picture, getattr(self.brain, "last", None))
                     chained_key = action.verb == "key" and snap is not reply.snapshot

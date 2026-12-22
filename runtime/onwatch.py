@@ -57,7 +57,7 @@ class Watch:
         if progress is None:
             return False
 
-        starts = bool(action.text) and not self.is_on and self._was_told_how(progress.report)
+        starts = bool(action.awaited) and not self.is_on and self._was_told_how(progress.report)
         if not (self.is_on or starts):
             return False
         if starts:
@@ -68,7 +68,7 @@ class Watch:
             self._acted()
         else:
             self.saw(snapshot)
-        if action.text and not self._is_declared:
+        if action.awaited and not self._is_declared:
             progress.history.append(action.line())
             self._is_declared = True
 

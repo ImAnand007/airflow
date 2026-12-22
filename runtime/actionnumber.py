@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from .actionpatterns import MAX_NUMBER_DIGITS, NUMBER
+from .actionpatterns import MAX_NUMBER_DIGITS, NUMBER, SECONDS
 from .linestream import MAX_ERROR_LENGTH
 
 
@@ -20,3 +20,11 @@ def parse_number(text: str, shown: str, allow_sign: bool = False) -> int:
     if match is None or (match["sign"] and not allow_sign) or len(match["digits"]) > MAX_NUMBER_DIGITS:
         raise ParseError(f"number exceeds {MAX_NUMBER_DIGITS} digits or is malformed: {shown}")
     return int(text)
+
+
+def parse_seconds(text: str, shown: str) -> str:
+    """The seconds a timed wait names, written one way whatever the line did."""
+    match = SECONDS.fullmatch(text)
+    if match is None or not match["seconds"].strip("."):
+        raise ParseError(f"wait takes nothing, or a number of seconds: {shown}")
+    return f"{float(match['seconds']):g}"
