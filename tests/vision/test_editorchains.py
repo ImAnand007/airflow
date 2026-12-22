@@ -56,6 +56,13 @@ class Page:
         self.is_noisy, self.friday_is_bold = is_noisy, friday_is_bold
         self.reader = PageReader(self)
         self.while_planned: Change = lambda page: None
+        self.after: Change = lambda page: None
+
+    def insert(self, *controls: Element) -> None:
+        """Put new controls before the ones of this page, which moves the numbers of the rest."""
+        self.window.elements[:0] = controls
+        for number, control in enumerate(self.window.elements, 1):
+            control.id = number
 
     def run(self, *replies: str) -> tuple[Report, list[str], Planner]:
         """What a session does on this page with these replies."""
@@ -97,12 +104,24 @@ class PageHands(Hands):
             page.pixels.image.paste("lightblue", (400, 300, 600, 340))
         if action.verb == "press":
             page.bold.selected = not page.bold.selected
+        if action.verb in ("select_text", "press"):
+            page.after(page)
 
         return Result(DONE, action.line(), detail)
 
 
+def give_keyboard_to_another_field(page: Page) -> None:
+    page.text.focused = False
+    page.insert(Element(3, "AXTextField", "textfield", "Search", handle="search", in_web=True, focused=True,
+                        frame=[400.0, 10.0, 200.0, 30.0]))
+
+
 def set_text(name: str, value: object) -> Change:
     return lambda page: setattr(page.text, name, value)
+
+
+def set_bold(name: str, value: object) -> Change:
+    return lambda page: setattr(page.bold, name, value)
 
 
 def open_another_document(page: Page) -> None:
@@ -116,7 +135,8 @@ def open_another_app(page: Page) -> None:
 ELSEWHERE = [open_another_document, open_another_app]
 
 
-@pytest.mark.parametrize("lines", [[FOCUS], [FOCUS, SELECT], [FOCUS, SELECT_IN], [FOCUS, SELECT, BOLD]])
+@pytest.mark.parametrize("lines", [[FOCUS], [FOCUS, SELECT], [FOCUS, SELECT_IN], [FOCUS, "select all"],
+                                   [FOCUS, SELECT, BOLD]])
 def test_a_page_that_never_rests_still_takes_a_focus_on_its_text_and_what_follows(lines: list[str]) -> None:
     report, ran, planner = Page().run("\n".join([*lines, "done"]))
 
@@ -134,3 +154,72 @@ def test_a_focus_is_refused_when_its_text_is_no_longer_what_was_planned(change: 
 
     assert ran == []
     assert report.actions[0]["status"] == STALE
+
+
+@pytest.mark.parametrize("is_noisy", [True, False])
+@pytest.mark.parametrize(("was_on", "is_on"), [(True, False), (False, False), (True, True)])
+@pytest.mark.parametrize("lines", [[SELECT, BOLD], [SELECT_IN, BOLD], ["select all", BOLD]])
+def test_a_format_button_is_pressed_after_words_are_selected(
+        lines: list[str], was_on: bool, is_on: bool, is_noisy: bool) -> None:
+    page = Page(focused=True, bold=was_on, friday_is_bold=is_on, is_noisy=is_noisy)
+    report, ran, _ = page.run("\n".join([*lines, "done"]))
+
+    assert ran == lines
+    assert report.stale_dropped == 0
+
+
+def test_a_format_that_the_selected_words_already_have_is_not_taken_away() -> None:
+    report, ran, _ = Page(focused=True, friday_is_bold=True).run(f"{SELECT}\n{BOLD}")
+
+    assert ran == [SELECT]
+    assert report.actions[-1]["status"] == STALE
+
+
+@pytest.mark.parametrize("change", [set_bold("label", "Italic"), set_bold("label", "Delete"), set_bold("handle", "other"),
+                                    set_bold("enabled", False), *ELSEWHERE])
+def test_a_button_after_selected_words_is_refused_when_it_is_not_the_planned_one(change: Change) -> None:
+    page = Page(focused=True, bold=True)
+    page.after = change
+    report, ran, _ = page.run(f"{SELECT}\n{BOLD}")
+
+    assert ran == [SELECT]
+    assert report.actions[-1]["status"] == STALE
+
+
+def test_a_button_that_is_a_risk_is_refused_after_words_are_selected() -> None:
+    page = Page(focused=True, bold=True)
+    page.bold.label = "Delete"
+    report, ran, _ = page.run(f"{SELECT}\n{BOLD}")
+
+    assert ran == [SELECT]
+    assert report.actions[-1]["status"] == STALE
+
+
+@pytest.mark.parametrize("line", ["key cmd+b", 'type "Monday"', "copy"])
+def test_a_line_for_the_keyboard_runs_on_the_words_that_were_selected(line: str) -> None:
+    report, ran, _ = Page().run(f"{SELECT_IN}\n{line}\ndone")
+
+    assert ran == [SELECT_IN, line]
+    assert report.stale_dropped == 0
+
+
+@pytest.mark.parametrize("line", ["key cmd+b", 'type "Monday"', "copy"])
+@pytest.mark.parametrize("change", [give_keyboard_to_another_field, set_text("value", "Somebody else wrote this"),
+                                    *ELSEWHERE])
+def test_a_line_for_the_keyboard_is_refused_when_the_selected_words_lost_it(change: Change, line: str) -> None:
+    page = Page()
+    page.after = change
+    report, ran, _ = page.run(f"{SELECT_IN}\n{line}")
+
+    assert ran == [SELECT_IN]
+    assert report.actions[-1]["status"] == STALE
+
+
+def test_the_selected_words_are_known_by_the_number_their_text_has_now() -> None:
+    page = Page()
+    page.while_planned = lambda changed: changed.insert(
+        Element(3, "AXButton", "button", "Undo", handle="undo", in_web=True, frame=[400.0, 10.0, 60.0, 30.0]))
+    report, ran, _ = page.run(f"{SELECT_IN}\ncopy\ndone")
+
+    assert ran == ['select_text #3 "Friday"', "copy"]
+    assert report.stale_dropped == 0

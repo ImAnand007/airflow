@@ -12,7 +12,7 @@ from ..picturebudget import PictureContext, take_context
 from ..safety import classify, is_erase
 from ..snapshot import Element, Snapshot
 from . import editor, submit, targets
-from .meaning import Recheck
+from .meaning import SELECTING_VERBS, Recheck, located
 from .regions import INDEPENDENT_VERBS, regions_for
 from .repaint import Repaint
 from .schema import Region, View
@@ -58,9 +58,7 @@ class VisualTurn:
 
     def arm(self, snapshot: Snapshot, reads: StructuralReads | None = None) -> None:
         """Capture the structural revisions of a fresh read for this turn."""
-        self._row = None
-        self._edit_matches = None
-        self._last = None
+        self._row = self._edit_matches = self._last = None
         if reads is not None:
             self._reads = reads
         self._structural.arm(snapshot, self._reads)
@@ -88,8 +86,7 @@ class VisualTurn:
         watch = self._create_watch(screen, context, initial)
         self._bound = _Bound(context, watch, initial.frame)
 
-    def is_current(self, action: Action, snapshot: Snapshot,
-                   origin: list[float] | None = None) -> bool:
+    def is_current(self, action: Action, snapshot: Snapshot, origin: list[float] | None = None) -> bool:
         """Return whether the action still matches the evidence bound to the turn."""
         self.reason = self._rejection(action, snapshot, origin)
         return not self.reason
@@ -128,14 +125,20 @@ class VisualTurn:
                   read: Callable[[], Snapshot]) -> Snapshot | None:
         """The screen the action may run on: this one, or a newer read where it means the same; else None."""
         checked = self._confirmed(action, snapshot, origin, read)
-        if checked is not None or self.reason in FINAL_REASONS:
-            return checked
+        if checked is None and self.reason not in FINAL_REASONS:
+            checked = self._reconfirmed(action, snapshot, origin, read)
+        if checked is not None and action.verb in SELECTING_VERBS:
+            self._last = located(action, snapshot, checked)     # nothing is read after it, so it is known from here
+
+        return checked
+
+    def _reconfirmed(self, action: Action, snapshot: Snapshot, origin: list[float] | None,
+                     read: Callable[[], Snapshot]) -> Snapshot | None:
         if action.start is not None:
             return snapshot if self._keeps_point(action, snapshot, origin) else None
 
         is_drawn_over = self.reason == "region" and action.target is not None
-        last_verb = self._last.verb if self._last is not None else ""
-        settled = Recheck(self._structural, self._reads, read, self._is_stopped, last_verb).settled(action, snapshot)
+        settled = Recheck(self._structural, self._reads, read, self._is_stopped, self._last).settled(action, snapshot)
         return self._repaint.reached(action, snapshot, settled) if is_drawn_over else settled
 
     def _keeps_point(self, action: Action, snapshot: Snapshot, origin: list[float] | None) -> bool:
@@ -267,8 +270,7 @@ class VisualTurn:
         self._structural.clear()
 
     def _close_watch(self) -> None:
-        bound = self._bound
-        self._bound = None
+        bound, self._bound = self._bound, None
         if bound is not None:
             bound.watch.close()
 
@@ -279,8 +281,7 @@ class VisualTurn:
         except Exception:
             return True
 
-    def _create_watch(self, screen: PictureScreen, context: PictureContext,
-                      initial: View) -> Watch:
+    def _create_watch(self, screen: PictureScreen, context: PictureContext, initial: View) -> Watch:
         if self._watch_factory is not None:
             return self._watch_factory(screen, context, initial)
 

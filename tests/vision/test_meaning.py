@@ -42,7 +42,7 @@ def settled(action: Action, reads: list[Snapshot], *, before: Snapshot | None = 
             last_verb: str = "", stopped: Callable[[], bool] = lambda: False) -> Snapshot | None:
     left = list(reads)
     recheck = Recheck(Guard(list(reasons)), None, lambda: left.pop(0) if len(left) > 1 else left[0], stopped,
-                      last_verb)
+                      Action(last_verb) if last_verb else None)
 
     return recheck.settled(action, before or screen())
 
