@@ -122,7 +122,7 @@ Decisions recorded as of that date:
   reserve changes. Current policy is in [MEMORY.md](MEMORY.md).
 - Answers are shown in the overlay. A later change added a host `Voice` capability and a
   reply-reading policy (`runtime/host/speech.py`, `runtime/speak.py`); the live conversation plays
-  the model's audio, and the answer-reading path is not yet wired into the command loop
+  the model's audio, and the command loop speaks its answers (`runtime/announcing.py`)
   ([DECISIONS.md](DECISIONS.md), 19 December 2026, superseded).
 - More voices and more Macs are not current priorities.
 - Installation and live validation are owner-run on the real Mac.

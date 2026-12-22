@@ -67,9 +67,9 @@ account is left unchanged. Credentials never travel in a protocol record: a key 
 `background` keeps commands working in their window while another app is in front; it is on by
 default. `show_targets` shows the pointer glide and the ring over what is about to be touched.
 `mode` is `act` or `guide` (show and explain, never change the Mac; the policy, prompt and steps
-are in `runtime/guide/`, and the saved mode is not read by the command loop yet). `speak_replies`
-says whether answers, questions and notes are spoken as well as shown; it is on by default and its
-policy is `runtime/speak.py`. `conversation` chooses the continuous audio conversation: `off` (the
+are in `runtime/guide/`, and the command loop reads the saved mode before every action).
+`speak_replies` says whether answers, questions and notes are spoken as well as shown; it is on by
+default and its policy is `runtime/speak.py`. `conversation` chooses the continuous audio conversation: `off` (the
 shipped default), `gemini` or `openai`; its backend needs the matching key and the microphone.
 If the session fails, `ready` and `settings` can include `conversation_failed: true` inside
 `settings`. The selected backend stays saved while the ordinary command loop takes over.

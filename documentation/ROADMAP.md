@@ -101,9 +101,9 @@ the Mac before any number or claim about them is published.
 
 | Area | What is in the tree | What a live run must confirm |
 |---|---|---|
-| Live conversation | A spoken conversation with a live model (`runtime/realtime/`), Gemini Live and OpenAI Realtime backends, barge-in and tools. | Both backends against the live service; the OpenAI model must be set. See [CONVERSATION.md](CONVERSATION.md). |
-| Spoken output | The host `Voice` capability and the reply-reading policy (`runtime/host/speech.py`, `runtime/speak.py`); the live conversation plays the model's audio. | The synthesizer on a real Mac; the answer-reading path is not yet wired into the command loop. |
-| Guide mode | The policy, request detection, step numbering and prompt (`runtime/guide/`, `data/prompts/guide.txt`); the `mode` setting is sent by the client. | Wiring into the voice loop; the runtime does not yet refuse acting actions in guide mode. |
+| Live conversation | A spoken conversation with a live model (`runtime/realtime/`), Gemini Live and OpenAI Realtime backends, barge-in and tools. | Both backends against the live service. See [CONVERSATION.md](CONVERSATION.md). |
+| Spoken output | The host `Voice` capability and the reply-reading policy (`runtime/host/speech.py`, `runtime/speak.py`); the live conversation plays the model's audio and the command loop speaks its answers (`runtime/announcing.py`). | The synthesizer on a real Mac. |
+| Guide mode | The policy, request detection, step numbering and prompt (`runtime/guide/`, `data/prompts/guide.txt`); the saved mode is enforced before every action (`runtime/guide/gate.py`). | A guide session on a real Mac. |
 | Model vendors | Every vendor in `data/providers.yaml`, discovery, the native Anthropic Messages wire and request quirks. | A live call per vendor; only OpenRouter, the `claude` CLI and the `codex` CLI have recorded measurements. |
 | Looking | A picture on every turn with `look.strict` off (`runtime/look.py`, `runtime/frames/`). | Capture, encoding and sending on a real Mac, and the effect of `look.strict: true`. |
 | Judge | Typed questions with a time limit and a local fallback (`runtime/judge/`, `runtime/judging/`). | The thresholds and the model's answers against the live services. See [JUDGE.md](JUDGE.md). |
