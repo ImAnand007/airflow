@@ -41,7 +41,8 @@ Acting on the screen:
 - A file shown as an icon opens instead of only being selected.
 - In a window behind another app, an item of a list is selected instead of opened, typing in a named field
   replaces what it holds, and keys go one by one where the window reads them so.
-- A control behind another app is clicked only where the app shows it at that moment.
+- A control behind another app is clicked only where the app shows it at that moment, and a press
+  never opens its context menu.
 - `paste` works with a picture or a file in the clipboard.
 
 Tasks:

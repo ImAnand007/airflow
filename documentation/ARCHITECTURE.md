@@ -333,7 +333,8 @@ another app. A command's target is the app it works in (`runtime/target.py`): th
 drives is looked up through the app (`runtime/targetwindow.py`, with the exact window number from
 `runtime/host/windowid.py`) and rechecked, so a task that opens a tab or a window keeps working in
 the same app. `dispatch.py` chooses a strategy per operation: `press.py` uses the control's own
-accessibility action (`AXPress`, `AXShowMenu`, `AXPick`, `AXConfirm`, `AXIncrement` and the like),
+accessibility action (`AXPress`, `AXPick`, `AXConfirm`, `AXIncrement` and the like, and `AXShowMenu` only
+for a list of choices: any other control that offers its context menu and no `AXPress` is clicked),
 `typing.py` inserts at the caret, and replaces the whole value of a named one-line field or when the
 selection covers it, `scroll.py` uses `AXScrollToVisible`, and `keys.py` posts keys, text, a click at a window point or
 a wheel turn to the target process only. Every strategy that has a control reads it or its window

@@ -1,3 +1,5 @@
+import pytest
+
 from runtime.effects import Effect
 from runtime import capabilities
 from runtime.background import Delivery, Request, deliver
@@ -30,6 +32,46 @@ def test_a_press_the_app_accepted_is_never_repeated_through_process_events():
 
     assert outcome == Delivery("ax-press", True, ACCEPTED)
     assert events.clicks == []
+
+
+@pytest.mark.parametrize("role", ["AXTextField", "AXStaticText", "AXRow", "AXButton", "AXGroup"])
+@pytest.mark.parametrize("actions", [["AXShowMenu"], ["AXShowMenu", "AXConfirm"], ["AXIncrement", "AXShowMenu"]])
+def test_a_control_that_offers_its_context_menu_and_no_press_is_clicked_instead(role, actions):
+    ax = FakeAX()
+    ax.nodes["b"] = {"AXRole": role, "AXTitle": "Archivo"}
+    ax.AS.actions["b"] = actions
+    events = FakeEvents()
+
+    outcome = deliver(press_request(), ports(ax, events))
+
+    assert outcome.ok and ax.AS.performed == []
+    assert events.clicks == [(120.0, 110.0, NOTES.pid)]
+
+
+def test_a_control_that_offers_only_its_context_menu_and_is_not_at_its_place_is_left_alone():
+    ax = FakeAX()
+    a_button(ax)
+    ax.AS.actions["b"] = ["AXShowMenu"]
+    events = FakeEvents()
+
+    outcome = deliver(press_request(is_at_point=lambda x, y: False), ports(ax, events))
+
+    assert not outcome.ok
+    assert ax.AS.performed == [] and events.clicks == []
+    assert not capabilities.was_unverified(NOTES.bundle_id, PRESS, "ax-press")
+
+
+@pytest.mark.parametrize("role", ["AXPopUpButton", "AXMenuButton"])
+def test_a_list_of_choices_that_offers_only_its_menu_shows_its_choices(role):
+    ax = FakeAX()
+    ax.nodes["b"] = {"AXRole": role, "AXTitle": "Archivo"}
+    ax.AS.actions["b"] = ["AXShowMenu"]
+    events = FakeEvents()
+
+    outcome = deliver(press_request(), ports(ax, events))
+
+    assert outcome.ok and events.clicks == []
+    assert ax.AS.performed == [("b", "AXShowMenu")]
 
 
 def test_a_press_the_accessibility_bridge_refuses_goes_to_the_process():

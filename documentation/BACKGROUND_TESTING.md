@@ -135,9 +135,10 @@ A press, a typed text, a scroll or a key combo is first delivered inside the tar
 (`runtime/background/`), whatever the app. `runtime/background/dispatch.py` tries the strategies of
 that operation in order:
 
-- **Accessibility first.** A press uses the control's own action (`AXPress`, `AXShowMenu`,
-  `AXPick`, `AXConfirm`, `AXIncrement` and the like), typing inserts at the caret and replaces the
-  whole value when the selection covers it, and a scroll uses `AXScrollToVisible`.
+- **Accessibility first.** A press uses the control's own action (`AXPress`, `AXPick`,
+  `AXConfirm`, `AXIncrement` and the like, and `AXShowMenu` only for a list of choices: any other
+  control that offers its context menu and no `AXPress` is clicked), typing inserts at the caret and
+  replaces the whole value when the selection covers it, and a scroll uses `AXScrollToVisible`.
 - **Then events to that process.** Keys and text are posted to the target pid, and a click or a
   wheel turn goes to the target window, never to the session stream (`runtime/background/keys.py`,
   `PidBridge`). The process wheel is turned in small steps (`runtime/background/scroll.py:

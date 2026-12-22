@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from ..backgroundedit import action_names
+from ..controls import CHOICE_ROLES
 from ..effects import Effect
 from . import verify
 from .schema import ACCEPTED as ACCEPTED
@@ -10,7 +11,9 @@ CANNOT_COMPLETE = -25204
 ATTRIBUTE_UNSUPPORTED = -25205           # some buttons answer it after doing their work
 INVALID_ELEMENT = -25202
 ACTION_UNSUPPORTED = -25206
-PRESS_ACTIONS = ("AXPress", "AXShowMenu", "AXPick", "AXConfirm", "AXCancel", "AXIncrement", "AXDecrement")
+PRESS_ACTION = "AXPress"
+MENU_ACTION = "AXShowMenu"
+PRESS_ACTIONS = (PRESS_ACTION, "AXPick", "AXConfirm", "AXCancel", "AXIncrement", "AXDecrement")
 # How long a press waits for a change it can read back. The app already accepted the action, so
 # this only tells a verified press from an accepted one; the task loop checks the effect itself.
 READ_BACK_IN_SECONDS = 0.15
@@ -34,6 +37,8 @@ class Press:
         chosen = _chosen_action(accessibility, handle)
         if ports.should_stop():
             return stopped_delivery(self.name)
+        if chosen is None:
+            return None
         error = _perform(accessibility, handle, chosen)
         if error is None:
             return Delivery(self.name, True, ACCEPTED, is_final=True, effect=Effect.UNCERTAIN)
@@ -57,12 +62,14 @@ class Press:
         return Delivery(self.name, True, effect=Effect.VERIFIED)
 
 
-def _chosen_action(accessibility, handle) -> str:
+def _chosen_action(accessibility, handle) -> str | None:
     advertised = action_names(accessibility, handle)
-    if not advertised:
-        return "AXPress"
+    if MENU_ACTION in advertised and PRESS_ACTION not in advertised:
+        # The menu of a list of choices is what a press shows. Any other control shows its context menu,
+        # and what else it offers is no press either: a text field would confirm what it holds.
+        return MENU_ACTION if accessibility.attr_raw(handle, "AXRole") in CHOICE_ROLES else None
 
-    return next((name for name in PRESS_ACTIONS if name in advertised), "AXPress")
+    return next((name for name in PRESS_ACTIONS if name in advertised), PRESS_ACTION)
 
 
 def _perform(accessibility, handle, action: str) -> int | None:

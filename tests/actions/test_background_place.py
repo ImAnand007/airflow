@@ -114,3 +114,15 @@ def test_a_control_behind_scrolled_out_of_view_is_revealed_and_clicked_where_it_
     assert result.status == DONE
     assert events.clicks == [] and points(hands.clicks) == [(120.0, 110.0)]
     assert behind.ax.front_pid == MUSIC["pid"]
+
+
+@pytest.mark.parametrize("role", ["AXTextField", "AXStaticText", "AXButton", "AXGroup"])
+def test_a_press_behind_never_opens_the_context_menu_of_a_control_out_of_view(behind, role):
+    behind.ax.actions = ["AXShowMenu"]
+    hidden = element(role=role, kind="group", frame=BELOW_THE_FOLD, offscreen=True)
+
+    result, hands, events = press(behind, hidden, BELOW_THE_FOLD, RevealingScroller(PLACE))
+
+    assert result.status == DONE
+    assert ("b", "AXShowMenu") not in behind.ax.AS.performed
+    assert events.clicks == [] and points(hands.clicks) == [(120.0, 110.0)]
