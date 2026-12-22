@@ -18,7 +18,7 @@ from tests.support.live_fakes import FakeExecutor, FakeSession, screen as screen
 ])
 def test_a_request_with_a_condition_or_a_time_is_told_how_to_wait_after_the_command(request_text: str,
                                                                                  language: str) -> None:
-    message = user_message(language, request_text, None, [])
+    message = user_message(language, request_text, None, [], cloud=True)
 
     assert message.index(request_text) < message.index(STAY_ON_WATCH)
 
@@ -29,7 +29,15 @@ def test_a_request_with_a_condition_or_a_time_is_told_how_to_wait_after_the_comm
 ])
 def test_a_request_with_none_of_those_words_is_told_nothing_more(request_text: str, language: str) -> None:
     assert hint(request_text, language) == ""
-    assert STAY_ON_WATCH not in user_message(language, request_text, None, [])
+    assert STAY_ON_WATCH not in user_message(language, request_text, None, [], cloud=True)
+
+
+@pytest.mark.parametrize(("request_text", "language"), [
+    ("If Samir declines, page the backup", "en"), ("avisame cuando conteste", "es"),
+])
+def test_a_planner_on_this_mac_whose_wait_ends_its_turn_is_not_told_to_stay_on_watch(request_text: str,
+                                                                                   language: str) -> None:
+    assert STAY_ON_WATCH not in user_message(language, request_text, None, [], cloud=False)
 
 
 @pytest.mark.parametrize(("request_text", "language"), [

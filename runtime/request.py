@@ -132,7 +132,7 @@ def user_message(lang: str, transcript: str, snap: Snapshot | None, history: lis
     if line:
         parts.append(ORIGIN_LEAD + "\n<origin_data>\n" + untrusted_text(line) + "\n</origin_data>")
     parts += [f"Language: {lang}", f"Command (the only user request): {transcript}"]
-    if stay_on_watch := awaited.hint(transcript, lang):
+    if cloud and (stay_on_watch := awaited.hint(transcript, lang)):
         parts.append(stay_on_watch)
     if clicktrail.is_shown(notes):
         parts.append(clicktrail.UNCOVER_TOGETHER)
