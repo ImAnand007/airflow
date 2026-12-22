@@ -20,6 +20,11 @@ class Vocabulary:
     verbs: frozenset[str]
     joiners: frozenset[str]
     nonvalues: frozenset[str]
+    entry_verbs: frozenset[str] = frozenset()
+    conjunctions: frozenset[str] = frozenset()
+    placements: frozenset[str] = frozenset()
+    field_words: frozenset[str] = frozenset()
+    ambiguous_terms: frozenset[str] = frozenset()
 
 
 @dataclass(frozen=True)

@@ -128,6 +128,11 @@ fast:
   # Words that describe a credential or its settings instead of giving its value.
   secret_nonvalues: [settings, preferences, configuration, manager, tomorrow, today, tonight,
                      now, later, again, please]
+  # "type hunter2 in the password field": the value is what is typed, never the word that names the field.
+  secret_entry_verbs: [type, enter, put, write, input, insert]
+  secret_conjunctions: [and]
+  secret_placements: [in, into, "on"]
+  secret_field_words: [field, box]
   # Phrases where an ambiguous credential term is an ordinary verb or noun, not an announcement.
   # Explicit values ("pin 1234", "my pin is 1234") are still masked.
   secret_context_phrases:

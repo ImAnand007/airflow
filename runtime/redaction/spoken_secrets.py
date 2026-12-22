@@ -4,6 +4,7 @@ from functools import lru_cache
 
 from .. import lang as L
 from .credential_context import is_contextual_non_secret
+from .secret_placed import find_placed
 from .secret_spans import TOKEN, Masking, Vocabulary, find_value
 
 
@@ -15,10 +16,14 @@ def mask_secrets(text: str, lang: str) -> tuple[str, list[str]]:
     last = 0
     index = 0
     while index < len(context.tokens):
-        if is_contextual_non_secret(context.tokens, index, lang):
+        placed = find_placed(context, index)
+        if placed is not None and placed.found is None:
+            index = placed.next_index
+            continue
+        if placed is None and is_contextual_non_secret(context.tokens, index, lang):
             index += 1
             continue
-        found = find_value(context, index, last)
+        found = placed.found if placed is not None else find_value(context, index, last)
         if found is None or found.start < last:
             index += 1
             continue
@@ -51,6 +56,12 @@ def _vocabulary(lang: str) -> Vocabulary:
         verbs=verbs,
         joiners=joiners,
         nonvalues=_combined_words(packs, "secret_nonvalues"),
+        entry_verbs=_folded(fast.get("secret_entry_verbs")),
+        conjunctions=_folded(fast.get("secret_conjunctions")),
+        placements=_folded(fast.get("secret_placements")),
+        field_words=_combined_words(packs, "secret_field_words"),
+        ambiguous_terms=frozenset(L.fold(term) for pack in packs
+                                  for term in (pack.fast or {}).get("secret_context_phrases") or {}),
     )
 
 

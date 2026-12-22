@@ -154,6 +154,12 @@ fast:
   # Words that describe a credential or its settings instead of giving its value.
   secret_nonvalues: [configuración, ajustes, preferencias, gestor, mañana, hoy, ahora, luego,
                      otra, vez, por, favor]
+  # "escribí hunter2 en el campo de contraseña": the value is what is typed, never the field.
+  secret_entry_verbs: [escribí, escribir, escribe, poné, poner, pon, pone, ingresá, ingresar, ingresa,
+                       tipeá, tipear, tipea, introducí, introducir, introduce, meté, meter, mete]
+  secret_conjunctions: ["y", e]
+  secret_placements: [en]
+  secret_field_words: [campo, casilla, casillero, cuadro]
   # Frases donde un término ambiguo de credencial es una palabra común ("conceptos clave"), no
   # un anuncio. Los valores explícitos ("clave es...", "clave 1234", "la clave de acceso es...")
   # se siguen enmascarando.

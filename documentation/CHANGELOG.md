@@ -18,6 +18,7 @@ Listening and speaking:
 
 Understanding a request:
 
+- A password said together with its field ("type X in the password field") is hidden from the planner, logs and history.
 - More requests for what only you have, such as your mail or your files, are no longer looked up on the web.
 - What is asked after a search is carried out instead of becoming part of the search.
 - A site inside another one is searched by its own address.
