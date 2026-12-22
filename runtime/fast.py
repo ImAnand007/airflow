@@ -8,8 +8,8 @@ from dataclasses import dataclass
 
 import yaml
 
-from . import aboutsearch, apps, environment, negation, playback, quoted, references, routing, searchgrammar, visible
-from . import lang as L
+from . import aboutsearch, apps, environment, negation, ownsearch, playback, quoted, references, routing
+from . import lang as L, searchgrammar, visible
 from .pack import (
     PackSource,
     _Pack,
@@ -22,10 +22,7 @@ from .pack import (
 from .pack import scroll_phrases as _cached_scroll_phrases
 from .playback import TOKEN as _TOKEN, ends as _ends, starts as _starts
 from .progress.goals import parse_goal
-from .site_catalog import (
-    _is_search_root as _is_search_root,
-    config as config,
-)
+from .site_catalog import _is_search_root as _is_search_root, config as config
 from .site_urls import (
     _DOMAIN as _DOMAIN,
     _SITES as _SITES,
@@ -1017,10 +1014,12 @@ class Router:
                 known = named or here                         # a site named in the clause wins over the one in front
                 web = config()["search_url"].format(q=urllib.parse.quote_plus(q))
                 asked = playback.named_site(context, after) or leading_site or (site if opened else None)
-                is_own = query_words == after.split() and p.own_things.are_searched(tok, vlen)
+                is_own = (query_words == after.split() and p.own_things.are_searched(tok, vlen)
+                          and playback.is_unasked_web_search(known or web, web, asked))
+                is_web_search = not here or (here == web and not opened and not leading_site)
                 if not (closed and q):
                     status, line = (BRAIN if closed else WAIT), None
-                elif is_own and playback.is_unasked_web_search(known or web, web, asked):
+                elif is_own or (is_web_search and ownsearch.is_own_search(p, _SITES, after)):
                     status, line = BRAIN, None                # the web does not have what only the user has
                 elif not known and (opened or site) and not browser:
                     status, line = BRAIN, None                # something is open but we do not know how it searches

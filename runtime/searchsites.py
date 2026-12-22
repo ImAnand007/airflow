@@ -40,7 +40,7 @@ def _before_join(pack: PlaybackPack, folded: list[str], start: int) -> int:
     return 0
 
 
-def _filler_bounds(pack: PlaybackPack, folded: list[str]) -> tuple[int, int]:
+def filler_bounds(pack: PlaybackPack, folded: list[str]) -> tuple[int, int]:
     """Start and end positions left after the filler phrases at either end."""
     from .playback import ends, starts
 
@@ -109,7 +109,7 @@ def split_named_site(
         return None, tokens
     quoted_indices = quoted_indices or set()
     folded = [L.fold(token) for token in tokens]
-    first, last = _filler_bounds(context.pack, folded)
+    first, last = filler_bounds(context.pack, folded)
     quoted_indices = {index - first for index in quoted_indices if first <= index < last}
     tokens = tokens[first:last]
     folded = folded[first:last]

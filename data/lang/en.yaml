@@ -404,6 +404,23 @@ fast:
                   "translate it", "send it", "send me", "copy it", "paste it", "save it", "write it down",
                   "sort it by", "sort them by", "filter it by", "filter them by", "add it to", "close the",
                   "take a screenshot", "turn the volume up", "turn the volume down"]
+  # What keeps the person's own things, which no web search reaches ("search in my mail for the invoice").
+  # `named` is enough by itself before a word of `topic_starts` ("search in notes for the recipe"); `owned`
+  # needs one of `owners`. After its topic a place counts only for one of `kept_things` ("the invoice in my
+  # mail"), told apart from what comes after by `thing_links`. A word that is also an everyday place or a
+  # subject (home, phone, music, books) stays out: people search the web for it.
+  own_places:
+    owners: [my]
+    named: [mail, gmail, notes, whatsapp, telegram, slack, outlook, downloads, documents, contacts, reminders,
+            google drive]
+    owned: [mails, email, emails, inbox, photos, messages, chats, calendar, google calendar, files, desktop,
+            drive, dropbox]
+    topic_starts: [for]
+    kept_things: [invoice, invoices, receipt, receipts, bill, bills, contract, contracts, budget, budgets,
+                  ticket, tickets, booking, bookings, reservation, reservations, recipe, recipes, itinerary,
+                  report, reports]
+    thing_links: [of, from, about, with, that]
+    purposes: [to, for]
   search_prefixes: ["game about", "game called", "comics about", "music by", "about"]
   search_sections: [books]
   search_connectors: ["on", "for", "about", "of"]

@@ -437,6 +437,23 @@ fast:
                   ordenalo, ordenala, ordenalos, ordenalas, filtralo, filtralos, "filtrá por",
                   agregalo, agregala, "cerrá la", "cerrá el", "hacé clic", "sacá una captura",
                   "subí el volumen", "bajá el volumen"]
+  # What keeps the person's own things, which no web search reaches ("buscá en mi mail la factura").
+  # `named` is enough by itself before a word of `topic_starts` ("buscá en notas la receta", never "en notas
+  # musicales"); `owned` needs one of `owners`. After its topic a place counts only for one of `kept_things`
+  # ("buscá la factura de luz en mi mail"), told apart from what comes after by `thing_links`. A word that is
+  # also an everyday place or a subject (casa, teléfono, música, libros) stays out: people search the web for it.
+  own_places:
+    owners: [mi, mis]
+    named: [mail, mails, gmail, notas, whatsapp, telegram, slack, outlook, descargas, documentos, contactos,
+            recordatorios, drive, google drive]
+    owned: [correo, correos, email, emails, bandeja de entrada, fotos, mensajes, chats, calendario, agenda,
+            google calendar, archivos, escritorio, dropbox]
+    topic_starts: [el, la, los, las, un, una, a, al, lo, algo, mi, mis]
+    kept_things: [factura, facturas, recibo, recibos, comprobante, comprobantes, boleta, boletas, contrato,
+                  contratos, presupuesto, presupuestos, pasaje, pasajes, reserva, reservas, receta, recetas,
+                  informe, informes]
+    thing_links: [a, al, de, del, con, que, sobre]
+    purposes: [para]
   search_prefixes: ["juego sobre", "juego llamado", "algo sobre", "cómics sobre", "cómics de",
                     "historietas de", "música de", "sobre", "acerca de"]
   search_sections: [books]

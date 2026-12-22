@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from . import lang as L
 from . import routing
 from .barescroll import DIRECTIONS, BareScroll, verb_phrases
+from .ownplaces import read_own_places
 from .ownthings import OwnThings
 from .phrases import PhraseIndex
 from .playback import TOKEN as _TOKEN, starts as _starts
@@ -180,6 +181,8 @@ class _Pack:
         search_particles = f.get("search_particles") or []
         before_particles = f.get("search_before_particles") or []
         self.search_particles = {L.fold(str(w)) for w in [*search_particles, *before_particles]}
+        self.place_particles = {L.fold(str(w)) for w in before_particles}
+        self.own_places = read_own_places(f.get("own_places"))
         self.site_before_joins = _phrases([*search_particles, *before_particles])
         self.site_joins = _phrases([*search_particles, *(f.get("search_connectors") or [])])
         self.site_before_words = {phrase[0] for phrase in self.site_before_joins if len(phrase) == 1}

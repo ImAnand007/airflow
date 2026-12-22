@@ -615,6 +615,9 @@ README carries the measured table and its conditions.
   tables. `runtime/fast.py` re-exports both.
 - `runtime/searchgrammar.py` is pure: it takes a language `_Pack`, folded and raw tokens and
   `SearchRoots`, and returns match lengths, intents, site mentions, sort order and split decisions.
+- `runtime/ownsearch.py` tells a search inside the person's own mail, notes, chats or files ("search in my mail
+  for the invoice") from a web search, with the closed lists of `own_places` in each language pack; the
+  planner takes it. A searchable site that is named or open wins.
 - `runtime/reconcile.py` is pure: it compares final `Step` entries with `FiredClauses` (fired line,
   words, whether the brain acted) and returns misfires plus `released_clause` or `should_halt`.
 - `runtime/wiretypes.py` holds frozen protocol records, allowed values and `MAX_RECORD_BYTES`;
