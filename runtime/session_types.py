@@ -1,6 +1,7 @@
 from dataclasses import dataclass, field
 
 from .result import DONE, STALE
+from .revision import STALE_READ
 
 
 @dataclass(frozen=True)
@@ -62,6 +63,13 @@ class Report:
                              "ms": 0.0, "t": at_ms})
         if status == STALE:
             self.actions[-1]["stale_reason"] = stale_reason
+
+    def drop_stale(self, line: str, at_ms: float, history: list[str], reason: tuple[str, str]) -> None:
+        """Keep a line whose place on the screen changed before it ran, here and in what the planner is told."""
+        code, told = reason
+        self.stale_dropped += 1
+        self.not_run(line, (STALE, STALE_READ), at_ms, code)
+        history.append(f"{line}   -> {STALE}: {told}")
 
     def record_picture_failure(self, code: str) -> None:
         """Keep a short code for a wanted picture that could not be taken, and say so once."""

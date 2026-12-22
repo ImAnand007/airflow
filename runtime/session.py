@@ -51,7 +51,6 @@ from .world.hooks import LearnedSession, Opening
 LOG = os.path.join(environment.variable("LOGS") or os.path.join(axtree.ROOT, "logs"), "session.jsonl")
 SUPERSEDED_LINE = ("skipped", SUPERSEDED)
 NOT_ALLOWED_LINE = ("skipped", "not allowed for a sentence without a known verb")
-STALE_LINE = (STALE, STALE_READ)
 DETAIL_CHARS = 80            # how much of an action's detail the planner history keeps (a copy's first words)
 
 _WATCHES: list = []
@@ -445,10 +444,8 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
                         revived = (followed(reply.planned(action), snap, action)
                                    or revive_point_line(PointLine(action, reply.snapshot, snap, picture, pictures)))
                         if revived is None:
-                            rep.stale_dropped += 1
-                            rep.not_run(action.line(), STALE_LINE, _elapsed_ms(t0))
+                            rep.drop_stale(action.line(), _elapsed_ms(t0), history, ("generation", STALE_READ))
                             debug.rejected(action.verb, STALE, "generation")
-                            history.append(f"{action.line()}   -> {STALE}: {STALE_READ}")
                             replan = not progress or progress.missed(action)
                             break
                         action, rep.stale_kept = revived, rep.stale_kept + int(action.start is not None)
@@ -476,10 +473,8 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
                     if checked is None:
                         if pictures is not None:
                             pictures.discard_reuse()
-                        rep.stale_dropped += 1
-                        rep.not_run(action.line(), STALE_LINE, _elapsed_ms(t0), visual.reason)
+                        rep.drop_stale(action.line(), _elapsed_ms(t0), history, (visual.reason, why_stale(visual.reason)))
                         debug.result(action.verb, STALE, visual.reason)
-                        history.append(f"{action.line()}   -> {STALE}: {why_stale(visual.reason)}")
                         replan = not progress or progress.missed(action)
                         break
                     rep.stale_kept += int(checked is not snap)
