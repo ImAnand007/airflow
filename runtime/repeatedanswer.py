@@ -6,15 +6,13 @@ from typing import TYPE_CHECKING
 from . import puthere
 from .actions import Action
 from .actiontiming import extract_verb
-from .asking import asks_to_be_told, opens_with_a_question, wants_words
+from .asking import asks_to_be_told, last_part, opens_with_a_question, wants_words
 from .judging.completion import NOT_DONE, SELECT_FIRST, SUCCESS_STATUSES
-from .lang import document, fold
 
 if TYPE_CHECKING:
     from .session_types import Report
 
 FEWEST_TIMES = 2                             # that a planner gives an answer for it to have nothing else to say
-PAUSES = ",;:.!?"
 ANSWER = "answer"
 SENT_BACK = (NOT_DONE, SELECT_FIRST)
 
@@ -64,7 +62,7 @@ def is_one_question(report: Report) -> bool:
     """Whether the request is a single question about what there is, with every line run and nothing else to do."""
     said, lang = report.transcript, report.lang
 
-    return (opens_with_a_question(said, lang) and wants_words(said, lang) and _after_the_last_join(said, lang) == said
+    return (opens_with_a_question(said, lang) and wants_words(said, lang) and last_part(said, lang) == said
             and _has_nothing_left(report))
 
 
@@ -75,15 +73,5 @@ def _has_nothing_left(report: Report) -> bool:
     if puthere.asks_to_put_somewhere(report) and not puthere.wrote_something(report):
         return False
 
-    last_part = _after_the_last_join(report.transcript, report.lang)
-    return asks_to_be_told(last_part, report.lang) or opens_with_a_question(last_part, report.lang)
-
-
-def _after_the_last_join(transcript: str, lang: str) -> str:
-    """The words after the last joining word or pause, where the last instruction of a request may be."""
-    joins = {fold(str(phrase)) for phrase in document(lang)["fast"]["conjunctions"]}
-    words = transcript.split()
-    starts = [place for place in range(1, len(words))
-              if words[place - 1][-1] in PAUSES or fold(words[place - 1]) in joins]
-
-    return " ".join(words[max(starts, default=0):])
+    ending = last_part(report.transcript, report.lang)
+    return asks_to_be_told(ending, report.lang) or opens_with_a_question(ending, report.lang)

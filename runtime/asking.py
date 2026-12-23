@@ -6,6 +6,8 @@ from . import quoted
 from .lang import document, fold, load
 
 ASK_INTENT = "ask"
+CLOSE_WORDS = "close"
+PAUSES = ",;:.!?"
 INTENTS_SHOWN_ON_SCREEN = ("open", "search", "play")
 WORDS_BEFORE_A_QUESTION = 1                  # "a qué hora", "hey what's the time"
 
@@ -18,6 +20,26 @@ def wants_words(transcript: str, lang: str) -> bool:
         return True
 
     return opens_with_a_question(transcript, lang) and not _begins_with_what_shows_it(transcript, lang)
+
+
+def asks_only_to_close(transcript: str, lang: str) -> bool:
+    """Whether all that a request asks for is to close something: it is done once that is gone."""
+    first = next(iter(_WORD.findall(fold(transcript))), "")
+    commands = document(lang).get("commands") or {}
+    closing = [fold(word) for lists in ("words", "verbs") for word in _texts((commands.get(lists) or {}).get(CLOSE_WORDS))]
+    endings = ("", *map(fold, _texts(commands.get("clitics"))))
+
+    return any(first == word + ending for word in closing for ending in endings) and last_part(transcript, lang) == transcript
+
+
+def last_part(transcript: str, lang: str) -> str:
+    """The words after the last joining word or pause, where the last instruction of a request may be."""
+    joins = {fold(str(phrase)) for phrase in document(lang)["fast"]["conjunctions"]}
+    words = transcript.split()
+    starts = [place for place in range(1, len(words))
+              if words[place - 1][-1] in PAUSES or fold(words[place - 1]) in joins]
+
+    return " ".join(words[max(starts, default=0):])
 
 
 def asks_to_be_told(transcript: str, lang: str) -> bool:

@@ -5,6 +5,7 @@ from typing import TYPE_CHECKING
 from . import hosts
 from . import target as command_target
 from .actions import Action
+from .asking import asks_only_to_close
 from .binding import is_same_title
 from .controlaction import is_editable_text
 from .liveapps import same_app_path
@@ -55,6 +56,11 @@ def ends_for_closed_window(report: Report) -> bool:
     """Stop before a read could escape the closed target window."""
     if not command_target.window_closed():
         return False
+
+    is_done = bool(report.actions) and report.actions[-1].get("status") == DONE
+    if is_done and asks_only_to_close(report.transcript, report.lang):
+        report.finished = True
+        return True
 
     report.stopped, report.error = True, command_target.WINDOW_CLOSED
     return True
