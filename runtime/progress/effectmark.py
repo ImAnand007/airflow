@@ -9,6 +9,7 @@ from ..snapshot import Snapshot
 from ..world import controls
 from ..world.schema import Performed
 from . import stagnation, switches
+from .receipts import receipt
 
 ENTRY_SEPARATOR = "   -> "
 NO_EFFECT_MARK = ENTRY_SEPARATOR + "done, but nothing on screen changed"
@@ -25,12 +26,21 @@ class Ran:
     before: Snapshot | None = None
     behind: Snapshot | None = None        # the last read with no menu open: what one that closes shows again is no news
     entry: int | None = None
+    record: dict | None = None            # what the report keeps of it
 
-    def then(self, action: Action, snapshot: Snapshot | None, entry: int | None = None) -> Ran:
-        """The next step that ran, with the read it ran on and the history entry that shows it."""
+    def then(self, action: Action, snapshot: Snapshot | None, entry: int | None, records: list[dict]) -> Ran:
+        """The next step that ran, the last of these records, with the read it ran on and its history entry."""
         is_plain = snapshot is not None and not snapshot.context_menu
 
-        return Ran(action, snapshot, snapshot if is_plain else self.behind, entry)
+        return Ran(action, snapshot, snapshot if is_plain else self.behind, entry, records[-1] if records else None)
+
+    def keep_receipt(self, change: str, after: Snapshot) -> None:
+        """Keep with the step what it did to the screen, for the check of the end, which sees only the last one."""
+        if self.record is None or self.before is None:
+            return
+
+        has_closed_a_menu = self.before.context_menu and not after.context_menu
+        self.record["effect"] = receipt(change, self.behind if has_closed_a_menu else self.before, after)
 
 
 def tell_effect(history: list[str], entry: int | None, ran: Ran, after: Snapshot) -> None:

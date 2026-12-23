@@ -75,7 +75,9 @@ a relaunch (`runtime/judging/desk.py`).
   on only when the judge says it was spoken to the agent.
 
 Evidence is the request, up to 20 recent action lines, the rendered screen and the turn's picture
-when there is one, fenced as untrusted data (`data/prompts/judge.txt`). `outcome` and `addressed` get
+when there is one, fenced as untrusted data (`data/prompts/judge.txt`). Each line that ran says what it
+changed as read on the Mac: what is no longer shown, what it brought up, or that nothing changed
+(`runtime/progress/receipts.py`). What the planner answers is never part of it. `outcome` and `addressed` get
 only what was said. See [PRIVACY.md](PRIVACY.md#what-can-leave-and-when) for where it goes. The judge
 cost is kept in the session report as `judge_calls`, `judge_ms` and `judge_fallbacks`.
 

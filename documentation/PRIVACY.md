@@ -244,7 +244,7 @@ payloads: the app records usage in `usage.sqlite3`, and direct HTTP planner runs
 
 **Checking the result (on by default).** With an API planner or one on a server of this Mac, and
 `cloud_sees: content`, a fast model is asked whether a task is done ([JUDGE.md](JUDGE.md)). It
-receives the request, up to 20 recent action lines, the text of the window and the turn's picture
+receives the request, up to 20 recent action lines with what each one changed on the screen, the text of the window and the turn's picture
 when there is one, with the text cut to 6,000 characters. A `me.yaml` value that the window shows is
 not replaced with its placeholder there. When a search opens its results, it receives the words of
 the request. In always-listening mode it also receives each sentence that no rule matched, with up
