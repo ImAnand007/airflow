@@ -832,9 +832,9 @@ content. With a page open, or in a browser with none, only menu items with a sho
 (`runtime/relevance/tokens.py: is_named`), which also stay listed once `runtime/briefing.py` leaves
 the menu bar out; coming back to an app from another one or from a page lists it again. In a browser it leaves out the menus
 and the buttons and fields of its bar after the first two turns with a page in the whole request, since the planner has lines
-of its own to go to an address, back or to a tab. A control that was not there at first, one with the keyboard and the open
-tabs stay, and everything is listed after a step that came to nothing, with a dialog or menu open, or on a turn that is told
-what to do in a wait, such as to load the page again. Sent and dropped element counts use the selected view.
+of its own to go to an address, back or to a tab. The button that loads the page again (`data/lang/*.yaml:
+fast.reload_controls`), a control that was not there at first, one with the keyboard and the open tabs stay, and everything is listed after a step that came to nothing, with a dialog or menu open, or on a turn that is told
+what to do in a wait. Sent and dropped element counts use the selected view.
 
 In `cloud_sees: content` (the default), a request carries the transcript, app and
 address, window title, elements, visible text, non-secret field values and prior action lines with

@@ -95,8 +95,17 @@ def _told(briefing: Briefing, page: Snapshot, history: list[str]) -> list[str]:
 def test_the_bar_and_the_menus_of_a_browser_are_told_with_its_first_pages_only() -> None:
     briefing = _after_the_first_pages()
 
-    assert _told(briefing, _page(), WORKED) == ["Buy", "Mail"]
-    assert _told(briefing, _page(), ['press button "Buy"']) == ["Buy", "Mail"]
+    assert _told(briefing, _page(), WORKED) == ["Buy", "Reload this page", "Mail"]
+    assert _told(briefing, _page(), ['press button "Buy"']) == ["Buy", "Reload this page", "Mail"]
+
+
+@pytest.mark.parametrize("label", ["Recargar esta página", "Volver a cargar esta página", "Reload", "Refresh"])
+def test_the_button_that_loads_the_page_again_stays_told_in_spanish_and_in_english(label: str) -> None:
+    briefing, page = Briefing("buy the red one"), _page(Element(9, "AXButton", "button", label))
+
+    listed = [_told(briefing, page, WORKED) for _ in range(TURNS_WITH_MENUS + 1)][-1]
+
+    assert label in listed and "Share" not in listed
 
 
 @pytest.mark.parametrize("trouble", [
@@ -120,9 +129,8 @@ def test_a_turn_told_what_to_do_in_its_wait_is_told_all_of_the_browser() -> None
     briefing = _after_the_first_pages()
     advised, only_waits = WatchNote("On watch for 40 s.", "Load the page again."), WatchNote("On watch for 9 s.", "")
 
-    assert "Reload this page" in [element.label for element in briefing.screen(_page(), WORKED, [advised]).elements]
-    assert "Reload this page" not in [
-        element.label for element in briefing.screen(_page(), WORKED, [only_waits]).elements]
+    assert "Share" in [element.label for element in briefing.screen(_page(), WORKED, [advised]).elements]
+    assert "Share" not in [element.label for element in briefing.screen(_page(), WORKED, [only_waits]).elements]
 
 
 def test_a_dialog_or_a_menu_that_is_open_brings_all_of_the_browser_back() -> None:
@@ -137,7 +145,7 @@ def test_what_is_new_in_the_bar_has_the_keyboard_or_is_named_stays_told() -> Non
     typed_in = Element(8, "AXTextField", "textfield", "Address", focused=True)
 
     assert _told(_after_the_first_pages("share this page"), _page(allow, typed_in), WORKED) == [
-        "Buy", "Share", "Mail", "Allow", "Address"]
+        "Buy", "Reload this page", "Share", "Mail", "Allow", "Address"]
 
 
 def test_the_controls_of_an_app_that_shows_a_page_in_its_window_are_always_told() -> None:

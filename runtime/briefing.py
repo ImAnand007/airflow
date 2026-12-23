@@ -2,10 +2,12 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass, field, replace
+from functools import lru_cache
 
 from . import watchadvice
 from .browserread import is_browser_bundle
 from .jottings import Jottings
+from .lang import all_packs, fold
 from .leftset import LeftSet
 from .longtask import WAITED
 from .progress.answered import SAID
@@ -76,8 +78,9 @@ class Briefing:
     def _page(self, snapshot: Snapshot, app: str, history: list[str]) -> Snapshot:
         """The page in front, without the menus and the bar of its browser once they were listed.
 
-        The planner goes to an address, back or to another tab with lines of its own. After a step that came to
-        nothing, and with a dialog or a menu open, everything is listed.
+        The planner goes to an address, back or to another tab with lines of its own, and has none to load the page
+        again, so that button stays. After a step that came to nothing, and with a dialog or a menu open, everything
+        is listed.
         """
         if app != self.browser:
             self.browser, self.pages, self.bar = app, 0, frozenset()
@@ -97,7 +100,19 @@ class Briefing:
         if element.kind == "menu" and not element.in_web:
             return True
 
-        return _is_in_the_bar(element) and element.named() in self.bar
+        return _is_in_the_bar(element) and element.named() in self.bar and not _loads_the_page_again(element)
+
+
+@lru_cache(maxsize=1)
+def _names_of_reload() -> tuple[str, ...]:
+    """What the button is called, in all the packs: a browser may be in another language than the one that is spoken."""
+    return tuple(fold(name) for pack in all_packs() for name in pack.fast.get("reload_controls", ()))
+
+
+def _loads_the_page_again(element: Element) -> bool:
+    label = fold(element.label)
+
+    return any(name in label for name in _names_of_reload())
 
 
 def _is_in_the_bar(element: Element) -> bool:

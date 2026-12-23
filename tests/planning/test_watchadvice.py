@@ -18,7 +18,7 @@ REQUEST = "If Samir declines the request, press page backup"
 WAITED_FOR = 'wait "Samir declines the request"'
 ELSEWHERE = LOOK_ELSEWHERE.partition("{")[0]
 NEVER_QUIET = 0.0
-RELOAD = "Reload this page"
+SHARE = "Share"
 
 
 class AdvisedPlanner(TimedPlanner):
@@ -144,14 +144,14 @@ class PageInABrowser(WatchedPage):
     def _read_front(self, heard: object) -> Snapshot:
         return replace(super()._read_front(heard), elements=[
             Element(1, "AXButton", "button", "Backup", in_web=True, handle="b1"),
-            Element(2, "AXButton", "button", RELOAD, handle="b2")])
+            Element(2, "AXButton", "button", SHARE, handle="b2")])
 
 
-def test_the_browser_is_told_again_on_the_turns_that_are_told_to_load_the_page_again() -> None:
+def test_the_browser_is_told_again_on_the_turns_that_are_told_what_to_do_in_the_wait() -> None:
     told: list[bool] = []
 
     def reply(snapshot: Snapshot, turn: int) -> str:
-        told.append(any(element.label == RELOAD for element in snapshot.elements))
+        told.append(any(element.label == SHARE for element in snapshot.elements))
         return "press #1\ndone" if "Declined" in snapshot.texts[0] else WAITED_FOR
 
     page = PageInABrowser(TimedPlanner(reply), lambda now, ran: "Samir Declined" if now >= 80.0 else "Samir Pending")

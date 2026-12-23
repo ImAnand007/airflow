@@ -132,8 +132,8 @@ Planner and cost:
   the fast tier (twice the price) is asked for only while the task is on watch or after a line that came too late, and
   texts of a busy page that only flicker are soon left to the fast model.
 - The buttons and menus of a browser are told to the planner on its first two turns there in a request, and again after a
-  step that came to nothing, when the request names one of them or when a long wait may need the page loaded again,
-  instead of on every turn.
+  step that came to nothing, when the request names one of them or now and then in a long wait, instead of on every turn.
+  The one that loads the page again is always told.
 - What is the same in every turn of a task goes first and is read from the cache by the models that need to be told so.
 - A reply that is cut counts against the monthly budget for the models Airflow picks by itself on OpenRouter and Gemini,
   and no longer blocks the budget on OpenRouter.

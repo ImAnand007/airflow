@@ -118,6 +118,7 @@ fast:
     deslizador, deslizante, desplegable, menú contextual, tabla, texto enriquecido, tamaño
     de fuente, arrastrá, arrastra, arrastrar, reemplazá, reemplaza, reemplazar, hasta que
   ]
+  reload_controls: [volver a cargar, recargar]
   conjunctions: ["y", "y después", "después", "entonces", "y luego", "luego", "y entonces"]
   # Polite, discourse or ordering words before the request: they carry no action of their own.
   fillers: [listo, uy, ay, che, ahora, dale, por favor, porfa, eh, bueno, a ver, mirá, mira, "mirá si", "mira si",
