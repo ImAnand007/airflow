@@ -6,6 +6,7 @@ private struct DeclaredVendor: Equatable {
     let account: String
     let keyEnv: String?
     let isLocal: Bool
+    let defaultModel: String?
 }
 
 private func registryFile() throws -> [String] {
@@ -47,7 +48,8 @@ private func declaredVendors() throws -> [String: DeclaredVendor] {
         vendors[name] = DeclaredVendor(
             account: fields["account"] ?? name,
             keyEnv: keyEnv == "null" ? nil : keyEnv,
-            isLocal: fields["cloud"] == "false")
+            isLocal: fields["cloud"] == "false",
+            defaultModel: fields["default_model"].flatMap { $0 == "\"\"" ? nil : $0 })
     }
 
     return vendors
@@ -67,6 +69,7 @@ private func declaredVendors() throws -> [String: DeclaredVendor] {
             #expect(vendor.account == row.account)
             #expect(vendor.keyEnv == row.keyEnv)
             #expect(vendor.isLocal == row.isLocal)
+            if let model = vendor.defaultModel { #expect(model == row.defaultModel) }
         }
     }
 

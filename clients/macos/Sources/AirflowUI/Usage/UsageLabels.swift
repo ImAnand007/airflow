@@ -45,7 +45,7 @@ enum UsageLabel: Hashable {
         case .median: ("Median", "Mediana")
         case .p95: ("95th percentile", "Percentil 95")
         case .partial: ("Partial", "Parcial")
-        case .cost: ("Reported cost", "Costo informado")
+        case .cost: ("Cost, reported or estimated", "Costo, informado o estimado")
         case .unknown: ("Unavailable", "Sin datos")
         case .input: ("Input tokens", "Tokens de entrada")
         case .output: ("Output tokens", "Tokens de salida")

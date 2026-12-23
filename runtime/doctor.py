@@ -142,7 +142,7 @@ def run(reader: ScreenReader, code: str) -> int:
     Returns:
         The exit code: 0 when every permission is given and there is a microphone.
     """
-    from . import captureprobe, host
+    from . import captureprobe, failuretrace, host
 
     is_trusted = reader.trusted()
     print(_row("accessibility permission", "ok" if is_trusted else f"MISSING ({PRIVACY_PANE} > Accessibility)"))
@@ -155,6 +155,7 @@ def run(reader: ScreenReader, code: str) -> int:
               "to the app build, so a rebuilt app must be granted again")
 
     print(_row("language packs", ", ".join(lang.available())))
+    print(_row("last failure", failuretrace.last()))
     microphone = _microphone()
     print(_row("microphone", microphone or "MISSING"))
 

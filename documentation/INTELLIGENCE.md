@@ -52,8 +52,9 @@ no code. The settings menu offers every vendor the file lists, plus the two subs
 | OpenRouter | An OpenRouter account | Continue in the browser or paste an [API key](https://openrouter.ai/settings/keys). |
 | Gemini | A [Google AI Studio key](https://aistudio.google.com/apikey) | Paste and verify the key. Gemini app subscriptions do not cover this connection. |
 | Vercel AI Gateway | An [AI Gateway key](https://vercel.com/dashboard/ai-gateway) | Paste and verify the key. |
-| Anthropic, OpenAI, DeepSeek, Groq, xAI, Mistral, Together, Fireworks, Cerebras, NVIDIA, Hugging Face | An API key for that vendor | Paste and verify the key. |
-| Compatible | A base URL and key for an OpenAI-compatible endpoint | Enter the endpoint and paste the key. |
+| Anthropic, OpenAI, DeepSeek, Groq, xAI, Mistral, Together, Fireworks, Cerebras, Hugging Face | An API key for that vendor | Paste and verify the key. All but Anthropic then ask for the model. A restricted key that may not list models is kept too, and a wrong one is refused. |
+| NVIDIA | An API key | Paste the key and choose the model. NVIDIA has no free way to check a key, so a wrong one shows with the first request. |
+| Compatible | A base URL and key for an OpenAI-compatible endpoint | The app has no field for the address: write `custom_base_url` and `custom_model` in `settings.json` and store the key with `python -m runtime.secrets COMPATIBLE_API_KEY`. The app lists it once its key is stored. |
 | Local, Ollama, LM Studio, vLLM | A server running on this Mac | Point Airflow at the loopback endpoint; no key is needed. |
 
 The subscription programs manage their own sign-in. Airflow checks their reported status and never
@@ -62,8 +63,11 @@ verification uses provider metadata; a successful check does not guarantee model
 remaining credits. See [Privacy](PRIVACY.md) for what can leave the Mac.
 
 The `anthropic` vendor is a direct streaming call to the Anthropic Messages API, not the installed
-program; the `claude` account runs the `claude` program the person is already signed in to. The
-client stores a key with the `key_set` message (the value is never echoed back), asks for a
+program; the `claude` account runs the `claude` program the person is already signed in to. A
+client can store a key with the `key_set` message (the value is never echoed back). The Mac app checks
+the key first and stores it itself, through the same system tool the core reads it with
+(`/usr/bin/security`): macOS asks for the login password when another program reads a key an app
+stored on its own. A client asks for a
 vendor's model list with `models_list` and receives it as `models`, and is told which accounts are
 usable with `accounts` (each entry carries the vendor name, its key variable, whether it is local,
 and whether it is usable without further credentials). A fixed model choice is a `vendor:model` spec, for example
@@ -249,7 +253,7 @@ rotations, not only the database: the core exposes `runtime.usage_log.clear()` f
 Under **Monthly API budget** in **Settings > Account and model**, set a USD amount and a warning
 percentage. The same card shows what the month has used. Zero disables the limit. The budget counts
 metered API calls made through Airflow while enabled, starting at activation. It uses reported costs where
-available and estimates supported Gemini prices from tokens. Provider invoices can differ.
+available and estimates the rest from tokens, for the models whose prices it knows. Provider invoices can differ.
 
 Airflow checks the limit before each metered API call. One call can take the total over the limit.
 A pending call or unknown charge pauses further API calls while a limit is set. A call that never
@@ -257,8 +261,14 @@ reached the service, or that it refused, counts as no charge and pauses nothing.
 stopped, or lost, before its usage came counts as the most that request could have cost, so the
 limit holds and the planner keeps working: every byte sent counts as a token, a picture as 2,240
 tokens (the most Gemini documents for one) and the reply as its whole token limit. Airflow can do
-this only for the Gemini models whose prices it knows (`runtime/intelligence/pricing.py`), directly
-or through Vercel AI Gateway or OpenRouter. With any other model the charge stays unknown and pauses
-the calls. The counter resets at the start of the next local calendar month. Clearing or pausing
+this only for the models whose prices it knows: Gemini, directly or through Vercel AI Gateway or
+OpenRouter, the other models of those two gateways it lists (`runtime/intelligence/pricing.py`), and
+Claude and GPT-6 on the API of their own maker (`runtime/intelligence/makerrates.py`). With any other
+model the charge stays unknown and pauses the calls. The counter resets at the start of the next local calendar month. Clearing or pausing
 usage history leaves this separate monthly total intact. Nonsecret policy preferences live in
 `intelligence.json` beside the database, including `latency_routing`.
+
+**Spending limit per request**, in **Settings > Behavior**, is separate: US$10 as shipped, and a request
+that reaches it stops. It counts the same way: the dollars the provider reports, or an estimate from its
+tokens when it reports none. A model whose price is unknown counts as nothing there, so the limit cannot
+stop it, and the panel says "cost unknown" after the request.

@@ -83,7 +83,7 @@ activity:
   lookups: [find, finds, finding, search, searches, searching, look, looking, read, reads, reading,
             copy, copies, copying, google]
   puts: [write, type, paste, put, save, add, enter, note]
-  needs_planner: "This needs the cloud planner: it is a task of several steps."
+  needs_planner: "This task takes several steps and needs a model. Connect one in Settings > Providers."
 # Fast path without a model (runtime/fast.py): verbs, connectors and closed-set targets.
 fast:
   topic_modifiers: ["that", "this"]

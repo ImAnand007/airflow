@@ -7,6 +7,14 @@ All notable changes to Airflow are documented in this file. The format is based 
 
 ## [Unreleased]
 
+### Everyday speed (2026-12-23)
+
+- A scroll said by voice starts moving the page sooner: where to aim is found from the window's frame and the place
+  of its page, without reading what the page holds. On one Mac the action went from 390 to 930 ms down to 32 to 200 ms.
+- While Airflow steers, places or waits for something that moves, each look compares two pictures about 8 times faster.
+- A picture of the window that macOS holds back, because another program takes pictures the same way at the same time,
+  no longer stops a task for 30 seconds: after 2 seconds the task goes on with what the window says in text.
+
 ### Launch fixes (2026-12-22)
 
 Starting on a new Mac:
@@ -141,6 +149,9 @@ Tasks:
 
 Planner and cost:
 
+- The spending limit per request also counts an API that reports tokens and no dollars, such as Claude, GPT-6 or Gemini
+  used from their own maker: until now it never stopped one of those. The monthly budget counts Claude and GPT-6 the same
+  way instead of pausing after the first call. A model whose price is not known is still counted as nothing per request.
 - The balanced recommendation of OpenRouter and Vercel is GPT-6.2 Sol, and the menu offers Qwen4, Gemma 4, Mistral 5
   Flash, Hy4 Flash, Muse Ember 1.1, Gemini 4 Hydrogen and Claude Sonnet 5.6, measured over recorded turns.
 - A click of a model that gives places in thousandths of the picture (Mistral 5, Gemma 4, Step 3.7, Gemini 3.5 Flash
@@ -177,6 +188,28 @@ Another agent over MCP:
 
 Mac app and settings:
 
+- The settings say what is true: a single choice says when the model gets a picture (every turn, only when needed, never),
+  the privacy page follows the account (a server of this Mac gets nothing out, a subscription gets no picture), a month
+  without a budget reads "No limit", the model in use is named, and the Routines page says that saving a task by its
+  name is turned off.
+- The last page of the guide connects a model: OpenRouter with the browser, another account, or only on this Mac.
+- A request that needs a model with none connected says so with an **Open Providers** button, on the screen and in the
+  panel, instead of an internal message that went away in six seconds.
+- Every known error of the core is written in English for a person, as it was in Spanish, and the panel no longer says
+  "Done" of a request that failed. It says "Stopped after" with the model and the cost, also of a request that reached
+  its spending limit.
+- The guide and the settings name the pane where each macOS keeps the permission to read and use other apps. Since 27.3
+  it is "System & App Protection Override", and not the separate "Accessibility"; they say how to allow Airflow there and
+  why macOS warns.
+- Screen Recording is read by the app itself, so its row no longer waits for the core, and **Reopen Airflow** is offered
+  when macOS will apply a permission only then.
+- "Verify and use" does both for every provider with a key: it checks the key with a free request, puts the account to use
+  or asks for its model right away, and says first what is sent to that provider. It did so for three of fifteen. A
+  restricted key that may not list models is kept and used without that check.
+- A key saved in the app is read by the core without macOS asking for the login password.
+- The list of models of Together is read.
+- After a task the panel says how long it took, which cloud model did it and what it cost, as far as the provider tells
+  or its prices are known. It no longer says "without a model" after a cloud task that ended without an answer.
 - The privacy page lists your voice among what leaves the Mac while a live conversation is on.
 - The panel says how a command ended in the interface language.
 - Start and stop stay in reach while a model downloads, and Start is offered when a live conversation is

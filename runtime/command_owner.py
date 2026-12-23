@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import threading
 
+from . import failuretrace
+from .audio_stop import StopMark, authorize_stop, capture_stop
 from .hush import is_named_stop, is_stop_phrase
 
 _NO_OWNER = object()
@@ -61,6 +63,27 @@ class VoiceLease:
 
         return True
 
+    def may_begin(self, heard_after: StopMark | None) -> bool:
+        """Clear the stop from before this utterance, releasing the command when a newer one came.
+
+        Args:
+            heard_after: The stop state when the utterance began, None for the one of now.
+
+        Raises:
+            Exception: when the stop cannot be cleared, so that nothing begins under it.
+        """
+        stop = self._live.ex.stop
+        try:
+            if authorize_stop(stop, heard_after or capture_stop(stop)):
+                return True
+        except BaseException:
+            self.abandon(False)
+            raise
+
+        self.finish()
+
+        return False
+
     def stop_other_command(self, text: str, is_addressed: bool) -> None:
         """Stop the typed command that kept this utterance out, when a stop phrase was said to the agent."""
         is_stop = is_stop_phrase if is_addressed else is_named_stop
@@ -85,14 +108,16 @@ class VoiceLease:
         if update is not None and self._is_pointing:
             self._live.pointing.hear(update)
 
-    def cancel(self) -> None:
-        """Cancel the live command while still owning it, then release in every case."""
+    def cancel(self, has_failed: bool = False) -> None:
+        """Cancel the live command while still owning it, say when it broke, then release in every case."""
         if not self._is_accepted:
             return
 
         failure: BaseException | None = None
         try:
             self._live.cancel()
+            if has_failed:
+                self._live.notify("state", value="idle", failed=True)
         except BaseException as error:
             failure = error
 
@@ -104,6 +129,16 @@ class VoiceLease:
 
         if failure is not None:
             raise failure
+
+    def drop(self, failure: Exception) -> None:
+        """Give up a sentence a step of which failed and tell it, stopping all that acts when even giving up fails."""
+        try:
+            self.cancel()
+        except Exception:  # noqa: BLE001  the failure that is told is the first one, and nothing goes on acting
+            self._live.ex.stop.set()
+
+        failuretrace.record("listening", failure)
+        self._live.notify("error", message=f"{type(failure).__name__}: {failure}")
 
     def finish(self) -> None:
         """End pointing and release the command on every exit from an utterance."""

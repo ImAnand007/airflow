@@ -199,9 +199,11 @@ class _MacPixels:
         try:
             import Quartz
             from ..pixels import grab_window
-        except ImportError:
+            from .capturelimit import captures, graphics_loader
+            graphics = graphics_loader.ready(Quartz)
+        except (ImportError, AttributeError):
             return None
-        return grab_window(window_number, Quartz, part)
+        return captures.take(lambda: grab_window(window_number, graphics, part))
 
     def read_text(self, image: Any, languages: Sequence[str] | None = None, min_confidence: float = 0.4,
                   max_words_per_line: int = 8, level: str = UI_LEVEL) -> list[tuple[str, list[float]]]:

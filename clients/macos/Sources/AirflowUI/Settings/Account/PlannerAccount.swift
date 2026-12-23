@@ -2,6 +2,7 @@ import AirflowProtocol
 
 private enum Words {
     static let providerDefault = Phrase("Provider default", "Predeterminado del proveedor")
+    static let notChosen = Phrase("No model chosen", "Falta elegir el modelo")
 }
 
 struct PlannerLatencyRequest: Equatable {
@@ -61,11 +62,21 @@ struct AccountVendor: Equatable {
         return strings.name(Account(registry?.account ?? vendor))
     }
 
-    /// The selected model, or the provider default when the account names no model.
-    func modelLabel(strings: Strings) -> String {
-        guard let model else { return strings(Words.providerDefault) }
+    /// Whether the vendor answers with some model when none was chosen, as its server or the settings file sets it.
+    private var hasDefault: Bool {
+        guard let known = VendorRegistry.vendor(named: vendor) else { return false }
 
-        let account = VendorRegistry.vendor(named: vendor)?.account ?? vendor
+        return ProviderDecision.defaultModelAccounts.contains(known.account) || known.name == "local"
+    }
+
+    /// The selected model, or the one the provider starts with when the account names none.
+    func modelLabel(strings: Strings) -> String {
+        let registry = VendorRegistry.vendor(named: vendor)
+        guard let model else {
+            return registry?.defaultModel.map(ModelCatalog.shared.name(ofModel:)) ?? strings(hasDefault ? Words.providerDefault : Words.notChosen)
+        }
+
+        let account = registry?.account ?? vendor
         let known = ModelCatalog.shared.models(for: Account(account)).first { $0.id == model }?.name
 
         return known ?? model

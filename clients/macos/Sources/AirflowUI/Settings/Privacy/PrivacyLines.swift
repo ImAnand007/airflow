@@ -1,17 +1,36 @@
 import AirflowProtocol
 
+/// How far what the planner reads goes.
+enum PlannerReach {
+    /// There is no planner, or it is a server of this Mac.
+    case nowhere
+    /// A subscription program, which takes text alone.
+    case text
+    case textAndPictures
+
+    init(_ planner: Account) {
+        let vendor = VendorRegistry.vendor(named: ProviderDirectory.accountName(of: planner.rawValue))
+
+        self = switch planner {
+        case .none: .nowhere
+        case .claude, .chatgpt: .text
+        default: vendor?.isLocal == true ? .nowhere : .textAndPictures
+        }
+    }
+}
+
 /// What leaves this Mac and what never does with the current settings, as the privacy page lists it.
 struct PrivacyLines {
     let leaves: [Phrase]
     let stays: [Phrase]
 
-    init(_ settings: AirflowProtocol.Settings?, hasPlanner: Bool) {
+    init(_ settings: AirflowProtocol.Settings?, planner: PlannerReach) {
         let isLive = (settings?.conversation ?? .off) != .off
         let looks = settings?.look ?? true
         let looksAlways = settings?.lookAlways ?? true
 
-        var leaves = hasPlanner ? [Text.request, Text.windowText] : []
-        if hasPlanner && looks { leaves.append(looksAlways ? Text.pictureEvery : Text.pictureNeeded) }
+        var leaves = planner == .nowhere ? [] : [Text.request, Text.windowText]
+        if planner == .textAndPictures && looks { leaves.append(looksAlways ? Text.pictureEvery : Text.pictureNeeded) }
         if isLive { leaves.append(Text.liveVoice) }
         if isLive && looks && looksAlways { leaves.append(Text.livePicture) }
 

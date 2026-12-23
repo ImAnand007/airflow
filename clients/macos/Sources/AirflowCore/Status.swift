@@ -4,6 +4,14 @@ import AirflowProtocol
 private let markLimit = 24
 private let noteLimit = 4
 
+/// How a command ended without being done.
+package enum Shortfall: Equatable, Sendable {
+    /// It failed or was halted.
+    case failed
+    /// It needed a model and no account is connected.
+    case needsModel
+}
+
 /// Latest known state of one child process.
 public struct CoreStatus: Sendable, Equatable {
     /// Capabilities from the initial handshake.
@@ -40,6 +48,10 @@ public struct CoreStatus: Sendable, Equatable {
     package private(set) var actionUntil: ContinuousClock.Instant?
     package private(set) var startedAt: ContinuousClock.Instant?
     package private(set) var elapsed: Duration?
+    /// The cloud model and the cost of the last command, nil when the core reported none.
+    package private(set) var spent: Spent?
+    /// Why the last command was not done, nil while it runs and after one that was.
+    package private(set) var shortfall: Shortfall?
     package var working: Bool { [.acting, .listening, .thinking].contains(state) }
     /// Last response with display deadline.
     public private(set) var answer: Timed<Answer>?
@@ -76,6 +88,10 @@ public struct CoreStatus: Sendable, Equatable {
     /// The last picture of the screen the cloud planner was given during the current command.
     public private(set) var looked: Looked?
 
+    private static let errorDuration = Duration.seconds(6)
+    /// An error with a button stays long enough to reach it.
+    private static let actionableErrorDuration = Duration.seconds(20)
+
     /// Begins before hello.
     public init() {}
 
@@ -99,6 +115,8 @@ public struct CoreStatus: Sendable, Equatable {
             isGuiding = activity.guiding ?? false
             backgroundApp = activity.background?.app
             transition(activity.value, at: now)
+            spent = activity.spent ?? spent
+            if activity.failed == true { shortfall = shortfall ?? (error?.needsModel == true ? .needsModel : .failed) }
         case .settings(let preferences): settings = preferences
         case .models(let list):
             modelsByVendor[list.vendor] = list.ids
@@ -133,7 +151,7 @@ public struct CoreStatus: Sendable, Equatable {
         case .warning(let message): warning = message
         case .error(let failure):
             error = failure
-            errorUntil = now + .seconds(6)
+            errorUntil = now + (failure.needsModel ? Self.actionableErrorDuration : Self.errorDuration)
             if failure.fatal {
                 finish(nil)
             } else if historyClear == .clearing {
@@ -153,6 +171,8 @@ public struct CoreStatus: Sendable, Equatable {
         answer = nil
         completedUntil = nil
         elapsed = nil
+        spent = nil
+        shortfall = nil
         looked = nil
         error = nil
         errorUntil = nil
@@ -175,6 +195,8 @@ public struct CoreStatus: Sendable, Equatable {
             startedAt = now
             completedUntil = nil
             elapsed = nil
+            spent = nil
+            shortfall = nil
             transcript = nil
             answer = nil
             error = nil

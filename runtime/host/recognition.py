@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from typing import Protocol
 
 from ..selection import utf16_range
+from .capturelimit import captures
 from .levels import (ACCURATE_LEVEL as ACCURATE_LEVEL, FAST_LEVEL as FAST_LEVEL, ImageDecoder as ImageDecoder,
                      Label as Label, RecognitionPass as RecognitionPass, TextReader as TextReader,
                      UI_LEVEL as UI_LEVEL, recognize_levels as recognize_levels)
@@ -136,8 +137,9 @@ def grab(pid: int) -> tuple[object | None, list[float] | None]:
     if found is None:
         return None, None
     number, frame = found
-    image = Quartz.CGWindowListCreateImage(Quartz.CGRectNull, Quartz.kCGWindowListOptionIncludingWindow, number,
-                                           Quartz.kCGWindowImageBoundsIgnoreFraming | Quartz.kCGWindowImageBestResolution)
+    options = Quartz.kCGWindowImageBoundsIgnoreFraming | Quartz.kCGWindowImageBestResolution
+    image = captures.take(lambda: Quartz.CGWindowListCreateImage(
+        Quartz.CGRectNull, Quartz.kCGWindowListOptionIncludingWindow, number, options))
     return image, frame
 
 

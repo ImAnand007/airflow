@@ -87,6 +87,9 @@ private func isUsable(_ guide: Guide, _ vendorName: String) -> Bool {
         #expect(!isUsable(guide, "openai"))
         #expect(isUsable(guide, "ollama"))
 
+        guide.setVendorUsability(true, for: Account("openai"))
+        #expect(isUsable(guide, "openai"))
+
         let decision = await chooseLiveConversation(guide, .gemini)
 
         #expect(decision == .select(.gemini))
@@ -99,10 +102,8 @@ private func isUsable(_ guide: Guide, _ vendorName: String) -> Bool {
         let (guide, _, _) = await guideWithStatus(status)
 
         await guide.select(Changes(\.account, Account.gemini))
-        guide.setVendorUsability(true, for: Account("openai"))
 
         #expect(!isUsable(guide, "gemini"))
-        #expect(!isUsable(guide, "openai"))
         let decision = await chooseLiveConversation(guide, .gemini)
         #expect(decision == .missingKey(.gemini))
     }
@@ -117,7 +118,6 @@ private func isUsable(_ guide: Guide, _ vendorName: String) -> Bool {
         guide.setVendorUsability(false, for: Account("ollama"))
         guide.setVendorUsability(false, for: .claude)
         guide.setVendorUsability(false, for: .chatgpt)
-        guide.setVendorUsability(true, for: Account("openai"))
 
         #expect(!isUsable(guide, "gemini"))
         #expect(!isUsable(guide, "key"))
@@ -179,17 +179,5 @@ private func isUsable(_ guide: Guide, _ vendorName: String) -> Bool {
         await guide.update(status, session: replacement)
 
         #expect(!isUsable(guide, "gemini"))
-    }
-
-    @Test @MainActor func vendorAvailabilityClearingOneOverrideKeepsTheOthers() async throws {
-        let status = try vendorStatus()
-        let (guide, _, _) = await guideWithStatus(status)
-        guide.setVendorUsability(true, for: .gemini)
-        guide.setVendorUsability(true, for: .vercel)
-
-        guide.clearVendorUsability(for: .gemini)
-
-        #expect(!isUsable(guide, "gemini"))
-        #expect(isUsable(guide, "vercel"))
     }
 }

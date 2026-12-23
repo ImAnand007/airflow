@@ -1,10 +1,16 @@
 import SwiftUI
 
+/// Whether the core listens for "save this as" and "run", as `data/fast.yaml: routines.voice` ships it.
+enum RoutineVoice {
+    static let isOn = false
+}
+
 /// The saved routines and how they are used, as the Routines page shows them.
 struct RoutinesSection: View {
     let guide: Guide
     var sample: RoutineSample?
     var store = RoutineStore()
+    var hasVoice = RoutineVoice.isOn
     @State private var routines: [SavedRoutine] = []
     @Environment(\.colorScheme) private var scheme
     @Environment(\.snapshot) private var snapshot
@@ -15,8 +21,9 @@ struct RoutinesSection: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: SettingsDesign.pageGap) {
-            if listed.isEmpty { noneYet } else { saved }
-            howToUse
+            if !hasVoice { note(Wording.turnedOff) }
+            if !listed.isEmpty { saved } else if hasVoice { note(Wording.noneYet) }
+            if hasVoice { howToUse }
         }
         .task {
             guard sample == nil, !snapshot else { return }
@@ -43,8 +50,8 @@ struct RoutinesSection: View {
         }
     }
 
-    private var noneYet: some View {
-        FlowText(strings(Wording.noneYet), size: Design.TypeSize.row)
+    private func note(_ wording: Phrase) -> some View {
+        FlowText(strings(wording), size: Design.TypeSize.row)
             .foregroundStyle(palette.muted).frame(maxWidth: .infinity, alignment: .leading)
     }
 
@@ -54,7 +61,7 @@ struct RoutinesSection: View {
                 if let day = routine.lastUsedOn { date(day) }
                 Button(strings(Wording.run)) { guide.say(command(routine)) }
                     .buttonStyle(SoftButton(height: SettingsDesign.smallButtonHeight))
-                    .disabled(guide.isCoreLost)
+                    .disabled(guide.isCoreLost || !hasVoice)
                     .accessibilityLabel(strings(Wording.run) + " " + strings(Wording.quoted(routine.name)))
             }
         }
@@ -100,6 +107,10 @@ private enum Wording {
         "Decí «ejecutá» y el nombre, en la misma app. Si algo cambió, le paso el resto al planificador.")
     static let run = Phrase("Run", "Ejecutar")
     static let runCommand = Phrase("run", "ejecutá")
+    static let turnedOff = Phrase(
+        "Saving and running a task by its name is turned off in this version. What I learn by doing it is in Learned.",
+        "Guardar y repetir una tarea por su nombre está apagado en esta versión. Lo que aprendo haciéndola está en "
+            + "Aprendido.")
     static let noneYet = Phrase("I have not saved a routine yet.", "Todavía no guardé ninguna rutina.")
 
     static func quoted(_ name: String) -> Phrase {
