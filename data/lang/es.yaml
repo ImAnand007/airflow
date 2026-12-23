@@ -325,6 +325,19 @@ fast:
              contraseña, clave]
     send: ["y mandalo", "y mandáselo", "y mandaselo", "y envialo", "y enviá", "y mandá", "y enviáselo",
            "y dale enter", "y apretá enter", "y poné enter"]
+  # A control pressed because its whole name was said (runtime/namedcontrol.py): the verbs that work any control, the
+  # ones that go into one, the ones that tick one, and what a control is called beside its name ("el link de contacto").
+  named_controls:
+    press: [apretá, apretar, aprieta, apretame, tocá, tocar, toca, presioná, presionar, presiona, pulsá, pulsar, pulsa,
+            cliqueá, clickeá, clic, click,
+            "hacé clic", "hace clic", "hacer clic", "haceme clic", "haz clic", "hacé click",
+            "hacer click", "dale clic", "dale click", dale, dar, elegí, elegir, elige, elegime, seleccioná, seleccionar,
+            selecciona]
+    open: [abrí, abrir, abre, abrime, andá, andate, ir, ve, entrá, entrar, entra, metete, pasá, pasar, volvé, mostrame,
+           mostrá, llevame, desplegá, desplegar]
+    tick: [marcá, marcar, marca, tildá, tildar, tilda, activá, activar, prendé, prender]
+    kinds: [botón, link, enlace, vínculo, pestaña, solapa, casilla, "casilla de", opción, menú, sección, fila, chat,
+            conversación, "chat con", "conversación con", ícono, icono, desplegable]
   # A note said this way names no place for it: with a sheet in front it is written there.
   jot_words: [anotá, anotame, anotar]
   # Tasks that are always done the same way: the whole sentence (with {text} at the end for what
@@ -1452,7 +1465,7 @@ commands:
       - "(menos|poné menos) brillo [pantalla]"
       - "(oscurecé|oscurecer|atenuá|atenuar) [<bit>] pantalla [<bit>]"
     playpause:
-      - "(pausá|pausar|pausa|pausalo|pausala|pausame) [<this>|<track>|música|video|podcast|película|spotify]"
+      - "(pausá|pausar|pausa|pausalo|pausala|pausame) [<this>|<track>|música|video|podcast|película]"
       - "(pará|parar|frená|frenar|detené|detener|cortá) (<track>|música|video|podcast)"
       - "<put> (pausa|play)"
       - "ponele (pausa|play)"
@@ -1570,7 +1583,7 @@ commands:
       - "(cortá|cortar|corta|cortame) (lo seleccionado|selección|texto seleccionado|lo que seleccioné)"
       - "cortar"
     select_all:
-      - "(seleccioná|seleccionar|selecciona|seleccioname|seleccionalo|selecciones|marcá|marcar) todo
+      - "(seleccioná|seleccionar|selecciona|seleccioname|seleccionalo|selecciones) todo
           [texto|documento|lo que hay]"
     copy_all:
       - "(copiá|copiar|copia|copiame) todo [texto|documento|lo que hay]"
@@ -1582,6 +1595,9 @@ commands:
     document_new:
       - "[<open>|creá|crear|creame|empezá] (documento nuevo|nuevo documento|archivo nuevo|nuevo archivo)"
       - "(creá|crear|creame) (documento|archivo)"
+    bold: ["[<put>|hacé|hacelo|hacela|sacá|sacale] [<this>|lo seleccionado|selección] (negrita|negritas)"]
+    italic: ["[<put>|hacé|hacelo|hacela|sacá|sacale] [<this>|lo seleccionado|selección] (cursiva|cursivas|itálica)"]
+    underline: ["(subrayá|subrayar|subrayalo|subrayame) [<this>|lo seleccionado|selección]"]
     send: ["(mandalo|mandala|mandá|mandar|envialo|enviala|enviá|enviar) [mensaje]"]
     key_enter: ["[<press>] [tecla] (enter|intro|return)"]
     key_escape: ["[<press>] [tecla] (escape|esc)"]

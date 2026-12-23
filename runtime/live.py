@@ -1001,6 +1001,9 @@ class LiveCommand(LiveMemory, RecipeRunner, ResultNavigation, ScreenNavigation, 
         if step.intent == "answer":
             self._answer_clause(step, lang, t0)
             return
+        is_button = step.control is not None and step.control.target is not Target.TOPIC
+        if shape is None and not is_button and self._named_clause(step, lang, snap, t0):
+            return
         if shape or (step.control and step.control.target in (Target.MEDIA, Target.TOPIC, Target.STATUS)):
             if self._visible_clause(step, lang, t0):
                 return
@@ -1009,7 +1012,7 @@ class LiveCommand(LiveMemory, RecipeRunner, ResultNavigation, ScreenNavigation, 
         if shape is None and step.control is not None:
             if not self._pre_read_stands() or snap is None:
                 snap = self._screen()
-            if self._button_clause(step, lang, snap):
+            if self._button_clause(step, lang, snap) or self._named_clause(step, lang, snap, t0):
                 return
         if shape is None and self._drawn_name(step, lang, snap, t0):
             return

@@ -484,6 +484,9 @@ commands:
   save: {do: ["key cmd+s"], where: app}
   print: {do: ["key cmd+p"]}
   document_new: {do: ["key cmd+n"], where: app, new: true}
+  bold: {do: ["key cmd+b"], where: app}
+  italic: {do: ["key cmd+i"], where: app}
+  underline: {do: ["key cmd+u"], where: app}
   send: {do: ["key enter"], needs: send}
   key_enter: {do: ["key enter"]}
   key_escape: {do: ["key escape"]}

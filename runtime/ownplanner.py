@@ -4,7 +4,7 @@ from typing import Protocol
 
 from . import longtask
 from .fast import BRAIN, READY, Step, config
-from .routing import activity_like, activity_message
+from .routing import Target, activity_like, activity_message
 
 NEEDS_PLANNER = "this goal needs a planner"
 DEFAULT_TASK_ROUNDS = 16
@@ -50,16 +50,21 @@ def outgrows_a_step(steps: list[Step], is_addressed: bool) -> bool:
     """Whether what the rules leave open is more than one step: one of several clauses, or a long one.
 
     What an opening, a search or a playback takes is a name or a query of any length, and a sentence
-    with no known verb counts only when it was said to Airflow on purpose.
+    with no known verb counts only when it was said to Airflow on purpose. The nth result or a named button
+    beside steps that are known is one step on the screen, whatever is asked before or after it.
     """
     left = [step for step in steps if step.status != READY]
     if left and len(steps) > 1:
-        return True
+        return len(left) > 1 or not (left[0].ordinal or _names_a_button(left[0]))
 
     counted = ("other", "none") if is_addressed else ("other",)
     longest = int(config().get("longest_step_words", DEFAULT_LONGEST_STEP_IN_WORDS))
 
     return any(step.intent in counted and len(step.text.split()) > longest for step in left)
+
+
+def _names_a_button(step: Step) -> bool:
+    return step.control is not None and step.control.target is Target.NAMED
 
 
 def run_or_refuse(live: object, step: Clause, lang: str, started: float, done: list[str]) -> str:

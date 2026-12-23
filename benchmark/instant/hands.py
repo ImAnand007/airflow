@@ -53,9 +53,14 @@ class Hands:
         return True
 
 
+class Reads:
+    def prime(self, snapshot: Snapshot | None) -> None:
+        """The local selector has the window read when speech begins; nothing is worked out ahead here."""
+
+
 class Asked:
     def __init__(self, who: str, reader: Reader, asked: list[str]) -> None:
-        self.reader, self.brain = reader, object()
+        self.reader, self.brain = reader, Reads()
         self._who, self._asked = who, asked
 
     def handle(self, transcript: str, language: str, *arguments: object, look: bool = False,

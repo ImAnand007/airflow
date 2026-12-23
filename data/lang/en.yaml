@@ -278,6 +278,15 @@ fast:
     fields: [field, box, "searchbox", bar, title, subject, cell, document, password, passcode]
     send: ["and send it", "and send", "and send that", "and send this", "and hit enter", "and press enter",
            "and hit send", "then send it", "and then send it"]
+  # A control pressed because its whole name was said (runtime/namedcontrol.py): the verbs that work any control, the
+  # ones that go into one, the ones that tick one, and what a control is called beside its name ("the contact link").
+  named_controls:
+    press: [click, "click on", "click into", press, "press on", tap, "tap on", hit, push, select, choose, pick]
+    open: [open, "open up", "go to", "go into", go, "go back to", "take me to", "show me", show, "switch to", switch,
+           expand]
+    tick: [check, tick, "turn on", "switch on", enable]
+    kinds: [button, link, tab, checkbox, "check box", option, menu, section, row, chat, conversation, "chat with",
+            "conversation with", icon, dropdown]
   # A note said this way names no place for it: with a sheet in front it is written there.
   jot_words: [note down, jot down]
   # Tasks that are always done the same way: the whole sentence ({text} at the end for what is dictated) and its lines.
@@ -1362,11 +1371,11 @@ commands:
     redo:
       - "redo [<this>|last thing|last change|change|last one]"
     copy:
-      - "copy [selection|selected text|what's selected|what i selected]"
+      - "copy [it|selection|selected text|what's selected|what i selected]"
     paste:
-      - "paste [clipboard|what i copied|what i just copied|copied text|text i copied]"
+      - "paste [it|clipboard|what i copied|what i just copied|copied text|text i copied]"
     cut:
-      - "cut [selection|selected text|what's selected|what i selected]"
+      - "cut [it|selection|selected text|what's selected|what i selected]"
     select_all:
       - "select (all|everything|whole thing|all text|all it|whole document|all text on page)"
       - "highlight (all|everything|all text)"
@@ -1379,6 +1388,10 @@ commands:
     document_new:
       - "[<open>] [blank|new blank] new (document|file|doc)"
       - "<open> blank document"
+    bold: ["(make|put|set) (<this>|selection|text) bold", "[turn on|turn off] bold", "bold (<this>|text|selection)"]
+    italic: ["(make|put|set) (<this>|selection|text) (italic|italics)", "[turn on|turn off] (italic|italics)",
+             "italicize (<this>|text|selection)"]
+    underline: ["underline [<this>|text|selection]", "make (<this>|selection|text) underlined"]
     send: ["send [it|this|that|message]"]
     key_enter: ["[<press>] (enter|return) [key]"]
     key_escape: ["[<press>] (escape|esc) [key]"]

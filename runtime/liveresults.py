@@ -7,13 +7,15 @@ from .browserread import is_browser_bundle
 from .snapshot import Element, Snapshot
 from .executor import DONE, REFUSED, Result
 from .fast import BRAIN, Step, config, site_fact
-from .live_results import _CATEGORY_ACTION, _action_verb
+from .live_results import _CATEGORY_ACTION, _action_verb, _safe_error_message
+from .namedcontrol import action_for
 from .result_links import ResultLinkRules, rank_result_links, site_name, site_name_candidates
 from .session_types import Report
 
 
 _CATEGORY_RESULT = "result"
 _CATEGORY_NAMED_RESULT = "named result"
+_CATEGORY_NAMED = "named control"
 
 
 def _native_list(snapshot: Snapshot) -> bool:
@@ -78,6 +80,25 @@ class ResultNavigation:
             self.refused, self.halted = True, "the user said no"      # a no ends the whole command
         self.log(f"  {res.status:8s} {_action_verb(res.action)}   [{category}]")
         return rep
+
+    def _named_clause(self, step: Step, lang: str, snap: Snapshot | None, t0: float) -> bool:
+        """Press the only control whose whole name was said, with nobody asked. False when there is none."""
+        if self.ex.dry_run or step.ordinal or step.intent in ("task", "goal"):
+            return False
+        try:
+            snap = snap or self._screen()
+        except Exception:  # noqa: BLE001  a window that cannot be read names no control: the request goes the usual way
+            return False
+        action = action_for(step.text, lang, snap)
+        if action is None:
+            return False
+
+        result = self.ex.run(action, snap, lang)
+        self.brain_reports.append(self._result_report(step, lang, t0, result, "named whole", _CATEGORY_NAMED))
+        if not result.ok and result.status != REFUSED:
+            self.halted = _safe_error_message(result.detail) or "the control could not be pressed"
+
+        return True
 
     def _nth_result(self, step, lang: str, t0: float) -> Report | None:
         """"The first one", "the second video": press the nth result of the page in front. Results
