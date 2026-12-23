@@ -111,8 +111,8 @@ Median of 11 runs on this machine:
 | scenario | own ms | tree walks |
 |---|---|---|
 | `press-then-wait` | 2253 | 13 |
-| `keys-that-stay-used` | 5429 | 21 |
-| `press-while-the-reply-goes-on` | 1189 | 10 |
+| `keys-that-stay-used` | 5226 (5429 with every turn read anew) | 19 (21) |
+| `press-while-the-reply-goes-on` | 886 (1189) | 7 (10) |
 | `press-on-a-page-that-never-rests` | 1518 (1813 with a second read of the window) | 13 (16) |
 
 `tests/benchmarks/test_speed_rounds.py` keeps each one under its bound and to its number of tree walks:

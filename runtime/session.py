@@ -186,7 +186,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
                 visual.close()
             while not (rep.finished or rep.stopped) and (rounds < budget.rounds or (progress and progress.awaiting_effect)):
                 rounds += 1
-                acted, round_wait = False, replanwait.RoundState()
+                acted, round_wait = False, replanwait.RoundState(clock=self.monotonic)
                 if self._stop_if_requested(rep):
                     break
                 elapsed = time.perf_counter() - t_start
@@ -202,7 +202,8 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
                     fresh_read = traversal or budget.waits or words.has_waited or (progress and progress.needs_fresh_read)
                     kept_read = None if fresh_read else motion.kept_read()
                     heard = None if fresh_read or kept_read else self._listen(None, front=True)
-                    snap = kept_read or self._once_it_answers(self._read_front(traversal or heard), pressed)
+                    still = replan_wait.take_still(is_wanted=not fresh_read)
+                    snap = kept_read or self._once_it_answers(self._read_after(still, traversal or heard), pressed)
                     pressed = None
                     rep.seen = (snap, heard) if heard is not None else None
                 first_snap = None

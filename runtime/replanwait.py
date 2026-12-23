@@ -10,7 +10,9 @@ from .actions import Action
 from .clipboard_shortcuts import normalized_keys
 from .controlwait import ControlReader, Selection, selection
 from .longtask import signature
+from .revision import is_same_window
 from .screencache import QUIET, SLEEP_STEP_S
+from .surface import SURFACE_KIND
 
 if TYPE_CHECKING:
     from .longtask import Budget
@@ -47,6 +49,19 @@ class Reader(Protocol):
     def pump(self, seconds: float) -> None: ...
 
 
+def shows_at_once_or_never(action: Action, snapshot: Snapshot | None) -> bool:
+    """Whether what a line does is drawn right away, and often only drawn: a plain key, or a point of a surface.
+
+    A named control or Enter may ask for a page that comes later, so the screen keeps its whole wait after those.
+    """
+    if action.verb == "key":
+        key = normalized_keys(action.text or "")
+        return "+" not in key and key != "enter"
+
+    element = snapshot.get(action.target) if snapshot is not None and action.target is not None else None
+    return action.start is not None and element is not None and element.kind == SURFACE_KIND and not element.seen
+
+
 def is_same_app_change(action: Action, snapshot: Snapshot | None = None, *,
                        is_browser: bool = False) -> bool:
     """Return whether an action changes its app's screen without navigating or switching apps."""
@@ -73,6 +88,8 @@ class RoundState:
     before: Snapshot | None = None
     saw_effect: bool = False
     is_still: bool = False
+    clock: Callable[[], float] | None = None
+    acted_at: float | None = None     # when the last action ended, if all it does is drawn by then or never
 
     def record_action(self, action: Action, watch: tuple[Watch, int] | None,
                       *, is_browser: bool, snapshot: Snapshot | None = None,
@@ -90,6 +107,7 @@ class RoundState:
             self.selection = selection(action, direct)
 
         self.host_action_ran = True
+        self.acted_at = self.clock() if self.clock and shows_at_once_or_never(action, snapshot) else None
         self.quiet_watch = watch
         self.read_back = verified if first_action else self.read_back and verified
         self.signature_before = signature(direct) if direct is not None else None
@@ -112,6 +130,7 @@ class ReplanWait:
         self.quiet_s = float(waits.get("quiet_s", 0.08))
         self.waits = settling.waits_for(waits, settle_s)
         self.unsettled_effect = False
+        self._still: Snapshot | None = None
         self._checks: list[float] = []
         self._notice: tuple[Notification, int] | None = None
 
@@ -148,6 +167,7 @@ class ReplanWait:
                      read_window: Callable[[], Snapshot] | None = None) -> float:
         """Wait for the next read, skipping or shortening it only when that is safe."""
         self._clear_checks()
+        self._still = None
         if not cloud:
             _, spent = self._settle_action(reader, state, read_window, stopped or _never_stopped)
             self.unsettled_effect = False
@@ -182,6 +202,12 @@ class ReplanWait:
         self.unsettled_effect = False
         return self._pump(reader, self.settle_s)
 
+    def take_still(self, *, is_wanted: bool) -> Snapshot | None:
+        """The read that saw the same window come to rest after the last action, given once, or None."""
+        still, self._still = self._still, None
+
+        return still if is_wanted else None
+
     def _pump(self, reader: Reader, seconds: float) -> float:
         started = self.clock()
         reader.pump(seconds)
@@ -194,31 +220,41 @@ class ReplanWait:
         if stopped():
             return False, 0.0
 
-        spent = 0.0
+        spent, unchanged_s = 0.0, self._left_for_a_change(state)
         if state.can_wait_for_quiet and state.quiet_watch is not None:
-            said, spent = settling.wait_for_quiet(state.quiet_watch, self.waits, reader.pump, stopped, self.clock)
+            waits = replace(self.waits, first_s=min(self.waits.first_s, unchanged_s))
+            said, spent = settling.wait_for_quiet(state.quiet_watch, waits, reader.pump, stopped, self.clock)
             if said == QUIET and not stopped():
                 return True, spent
             if stopped():
                 return False, spent
 
-        remaining = max(0.0, self.settle_s - spent)
-        polled = self._poll_signature(reader, state, read_window, stopped, remaining=remaining)
+        waits = replace(self.waits, maximum_s=max(0.0, self.settle_s - spent),
+                        unchanged_s=max(0.0, unchanged_s - spent))
+        polled = self._poll_signature(reader, state, read_window, stopped, waits)
 
         return False, spent + polled
 
+    def _left_for_a_change(self, state: RoundState) -> float:
+        """The wait left for a change to show, less what the rest of the reply took when that already gave it time."""
+        if state.acted_at is None:
+            return self.settle_s
+
+        return max(0.0, self.settle_s - max(0.0, self.clock() - state.acted_at))
+
     def _poll_signature(self, reader: Reader, state: RoundState, read_window: Callable[[], Snapshot] | None,
-                        stopped: Callable[[], bool], *, remaining: float) -> float:
+                        stopped: Callable[[], bool], waits: settling.Waits) -> float:
         if stopped():
             return 0.0
-        if read_window is None or state.signature_before is None or remaining <= 0:
-            return self._pump(reader, max(0.0, remaining))
+        if read_window is None or state.signature_before is None or waits.maximum_s <= 0:
+            return self._pump(reader, min(waits.maximum_s, waits.unchanged_s))
 
-        waits = replace(self.waits, maximum_s=remaining)
-        spent, _ = settling.settle_until_stable(read_window, state.signature_before, waits,
-                                                clock=self.clock, pump=reader.pump, stopped=stopped)
+        settled = settling.read_until_still(read_window, state.signature_before, waits,
+                                            clock=self.clock, pump=reader.pump, stopped=stopped)
+        if settled.is_still and is_same_window(state.before, settled.last):     # another page may still be coming in
+            self._still = settled.last
 
-        return spent
+        return settled.seconds
 
 
 def _notification(progress: Progress, snapshot: Snapshot) -> tuple[Notification, int] | None:

@@ -62,7 +62,7 @@ def capture(reader, reads: Reads, menus: bool) -> Snapshot:
     if window is None:
         window = _read_and_keep(reader, reads, app)
 
-    return _with_menus(reader, window, menus)
+    return with_menus(reader, window) if menus else window
 
 
 def capture_fresh(reader: Reader, reads: Reads | None, menus: bool = True) -> Snapshot:
@@ -139,8 +139,9 @@ def _copy_element(element: Element) -> Element:
     return cloned
 
 
-def _with_menus(reader, snapshot: Snapshot, menus: bool) -> Snapshot:
-    if not menus or snapshot.context_menu:
+def with_menus(reader: Reader, snapshot: Snapshot) -> Snapshot:
+    """A read of a window with the items of its menu bar after its own controls."""
+    if snapshot.context_menu:
         return snapshot
 
     items, menu_stats = axtree.menu_elements(reader, snapshot.app["pid"], snapshot.window, len(snapshot.elements) + 1)

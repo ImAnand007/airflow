@@ -67,6 +67,9 @@ How long a step takes:
 
 - On a page that never stops changing, a click, a text or a key goes out after one look at the window instead of two:
   about a tenth of a second sooner, and most of a second on a page that is slow to read.
+- The next step after one that changed the window starts about a tenth of a second sooner, and up to a third of a second
+  sooner after a key or a click on a drawing.
+- The first command after a start, and the first click on a point, no longer wait for what they need to load.
 
 Listening and speaking:
 

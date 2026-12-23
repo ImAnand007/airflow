@@ -43,6 +43,14 @@ class Waits:
     watch_quiet_s: float
     first_s: float
     maximum_s: float
+    unchanged_s: float | None = None     # the most a screen that shows no change is given, when that is less
+
+
+@dataclass(frozen=True)
+class Settled:
+    seconds: float
+    last: Snapshot | None = None
+    is_still: bool = False               # whether the last read shows a change that had already stopped
 
 
 def waits_for(values: Mapping[str, object], maximum_s: float) -> Waits:
@@ -83,6 +91,15 @@ def _content(snapshot: Snapshot) -> int:
 def settle_until_stable(read: Callable[[], Snapshot], before: int, waits: Waits, *,
                         clock: Callable[[], float], pump: Callable[[float], None],
                         stopped: Callable[[], bool]) -> tuple[float, Snapshot | None]:
+    """Read until the screen settled, as `read_until_still` does, and say how long it took and the last read."""
+    settled = read_until_still(read, before, waits, clock=clock, pump=pump, stopped=stopped)
+
+    return settled.seconds, settled.last
+
+
+def read_until_still(read: Callable[[], Snapshot], before: int, waits: Waits, *,
+                     clock: Callable[[], float], pump: Callable[[float], None],
+                     stopped: Callable[[], bool]) -> Settled:
     """Read until the screen moved away from `before` and then held still, or time ran out.
 
     A title or a clock that ticks does not keep it from being still.
@@ -96,10 +113,11 @@ def settle_until_stable(read: Callable[[], Snapshot], before: int, waits: Waits,
         stopped: Whether the user has stopped the command.
 
     Returns:
-        The seconds waited and the last read, or None when nothing was read.
+        The seconds waited, the last read, or None when nothing was read, and whether it had settled by then.
     """
     start = clock()
     deadline = start + waits.maximum_s
+    unchanged_deadline = deadline if waits.unchanged_s is None else min(deadline, start + waits.unchanged_s)
     last: Snapshot | None = None
     changed_at: float | None = None
     seen: int | None = None
@@ -109,18 +127,19 @@ def settle_until_stable(read: Callable[[], Snapshot], before: int, waits: Waits,
         current = None if changed_at is None and signature(last) == before else _content(last)
         now = clock()
         if stopped():
-            return max(0.0, now - start), last
+            return Settled(max(0.0, now - start), last)
         if current != seen:
             changed_at, seen = now, current
         elif changed_at is not None and now >= changed_at + waits.quiet_s:
-            return max(0.0, now - start), last
-        if now >= deadline:
-            return max(0.0, now - start), last
+            return Settled(max(0.0, now - start), last, is_still=True)
+        latest = unchanged_deadline if changed_at is None else deadline
+        if now >= latest:
+            return Settled(max(0.0, now - start), last)
         poll = waits.poll_s if waits.poll_s > 0 else DEFAULT_POLL_IN_SECONDS
         due = read_at + poll if changed_at is None else max(read_at + poll, changed_at + waits.quiet_s)
-        _wait_until(min(due, deadline), poll, pump, stopped, clock)
+        _wait_until(min(due, latest), poll, pump, stopped, clock)
 
-    return max(0.0, clock() - start), last
+    return Settled(max(0.0, clock() - start), last)
 
 
 def _wait_until(deadline: float, interval: float, pump: Callable[[float], None],
