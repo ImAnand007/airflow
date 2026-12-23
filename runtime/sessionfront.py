@@ -14,6 +14,7 @@ from .session_types import FrontContext, Report
 if TYPE_CHECKING:
     from .answerrequest import AnswerRequest
     from .conversation import Conversation
+    from .plandispatch import Planner
     from .revision import Revision, Ticket
     from .screencache import ScreenCache, Watch
 
@@ -42,6 +43,7 @@ class SessionFront:
     generation: int
     monotonic: Callable[[], float]
     _stayed_disabled: busycontrol.Handles = ()
+    asked_ahead: Planner | None = None       # answers the first turn of a request that was asked while it was said
 
     def _stop_if_requested(self, report: Report) -> bool:
         """Mark the report stopped and return whether the stop key is held."""

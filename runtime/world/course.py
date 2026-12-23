@@ -12,9 +12,7 @@ from ..awaited import depends_on_a_condition
 from ..effects import Effect
 from ..progress.effectmark import CHOSEN, ENTRY_SEPARATOR
 from ..result import DONE, FAILED, STOPPED, Result
-from ..standing import StandingNote
-from ..textformat import formats_nothing, names_its_text
-from . import match
+from . import foresight, match
 from .again import repetition
 from .forget import forget
 from .name import choose
@@ -28,7 +26,6 @@ if TYPE_CHECKING:
     from ..session_types import Report
     from ..snapshot import Snapshot
 
-LEADS = ("Learned skills:", "What these lines brought up here before:", "In the menus of apps not in front:")
 FOR_THE_SESSION = frozenset(("done", "look", "read", "wait", "long", "confirm"))
 
 
@@ -63,9 +60,7 @@ class Course:
             self.follow(chain(lines, (Action("done"),)), is_known=True)
             return
 
-        needs_a_text = names_its_text(request, lang)
-        self.skills = tuple(skill for skill in match.relevant(self.world, request, bundle)
-                            if not (needs_a_text and formats_nothing(skill.steps)))
+        self.skills = foresight.skills_to_offer(self.world, request, lang, bundle)
         proven = tuple(skill for skill in self.skills if skill.is_proven)
         if self.brain.cloud:
             if not is_conditional:
@@ -75,14 +70,7 @@ class Course:
 
     def notes(self, bundle: str) -> list[str]:
         """What is known about the task and the app in front, for the planner's next turn."""
-        known = self.world.apps.get(bundle)
-
-        effects = match.effects_note(known, self.report.transcript) if known else ""
-        commands = match.commands_note(self.world, self.report.transcript, bundle)
-
-        notes = zip(LEADS, (self._catalog(), effects, commands), strict=True)
-
-        return [StandingNote(f"{lead}\n{note}") for lead, note in notes if note]
+        return foresight.notes_of(self.world, self.skills, self.report.transcript, bundle)
 
     def follow(self, lines: Iterator[Action], *, is_known: bool = False) -> Action | None:
         """Perform lines that find their own controls until one fails, and give back the first that is the session's to run."""
@@ -191,6 +179,3 @@ class Course:
         return {"line": action.line(), "status": result.status, "detail": result.detail, "kind": action.kind,
                 "verb": action.verb, "fallback": None, "risk": result.risk, "ms": result.ms, "label": action.label,
                 "app": result.app, "drafted": False, "t": self.elapsed_ms()}
-
-    def _catalog(self) -> str:
-        return match.catalog(self.skills, self.world.apps) if self.skills else ""
