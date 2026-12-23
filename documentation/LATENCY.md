@@ -161,6 +161,12 @@ reads it, because each round sends one new message. Those requests now ask for o
 instructions to be written (`data/providers.yaml: caches_unasked`): 0.0107 to 0.0090 dollars a turn on
 `openai/gpt-6.2-sol` (40 pairs), with no measurable change in time.
 
+A model that is told what to cache also gets what is alike in every turn of a task as a first, marked part of its user
+message: the learned skills, the names of what is known about the person and where the request started
+(`runtime/standing.py`). Over 810 recorded turns that part was the same as in the turn before in 769 of 770 and holds
+about 315 tokens. The command and how to stay on watch still close the message: moving them would keep some 600 tokens
+more in the cache, but nobody has measured whether the model then decides as well.
+
 A new connection costs 60 ms more than a kept one, and a kept one still worked after 100 s without use.
 Upload and network take about 60 ms of a turn. The rest is the wait for the model.
 
