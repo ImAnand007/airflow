@@ -11,6 +11,15 @@ All notable changes to Airflow are documented in this file. The format is based 
 
 Starting on a new Mac:
 
+- Airflow starts without the model packs trained for it: everyday commands run by rules, the rest goes to the account you
+  chose, and it says once what is missing and what works. Before, it refused to start even with an account set.
+- A request that needs a model, with no account and no local model, says so instead of ending in silence.
+- The first start says that it is downloading the public speech model. If that fails, typed commands still work.
+- `python -m runtime --doctor` tells whether the local selector, the speech model and the account are ready, and ends with the
+  next step.
+- A command typed with `--text` may use the account you chose, as a spoken one does.
+- `tools/scripts/setup_models.sh` downloads the public models although the trained packs are not published. It stopped
+  before, and failed on the languages without a small speech model.
 - The offline image no longer carries the names of the folders it was built in.
 
 Spreadsheets and documents:

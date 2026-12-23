@@ -65,7 +65,7 @@ def report(findings: Findings, code: str) -> list[str]:
     lines = [_row("input monitoring", _state(findings.permissions.get("input_monitoring"))),
              _row("local selector", selector),
              _row("speech model", findings.speech.value),
-             _row("cloud account", findings.account.describe())]
+             _row("account", findings.account.describe())]
     if not findings.has_selector:
         lines.append(unaided.start_words(code, findings.account.is_ready))
 

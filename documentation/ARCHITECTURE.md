@@ -688,8 +688,13 @@ with a named account or a stored key. The account is `auto` (the first available
 `claude` and `chatgpt`), any vendor of `data/providers.yaml` (`key`, `gemini`, `groq`, `ollama`,
 and so on), a vendor with its model (`groq:some-model`), `claude`, `chatgpt` or `none`. The
 terminal `auto` account needs `OPENROUTER_API_KEY` in Airflow's keychain entry, the Mac app
-requires an explicit account choice, and automatic escalation also requires the trained local
-selector.
+requires an explicit account choice.
+
+Without the trained selector the same cascade starts one step shorter: `action/ruled.py` stands in
+its place and decides nothing, so what the rules leave goes to the chosen account, or ends with the
+language pack's `warnings.needs_a_model` when there is none (`runtime/unaided.py`). A speech model
+that cannot be downloaded leaves typed commands working (`runtime/speechmodel.py`), and
+`python -m runtime --doctor` (`runtime/doctor.py`) says what is present and the next step.
 
 For multi-step requests routed as tasks, `runtime/live.py` passes an automatic turn allowance
 to the session. With `long_task.continue_on_progress` enabled, a verified new effect after an

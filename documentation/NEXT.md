@@ -105,9 +105,7 @@ issues and the automated checks that cover them.
   `tools/packaging/preflight.py` requires all five secrets and `data/models.release.json`, which is
   absent from this checkout ([RELEASING.md](RELEASING.md)). This was the largest gap to a real
   product.
-- **Command line and size**: the typed path `python -m runtime --text` can use an explicitly named
-  cloud planner (`--brain openrouter` or `AIRFLOW_BRAIN`), but it builds no automatic
-  cloud-escalation session, which lives in the service path. `runtime/live.py`, `runtime/session.py`
+- **Size**: `runtime/live.py`, `runtime/session.py`
   and `runtime/executor.py` exceed the 300-line cap in [CODE.md](CODE.md) and remain in the size
   baseline (`tools/checks/sizes.json`).
 
