@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from typing import TYPE_CHECKING, Protocol
 
@@ -10,6 +10,7 @@ from .draft import key
 from .fast import BRAIN, Step, config
 from .firstturn import Request, Words, request_for
 from .intelligence.pricing import charge
+from .live_types import LiveReport
 from .picturebudget import still_matches, take_context
 from .recall.references import has_marker
 from .revision import DRAFT_CLAUSE, Revision, Ticket
@@ -17,7 +18,6 @@ from .revision import DRAFT_CLAUSE, Revision, Ticket
 if TYPE_CHECKING:
     from .draft import Drafter
     from .executor import Executor
-    from .live_types import LiveReport
     from .look import PictureRequest
     from .session import Session
     from .sightclaim import Ahead, SightClaim
@@ -29,6 +29,7 @@ PICTURE_WAIT_IN_SECONDS = 0.5
 
 class Host(Protocol):
     cloud: Session | None
+    log: Callable[[str], None]
     ex: Executor
     session: Session
     drafter: Drafter
@@ -99,6 +100,13 @@ class SpeakAhead:
         finally:
             session.asked_ahead = None
             self._host.draft_used = draft.owner.is_used
+
+    def forget(self) -> None:
+        """Leave out of the next command what was asked for one that ended with no report, and log what it cost."""
+        spent = LiveReport()
+        self.count(spent)
+        if spent.cloud_calls:
+            self._host.log(f"  ahead    {spent.cloud_calls} asked for nothing, ${spent.cost_usd:.5f}")
 
     def count(self, report: LiveReport) -> None:
         """Add to a report what was spent on questions whose answer was not used."""

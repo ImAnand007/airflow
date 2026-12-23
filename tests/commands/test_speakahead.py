@@ -69,6 +69,35 @@ def test_words_that_went_on_drop_the_first_question_and_its_cost_is_counted(monk
     assert command.draft_used and is_every_call_counted(report, brain)
 
 
+def test_what_was_asked_for_a_command_with_no_report_is_logged_and_not_charged_to_the_next(monkeypatch, request):
+    brain = PaidBrain(PRESS)
+    command, _, _ = form_command(monkeypatch, request, brain)
+    logged: list[str] = []
+    command.log = logged.append
+    ask_ahead(command, TEXT)
+    command.cancel()
+
+    command.start()
+    report = command.finish("", "en")
+
+    assert len(brain.requests) == 1 and (report.cloud_calls, report.cost_usd) == (0, 0.0)
+    assert [line for line in logged if "asked for nothing" in line] == ["  ahead    1 asked for nothing, $0.00100"]
+
+
+def test_a_command_that_broke_leaves_nothing_to_charge_to_the_next(monkeypatch, request):
+    brain = PaidBrain(PRESS)
+    command, _, _ = form_command(monkeypatch, request, brain)
+    ask_ahead(command, TEXT)
+    parse, command.router.parse = command.router.parse, None
+
+    assert command.finish(TEXT, "en").error
+    command.router.parse = parse
+    command.start()
+    report = command.finish("", "en")
+
+    assert len(brain.requests) == 1 and (report.cloud_calls, report.cost_usd) == (0, 0.0)
+
+
 def test_final_words_that_differ_are_asked_again(monkeypatch, request):
     brain = PaidBrain(PRESS, OTHER_PRESS)
     command, executor, _ = form_command(monkeypatch, request, brain)

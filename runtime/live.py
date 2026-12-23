@@ -249,6 +249,7 @@ class LiveCommand(LiveMemory, RecipeRunner, ResultNavigation, ScreenNavigation, 
         self._release()
         self.guide.set("", "", self.cloud)
         self.drafter.drop()
+        self.speak_ahead.forget()
         self.revision.change()                # nothing of the previous command runs from here on
         if self.refresh_planner is not None:
             self.refresh_planner()
