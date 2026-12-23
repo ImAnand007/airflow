@@ -56,7 +56,7 @@ run on Linux and Windows too. Three good first changes:
 
 Choose a domain by the behavior under test. Put new cases in
 `tests/<domain>/test_<behavior>.py` and include `__init__.py` in each package.
-For example, `tests/privacy/test_draft_egress.py` covers the privacy of draft commands.
+For example, `tests/privacy/test_spoken_secrets.py` covers a password that is said aloud.
 `tests/safety/test_paste_dispatch.py` checks what happens if the clipboard changes before a paste.
 
 Keep shared deterministic fakes and fixtures in `tests/support/`. Use package imports such as

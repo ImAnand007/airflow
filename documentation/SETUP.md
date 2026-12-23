@@ -118,7 +118,7 @@ Two more offline measurements need no models, microphone or network:
 
 ```sh
 .venv/bin/python -m benchmark.speed
-python3 tools/checks/frames.py
+.venv/bin/python tools/checks/frames.py
 ```
 
 `benchmark/speed` runs the real loop, action parser and safety rules against a simulated planner,
