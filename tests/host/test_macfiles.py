@@ -59,3 +59,31 @@ def test_the_system_copies_a_whole_folder_and_never_over_another(tmp_path: Path)
     assert files.kind_of(str(tmp_path / "trip 2")) is Kind.FOLDER
     with pytest.raises(OSError):
         files.copy(str(tmp_path / "trip"), str(tmp_path / "trip 2"))
+
+
+class Packages:
+    """A workspace that knows one kind of document kept as a folder."""
+
+    def isFilePackageAtPath_(self, path: str) -> bool:
+        """Whether it is of that kind."""
+        return path.endswith(".pages")
+
+
+def test_a_document_kept_as_a_folder_is_one_file(tmp_path: Path) -> None:
+    for name in ("Letter.pages", "Letters", "project.old"):
+        (tmp_path / name).mkdir()
+    files = MacFiles(FakeManager(), Packages())
+
+    kinds = [files.kind_of(str(tmp_path / name)) for name in ("Letter.pages", "Letters", "project.old", "none.pages")]
+
+    assert kinds == [Kind.FILE, Kind.FOLDER, Kind.FOLDER, None]
+
+
+def test_macos_says_which_folders_are_one_file(tmp_path: Path) -> None:
+    pytest.importorskip("AppKit")
+    for name in ("Thing.app", "project.old"):
+        (tmp_path / name).mkdir()
+
+    kinds = [MacFiles().kind_of(str(tmp_path / name)) for name in ("Thing.app", "project.old")]
+
+    assert kinds == [Kind.FILE, Kind.FOLDER]

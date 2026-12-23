@@ -192,6 +192,20 @@ def test_what_the_person_keeps_in_the_cloud_is_theirs(home: Path, disk: FakeTras
     assert (cloud / "scan.pdf").exists()
 
 
+def test_a_folder_is_found_by_the_name_the_person_sees(home: Path, disk: FakeTrash) -> None:
+    did(disk, 'move_file "~/Descargas/scan.pdf" "~/Documentos"')
+
+    assert (home / "Documents" / "scan.pdf").exists()
+
+
+def test_a_folder_that_really_has_that_name_is_the_one(home: Path, disk: FakeTrash) -> None:
+    (home / "Documentos").mkdir()
+
+    did(disk, 'move_file "~/Downloads/scan.pdf" "~/Documentos"')
+
+    assert (home / "Documentos" / "scan.pdf").exists()
+
+
 @pytest.mark.skipif(sys.platform == "win32", reason="a link needs a permission there")
 def test_a_link_is_no_way_out(home: Path, disk: FakeTrash) -> None:
     outside = home.parent / "outside"

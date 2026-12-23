@@ -3,6 +3,8 @@ from __future__ import annotations
 import os
 from dataclasses import dataclass
 
+from .spoken import with_real_folder
+
 HOME = "~"
 TRASH = ".Trash"
 LIBRARY = "Library"
@@ -70,7 +72,7 @@ def shown(path: str) -> str:
 
 
 def _whole(asked: str) -> str:
-    text = os.path.expanduser(asked.strip())
+    text = os.path.expanduser(with_real_folder(asked.strip()))
     if not os.path.isabs(text):
         raise PathRefused(NOT_WHOLE)
 
