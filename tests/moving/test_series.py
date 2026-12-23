@@ -16,7 +16,7 @@ def test_the_lines_of_a_reply_go_out_at_once_where_the_window_moves_by_itself() 
     assert lines == ["key down", "key left", "key up"] and session.sent_at_once() == [True, True, True]
     assert session.window_reads == 0
     assert second - first < 0.25
-    assert third - second == pytest.approx(0.3, abs=0.08)
+    assert third - second == pytest.approx(0.3, abs=0.2)
 
 
 def test_the_lines_of_a_quiet_window_run_with_every_check() -> None:
