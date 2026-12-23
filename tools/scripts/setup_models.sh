@@ -62,22 +62,13 @@ for name in selector prefilter stt; do
   fi
 done
 
-if [ "$missing" -eq 1 ] || [ -f data/models.release.json ]; then
+if [ -f data/models.release.json ]; then
   install_packs
+elif [ "$missing" -eq 1 ]; then
+  echo "the trained model packs are not published yet (no data/models.release.json): Airflow starts without them," >&2
+  echo "with its rules and the cloud account you choose; see documentation/SETUP.md" >&2
 fi
 
 echo "public models (Hugging Face) ..."
-.venv/bin/python - <<'PY'
-import yaml
-from huggingface_hub import snapshot_download
-from runtime import lang as L
-from runtime.vision import settings as vision_settings
-names = {yaml.safe_load(open("data/stt.yaml", encoding="utf-8"))["multilingual"]["model"],
-         vision_settings()["pointer_model"]}
-for code in L.available():
-    names.add(L.load(code).stt["model"])
-for name in sorted(names):
-    print("  ", name)
-    snapshot_download(name)
-PY
+.venv/bin/python tools/packaging/publicmodels.py
 echo "done. Check the setup with: .venv/bin/python -m runtime --doctor"
