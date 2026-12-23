@@ -972,7 +972,8 @@ fast:
   folder_words: [carpeta, directorio]
   # What goes to an app or a site only when its name follows ("pasá a Notas", "poné Netflix"), and never on a guess:
   # with any other words after it the verb means something else ("pasá a la siguiente canción").
-  switch_verbs: ["(pasá|pasar|pasame|pasate|cambiá|cambiar|cambiame|cambiate|volvé|volver|vuelve|volveme|regresá) (a|al)",
+  switch_verbs: ["(pasá|pasar|pasame|pasate|cambiá|cambiar|cambiame|cambiate) (a|al)",
+                 "(volvé|volver|vuelve|volveme|regresá) (a|al)",
                  "(entrá|entrar|andá|ir|llevame|saltá|vamos|metete) (a|al|en)", "(quiero|necesito) (entrar|ir) (a|al)",
                  poné, poner, pon, poneme, quiero, necesito, dame, traeme, mostrame]
   # How a song or a video that is told and not named begins ("poneme el de los goles"): nothing is searched for it.

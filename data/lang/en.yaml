@@ -848,7 +848,8 @@ fast:
   folder_words: [folder, directory]
   # What goes to an app or a site only when its name follows ("switch to Notes", "put on Netflix"), and never on a
   # guess: with any other words after it the verb means something else ("switch to the next tab").
-  switch_verbs: ["(switch|switch over|switch back|swap|swap over|go back|get back|jump|jump over|jump back|flip|flip over) to",
+  switch_verbs: ["(switch|switch over|switch back|swap|swap over|go back|get back) to",
+                 "(jump|jump over|jump back|flip|flip over) to",
                  "(flip back|change|move|move over|return|head over|hop over|hop|pop over|back|cut) to",
                  "get me (on|in|into|to|onto)", "(hop|jump) (on|onto)", "bring me", "get me", "give me", "put on",
                  "i need", "i want", "let me see", "fire up", "pop open", "boot up"]

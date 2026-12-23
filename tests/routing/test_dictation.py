@@ -36,7 +36,7 @@ def test_what_is_dictated_is_written_as_it_was_said(text: str, code: str, lines:
     ("escribí hola en el buscador", "es"), ("tipeá la fecha de hoy", "es"), ("tipeá hola y abrí notes", "es"),
     ("write a poem about the sea", "en"), ("write instructions for the oven", "en"), ("write thank you notes", "en"),
     ("type hello in the search box", "en"), ("type hello and open notes", "en"), ("type the date", "en"),
-    ("type", "en"), ("escribí", "es"),
+    ("type", "en"), ("escribí", "es"), ("type of thing I would say", "en"),
 ])
 def test_a_text_to_make_up_or_to_put_somewhere_else_is_left_to_a_model(text: str, code: str) -> None:
     assert not any(line.startswith("type ") for line in _step(text, code).recipe)

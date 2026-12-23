@@ -7,6 +7,8 @@ from benchmark.instant.replay import judge, partials, replay
 from benchmark.instant.schema import MODEL, Case, Verdict
 
 LEAST_COMMANDS_PER_LANGUAGE = 150
+LEAST_RIGHT = {"development": 0.95, "second": 0.80}
+MOST_FALSE_TRIGGERS = {"development": 0, "second": 1}
 
 
 def _case(*expected: str, said: str = "open notes", scene: str = "page") -> Case:
@@ -45,6 +47,18 @@ def test_a_page_that_only_leads_to_its_own_results_may_be_skipped() -> None:
     wanted = _case('open_url "https://www.youtube.com"', 'open_url "https://www.youtube.com/results?search_query=a b"')
 
     assert judge(wanted, ['open_url "https://www.youtube.com/results?search_query=a+b"'], []) is Verdict.RIGHT
+
+
+@pytest.mark.parametrize("language", LANGUAGES)
+@pytest.mark.parametrize("part", list(LEAST_RIGHT))
+def test_the_rules_keep_carrying_out_the_everyday_commands(part: str, language: str) -> None:
+    outcomes = replay(load(part, [language]))
+    commands = [outcome for outcome in outcomes if outcome.case.is_command]
+    false_triggers = [outcome.case.said for outcome in outcomes
+                      if not outcome.case.is_command and outcome.verdict is Verdict.WRONG]
+
+    assert sum(outcome.is_instant for outcome in commands) >= LEAST_RIGHT[part] * len(commands)
+    assert len(false_triggers) <= MOST_FALSE_TRIGGERS[part], false_triggers
 
 
 def test_an_app_is_opened_before_the_sentence_ends_and_nobody_is_asked() -> None:

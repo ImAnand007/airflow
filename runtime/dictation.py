@@ -25,7 +25,7 @@ class DictationWords:
     enter_endings: PhraseIndex          # "and press enter", wherever that does something
     composed: frozenset[str]            # what is made up: a mail, a poem
     fields: frozenset[str]              # where a text can go
-    determiners: frozenset[str]
+    determiners: frozenset[str]         # and the particles that begin no text ("type of thing")
 
 
 @lru_cache(maxsize=None)
@@ -39,7 +39,8 @@ def dictation_words(code: str) -> DictationWords:
     return DictationWords(*(_phrases(block.get(key)) for key in ("type", "write", "openings")),
                           _phrases(endings["send"]), _phrases(endings["enter"]),
                           *(frozenset(L.fold(str(word)) for word in entries or ())
-                            for entries in (block.get("composed"), block.get("fields"), fast.get("determiners"))))
+                            for entries in (block.get("composed"), block.get("fields"),
+                                            [*(fast.get("determiners") or ()), *(fast.get("articles") or ())])))
 
 
 def _phrases(entries: list[str] | None) -> PhraseIndex:

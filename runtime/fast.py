@@ -1055,7 +1055,8 @@ class Router:
             else:
                 status, line = (BRAIN if closed else WAIT), None
             ordinal = 0
-            if status != READY and intent in ("open", "want", "other", "play"):
+            is_whole = intent == "other" and self.commands(code).find(tok[:vlen]).command    # "take a screenshot ..."
+            if status != READY and not is_whole and intent in ("open", "want", "other", "play"):
                 ordinal = self._nth(p, tok[vlen:])                 # the screen decides which element that is
                 if ordinal:
                     status = BRAIN if closed else WAIT

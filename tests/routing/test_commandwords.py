@@ -133,6 +133,12 @@ def test_a_new_tab_leaves_the_page_that_was_searched() -> None:
         ("tab new",), ('open_url "https://www.google.com/search?q=bread"',)]
 
 
+def test_a_place_said_after_a_whole_command_is_not_pressed() -> None:
+    step, = _steps("take a screenshot of the second result", "en")
+
+    assert (step.status, step.ordinal, step.recipe) == (BRAIN, 0, ())
+
+
 def test_a_word_of_a_search_is_not_a_command() -> None:
     assert _lines("buscá canciones de amor y silencio", "es") == [
         ('open_url "https://www.google.com/search?q=canciones+de+amor+y+silencio"',)]
