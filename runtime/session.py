@@ -185,7 +185,8 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession, Resu
             while not (rep.finished or rep.stopped) and (rounds < budget.rounds or (progress and progress.awaiting_effect)):
                 rounds += 1
                 acted, round_wait = False, replanwait.RoundState(clock=self.monotonic)
-                if self._stop_if_requested(rep):
+                if is_over():
+                    rep.stopped = True
                     break
                 elapsed = time.perf_counter() - t_start
                 if budget.is_spent(elapsed, rep.cost_usd):
@@ -586,7 +587,8 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession, Resu
                 self._settle_seconds.append(replan_wait.finish_round(
                     self.reader, round_wait, cloud=cloud, stopped=self.ex.stop.is_set, read_window=self._window_only))
         except Exception as error:  # noqa: BLE001 - a fault costs this part of the request, never the app
-            if not self._stop_if_requested(rep):
+            rep.stopped = rep.stopped or self.ex.stop.is_set() or self._was_superseded(ticket)
+            if not rep.stopped:
                 self._record_fault(rep, error, mishaps, budget)
             if self.brain.last is not last_call:
                 self._account(rep)
