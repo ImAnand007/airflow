@@ -12,8 +12,9 @@ Windows host. See [ARCHITECTURE.md](ARCHITECTURE.md), [SECURITY.md](SECURITY.md)
 
 - `runtime/host/base.py` defines one `typing.Protocol` per capability, with the signatures the
   engine uses today: `ScreenReader`, `Input`, `Apps`, `Browser`, `Guards`, `Pixels`, `Clipboard`,
-  `Permissions`, `Secrets`, `Audio`, `Voice` and `Files` (`runtime/host/files.py`, whose `LocalFiles` does everything but
-  the trash on any system; `runtime/host/macfiles.py` adds the Trash of macOS).
+  `Permissions`, `Secrets`, `Audio`, `Voice` and `Files` (`runtime/host/files.py`, whose
+  `LocalFiles` does everything but the trash on any system; `runtime/host/macfiles.py` adds the
+  Trash of macOS).
 - `runtime/host/schema.py` defines the typed aggregate `Host` protocol: one property per
   capability protocol, so callers and tests can depend on a complete host instead of an untyped
   object. `runtime/host/__init__.py` re-exports `Host` and the capability protocols.

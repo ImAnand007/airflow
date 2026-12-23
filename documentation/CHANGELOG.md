@@ -101,10 +101,13 @@ Acting on the screen:
 
 Files:
 
-- Files and folders are renamed, moved, copied, made and put in the trash by their path, without driving the window of
-  the file browser: a reply does many at once. Nothing is ever replaced or erased for good, each result is read back from the
-  disk, and "undo that" takes back all that the last request did with files. Only what is in your own folder can be touched, and not what is hidden or
-  what the system and the apps keep in Library.
+- Files and folders are renamed, moved, copied, made and put in the trash by their path, without
+  driving the window of the file browser: a reply does many at once. Nothing is replaced, what is
+  deleted goes to the Trash, and each result is read back from the disk. Only what is in your own
+  folder can be touched, and not what is hidden or what the system and the apps keep in Library.
+- "Undo that" right after takes back what the last request did with files, when Airflow did nothing
+  else since and you are still in the same app or looking at the files. What cannot go back is
+  said, and stays for another undo.
 - The planner can see what is in a folder, with sizes and dates, without opening it.
 
 Tasks:

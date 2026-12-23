@@ -168,8 +168,11 @@ would need in order to act in it:
   first 40 with a shortcut), and always the items the request names. In a browser that can be the title of a
   visited page in its history menu, when the request says the words of that title; the other visited titles
   stay out;
-- when the planner asks for it with `list_folder`, the names, sizes and dates of up to 200 files and folders of one of your
-  folders, never what is in a file, and the path that a file has after it was renamed, moved, copied or put in the trash;
+- when the request may be about files, or the app that shows files is in front, the path of the file
+  or folder that the window in front shows;
+- when the planner asks for it with `list_folder`, the names, sizes and dates of up to 200 files and
+  folders of one of your folders, never what is in a file, and the path that a file has after it was
+  renamed, moved, copied or put in the trash;
 - when the planner asks for it with `read`, up to 12,000 characters of the page's text, as a note
   for that request.
 

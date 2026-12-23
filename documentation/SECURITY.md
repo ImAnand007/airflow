@@ -34,10 +34,13 @@ tab than requested, and using credentials or tokens the app should not touch.
   A `save "path"` writes only inside the user's home folder (anything else fails), and saving over
   an existing file is classified locally as an overwrite before the app's own panel answers its
   replace prompt.
-- **Files by path.** `rename`, `move_file`, `copy_file`, `make_folder`, `trash` and `list_folder` take one whole path inside
-  the user's home folder, checked after its links are followed, with no wildcard and no shell. Hidden files and folders and
-  what is in `~/Library`, except the cloud folders, are refused. Nothing is replaced, and nothing is erased: `trash` uses the
-  Trash of macOS and counts as a deletion for the policy (`runtime/files/`, `runtime/safety.py`).
+- **Files by path.** `rename`, `move_file`, `copy_file`, `make_folder`, `trash` and `list_folder`
+  take one whole path inside the user's home folder, checked after its links are followed and
+  whatever its capital letters, with no wildcard and no shell. Hidden files and folders and what is
+  in `~/Library`, except the cloud folders, are refused, and the Trash and the root of a cloud
+  account are not renamed, moved or trashed. Nothing is replaced, and nothing is erased: `trash`
+  uses the Trash of macOS and counts as a deletion for the policy, and a move that the system
+  refuses is not done another way (`runtime/files/`, `runtime/host/files.py`, `runtime/safety.py`).
 - **Where text lands.** As shipped, text and pastes go to whatever holds the keyboard and `open_path` opens any
   folder or a document that does not run. On a page that reads single keys, typed letters run as its shortcuts.
   `data/fast.yaml: guards.strict: true` limits text to controls that say they are text fields and paths to folders of
