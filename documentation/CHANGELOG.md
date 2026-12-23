@@ -23,6 +23,7 @@ All notable changes to Airflow are documented in this file. The format is based 
   and Data Access, or System & App Protection Override since 27.3.
 - A request that needed a model says which command tells how to connect one.
 - The answer of a command typed with `--text` is printed. Before, nothing showed it.
+- A command typed with `--text` starts from the site in front and may do all that a spoken one may.
 - An empty `--text` no longer opens the microphone, an unknown `--lang` is told with the ones there are, and a `--brain`
   that is not there ends with its reason and no traceback.
 - In Guide mode, a known command says that Airflow is only guiding, instead of a failed step or nothing.

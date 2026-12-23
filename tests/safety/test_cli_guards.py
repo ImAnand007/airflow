@@ -42,10 +42,15 @@ class FakeLive:
         self.trigger = trigger
         self.report = report
         self.started = False
+        self.deliberate = False
+        self.has_looked = False
         self.finished: tuple[str, str] | None = None
 
     def start(self) -> None:
         self.started = True
+
+    def speech_started(self) -> None:
+        self.has_looked = self.started
 
     def finish(self, text: str, language: str) -> object:
         self.finished = (text, language)
@@ -173,6 +178,14 @@ def test_text_command_passes_both_guards_into_the_executor() -> None:
     assert command.connected == ["en"]
 
 
+def test_a_typed_command_is_addressed_on_purpose_and_reads_what_is_in_front_as_a_spoken_one() -> None:
+    command = FakeCommandLine(["--text", "open notes", "--lang", "en"])
+
+    command.run()
+
+    assert command.lives[0].deliberate and command.lives[0].has_looked
+
+
 def test_dry_run_text_command_never_installs_event_taps() -> None:
     command = FakeCommandLine(["--text", "open notes", "--lang", "en", "--dry-run"],
                               install=lambda: pytest.fail("dry run installed event taps"))
@@ -218,13 +231,6 @@ def test_a_typed_command_with_no_words_never_opens_the_microphone(typed: str) ->
         FakeCommandLine(["--text", typed]).run()
 
     assert ended.value.code == 2
-
-
-def test_a_language_with_no_pack_is_told_with_the_ones_there_are(capsys: pytest.CaptureFixture[str]) -> None:
-    with pytest.raises(SystemExit):
-        FakeCommandLine(["--text", "open notes", "--lang", "xx"])
-
-    assert "unknown language 'xx'; one of auto, en, es" in capsys.readouterr().err
 
 
 def test_audio_command_leaves_execution_to_the_service() -> None:

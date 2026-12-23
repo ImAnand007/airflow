@@ -198,7 +198,9 @@ class CommandLine:
         trigger = None if arguments.no_trigger else self._make_trigger()
         live = self._make_live(session, executor, trigger)
         self._connect_planner(live, language)
+        live.deliberate = True
         live.start()
+        live.speech_started()
         self._show_report(live.finish(arguments.text, language))
         return 0
 
