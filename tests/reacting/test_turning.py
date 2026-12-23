@@ -17,10 +17,14 @@ RED, GREEN, WHITE = (206, 38, 54), (75, 219, 106), (250, 250, 250)
 
 
 class Light:
-    """A surface with something written on it that turns green now and then, and red after a click or by itself."""
+    """A surface with something written on it that turns green now and then, and red after a click.
 
-    def __init__(self, turns: list[float], green_for: float = 60.0) -> None:
-        self.clock, self.chance, self.green_for = Clock(), random.Random(3), green_for
+    What a click before left of its color is still drawn for a moment, when a click on it comes too soon.
+    """
+
+    def __init__(self, turns: list[float], left_for: float = 0.0) -> None:
+        self.clock, self.chance = Clock(), random.Random(3)
+        self.left_until = self.clock.now + left_for
         self.waits, self.green_at = turns, None
         self.good, self.bad, self.delays = 0, 0, []
         self._wait()
@@ -29,15 +33,13 @@ class Light:
         self.green_at = self.clock.now + self.waits.pop(0) if self.waits else None
 
     def is_green(self) -> bool:
-        if self.green_at is not None and self.clock.now >= self.green_at + self.green_for:
-            self._wait()
-
         return self.green_at is not None and self.clock.now >= self.green_at
 
     def look(self) -> Look:
         seconds = self.chance.uniform(0.03, 0.06)
         self.clock.now += seconds / 2
-        colors = numpy.full((32, 32, 3), GREEN if self.is_green() else RED, numpy.int16)
+        is_drawn_green = self.is_green() or self.clock.now < self.left_until
+        colors = numpy.full((32, 32, 3), GREEN if is_drawn_green else RED, numpy.int16)
         colors[12:20, 4:28] = WHITE
         self.clock.now += seconds / 2
 
@@ -71,7 +73,7 @@ def test_it_clicks_each_time_that_the_surface_turns_and_never_before() -> None:
 
 
 def test_the_color_a_click_before_it_left_is_not_taken_for_a_turn() -> None:
-    light = Light([0.0, 1.5], green_for=0.2)
+    light = Light([1.5], left_for=0.2)
 
     ended = turning(light, 1).run()
 
