@@ -6,9 +6,9 @@ import pytest
 
 from benchmark.speed.rounds import RoundScenario, measure_rounds, round_scenarios
 
-MOST_TREE_READS = {"press-then-wait": 13, "keys-that-stay-used": 19, "press-while-the-reply-goes-on": 7,
+MOST_TREE_READS = {"press-then-wait": 13, "keys-that-stay-used": 9, "press-while-the-reply-goes-on": 7,
                    "press-on-a-page-that-never-rests": 13}
-OWN_BOUND_MS = {"press-then-wait": 2800.0, "keys-that-stay-used": 6500.0, "press-while-the-reply-goes-on": 1300.0,
+OWN_BOUND_MS = {"press-then-wait": 2800.0, "keys-that-stay-used": 2300.0, "press-while-the-reply-goes-on": 1300.0,
                 "press-on-a-page-that-never-rests": 2100.0}
 
 

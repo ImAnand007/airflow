@@ -111,7 +111,7 @@ Median of 11 runs on this machine:
 | scenario | own ms | tree walks |
 |---|---|---|
 | `press-then-wait` | 2253 | 13 |
-| `keys-that-stay-used` | 5226 (5429 with every turn read anew) | 19 (21) |
+| `keys-that-stay-used` | 1707 (5429 with the whole wait for the first used key and every turn read anew) | 9 (21) |
 | `press-while-the-reply-goes-on` | 886 (1189) | 7 (10) |
 | `press-on-a-page-that-never-rests` | 1518 (1813 with a second read of the window) | 13 (16) |
 

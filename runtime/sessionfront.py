@@ -72,13 +72,15 @@ class SessionFront:
         except Exception:  # noqa: BLE001  listening is a way to wait less, never a reason to fail
             return None
 
-    def _once_it_answers(self, snap: axtree.Snapshot, pressed: object) -> axtree.Snapshot:
-        """The read the next turn is planned on, waiting while a just-pressed control is shown as busy."""
+    def _once_it_answers(self, snap: axtree.Snapshot, pressed: object, next_one: object = None) -> axtree.Snapshot:
+        """The read the next turn, or the next line on the control `next_one`, goes on from: it waits while a
+        just-pressed control is shown as busy."""
         if pressed is None or getattr(self.ex, "dry_run", False):
             return snap
         wait = busycontrol.BusyWait(self._read_again, self.reader.pump, self.ex.stop.is_set, self.monotonic,
                                     float(fast.config().get("busy_wait_s", 3.0)))
-        snap, self._stayed_disabled = wait.until_enabled(snap, pressed, self._stayed_disabled)
+        last = busycontrol.Pressed(pressed, next_one)
+        snap, self._stayed_disabled = wait.until_enabled(snap, last, self._stayed_disabled)
 
         return snap
 

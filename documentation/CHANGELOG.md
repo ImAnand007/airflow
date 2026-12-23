@@ -69,6 +69,7 @@ How long a step takes:
   about a tenth of a second sooner, and most of a second on a page that is slow to read.
 - The next step after one that changed the window starts about a tenth of a second sooner, and up to a third of a second
   sooner after a key or a click on a drawing.
+- The used letters of a word game, or of any keypad whose keys go off, no longer hold the next letter for up to 3 seconds.
 - The first command after a start, and the first click on a point, no longer wait for what they need to load.
 
 Listening and speaking:
