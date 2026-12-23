@@ -4,13 +4,9 @@ from dataclasses import replace
 
 import pytest
 
+from runtime.asking import asks_to_be_told
 from runtime.axtree import Snapshot
-from runtime.closing import (
-    DEFAULT_UNFINISHED,
-    DEFAULT_UNTOLD,
-    asks_to_be_told,
-    closing_answer,
-)
+from runtime.closing import DEFAULT_UNFINISHED, DEFAULT_UNTOLD, closing_answer
 from runtime.longtask import AutomaticTurns, Budget
 from runtime.session_types import Report
 from runtime.taskends import NO_ACTION, NO_ACTION_REPLY
