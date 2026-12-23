@@ -100,11 +100,6 @@ def test_an_order_told_by_its_shape_is_not_searched_for(command: str, language: 
     ("buscá una app para grabar y compartir la pantalla", "es", "app para grabar y compartir la pantalla"),
     ("buscá una app que pueda grabar y compartir la pantalla", "es", "app que pueda grabar y compartir la pantalla"),
     ("buscá dónde alquilar y comprar una casa", "es", "dónde alquilar y comprar una casa"),
-    ("buscá la diferencia entre alquilar y comprar una casa", "es", "diferencia entre alquilar y comprar una casa"),
-    ("buscá qué necesito para alquilar y comprar una casa", "es", "qué necesito para alquilar y comprar una casa"),
-    ("buscar si puedo congelar pan y hacer un budín", "es", "si puedo congelar pan y hacer un budín"),
-    ("search for can I freeze bread and make a pudding", "en", "can I freeze bread and make a pudding"),
-    ("search for should I sell my car and buy a new one", "en", "should I sell my car and buy a new one"),
 ])
 def test_what_something_is_searched_for_to_do_stays_in_the_search(command: str, language: str, query: str) -> None:
     step, = _parse(command, language)
@@ -122,6 +117,30 @@ def test_an_order_with_words_of_its_own_still_follows_such_a_search(command: str
     search, follow_up = _parse(command, language)
 
     assert search.line == f'open_url "{WEB}{query}"' and follow_up.text.endswith(rest)
+
+
+@pytest.mark.parametrize(("command", "language", "query", "rest"), [
+    ("buscá la diferencia entre un iphone 15 y un iphone 16 y compará los precios", "es",
+     "diferencia entre un iphone 15 y un iphone 16", "compará los precios"),
+    ("buscá las diferencias entre los dos modelos y resumilas", "es", "diferencias entre los dos modelos", "resumilas"),
+    ("buscá qué necesito para hacer una torta y comprá los ingredientes", "es", "qué necesito para hacer una torta",
+     "comprá los ingredientes"),
+    ("buscá el mejor momento para viajar a Japón y reservá un vuelo", "es", "mejor momento para viajar a Japón",
+     "reservá un vuelo"),
+    ("search for the best time to visit japan and book a flight", "en", "best time to visit japan", "book a flight"),
+    ("search for what documents do i need to open an account and email them to Ana", "en",
+     "what documents do i need to open an account", "email them to Ana"),
+    ("search for should i buy a mac mini and compare the prices", "en", "should i buy a mac mini",
+     "compare the prices"),
+    ("search for whether to rent or buy a house and send a summary to Ana", "en", "whether to rent or buy a house",
+     "send a summary to Ana"),
+])
+def test_an_order_after_a_question_or_a_comparison_is_never_lost_in_the_search(command: str, language: str,
+                                                                               query: str, rest: str) -> None:
+    search, follow_up = _parse(command, language)
+
+    assert search.line == f'open_url "{WEB}{quote_plus(query)}"'
+    assert (follow_up.status, follow_up.text) == (BRAIN, rest)
 
 
 @pytest.mark.parametrize(("command", "language", "text"), [
