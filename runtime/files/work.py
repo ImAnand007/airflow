@@ -22,19 +22,20 @@ class Done:
     has_changed: bool = True
 
 
-def work(files: Files, verb: str, texts: tuple[str, ...]) -> Done:
+def work(files: Files, verb: str, texts: tuple[str, ...], *, is_exact: bool = False) -> Done:
     """Do what one line asks with a file or a folder, and read on the disk that it was done.
 
     Args:
         files: The disk.
         verb: One that changes something.
         texts: What the line quotes.
+        is_exact: Whether a new name is the one it had before, taken as it is although it ends in no known extension.
 
     Raises:
         WorkRefused: It cannot be done, or was not seen to be done.
     """
     try:
-        return _WORK[verb](files, *texts)
+        return _rename(files, *texts, is_exact) if verb == words.RENAME else _WORK[verb](files, *texts)
     except PathRefused as refused:
         raise WorkRefused(str(refused)) from refused
     except PermissionError as refused:
@@ -43,12 +44,13 @@ def work(files: Files, verb: str, texts: tuple[str, ...]) -> Done:
         raise WorkRefused(words.FAILED.format(why=refused.strerror or refused)) from refused
 
 
-def _rename(files: Files, path: str, name: str) -> Done:
+def _rename(files: Files, path: str, name: str, is_exact: bool) -> Done:
     source = _source(files, path)
     if not is_a_name(name):
         raise WorkRefused(words.NOT_A_NAME)
 
-    new_name = name if files.kind_of(source.path) is Kind.FOLDER else with_extension(name, source.name)
+    is_whole = is_exact or files.kind_of(source.path) is Kind.FOLDER
+    new_name = name if is_whole else with_extension(name, source.name)
     if new_name == source.name:
         return Done(words.SAME_NAME, has_changed=False)
 
@@ -116,7 +118,7 @@ def _trash(files: Files, path: str) -> Done:
 
 
 _WORK: dict[str, Callable[..., Done]] = {
-    words.RENAME: _rename, words.MOVE: _move, words.COPY: _copy, words.MAKE_FOLDER: _make_folder, words.TRASH: _trash}
+    words.MOVE: _move, words.COPY: _copy, words.MAKE_FOLDER: _make_folder, words.TRASH: _trash}
 
 
 def _source(files: Files, path: str) -> Place:
