@@ -136,8 +136,8 @@ class Placing:
     def let_go(self) -> None:
         """Stop placing with no line for it: the next line has come, or the request is over."""
         keeper, self._keeper = self._keeper, None
-        if keeper is not None:
-            keeper.stop()
+        if keeper is not None and not keeper.stop():
+            self._stand_in = None        # its thread still has it: what comes next begins with another one
 
     def _scene_to_plan_on(self, stand_in: StandIn, is_known: bool) -> Scene | None:
         """What the window shows, after what an answer would come too late for was placed."""
@@ -157,7 +157,7 @@ class Placing:
         """Place what no line comes in time for until the next one, which is expected after these seconds."""
         if self.hands is not None and self.is_known:
             self._stand_in.line_at = self._stand_in.placer.senses.clock() + seconds
-            self._keeper = Keeper(self.hands.focus_acting)
+            self._keeper = Keeper(self.hands.focus_acting, self.stopped)
             self._keeper.start(self._stand_in)
 
     def _stand_in_for(self, hands: Hands | None, surface: Surface) -> StandIn:
