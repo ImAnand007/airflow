@@ -148,7 +148,7 @@ def _step(action: SessionAction, words: _Words, by_id: dict[int, Element]) -> Ro
         return _element_step(acted, by_id)
     if parsed.verb == "type":
         return _type_step(acted, words, by_id)
-    if parsed.verb == "key" and (parsed.text or "") in SAFE_KEYS:
+    if parsed.verb == "key" and parsed.times == 1 and (parsed.text or "") in SAFE_KEYS:
         return RoutineStep(verb="key", text=parsed.text or "")
     if parsed.verb in OPENING_VERBS:
         return _opening_step(parsed)
