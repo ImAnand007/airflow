@@ -80,7 +80,8 @@ Understanding a request:
 - A search said over an app that has its own search field, such as a map or a font manager, is planned: it is made in
   that app when that is where it belongs, and on the web when it is not.
 - What is asked after a search is carried out instead of becoming part of the search, also when it is told only by its
-  shape: "search hotels in Rome and book it", "find a flight and buy two tickets". "Salt and pepper" stays whole.
+  shape: "search hotels in Rome and book it", "find a flight and buy two tickets". "Salt and pepper" stays whole,
+  and so does "apps to record and share my screen".
 - "Play the video", "play the presentation" and "play it from the start" play what is in front: with its only play button,
   with the key of a page that plays videos, or as the planner finds. They no longer open a video site over your work, nor
   stop with an error when an app names no play button.
@@ -123,7 +124,8 @@ Tasks:
   already opened, and the stuck-task rescue takes over. A score, a quantity or a page number that the steps move is not
   a circle.
 - A task that waits between the rounds of a loop is no longer ended for repeating itself. One button that did nothing
-  twice, with a wait after each press, is not pressed again: the planner is told, and does something else.
+  twice, with a wait after each press, is not pressed again: the planner is told, and does something else. A number of
+  times that you ask for ("click it five times") is carried out first.
 - A key or a scroll line may say how many times: `key down x5` sends the five at once, with a stop heard between any two,
   and tells how many ran when not all did.
 - An item of a menu that was not open yet is found by its name: the Mac opens the menu it most likely is in and presses it,

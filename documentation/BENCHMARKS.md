@@ -173,7 +173,10 @@ an order after a search, with searches that only look like one. It was written t
 
 In the other parts only one line changed with those rules: the false triggers of `heldout es` went from 3 to 2. Of 27
 more orders after a search, written before the last verbs were added, 18 were kept out of the search, against 4 before.
-Of 46 pairs of nouns and titles, one ("wait and see it all") was cut.
+Of 46 pairs of nouns and titles, one ("wait and see it all") was cut. Those 46 hold no search for something that does two
+things ("apps to record and share my screen"). A review of 33 more searches found 16 of that kind cut: since `purposes` of
+`search_orders` all 16 stay whole. The list was written after reading them, and one that it does not name ("trabajos para
+estudiar y hacer un posgrado") is still cut.
 
 The failures of `heldout` were read once these numbers were taken. One fix came after that reading (a song or a video
 told and not named is never searched for): it took the false triggers of `heldout en` from 1 to 0.
