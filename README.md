@@ -161,16 +161,18 @@ Measured by us on one MacBook Pro with an M3 Pro, on 22 and 23 December 2026.
 
 | What | Result | How it was measured |
 | --- | --- | --- |
-| A public benchmark of 15 live tasks, four full passes | 8, 6, 8 and 10 of 15 | On the real screen, one try per task, with a cloud planner. The code changed between passes. |
-| Everyday commands with no model | 50 of 62 right in Spanish, 52 of 62 in English | Commands the rules were not written for, over **made-up screens**. A rule also acted on 3 of 25 Spanish sentences that were not meant for it, and on none of 25 in English. |
+| A public benchmark of 15 live tasks, four full passes | 8, 6, 8 and 10 of 15 | On the real screen, one try per task. The web pages were planned with the strongest model, **which is not the default**. The code changed between passes. |
+| Everyday commands with no model | 50 of 62 right in Spanish, 52 of 62 in English | Commands the rules were not written for, over **made-up screens**. A rule also acted on at most 3 of 25 Spanish sentences that were not meant for it, and on none of 25 in English. |
 | From the last word to the first change on the screen | 0.31 s in the middle case, 0.21 to 0.95 s | Ten commands in one run on the real screen, fed as text: the microphone and the speech model are **not** in the number |
 | One turn of a cloud planner, from a quick model to the strongest | 79% to 98% right, first line in 0.7 to 1.9 s, US$0.002 to US$0.025 | 66 recorded turns, sent again to each model |
 | Steering, placing and aiming | Over 99% of the targets reached, 4,737 of 4,745 pieces placed, 34 of 36 boards cleared | **Simulated** |
 
 The average of the four passes is 8 of 15. The best one is not what to expect: 15 tasks are few,
 some abilities were built while working on these same tasks, and it is not an entry on the
-benchmark’s site. [Every pass, task by task](documentation/BENCHMARKS.md#fifteen-live-tasks), has
-its time and its cost, with the runs that went worse.
+benchmark’s site. The web pages ran on what **Priority** set to **Precision** gives you; one pass of
+those ten on the balanced model solved 3.
+[Every pass, task by task](documentation/BENCHMARKS.md#fifteen-live-tasks), has its time and its
+cost, with the runs that went worse.
 
 You can repeat the second row in about a minute, with no models, network or control of your
 computer:

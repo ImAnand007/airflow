@@ -20,7 +20,10 @@ All notable changes to Airflow are documented in this file. The format is based 
 - [Accounts and usage](INTELLIGENCE.md#which-model-runs-and-what-it-costs) starts with which model runs when and what it
   costs.
 - GitHub shows how to contribute, the conduct rules and how to report a vulnerability in private.
-- The site shows the new numbers, and a shared link to it has a picture.
+- The site shows the new numbers, and a shared link to it has a picture. It says that the small local model is not
+  published yet.
+- The README and the site say that the web pages of those passes ran on the strongest model, which is not the default, and
+  what the balanced one solved.
 
 ### Launch fixes (2026-12-22)
 
