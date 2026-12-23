@@ -13,12 +13,12 @@ from . import limits
 from .controls import holds, is_flip, is_shown, resolve
 from .ports import Area, Runner
 from .program import Expected, Halted, Program, is_foreseen, program_of, require_success
+from .reasons import ANOTHER_APP, find_obstacle
 from .schema import App, Outcome, Performed, World
 from .seek import Search, may_be_out_of_view
 from .sight import Sight, is_whole
 
 ALREADY_SO = Result(DONE, "", effect=Effect.VERIFIED)      # a step whose control has the wanted state: nothing is sent
-ANOTHER_APP = "another app is in front"
 
 
 @dataclass(frozen=True)
@@ -219,7 +219,9 @@ class _Attempt(Sight):
         is_unknown = bool(step.kind) and step not in self.program.given and not is_shown(step, self.screen)
         is_done = self.program.is_done(self.start if self.steps else None, self.screen)
 
-        return Halted(self._obstacle(step), is_at_fault=is_unknown and not is_done and self._is_plain_screen())
+        obstacle = find_obstacle(step, self.screen, is_app_in_front=self.front == self.app)
+
+        return Halted(obstacle, is_at_fault=is_unknown and not is_done and self._is_plain_screen())
 
     def _refuse_blind(self, step: Action) -> None:
         """A skill never starts with keys or text that would land in a dialog the user left open."""
@@ -286,15 +288,3 @@ class _Attempt(Sight):
         is_its_own = bool(self.program.app) and self.front == self.app
 
         return is_its_own and not is_covered and is_whole(self.screen) and not self.is_moving
-
-    def _obstacle(self, step: Action) -> str:
-        """Why a step could not run on the last read, without quoting what was on the screen."""
-        if self.front != self.app:
-            return ANOTHER_APP
-        over = f"; a {self.screen.dialog} is open" if self.screen.dialog else ""
-        if not step.kind:
-            return f"no editable field has the keyboard{over}"
-        if is_shown(step, self.screen):
-            return f"its control is disabled, repeated or without the keyboard{over}"
-
-        return f"its control is not on the screen{over}"
