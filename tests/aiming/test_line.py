@@ -9,8 +9,10 @@ import pytest
 from runtime import request
 from runtime.actions import ParseError, parse_line
 from runtime.aiming import telling as aiming
+from runtime.aiming.enums import Outcome
 from runtime.clicktrail import PICTURE_NOTE
 from runtime.moving import telling
+from runtime.moving.words import MEASURED
 from runtime.snapshot import Element
 from tests.aiming.worlds import MIDDLE, Hanging, Kind
 from tests.moving.worlds import LiveSession, page
@@ -92,6 +94,17 @@ def test_what_no_key_lets_go_is_told_as_still_held_and_each_key_is_tried_once_wi
     notes = [turn["notes"][-1] for turn in session.brain.turns]
     assert any(aiming.words.STILL_HELD in note for note in notes)
     assert [world.sent.count(key) for key in ("up", "down")] == [1, 1]
+
+
+def test_after_an_aim_that_found_nothing_the_line_stays_and_nothing_is_offered_to_be_steered() -> None:
+    failed = f"aim #1 660 630 500 200   -> stale: {aiming.words.WHY_NOT[Outcome.NOTHING].format(middle='660 630')}"
+    moving = f"{PICTURE_NOTE} #1. {telling.MOVES}"
+
+    after = request.user_message("en", GAME, page(), [failed], notes=[moving], cloud=True)
+    crawling = request.user_message("en", GAME, page(), [failed], notes=[f"{moving} {MEASURED} something goes left"], cloud=True)
+
+    assert aiming.AGAIN in after and aiming.AIM in after and "steer #N" not in after
+    assert "steer #N" in crawling
 
 
 def test_nothing_is_aimed_while_a_text_field_has_the_keyboard() -> None:

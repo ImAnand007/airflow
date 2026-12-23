@@ -5,7 +5,9 @@ from collections.abc import Sequence
 
 from .. import clicktrail
 from ..moving import telling
+from ..moving.words import MEASURED
 from . import words
+from .enums import Outcome
 
 AIM = """\
 When what was asked depends on something that points somewhere and turns with the left and right keys, as a launcher or a \
@@ -24,11 +26,15 @@ Where what it holds can go was worked out from the drawing, the most of its colo
 of these lines:
 {lines}
 """
+AGAIN = """\
+Nothing was seen to turn there the last time, although this Mac tried both keys and a click on it. Look at where the middle \
+of what turns is now, and send the line that aims again with that point. Do not steer it: it does not go along by itself."""
 KEYS = """\
 Clicks on the drawing brought nothing that was asked, so do not click there again: a drawing like this answers to keys \
 instead. When something in it points somewhere, use the line that aims, below. When nothing does, send one key (left, right, \
 up, down, space or enter) and look at what it does."""
 SAME_PLACE_IN_POINTS = 25
+FOUND_NOTHING = words.WHY_NOT[Outcome.NOTHING].split("{")[0]
 NOTHING_THERE = "Nothing changed at that point"
 CLICK = re.compile(r"^(?:press|open) #\d+ (?P<x>\d+) (?P<y>\d+)")
 KEY = re.compile(r"^(?:key|aim|steer|place) ")
@@ -45,6 +51,27 @@ def has_ways(notes: Sequence[str] | None) -> bool:
     return clicktrail.has_picture(notes) and is_told(notes[-1])
 
 
+def keeps_to_aiming(history: Sequence[str], notes: Sequence[str] | None) -> bool:
+    """Whether what the request is about turns in its place and does not go along by itself: then nothing is to be steered.
+
+    A line that aims was sent, and it found something, or nothing was measured to go along in the window.
+    """
+    if has_ways(notes):
+        return True
+
+    has_mover = notes is not None and bool(notes) and any(mark in notes[-1] for mark in (telling.STEERED, MEASURED))
+
+    return bool(_aims(history)) and not (_found_nothing(history) and has_mover)
+
+
+def _aims(history: Sequence[str]) -> list[str]:
+    return [line for line in history if line.startswith("aim #")]
+
+
+def _found_nothing(history: Sequence[str]) -> bool:
+    return bool(aims := _aims(history)) and FOUND_NOTHING in aims[-1]
+
+
 def advice(history: Sequence[str], notes: Sequence[str] | None, is_activity: bool) -> str:
     """How to aim in the window of a request, or what else to try where clicks get nowhere; empty when neither is of use.
 
@@ -53,10 +80,14 @@ def advice(history: Sequence[str], notes: Sequence[str] | None, is_activity: boo
         notes: The notes of the turn, the one of the picture last.
         is_activity: Whether the request is an open-ended one, whose window says little of what it takes.
     """
-    if not clicktrail.has_picture(notes) or telling.is_placed(notes) or telling.STEERED in notes[-1]:
+    if not clicktrail.has_picture(notes) or telling.is_placed(notes):
         return ""
     if has_ways(notes):
         return _ways(notes[-1])
+    if keeps_to_aiming(history, notes):
+        return f"{AGAIN}\n\n{AIM}" if _found_nothing(history) else AIM
+    if telling.STEERED in notes[-1]:
+        return ""
     if not is_activity or any(line.startswith("steer #") for line in history):
         return ""
 

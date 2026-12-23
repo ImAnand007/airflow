@@ -149,7 +149,7 @@ def user_message(lang: str, transcript: str, snap: Snapshot | None, history: lis
     if clicktrail.is_shown(notes):
         parts.append(clicktrail.UNCOVER_TOGETHER)
     to_aim = aiming.advice(history, notes, is_activity=activity_like(transcript, lang)) if cloud else ""
-    if plan_ahead := "" if aiming.has_ways(notes) else telling.hint(notes):
+    if plan_ahead := "" if aiming.keeps_to_aiming(history, notes) else telling.hint(notes):
         parts.append(plan_ahead)
     if to_aim:
         parts.append(to_aim)
