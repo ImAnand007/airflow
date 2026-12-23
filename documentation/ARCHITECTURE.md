@@ -530,7 +530,8 @@ README carries the measured table and its conditions.
 - `runtime/files/` works on files by path, with no window: `rename "path" "new name"`, `move_file "path" "folder"`,
   `copy_file "path" "folder"`, `make_folder "path"`, `trash "path"` and `list_folder "path"`. `places.py` takes only whole
   paths inside the person's folder, after its links are followed, and never a hidden one or what the system and the apps
-  keep in `~/Library` (iCloud Drive and other cloud folders are the person's). `work.py` does each line through
+  keep in `~/Library` (iCloud Drive and other cloud folders are the person's); a home folder named in the person's
+  language is the one on the disk (`spoken.py`). `work.py` does each line through
   `runtime/host/files.py: Files`, never over something that is there and never erasing it, and then reads the disk: a line whose
   result is not there fails. What it says goes whole into the history (`runtime/resultline.py`): the path it has now and
   the lines that undo it. A path has no wildcard, and a new name with no extension keeps the one of the file. A list ends
