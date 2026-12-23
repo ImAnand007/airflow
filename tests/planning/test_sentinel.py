@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import json
 from collections.abc import Iterator
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -8,15 +10,25 @@ import pytest
 from runtime.actions import Action, parse_line
 from runtime.aiming import words as aimed
 from runtime.clicktrail import PICTURE_NOTE
-from runtime.errors import BrainError
+from runtime.errors import BrainError, Interrupted, OverBudget
 from runtime.intelligence import sentinel
+from runtime.intelligence.budget import Allowance
 from runtime.intelligence.catalog import FAST, THINKING
+from runtime.intelligence.dispatch import Controls, VisualDispatch
 from runtime.intelligence.policy import Policy, recommended, tier_model
 from runtime.intelligence.request import Request
 from runtime.intelligence.routing import Routing
+from runtime.measurement import Measurement
+from runtime.metrics import Store
+from runtime.model_options import LIVE_ROUTE, LIVE_SETUP_ROUTE
 from runtime.moving import telling
 from runtime.placing import words
+from runtime.planner import ChatBrain
+from runtime.progress.messages import NO_EFFECT
+from runtime.result import STALE
+from runtime.revision import STALE_READ
 from runtime.watchadvice import WatchNote, is_quiet
+from tests.planning.test_adaptive import Gateway
 
 LIVE, PLAIN = "if Ana declines, call Luis", "open the settings"
 GAME = "play the game until you win"
@@ -45,7 +57,7 @@ class Models:
 
 
 def lines(models: Models, asked: Request, has_a_choice: bool = True) -> list[str]:
-    return [action.line() for action in sentinel.plan(asked, models.attempt, has_a_choice=has_a_choice)]
+    return [action.line() for action in sentinel.Guard().plan(asked, models.attempt, has_a_choice=has_a_choice)]
 
 
 def test_a_quiet_turn_of_a_watch_stays_with_the_quick_model_while_it_waits() -> None:
@@ -71,20 +83,50 @@ def test_a_turn_with_news_or_with_a_chosen_model_is_asked_once(notes: list[str] 
     assert len(models.asked) == 1
 
 
-def test_a_request_that_has_to_act_in_time_takes_the_precise_model_but_on_quiet_turns(tmp_path: Path) -> None:
-    precise, fast = recommended("key", "precise"), tier_model("key", FAST)
+def test_a_request_that_has_to_act_in_time_takes_the_balanced_model_but_on_quiet_turns(tmp_path: Path) -> None:
+    balanced, fast = recommended("key", "balanced"), tier_model("key", FAST)
 
-    assert model_of(tmp_path, request()) == model_of(tmp_path, request(notes=[NEWS])) == precise != fast
+    assert model_of(tmp_path, request()) == model_of(tmp_path, request(notes=[NEWS])) == balanced != fast
     assert model_of(tmp_path, request(notes=[QUIET])) == model_of(tmp_path, request(PLAIN)) == fast
 
 
+@pytest.mark.parametrize("account", ["key", "vercel", "gemini"])
+def test_only_the_precision_priority_puts_the_dearest_model_on_a_live_request(tmp_path: Path, account: str) -> None:
+    balanced, precise = Policy(primary=account), Policy(primary=account, profile="precise")
+
+    assert model_of(tmp_path, request(), balanced) == recommended(account, "balanced")
+    assert model_of(tmp_path, request(), precise) == recommended(account, "precise")
+
+
+@pytest.mark.parametrize("account", ["key", "vercel", "gemini"])
+@pytest.mark.parametrize("text", [LIVE, f"{GAME}, and if Ana writes, answer her"])
+@pytest.mark.parametrize("profile", ["balanced", "precise"])
+def test_a_quiet_turn_takes_the_fast_model_whatever_the_priority(
+        tmp_path: Path, account: str, text: str, profile: str) -> None:
+    policy = Policy(primary=account, profile=profile)
+
+    assert model_of(tmp_path, request(text, notes=[QUIET]), policy) == tier_model(account, FAST)
+
+
+def test_with_the_precision_priority_a_quiet_turn_is_paid_at_the_dearest_price_only_to_act(tmp_path: Path) -> None:
+    gateway = Gateway(tmp_path / "usage", Policy(primary="key", profile="precise"))
+    gateway.dispatch.tier = THINKING
+    list(gateway.dispatch.plan("en", LIVE, None, [], notes=[QUIET]))
+    gateway.close()
+
+    asked = [json.loads(sent.content) for sent in gateway.requests]
+
+    assert [body["model"] for body in asked] == [tier_model("key", FAST), recommended("key", "precise")]
+    assert ["service_tier" in body for body in asked] == [False, True]
+
+
 def test_an_activity_on_what_moves_keeps_the_model_that_answers_first_unless_it_is_on_watch(tmp_path: Path) -> None:
-    fast, precise = tier_model("key", FAST), recommended("key", "precise")
+    fast, balanced = tier_model("key", FAST), recommended("key", "balanced")
 
     assert model_of(tmp_path, request(GAME, notes=[MOVES])) == fast
-    assert model_of(tmp_path, request(GAME, notes=[NEWS, MOVES])) == precise
-    assert model_of(tmp_path, request(notes=[MOVES])) == precise
-    assert model_of(tmp_path, request("I'm playing a game: if Ana writes, answer her", notes=[MOVES])) == precise
+    assert model_of(tmp_path, request(GAME, notes=[NEWS, MOVES])) == balanced
+    assert model_of(tmp_path, request(notes=[MOVES])) == balanced
+    assert model_of(tmp_path, request("I'm playing a game: if Ana writes, answer her", notes=[MOVES])) == balanced
 
 
 def test_places_worked_out_on_this_mac_are_chosen_from_by_the_model_that_answers_first(tmp_path: Path) -> None:
@@ -97,22 +139,72 @@ def test_places_worked_out_on_this_mac_are_chosen_from_by_the_model_that_answers
 
 
 def test_the_choice_of_the_person_wins_for_a_live_request(tmp_path: Path) -> None:
-    assert model_of(tmp_path, request(), Policy(primary="key", profile="fast")) != recommended("key", "precise")
+    assert model_of(tmp_path, request(), Policy(primary="key", profile="fast")) == recommended("key", "fast")
+
+
+@pytest.mark.parametrize(("history", "notes", "route"), [
+    (["press #1", "press #2"], None, LIVE_SETUP_ROUTE),
+    (["press #1", "press #2"], [NEWS], LIVE_ROUTE),
+    ([f"press #1   -> {STALE}: {STALE_READ}"], None, LIVE_ROUTE),
+    ([f"press #1   -> {STALE}: {STALE_READ}", "press #2", "press #3", "press #4"], None, LIVE_SETUP_ROUTE),
+])
+def test_a_live_task_is_only_in_a_hurry_on_watch_or_after_a_line_that_came_late(
+        tmp_path: Path, history: list[str], notes: list[str] | None, route: str) -> None:
+    routing = Routing(Policy(primary="key"), tmp_path / "usage", recommended("key", "fast") or "")
+
+    assert routing.choose(replace(request(notes=notes), history=history), None, THINKING).category == route
 
 
 def test_a_rescue_does_not_put_a_weaker_model_on_a_request_that_has_to_act_in_time(tmp_path: Path) -> None:
     balanced, precise = recommended("key", "balanced") or "", recommended("key", "precise")
-    routing = Routing(Policy(primary="key"), tmp_path / "usage", recommended("key", "fast") or "")
+    routing = Routing(Policy(primary="key", profile="precise"), tmp_path / "usage", recommended("key", "fast") or "")
 
     assert routing.choose(request(), balanced, THINKING).model == precise
 
 
-def test_a_quick_model_that_gives_no_line_leaves_the_turn_to_the_one_of_the_task() -> None:
-    models = Models("wait")
+def _lines_of_turns(guard: sentinel.Guard, quick: list[str | None]) -> list[str]:
+    """What each quiet turn runs, with a quick model that says each of `quick` in turn, None for a broken reply."""
+    replies = iter(quick)
 
     def attempt(asked: Request) -> Iterator[Action]:
-        if is_quiet(asked.notes):
+        said = next(replies) if is_quiet(asked.notes) else "press #1"
+        if said is None:
             raise BrainError("the reply was cut at its limit")
-        yield from models.attempt(asked)
+        yield from filter(None, (parse_line(said),))
 
-    assert [action.line() for action in sentinel.plan(request(notes=[QUIET]), attempt, has_a_choice=True)] == ["press #1"]
+    turns = [guard.plan(request(notes=[QUIET]), attempt, has_a_choice=True) for _ in quick]
+
+    return [" ".join(action.line() for action in turn) for turn in turns]
+
+
+def test_a_quick_model_that_gives_no_line_once_waits_on_and_is_replaced_by_the_one_of_the_task_when_it_goes_on() -> None:
+    assert _lines_of_turns(sentinel.Guard(), [None, None, None]) == ["wait", "press #1", "wait"]
+    assert _lines_of_turns(sentinel.Guard(), ["", ""]) == ["wait", "press #1"]
+
+
+def test_a_reply_of_the_quick_model_makes_up_for_an_earlier_one_that_broke() -> None:
+    assert _lines_of_turns(sentinel.Guard(), [None, "wait", None, "wait"]) == ["wait"] * 4
+
+
+@pytest.mark.parametrize("error", [Interrupted("stopped"), OverBudget("the month is spent")])
+def test_a_stop_or_a_spent_budget_ends_a_quiet_turn_too(error: BrainError) -> None:
+    def attempt(asked: Request) -> Iterator[Action]:
+        raise error
+        yield
+
+    with pytest.raises(type(error)):
+        list(sentinel.Guard().plan(request(notes=[QUIET]), attempt, has_a_choice=True))
+
+
+@pytest.mark.parametrize(("notes", "thinks"), [([NEWS], True), ([QUIET], False)])
+def test_the_model_that_keeps_watch_never_thinks(tmp_path: Path, notes: list[str], thinks: bool) -> None:
+    primary = ChatBrain("openrouter", api_key="fake")
+    controls = Controls(Policy(primary="key"), Allowance(tmp_path / "usage"), Measurement(Store(tmp_path / "usage")),
+                        lambda: True)
+    dispatch = VisualDispatch(primary, controls)
+
+    dispatch._route(primary, replace(request(notes=notes), history=["press #1", NO_EFFECT]))
+    controls.measurement.close()
+    primary.http.close()
+
+    assert primary.limited_reasoning is thinks

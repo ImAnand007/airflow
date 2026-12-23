@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from . import failuretrace
 from .typed_command import TypedCommandLease
 
 if TYPE_CHECKING:
@@ -41,3 +42,26 @@ def take_restart(service: Service) -> bool:
         return False
 
     return flag.revision() == revision and flag.clear_if_current(revision) and not flag.is_set()
+
+
+class SecondChance:
+    def __init__(self, service: Service) -> None:
+        """Give a listener that failed for no known reason one more start, never two."""
+        self._service = service
+        self._is_taken = False
+
+    def take(self, error: Exception) -> None:
+        """Tell the failure and leave a restart pending, which a newer stop still ends like one of the settings."""
+        service = self._service
+        failuretrace.record("listener", error)
+        service._emit("error", {"message": type(error).__name__})
+        flag = getattr(service, "stop_flag", None)
+        if self._is_taken or flag is None or service.live is None:
+            return
+
+        with service._lock:
+            if service._stopped.is_set() or service._restart_revision is not None:
+                return
+
+            self._is_taken = True
+            service._restart_revision = flag.revision()

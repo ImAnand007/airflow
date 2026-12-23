@@ -8,7 +8,7 @@ from .awaited import hint
 from .deadline import Deadline
 from .longtask import WAIT_CEILING_SECONDS, Budget
 from .sightings import Sightings
-from .watchadvice import Advice, WatchNote
+from .watchadvice import QUIET_SECONDS, Advice, WatchNote
 
 if TYPE_CHECKING:
     from .actions import Action
@@ -23,6 +23,7 @@ QUICK_READ = "quick"
 NEVER = inf
 NO_BACKOFF = 1.0
 CLOCK_SECONDS = 5.0
+LOOKS_AT_FLICKERS = 4       # in a row: over 40 recorded tasks nobody acted after more of them with nothing new
 
 _HOUR = re.compile(r"\b\d{1,2}:\d{2}\b")
 
@@ -41,6 +42,9 @@ class Watch:
         self._owes_a_reminder = self._has_waited = self._was_sent_back = False
         self._early_answer = ""
         self._news_shown = self._news_told = 0         # a round that only looks again shows the news to nobody
+        self._flickers_shown = self._flickers_told = 0
+        self._looks_with_nothing_new, self._looked_at_s = 0, budget.clock()
+        self._is_quiet = False
         self._sightings = Sightings(budget.clock)
         self._advice = Advice(budget.clock)
         self._deadline = Deadline(budget.clock)
@@ -98,10 +102,10 @@ class Watch:
         note = "\n".join(filter(None, (self._sightings.note(), self._deadline.note())))
 
         advice = self._advice.current(self._sightings.quiet_seconds())
-        self._news_shown = self._sightings.news_count
-        has_to_decide = self._news_shown > self._news_told or self.was_reminded or bool(advice)
+        has_to_decide = self._has_to_decide(advice)
+        self._is_quiet = self._is_declared and not has_to_decide
 
-        return [WatchNote(note, advice, is_quiet=self._is_declared and not has_to_decide)]
+        return [WatchNote(note, advice, is_quiet=self._is_quiet)]
 
     def sends_back_done(self, *, has_acted: bool) -> bool:
         """Whether a done right after the planner's own wait gets a reminder, once for each wait, before it counts.
@@ -123,11 +127,23 @@ class Watch:
         has_waited, self._has_waited = self._has_waited, False
         was_sent_back, self._was_sent_back = self._was_sent_back, False
         self._advice.told()
-        self._news_told = self._news_shown
+        self._news_told, self._flickers_told = self._news_shown, self._flickers_shown
+        if not self._is_quiet:
+            self._looks_with_nothing_new, self._looked_at_s = self._looks_with_nothing_new + 1, self.budget.clock()
         if ran_an_action and not has_waited:
             self._acted()
 
         return was_sent_back or (has_only_told and self._reminds())
+
+    def _has_to_decide(self, advice: str) -> bool:
+        """Whether the turn brings something new; texts that only flicker are decided on a few times, then now and then."""
+        self._news_shown, self._flickers_shown = self._sightings.news_count, self._sightings.flicker_count
+        if self._news_shown > self._news_told or self.was_reminded or advice:
+            self._looks_with_nothing_new = 0
+            return True
+
+        is_due = self.budget.clock() - self._looked_at_s >= QUIET_SECONDS
+        return self._flickers_shown > self._flickers_told and (is_due or self._looks_with_nothing_new < LOOKS_AT_FLICKERS)
 
     def _begin(self, said: str) -> None:
         self.is_on = True

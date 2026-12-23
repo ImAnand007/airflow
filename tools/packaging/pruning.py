@@ -3,6 +3,7 @@ from __future__ import annotations
 import csv
 import fnmatch
 import os
+import re
 import shutil
 from dataclasses import dataclass
 
@@ -58,11 +59,16 @@ FILE_GLOBS = (
     Rule("libtcl*.dylib", "the Tcl library, only the Tk binding used it"),
     Rule("libtk*.dylib", "the Tk library, the app draws no Tk window"),
     Rule("_tkinter*.so", "the Tk binding: the app draws no Tk window"),
+    Rule("libpython*.dylib", "the interpreter as a library: bin/python3 carries its own"),
 )
 
 FILE_NAMES = (
     Rule("EXTERNALLY-MANAGED", "the marker that turns pip away: pip is not shipped"),
+    Rule(".DS_Store", "how somebody's Finder showed the folder"),
 )
+
+COMMANDS_FOLDER = "bin"
+INTERPRETER_NAME = re.compile(r"python(?:3(?:\.\d+)?)?")
 
 
 def _matches(name: str, rules: tuple[Rule, ...]) -> Rule | None:
@@ -105,8 +111,22 @@ def prune_tree(runtime: str) -> list[str]:
             _remove(os.path.join(base, name))
             removed.append(_relative(runtime, os.path.join(base, name)))
 
+    removed.extend(_drop_commands(runtime))
     removed.extend(_drop_stale_records(runtime))
     return sorted(removed)
+
+
+def _drop_commands(runtime: str) -> list[str]:
+    """The packages' command line programs: nobody runs them, and each names the folder it was installed in."""
+    folder = os.path.join(runtime, COMMANDS_FOLDER)
+    if not os.path.isdir(folder):
+        return []
+
+    dropped = [name for name in os.listdir(folder) if INTERPRETER_NAME.fullmatch(name) is None]
+    for name in dropped:
+        _remove(os.path.join(folder, name))
+
+    return [f"{COMMANDS_FOLDER}/{name}" for name in dropped]
 
 
 def _drop_stale_records(runtime: str) -> list[str]:

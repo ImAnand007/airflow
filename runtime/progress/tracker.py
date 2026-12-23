@@ -103,8 +103,7 @@ class Progress:
         after = Screen.read(calmed := calm(snapshot), picture)
         action, before, self._last = self._last, self.current, None
         self.cycle_steps = self.trips.observe(calmed, after, is_after_step=action is not None, uncalmed=snapshot)
-        self.current = after
-        counter_result, previous_counter = None, self._counter
+        self.current, counter_result, previous_counter = after, None, self._counter
         if self.goal and self.goal.counter:
             counter_result, self._counter = self.goal.counter_result(snapshot)
         self._pending_edits = [edit for edit in self._pending_edits if not edit.appears(snapshot)]
@@ -126,6 +125,7 @@ class Progress:
                 change = ALREADY_IN_FRONT
             if action or change:
                 self._observe_change(before, change, snapshot)
+                self._ran.keep_receipt(CHANGED_ELSEWHERE if self._moved_elsewhere else self._feedback or change, snapshot)
         tell_switched(self.history, self._ran, snapshot)
         self._answers.read(self.history, self._ran, snapshot)
 
@@ -227,9 +227,8 @@ class Progress:
         if snapshot is not None and not snapshot.context_menu:
             self._pending_edits = edits.shown(self._pending_edits, snapshot)
         if snapshot is not None and (edit := edits.build(action, snapshot)) is not None:
-            self._pending_edits = [prior for prior in self._pending_edits
-                                   if (prior.pid, prior.handle) != (edit.pid, edit.handle)]
-            self._pending_edits.append(edit)
+            others = (prior for prior in self._pending_edits if (prior.pid, prior.handle) != (edit.pid, edit.handle))
+            self._pending_edits = [*others, edit]
 
         counting = self._counter is not None and action.verb in {"press", "drag", "key"}
         self._counter_origin = readback_origin(snapshot) if counting else None
@@ -237,9 +236,10 @@ class Progress:
         self.gesture = detail.surface.gesture(action) if (detail := self.current.detail) else None
         self._origin = self.current if self.gesture else None
         self._follows_unseen = self._last is not None       # the step before waits for a picture to be judged
-        self._last, self._entry, self._ran = action, entry, self._ran.then(action, snapshot, entry)
-        self._marked, self._goal_reminders, operation = None, 0, self._identities.action(action, snapshot)
-        self._attempts.extend([(operation, self._fingerprint())] * counted_times(action, self.report))
+        self._last, self._entry, self._marked, self._goal_reminders = action, entry, None, 0
+        self._ran = self._ran.then(action, snapshot, entry, self.report.actions)
+        attempt = self._identities.action(action, snapshot), self._fingerprint()
+        self._attempts.extend([attempt] * counted_times(action, self.report))
         self.trips.add(action, snapshot, self.history, entry)
         self._clicks.add(action, snapshot, self._fingerprint())
 

@@ -48,6 +48,10 @@ class Process(Protocol):
         """End the program."""
         ...
 
+    def kill(self) -> None:
+        """End the program at once, leaving its pipes to whoever reads them."""
+        ...
+
 
 Runner = Callable[[Sequence[str], str, float], Process]
 
@@ -145,6 +149,10 @@ class Subprocess:
     def stop(self) -> None:
         """Kill the program, wait within a bound for it to exit, and close its pipes."""
         self._stop_until(self._clock() + STOP_WAIT_IN_SECONDS)
+
+    def kill(self) -> None:
+        """Kill the program without waiting: whoever reads it finds the end of its output."""
+        self._kill_if_running()
 
     def _stop_until(self, deadline: float) -> int | None:
         with self._stop_lock:

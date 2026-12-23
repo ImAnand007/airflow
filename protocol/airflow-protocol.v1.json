@@ -182,6 +182,16 @@
         "value": {"enum": ["loading", "idle", "listening", "thinking", "acting", "stopped"]},
         "checking": {"type": "boolean"},
         "guiding": {"type": "boolean"},
+        "spent": {
+          "type": "object",
+          "properties": {
+            "model": {"type": "string"},
+            "cost_usd": {"type": "number"},
+            "cost_unknown": {"type": "boolean"}
+          },
+          "required": ["model"]
+        },
+        "failed": {"type": "boolean"},
         "background": {
           "type": "object",
           "properties": {"app": {"type": "string"}},
@@ -335,7 +345,8 @@
         "v": {"const": 1},
         "type": {"const": "error"},
         "message": {"type": "string"},
-        "fatal": {"type": "boolean"}
+        "fatal": {"type": "boolean"},
+        "reason": {"type": "string"}
       },
       "required": ["v", "type", "message", "fatal"]
     },

@@ -11,6 +11,7 @@ class FakeProcess:
         self._timeout = timeout
         self.sent: list[str] = []
         self.stopped = False
+        self.killed = False
         self.exhausted = False
 
     def lines(self):
@@ -28,6 +29,9 @@ class FakeProcess:
 
     def stop(self) -> None:
         self.stopped = True
+
+    def kill(self) -> None:
+        self.killed = True
 
 
 class FakeRunner:

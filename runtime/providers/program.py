@@ -8,7 +8,7 @@ from dataclasses import replace
 from typing import Callable, Iterator, Protocol
 
 from ..actions import Action, LineStream
-from ..errors import Unanswered
+from ..errors import Interrupted, Unanswered
 from ..snapshot import Snapshot
 from ..planner import BrainError, Call, system_prompt, user_message
 from .catalogue import ProgramSettings
@@ -112,6 +112,8 @@ class ProgramBrain:
         self._thinking_arguments = thinking_arguments
         self.last = Call()
         self.origin: Snapshot | None = None
+        self._process: Process | None = None
+        self._is_left = False
 
     def warm(self) -> None:
         """Start the program that waits for the next request, when it has a waiting mode.
@@ -125,6 +127,12 @@ class ProgramBrain:
             self._pool.warm()
         except (BrainError, OSError):
             return
+
+    def leave(self) -> None:
+        """End the program of a reply nobody waits for, from another thread and without waiting for it."""
+        self._is_left = True
+        if self._process is not None:
+            self._process.kill()
 
     def plan(self, lang: str, transcript: str, snap: Snapshot | None, history: list[str],
              notes: list[str] | None = None) -> Iterator[Action]:
@@ -144,11 +152,13 @@ class ProgramBrain:
             if self._pool is not None and self._message is not None and thinking_arguments is None:
                 waiting = self._pool.take()
             if waiting is not None:
-                process = waiting
+                process = self._process = waiting
+                self._check_awaited()
                 process.send(self._message(request))
             else:
                 arguments = thinking_arguments or self._arguments
-                process = self._runner(arguments(system, request), self._cwd, self._timeout_in_seconds)
+                process = self._process = self._runner(arguments(system, request), self._cwd, self._timeout_in_seconds)
+                self._check_awaited()
             for raw in process.lines():
                 delta = parser.feed(raw)
                 if delta and call.ms_first_token is None:
@@ -183,6 +193,10 @@ class ProgramBrain:
                 process.stop()
             call.ms_total = round((time.perf_counter() - started) * 1e3, 1)
             call.errors = lines.errors
+
+    def _check_awaited(self) -> None:
+        if self._is_left:
+            raise Interrupted(f"{self.name}: nobody waits for this reply")
 
     @staticmethod
     def _failure(message: str, call: Call, waiting: Process | None) -> BrainError:

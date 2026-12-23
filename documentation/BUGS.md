@@ -66,8 +66,9 @@ fix for the reported environment.
     were the other way round.
   - Asked where the white queen was at the start of a game, it said the queen was not on the board.
 - **Current behavior:**
-  - Chess.app draws its board; the accessibility tree has no squares or pieces. Looking is off as
-    shipped (`data/fast.yaml: look.enabled`), so the planner has no picture.
+  - Chess.app draws its board; the accessibility tree has no squares or pieces. Looking is on as
+    shipped, so a cloud planner that reads pictures gets one of the window. Without such a planner
+    there is no picture.
   - The general visual path uses visible names, bounds and a fresh point check. It makes
     no assumption about the orientation or dimensions of a drawn grid. Reading a position
     that has no accessible labels may require a picture.

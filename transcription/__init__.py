@@ -40,6 +40,27 @@ def load(lang: str = "auto", backend: str | None = None) -> Backend:
     raise ValueError(f"unknown STT backend {backend!r}")
 
 
+def is_installed(backend: str | None = None) -> bool:
+    """Whether the default speech model is on this Mac; another one is not looked for and counts as installed."""
+    settings = config()
+    section = settings["multilingual"]
+    if (backend or settings.get("default")) != "multilingual" or section.get("engine") != "parakeet_redecode":
+        return True
+
+    from .local import resolve_model_source
+    from .parakeet import packed_folder
+
+    return packed_folder(int(section.get("bits", 0))) is not None or os.path.isdir(
+        resolve_model_source(section["model"]))
+
+
+def is_download_needed(backend: str | None = None) -> bool:
+    """Whether loading the speech model would fetch it from the network first."""
+    from .local import is_hugging_face_offline
+
+    return not is_hugging_face_offline(os.environ) and not is_installed(backend)
+
+
 def build_multilingual(section: dict, lang: str, codes: list[str], engines: dict | None = None) -> Backend:
     """Build the one-model backend that `section` (data/stt.yaml: multilingual) names.
 

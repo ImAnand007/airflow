@@ -248,12 +248,12 @@ def test_interruption_does_not_change_the_original_shared_brain(harness: Callabl
     assert [action.line() for action in h.brain.plan("en", "next", None, [])] == ["done"]
 
 
-@pytest.mark.parametrize(("lines", "cancel_at", "expected_usd", "incomplete", "has_room"), [
-    ([sse("press #1\n"), sse("press #2\n"), sse("press #3\n"), DONE], 2, 0.0, 1, False),
-    ([usage("0.0002"), sse("press #1\n"), DONE], 1, 0.0002, 0, True),
+@pytest.mark.parametrize(("provider", "lines", "cancel_at", "expected_usd", "incomplete", "has_room"), [
+    ("groq", [sse("press #1\n"), sse("press #2\n"), sse("press #3\n"), DONE], 2, 0.0, 1, False),
+    ("openrouter", [usage("0.0002"), sse("press #1\n"), DONE], 1, 0.0002, 0, True),
 ])
 def test_interrupted_budget_settles_pending_and_fails_closed_when_charge_is_unknown(
-    harness: Callable[..., Harness], lines: list[str], cancel_at: int, expected_usd: float,
+    harness: Callable[..., Harness], provider: str, lines: list[str], cancel_at: int, expected_usd: float,
     incomplete: int, has_room: bool,
 ) -> None:
     stop = StopFlag()
@@ -263,7 +263,7 @@ def test_interrupted_budget_settles_pending_and_fails_closed_when_charge_is_unkn
         policy=policy,
         current=lambda: not stop.is_set(),
         on_line=lambda index: stop.set() if index == cancel_at else None,
-        provider="openrouter",
+        provider=provider,
     )
     stream = h.dispatch.plan("en", "request", None, [])
 

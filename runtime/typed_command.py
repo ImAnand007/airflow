@@ -81,6 +81,7 @@ class TypedCommandRunner:
 
         try:
             cancel()
+            self._live.notify("state", value="idle", failed=True)
         except BaseException as error:
             self._report_cleanup_failure(error)
 

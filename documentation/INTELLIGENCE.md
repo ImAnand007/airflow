@@ -1,5 +1,42 @@
 # Accounts, budgets and usage
 
+## Which model runs, and what it costs
+
+Most everyday commands run by rules on your Mac: no model, no account, no cost. The rest goes to the
+account you connect. With **Model** on **Automatic** and **Priority** on **Balanced**, Airflow picks
+the fast or the balanced recommendation of that account for each turn. On OpenRouter the three are:
+
+| Recommendation | Model | When it runs | Right | First line | US$ a turn |
+| --- | --- | --- | ---: | ---: | ---: |
+| Fast | DeepSeek V4.1 Flash | Commands and tasks. It also keeps watch while a task waits for something, and chooses among the places and shots your Mac worked out. | 79% | 0.7 s | 0.002 |
+| Balanced | GPT-6.2 Sol | A request that has to act in time, except while it waits and nothing new shows, open-ended activities, and a task that got stuck | 95% | 1.2 s | 0.009 |
+| Precise | GPT-6.3 Astra | Commands, tasks and requests that have to act in time, once you set **Priority** to **Precision** | 98% | 1.9 s | 0.025 |
+
+A request that has to act in time (“if”, “when”, “until”, “before 5:00”) goes to the balanced model,
+GPT-6.2 Sol, because there may be no second try. Only while it waits and nothing new shows does the
+fast one keep watch. The words are matched broadly, so an ordinary request with “before” in it can take
+this route too.
+[Route by kind and account](#route-by-kind-and-account) has the exact rules. Such turns can ask
+OpenRouter for the faster tier, at about twice the price.
+
+The numbers come from [66 recorded turns](LATENCY.md#quick-models-over-recorded-turns): the first line
+is a median, **Right** is the share of turns with a right answer, and the price is the normal one. A
+task is many turns, so what you pay depends mostly on the model and on how long the task goes on:
+
+- Ten live web tasks on the precise model cost [about US$16](BENCHMARKS.md#fifteen-live-tasks), from
+  US$0.05 to US$5.57 each. The same ten on the balanced model cost US$3.68, and fewer were solved: 3
+  of 10 against 4 to 7.
+- A short game won on the fast model cost about US$0.01.
+
+To spend less:
+
+- Set **Priority** to **Speed**, or choose one **Model** in **Settings > Account and model**. The
+  menu also has open models, such as Gemma 4 and Qwen4 35B, at less than US$0.001 a turn. They were
+  right less often: 70% and 61%.
+- Use a server on your own Mac, with no charge per turn. We have no live results with one yet.
+- Keep the limits. One request stops at US$10 unless you change it in **Settings > Behavior**, and
+  you can set a [monthly budget](#set-a-monthly-api-budget).
+
 ## Connect a planner
 
 Open **Settings > Providers**. Click a connected subscription or a provider with a saved key to
@@ -52,8 +89,9 @@ no code. The settings menu offers every vendor the file lists, plus the two subs
 | OpenRouter | An OpenRouter account | Continue in the browser or paste an [API key](https://openrouter.ai/settings/keys). |
 | Gemini | A [Google AI Studio key](https://aistudio.google.com/apikey) | Paste and verify the key. Gemini app subscriptions do not cover this connection. |
 | Vercel AI Gateway | An [AI Gateway key](https://vercel.com/dashboard/ai-gateway) | Paste and verify the key. |
-| Anthropic, OpenAI, DeepSeek, Groq, xAI, Mistral, Together, Fireworks, Cerebras, NVIDIA, Hugging Face | An API key for that vendor | Paste and verify the key. |
-| Compatible | A base URL and key for an OpenAI-compatible endpoint | Enter the endpoint and paste the key. |
+| Anthropic, OpenAI, DeepSeek, Groq, xAI, Mistral, Together, Fireworks, Cerebras, Hugging Face | An API key for that vendor | Paste and verify the key. All but Anthropic then ask for the model. A restricted key that may not list models is kept too, and a wrong one is refused. |
+| NVIDIA | An API key | Paste the key and choose the model. NVIDIA has no free way to check a key, so a wrong one shows with the first request. |
+| Compatible | A base URL and key for an OpenAI-compatible endpoint | The app has no field for the address: write `custom_base_url` and `custom_model` in `settings.json` and store the key with `python -m runtime.secrets COMPATIBLE_API_KEY`. The app lists it once its key is stored. |
 | Local, Ollama, LM Studio, vLLM | A server running on this Mac | Point Airflow at the loopback endpoint; no key is needed. |
 
 The subscription programs manage their own sign-in. Airflow checks their reported status and never
@@ -62,8 +100,11 @@ verification uses provider metadata; a successful check does not guarantee model
 remaining credits. See [Privacy](PRIVACY.md) for what can leave the Mac.
 
 The `anthropic` vendor is a direct streaming call to the Anthropic Messages API, not the installed
-program; the `claude` account runs the `claude` program the person is already signed in to. The
-client stores a key with the `key_set` message (the value is never echoed back), asks for a
+program; the `claude` account runs the `claude` program the person is already signed in to. A
+client can store a key with the `key_set` message (the value is never echoed back). The Mac app checks
+the key first and stores it itself, through the same system tool the core reads it with
+(`/usr/bin/security`): macOS asks for the login password when another program reads a key an app
+stored on its own. A client asks for a
 vendor's model list with `models_list` and receives it as `models`, and is told which accounts are
 usable with `accounts` (each entry carries the vendor name, its key variable, whether it is local,
 and whether it is usable without further credentials). A fixed model choice is a `vendor:model` spec, for example
@@ -155,6 +196,14 @@ turns have not been measured against either service.
 The **Speed** and **Precision** priorities pick the catalog's fast and precise recommendations for a
 command; a task uses the fast one unless the priority is **Precision**, which uses the precise one for
 tasks too.
+
+A request that has to act in time ("if Ana declines, call Luis", "before 9:00") is the other exception:
+its turns take the balanced recommendation, or the precise one with **Precision**, and with **Speed** the
+fast one like every other request. So the dearest model of an account is only used by the person who asked
+for it. While such a task waits and nothing new shows, its turns stay with the fast model
+(`runtime/intelligence/sentinel.py`), which is never asked to think. What it would do instead of waiting is
+worked out by the model of the task. When it gives no line at all the task waits on, and the model of the task
+takes the next such turn.
 
 ## Route difficult OpenRouter tasks
 
@@ -249,16 +298,23 @@ rotations, not only the database: the core exposes `runtime.usage_log.clear()` f
 Under **Monthly API budget** in **Settings > Account and model**, set a USD amount and a warning
 percentage. The same card shows what the month has used. Zero disables the limit. The budget counts
 metered API calls made through Airflow while enabled, starting at activation. It uses reported costs where
-available and estimates supported Gemini prices from tokens. Provider invoices can differ.
+available and estimates the rest from tokens, for the models whose prices it knows. Provider invoices can differ.
 
 Airflow checks the limit before each metered API call. One call can take the total over the limit.
 A pending call or unknown charge pauses further API calls while a limit is set. A call that never
 reached the service, or that it refused, counts as no charge and pauses nothing. A reply that was
 stopped, or lost, before its usage came counts as the most that request could have cost, so the
 limit holds and the planner keeps working: every byte sent counts as a token, a picture as 2,240
-tokens (the most Gemini documents for one) and the reply as its whole token limit. Airflow can do
-this only for the Gemini models whose prices it knows (`runtime/intelligence/pricing.py`), directly
-or through Vercel AI Gateway or OpenRouter. With any other model the charge stays unknown and pauses
-the calls. The counter resets at the start of the next local calendar month. Clearing or pausing
+tokens (the most Gemini documents for one) and the reply as its whole token limit. A request on the
+fast tier counts twice. Airflow can do this only for the models whose prices it knows: Gemini, directly
+or through Vercel AI Gateway or OpenRouter, the models of those two gateways it lists
+(`runtime/intelligence/pricing.py`), among them the ones recommended for OpenRouter, and Claude and
+GPT-6 on the API of their own maker (`runtime/intelligence/makerrates.py`). With any other model the
+charge stays unknown and pauses the calls. The counter resets at the start of the next local calendar month. Clearing or pausing
 usage history leaves this separate monthly total intact. Nonsecret policy preferences live in
 `intelligence.json` beside the database, including `latency_routing`.
+
+**Spending limit per request**, in **Settings > Behavior**, is separate: US$10 as shipped, and a request
+that reaches it stops. It counts the same way: the dollars the provider reports, or an estimate from its
+tokens when it reports none. A model whose price is unknown counts as nothing there, so the limit cannot
+stop it, and the panel says "cost unknown" after the request.

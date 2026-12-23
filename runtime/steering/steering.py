@@ -89,11 +89,11 @@ class Steering:
     def let_go(self) -> None:
         """Stop keeping it safe: the next line has come, or the request is over."""
         keeper, self._keeper = self._keeper, None
-        if keeper is not None:
-            keeper.stop()
+        if keeper is not None and not keeper.stop():
+            self._pilot = None           # its thread still has it: what comes next begins with another one
 
     def _keep(self, hands: Hands, pilot: Pilot) -> None:
-        self._keeper = Keeper(hands.focus_acting)
+        self._keeper = Keeper(hands.focus_acting, self.stopped)
         self._keeper.start(pilot)
 
     def _pilot_for(self, hands: Hands, surface: Surface) -> Pilot:

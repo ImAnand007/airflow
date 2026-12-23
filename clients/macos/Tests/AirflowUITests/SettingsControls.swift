@@ -22,7 +22,7 @@ private let readyWithVendors = #"{"v":1,"type":"ready","core_version":"1","setti
     await guide.select(Changes(\.speakReplies, false))
     await guide.select(Changes(\.conversation, Conversation.gemini))
     await guide.select(Changes(\.lookAlways, false))
-    await guide.setKey(vendor: "openai", value: "sk-test")
+    await session.setKey(vendor: "openai", value: "sk-test")
     await guide.listModels(vendor: "openai")
 
     let sent = try await pipe.sent.compactMap { try ClientMessage.decode(line: $0) }

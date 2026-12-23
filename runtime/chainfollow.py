@@ -50,7 +50,7 @@ class ChainHost(Protocol):
 
     def _settled(self, snap: Snapshot, heard: object, read_back: bool = False) -> Snapshot: ...
 
-    def _once_it_answers(self, snap: Snapshot, pressed: object) -> Snapshot: ...
+    def _once_it_answers(self, snap: Snapshot, pressed: object, next_one: object = None) -> Snapshot: ...
 
     def _read_front(self, heard: object) -> Snapshot: ...
 
@@ -102,7 +102,7 @@ def follow_chain(host: ChainHost, state: ChainState) -> ChainStep:
     if opens_menu and next_action.kind != "menuitem":
         return ChainStep(replan=True)
 
-    if _is_cloud_directional_scroll_chain(state, next_action):
+    if state.cloud and _is_directional_scroll(state.action) and _is_directional_scroll(next_action):
         return ChainStep(replan=True)
 
     fresh, spent = _read_after_action(host, state, next_action)
@@ -114,10 +114,6 @@ def follow_chain(host: ChainHost, state: ChainState) -> ChainStep:
         return _continued(host, state, fresh, next_action, spent)
 
     return _dropped(state, next_action, spent)
-
-
-def _is_cloud_directional_scroll_chain(state: ChainState, next_action: Action) -> bool:
-    return state.cloud and _is_directional_scroll(state.action) and _is_directional_scroll(next_action)
 
 
 def _is_directional_scroll(action: Action) -> bool:
@@ -146,29 +142,31 @@ def _read_after_action(host: ChainHost, state: ChainState, next_action: Action) 
         spent = 0.0
     else:
         started = host.monotonic()
-        fresh = _past_a_closing_menu(host, state, _targeted_fresh(host, state))
+        fresh = _past_a_closing_menu(host, state, _targeted_fresh(host, state, next_action))
         spent = max(0.0, host.monotonic() - started)
     host.generation += 1
 
     return fresh, spent
 
 
-def _targeted_fresh(host: ChainHost, state: ChainState) -> Snapshot:
-    if _verified_interval(state):
-        return host._once_it_answers(host._read_front(None), state.pressed)
+def _targeted_fresh(host: ChainHost, state: ChainState, next_action: Action) -> Snapshot:
+    if not _verified_interval(state):
+        _give_time_to_show(host, state)
+    if host.ex.stop.is_set():
+        return state.snapshot
+    planned = state.reply.planned(next_action)
+    named = planned.get(next_action.target) if planned is not None else None
 
+    return host._once_it_answers(host._read_front(None), state.pressed, named.handle if named is not None else None)
+
+
+def _give_time_to_show(host: ChainHost, state: ChainState) -> None:
     maximum_s = max(0.0, host.chain_settle_s)
     deadline = host.monotonic() + maximum_s
     quiet = _awaits_typed_text(host, state, deadline) or _awaits_targeted_change(host, state, maximum_s)
-    if host.ex.stop.is_set():
-        return state.snapshot
     remaining = max(0.0, deadline - host.monotonic())
-    if remaining > 0 and (not quiet or state.action.verb == "press"):
+    if remaining > 0 and not host.ex.stop.is_set() and (not quiet or state.action.verb == "press"):
         host.reader.pump(remaining)
-    if host.ex.stop.is_set():
-        return state.snapshot
-
-    return host._once_it_answers(host._read_front(None), state.pressed)
 
 
 def _past_a_closing_menu(host: ChainHost, state: ChainState, fresh: Snapshot) -> Snapshot:

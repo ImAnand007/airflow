@@ -67,14 +67,10 @@ private extension Guide {
         == ["Disconnect from Airflow": true, "Connect": false, "Choose model": false])
 }
 
-@Test @MainActor func anOpenKeySheetCanStillBeCancelledOnceTheCoreIsLost() async throws {
-    let open = try await OpenSheet { ProvidersPage(guide: $0, presentation: .key(try $0.vendor("groq"))) }
-
-    #expect(try await open.rowsChangedByLosingTheCore() == [0, 0])
-}
-
 @Test @MainActor func aTypedKeyCannotBeSentToACoreThatIsLost() async throws {
-    let open = try await OpenSheet { ProvidersPage(guide: $0, presentation: .key(try $0.vendor("groq"))) }
+    let open = try await OpenSheet {
+        ProvidersContent(guide: $0, presentation: .connection(Account("groq")), connections: makeConnections())
+    }
     try await open.type("typed")
 
     #expect(try await open.rowsChangedByLosingTheCore() == [0, 1])

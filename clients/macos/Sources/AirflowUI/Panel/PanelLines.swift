@@ -12,8 +12,9 @@ import AirflowProtocol
         static let workingIn = Phrase("Working in", "Trabajando en")
         static let guiding = Phrase("Guiding", "Guiando")
         static let step = Phrase("step", "paso")
+        static let notDone = Phrase("Not done", "Sin hacer")
+        static let stoppedAfter = Phrase("Stopped after", "Frenado a los")
         static let readyWithoutScreen = Phrase("Ready, without seeing the screen", "Listo, sin ver la pantalla")
-        static let noModel = Phrase("without a model", "sin modelo")
     }
 
     /// The line under the name for one state of the panel.
@@ -28,20 +29,22 @@ import AirflowProtocol
         }
     }
 
-    /// How long the last command took and whether a model was used.
+    /// How long the last command took, and the cloud model that solved it with its cost.
     var timing: String {
         guard let elapsed = status.elapsed else { return status.answer?.content.text ?? strings.text(.idle) }
         let seconds = Double(elapsed / .milliseconds(1)) / 1000
         let duration = seconds.formatted(
             .number.locale(Locale(identifier: strings.spanish ? "es_AR" : "en")).precision(.fractionLength(1)))
-        let line = "\(strings.copy(.finished)) \(duration) s"
-        return status.answer == nil ? "\(line) · \(strings(Words.noModel))" : line
+        if status.shortfall == .needsModel { return strings(Words.notDone) }
+        let opening = status.shortfall == nil ? strings.copy(.finished) : strings(Words.stoppedAfter)
+        let line = "\(opening) \(duration) s"
+        return status.spent.map { "\(line) · \(strings.spent($0))" } ?? line
     }
 
     private var resting: String {
         if let failure = guide.failure { return strings.text(failure) }
         if !guide.granted && (status.state == .stopped || status.state == .idle) { return strings.text(.refresh) }
-        if let error = status.error { return strings.coreMessage(error.message) }
+        if let error = status.error, !error.needsModel { return strings.coreMessage(error) }
         if status.state == .idle { return strings.text(.idle) }
         return MenuModel(status, strings: strings).line
     }

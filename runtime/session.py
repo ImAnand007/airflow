@@ -7,9 +7,9 @@ from dataclasses import replace
 
 from . import axtree, chainfollow, clickmark, dictated, historyprivacy, longtask, look as looking
 from . import briefing, onwatch, planhints, plandispatch, replanwait, roundpicture, settling, surface, vision
-from . import callrecord, diagnostics, environment, fast, hitcheck, otherside, routing, target as command_target
+from . import callrecord, diagnostics, environment, fast, otherside, routing, target as command_target
 from .appnotes import select
-from .perception.repaint import Repaint
+from .perception.inplace import live_repaint
 from .perception.turn import VisualTurn
 from .privatelog import MAX_LOG_BYTES as MAX_LOG_BYTES, append_jsonl as append_jsonl
 from .actions import TREE_CHANGING
@@ -175,9 +175,8 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
         motion = AimingSurface(Pace(self.monotonic, self.reader, is_over), self.watches, self.place_limits,
                                self.ex if not (is_dry_run or getattr(self.ex, "active", False)) and may_run(A_PLACE) else None)
         words = WordWaits(motion.pace, self._window_only, watch, budget, history, lang)
-        visual = first_observation or VisualTurn(is_over, motion.watch, repaint=Repaint(
-            hitcheck.center_check(self.reader), hitcheck.point_check(self.reader, getattr(self.ex, "read_point", None)),
-            motion.has_come))
+        visual = first_observation or VisualTurn(is_over, motion.watch, repaint=live_repaint(
+            self.reader, getattr(self.ex, "read_point", None), motion.has_come))
         ocr_cache = self._ocr_cache()
         try:
             if not (is_dry_run or single_action or traversal or look or sight or request.field_labels or "press" in forbid):
@@ -187,7 +186,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
                 visual.close()
             while not (rep.finished or rep.stopped) and (rounds < budget.rounds or (progress and progress.awaiting_effect)):
                 rounds += 1
-                acted, round_wait = False, replanwait.RoundState()
+                acted, round_wait = False, replanwait.RoundState(clock=self.monotonic)
                 if self._stop_if_requested(rep):
                     break
                 elapsed = time.perf_counter() - t_start
@@ -200,13 +199,14 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
                 if first_snap is not None:
                     snap, rep.seen = first_snap, None     # read by someone else, some time ago: not vouched for
                 else:
-                    fresh_read = traversal or budget.waits or words.has_waited or (progress and progress.needs_fresh_read)
+                    must_read = traversal or words.has_waited or (progress and progress.needs_fresh_read)
+                    fresh_read = must_read or budget.waits
                     kept_read = None if fresh_read else motion.kept_read()
                     heard = None if fresh_read or kept_read else self._listen(None, front=True)
-                    snap = kept_read or self._once_it_answers(self._read_front(traversal or heard), pressed)
-                    pressed = None
+                    still = replan_wait.take_still(is_wanted=not must_read)
+                    snap = kept_read or self._once_it_answers(self._read_after(still, traversal or heard), pressed)
                     rep.seen = (snap, heard) if heard is not None else None
-                first_snap = None
+                first_snap = pressed = None
                 self.generation += 1
                 rep.actions_at_fresh_replan = len(rep.actions) if rounds > 1 else None
                 if ends_for_closed_window(rep):
@@ -334,11 +334,10 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
                 debug.plan(rounds, planning=not drafted and traversal is None)
                 plan, pending_plan = plandispatch.open_plan(plandispatch.PlanCall(
                     planner=self.brain, lang=lang, transcript=transcript,
-                    snapshot=brief.screen(snap, history) if takes_notes else snap, picture=planner_picture,
+                    snapshot=brief.screen(snap, history, given) if takes_notes else snap, picture=planner_picture,
                     told=told if conversation else briefing.told(told), given=given, short_prompt=short_prompt,
                     conversation=conversation, traversal=traversal, pending_plan=pending_plan, takes_notes=takes_notes))
-                reply = next_reply(reply, self.generation, snap)
-                picture_available = picture is not None
+                reply, picture_available = next_reply(reply, self.generation, snap), picture is not None
                 plan = request.suggestions(reply.once(turns.lines(plan, budget.automatic)), picture.element_id if picture else None)
                 plan = words.lines(motion.lines(brief.jottings.lines(plan), history))
                 held = []                           # (a line read ahead, the screen read it was checked on)
@@ -360,8 +359,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
                         rep.not_run(action.line(), SUPERSEDED_LINE, _elapsed_ms(t0))
                         rep.stopped = True              # nothing more is done for words that are not the request
                         break
-                    if not got_any and early_done is not None and early_done.is_finished():
-                        rep.finished, rep.early_done = True, True
+                    if not got_any and early_done is not None and early_done.ends_before(action):
                         break
                     if not got_any:
                         motion.reply_begins()
@@ -416,7 +414,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
                             other_side.began(progress, picture, settled)
                             budget.advance(rounds + 1, progress.has_new_effect, elapsed=elapsed, actions=len(rep.actions))
                         longtask.waited(history, budget.waits)
-                        round_wait.is_still = other_side.hold(seconds, time.perf_counter() - t_start, history, settled)
+                        round_wait.rest(other_side.hold(seconds, elapsed, history, settled), other_side.last_read)
                         replan = round_wait.idle_wait = True
                         break
                     if action.finds_itself:
@@ -437,6 +435,8 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
                         if single_action:
                             replan = progress.request_finish() if progress else False
                             rep.finished = not replan and not rep.error
+                            break
+                        if early_done is not None and early_done.ends_with_the_answer():
                             break
                         if cloud and not picture_available and not reads.has_evidence and not asked_to_see:
                             asked_to_see = replan = True
@@ -659,12 +659,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
         return fresh
 
     def _known_cost(self, report: Report) -> float:
-        call = self.brain.last
-        if not getattr(self.brain, "cloud", False) or call is None:
-            return report.cost_usd
-        reported = report.brain_calls and report.brain_calls[-1].get("_id") == id(call)
-
-        return report.cost_usd if reported else report.cost_usd + (call.cost_usd or 0.0)
+        return callrecord.cost_so_far(report, self.brain.last if getattr(self.brain, "cloud", False) else None)
 
     def _account(self, rep: Report) -> None:
         c = self.brain.last
@@ -672,8 +667,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
             return
         callrecord.record_call(rep, c)
         if getattr(self.brain, "cloud", False):
-            rep.cloud_calls += 1
-            rep.cost_usd = round(rep.cost_usd + (c.cost_usd or 0.0), 6)
+            callrecord.count_cloud_call(rep, c)
 
     def _write(self, rep: Report) -> None:
         self.record_judging(rep)

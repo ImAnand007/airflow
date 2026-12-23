@@ -362,7 +362,7 @@ class Server:
 
     def _on_event(self, kind: str, data: dict) -> None:
         if kind == "state" and data.get("value") in wire.STATES:
-            self._status.enter(data["value"])
+            self._status.enter(data["value"], data.get("spent"), data.get("failed") is True)
         elif kind == statusflags.CHECKING:
             self._status.change(checking=data.get("value") is True)
         elif kind == statusflags.GUIDING:
@@ -386,7 +386,7 @@ class Server:
         elif kind == "report":
             self._send_final_transcript(data.get("report"), "", "")
         elif kind == "error":
-            self._send(wire.Error(_text(data.get("message")), False))
+            self._send(wire.Error(_text(data.get("message")), False, _optional_text(data.get("reason"))))
         elif kind == "warning":
             self._flush_warnings()
         elif kind == "conversation_failed":

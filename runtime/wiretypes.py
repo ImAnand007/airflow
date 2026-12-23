@@ -157,11 +157,20 @@ class Background:
 
 
 @dataclass(frozen=True)
+class Spent:
+    model: str
+    cost_usd: float | None = None
+    cost_unknown: bool | None = None
+
+
+@dataclass(frozen=True)
 class State:
     value: str
     background: Background | None = None
     checking: bool | None = None
     guiding: bool | None = None
+    spent: Spent | None = None
+    failed: bool | None = None
 
 
 @dataclass(frozen=True)
@@ -242,6 +251,7 @@ class Warning:
 class Error:
     message: str
     fatal: bool
+    reason: str | None = None
 
 
 @dataclass(frozen=True)

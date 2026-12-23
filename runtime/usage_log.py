@@ -199,7 +199,7 @@ def _request_text(messages: list[dict[str, object]]) -> str:
     if isinstance(content, str):
         return content
 
-    return content[0]["text"] + "\n[a picture is attached]"
+    return "\n".join(part["text"] if part["type"] == "text" else "[a picture is attached]" for part in content)
 
 
 class Trace:

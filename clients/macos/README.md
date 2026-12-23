@@ -31,7 +31,8 @@ browser breaks them.
 Airflow opens the six-step guide on first launch, and again until you close it once. It lists the
 four permissions, with Screen Recording optional: grant Microphone, Accessibility and Input
 Monitoring, then practice with the on-screen key, Space or right Option. Press Escape twice to stop.
-Practice uses simulated pages and local responses. Reopening **How to use** stops the listener
+Practice uses simulated pages and local responses. The last step offers to connect a model, choose
+another account or stay on this Mac. Reopening **How to use** stops the listener
 before the window appears. Closing with Command-W restores the previous listening mode.
 
 The bottom strip shows overall progress and estimated time left. Pause and

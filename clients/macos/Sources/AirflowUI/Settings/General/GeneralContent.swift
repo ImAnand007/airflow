@@ -40,6 +40,7 @@ struct GeneralContent: View {
             SettingsCard {
                 PermissionRows(guide: guide)
             }
+            ReopenNote(guide: guide)
         }
     }
 }

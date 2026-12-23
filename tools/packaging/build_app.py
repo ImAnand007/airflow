@@ -82,7 +82,7 @@ def problems(root: str = ROOT) -> list[str]:
     if not os.path.exists(os.path.join(root, ".venv", "bin", "python")):
         out.append("no Python environment in .venv")
     if not os.path.isdir(os.path.join(root, "models", "selector")):
-        out.append("the trained selector is not in models/selector (the untrained base model would be used)")
+        out.append("the trained selector is not in models/selector (rules and a cloud account decide without it)")
     return out
 
 

@@ -14,7 +14,7 @@ if not __package__:
 
 from packaging.utils import canonicalize_name
 
-from tools.packaging import macho, pruning
+from tools.packaging import birthplace, macho, pruning
 from tools.packaging.archives import build_archive, digest_and_size
 from tools.packaging.interpreter import python_executable
 from tools.packaging.release import PACKAGING, ROOT, RUNTIME_EXCLUDES
@@ -32,6 +32,7 @@ REQUIREMENTS_FILE = "requirements.txt"
 RUNTIME_PACKAGING_FILES = (
     "build_runtime.py",
     "pruning.py",
+    "birthplace.py",
     "macho.py",
     "archives.py",
     "interpreter.py",
@@ -246,11 +247,12 @@ def main(argv: Sequence[str] | None = None,
         try:
             copy_python(prefix, runtime)
             install_packages(runtime, excluded, run=run)
+            removed = pruning.prune_tree(runtime)
+            birthplace.erase(runtime, (prefix, runtime))
         except (OSError, RuntimeError) as error:
             print(f"the runtime could not be built: {error}", file=sys.stderr)
             return 1
 
-        removed = pruning.prune_tree(runtime)
         print(f"key      {key}")
         print(f"pruned   {len(removed)} entries out of {runtime}")
 

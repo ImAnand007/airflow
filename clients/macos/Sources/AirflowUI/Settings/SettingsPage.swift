@@ -56,8 +56,8 @@ package enum SettingsPage: String, CaseIterable, Hashable, Sendable {
             Phrase("To fill in forms for you without sending them to any model.",
                    "Para completar formularios por vos sin mandarlos a ningún modelo.")
         case .notes:
-            Phrase("Standing instructions I follow only inside that app. They never change what I ask you to confirm.",
-                   "Instrucciones fijas que sigo solo dentro de esa app. Nunca cambian lo que pido confirmar.")
+            Phrase("Standing instructions I follow only inside that app.",
+                   "Instrucciones fijas que sigo solo dentro de esa app.")
         case .routines:
             Phrase("Tasks I already did once and repeat without thinking: I keep no coordinates and nothing you typed.",
                    "Tareas que ya hice una vez y repito sin pensar: no guardo coordenadas ni lo que escribiste.")

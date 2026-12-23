@@ -235,11 +235,7 @@ def test_voice_releases_ownership_when_start_or_finish_fails(error_field):
     live = FakeLive()
     setattr(live, error_field, RuntimeError("failed"))
 
-    if error_field == "start_error":
-        with pytest.raises(RuntimeError):
-            run_voice(live)
-    else:
-        assert run_voice(live) == []
+    assert run_voice(live) == []
 
     assert live.cancelled == 1 and live.pointing.ends == 1
     assert is_free(live.command_owner)

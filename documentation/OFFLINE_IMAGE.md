@@ -163,8 +163,8 @@ That launch environment does not set `AIRFLOW_CLOUD=0`, so it does not disable t
 planner or ordinary network actions. Cloud planning stays off until the user enables it by choosing
 a provider. To go back to local planning, disconnect that provider in **Settings > Providers**
 (saved as `"cloud": false`), or start the core with `AIRFLOW_CLOUD=0`, which forces local planning
-for one run even after consent is saved. Looking is on by default; turn **Look only when it is
-needed** off in **Settings > Screen**, or set `AIRFLOW_LOOK=0`, to prevent screen pictures from being sent when
+for one run even after consent is saved. Looking is on by default; choose **Never** under
+**Settings > Screen > Pictures for the model**, or set `AIRFLOW_LOOK=0`, to prevent screen pictures from being sent when
 cloud planning is enabled. These controls do not isolate the
 network: the offline image is not an offline runtime switch or sandbox, and opening a browser or
 app can still use the network. For a checkout run, `tools/checks/dev_launch.py --offline` also sets

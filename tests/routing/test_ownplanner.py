@@ -81,6 +81,12 @@ def test_a_goal_that_is_not_a_task_keeps_the_plain_reason() -> None:
     assert ownplanner.run_or_refuse(live, Step("goal", "scroll to the end"), "en", 1.0, []) == ownplanner.NEEDS_PLANNER
 
 
+def test_only_an_error_for_want_of_a_model_carries_its_reason() -> None:
+    assert ownplanner.reason_fields(ownplanner.NEEDS_PLANNER, "en") == {"reason": ownplanner.NEEDS_MODEL}
+    assert ownplanner.reason_fields(activity_message("es"), "es") == {"reason": ownplanner.NEEDS_MODEL}
+    assert ownplanner.reason_fields("the scroll was interrupted", "en") == {}
+
+
 def test_the_clauses_left_after_one_ran_become_one_task() -> None:
     steps = [FastStep(0, "other", BRAIN, None, "do the first thing"),
              FastStep(1, "other", BRAIN, None, "do the second thing")]

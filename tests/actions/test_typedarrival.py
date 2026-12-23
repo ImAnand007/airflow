@@ -42,7 +42,7 @@ class Host:
     def monotonic(self) -> float:
         return self.reader.waited
 
-    def _once_it_answers(self, snapshot: Snapshot, pressed: object) -> Snapshot:
+    def _once_it_answers(self, snapshot: Snapshot, pressed: object, next_one: object = None) -> Snapshot:
         return snapshot
 
     def _read_front(self, heard: object) -> Snapshot:

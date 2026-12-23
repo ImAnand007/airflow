@@ -1,14 +1,17 @@
 from __future__ import annotations
 
 from collections.abc import Iterator
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
 
 from runtime import preferences
+from runtime.actions import Action
 from runtime.closing import DEFAULT_UNFINISHED, closing_answer
 from runtime.fast import config
 from runtime.longtask import COST_LIMIT, MOST_DOLLARS, Budget
+from runtime.planner import Call
 from runtime.session_types import Report
 from tests.support.closing_fakes import Closed, closing
 from tests.support.longtask_fakes import BoardSession, Planner
@@ -91,3 +94,31 @@ def test_a_session_that_spends_its_limit_tells_the_user_the_amount() -> None:
 
     assert report.error == COST_LIMIT.format(dollars=0.5)
     assert "US$0.5." in report.answer and "Settings" in report.answer
+
+
+class TokenPlanner(Planner):
+    """A planner of an API that reports how many tokens it used and no dollars."""
+
+    def __init__(self, replies: list[str], usage: Call) -> None:
+        super().__init__(replies)
+        self.usage = usage
+
+    def plan(self, *arguments: object, **options: object) -> Iterator[Action]:
+        lines = super().plan(*arguments, **options)
+        first = next(lines)
+        self.last = replace(self.usage)
+        yield first
+        yield from lines
+
+
+@pytest.mark.parametrize(("provider", "model"), [
+    ("anthropic", "claude-opus-5-5"), ("openai", "gpt-6.2-sol"), ("gemini", "gemini-3.5-flash-lite"),
+])
+def test_the_limit_ends_a_request_whose_api_reports_tokens_and_no_dollars(provider: str, model: str) -> None:
+    usage = Call(provider=provider, model=model, prompt_tokens=100_000, completion_tokens=100_000, usage_reported=True)
+    replies = ["long\npress #1", *(f"press #{number}" for number in range(2, 9))]
+
+    report = BoardSession(TokenPlanner(replies, usage), rounds=8).handle("play a game", "en")
+
+    assert report.error == COST_LIMIT.format(dollars=0.5)
+    assert report.cost_usd >= 0.5

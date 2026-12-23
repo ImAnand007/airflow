@@ -1,7 +1,7 @@
 [project]
 name = "airflow"
 version = "0.2.0"
-description = "Airflow: a multilingual, fully local, real-time voice computer-use agent for macOS"
+description = "Airflow: an open-source, multilingual voice agent that drives a Mac, with optional cloud planning"
 readme = "README.md"
 license = "Apache-2.0"
 requires-python = ">=3.12,<3.14"

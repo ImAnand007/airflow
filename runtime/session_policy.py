@@ -106,6 +106,7 @@ def log_fields(report: Report, include_words: bool) -> dict[str, object]:
             action["line"] = redact_line(action["line"])
             action["detail"] = ""
             action.pop("label", None)
+            action.pop("effect", None)
         for call in fields["brain_calls"]:
             call.pop("text", None)
     return fields
