@@ -8,7 +8,7 @@ import pytest
 from action.ruled import RulesOnly
 from runtime import lang, live as live_module, me
 from runtime.live import LiveCommand
-from runtime.unaided import NEEDS_A_MODEL_KEY
+from runtime.unaided import DRY_RUN_KEY, NEEDS_A_MODEL_KEY, undone_reason
 from tests.support.live_fakes import FakeExecutor, FakeReader, FakeRouter
 from tests.support.live_fakes import screen as screen
 from tests.support.longtask_fakes import BoardSession, Planner
@@ -66,6 +66,23 @@ def test_what_no_rule_resolves_says_that_it_needs_a_model_and_touches_nothing(la
 
     assert executor.ran == []
     assert report.error == lang.warning_words(language, NEEDS_A_MODEL_KEY)
+
+
+def test_a_dry_run_does_not_send_the_person_to_choose_an_account_it_would_not_ask() -> None:
+    with live_of(FakeExecutor(dry_run=True), None) as live:
+        report = live.finish(PRESS, "en")
+
+    assert report.error == lang.warning_words("en", DRY_RUN_KEY)
+
+
+def test_a_request_that_was_answered_is_not_told_that_it_needs_a_model() -> None:
+    with live_of(FakeExecutor(), None) as live:
+        live.finish(PRESS, "en")
+        assert undone_reason(live, "en")
+
+        live.answers.append("It is Tuesday.")
+
+        assert undone_reason(live, "en") == ""
 
 
 def test_what_no_rule_resolves_goes_to_the_planner_of_the_account() -> None:

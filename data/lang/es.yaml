@@ -1216,8 +1216,9 @@ warnings:
   no_judge: "No tengo un modelo para saber si me hablás, así que solo voy a ejecutar los comandos que reconocen las reglas."
   no_planner: "El planificador en la nube no está disponible. Revisá los ajustes de Inteligencia."
   rules_and_planner: "Sin el modelo local que elige controles, los comandos de todos los días andan con reglas en esta Mac y el resto va a la cuenta que elegiste."
-  rules_only: "Falta el modelo local que elige controles y no hay una cuenta elegida: los comandos de todos los días andan con reglas en esta Mac, y para el resto hace falta una cuenta (Ajustes)."
-  needs_a_model: "Para esto necesito un modelo. Elegí una cuenta en Ajustes."
+  rules_only: "Falta el modelo local que elige controles y no hay una cuenta lista: los comandos de todos los días andan con reglas en esta Mac, y para el resto hace falta una cuenta (Ajustes)."
+  needs_a_model: "Para esto necesito un modelo. Configurá una cuenta en Ajustes."
+  needs_a_model_dry_run: "Para esto necesito un modelo, y una prueba sin actuar no consulta a ninguna cuenta."
   speech_download: "Estoy bajando el modelo de voz público (unos 2,5 GB). Pasa una sola vez y tarda unos minutos."
   speech_unavailable: "No pude bajar el modelo de voz, así que no puedo escucharte. Revisá la conexión y volvé a empezar. Lo que escribas sí funciona."
 

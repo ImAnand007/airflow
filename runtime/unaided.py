@@ -10,6 +10,7 @@ if TYPE_CHECKING:
 ALONE_WARNING_KEY = "rules_only"
 WITH_PLANNER_WARNING_KEY = "rules_and_planner"
 NEEDS_A_MODEL_KEY = "needs_a_model"
+DRY_RUN_KEY = "needs_a_model_dry_run"
 
 
 def is_rules_only(brain: object) -> bool:
@@ -32,5 +33,7 @@ def undone_reason(live: LiveCommand, code: str) -> str:
     brain = getattr(live.session, "brain", None)
     if live.cloud is not None or not is_rules_only(brain) or not live.brain_reports or live.answers:
         return ""
+    if not live._nothing_done(live.brain_reports[-1]):
+        return ""
 
-    return lang.warning_words(code, NEEDS_A_MODEL_KEY) if live._nothing_done(live.brain_reports[-1]) else ""
+    return lang.warning_words(code, DRY_RUN_KEY if live.ex.dry_run else NEEDS_A_MODEL_KEY)
