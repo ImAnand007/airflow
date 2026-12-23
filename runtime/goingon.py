@@ -42,9 +42,14 @@ def record_fault(report: Report, error: Exception, history: list[str]) -> list[s
         return None
 
     write_down("task", error)
-    report.error, report.is_unanswered = answer_phrase(report.lang, "broke", DEFAULT_BROKE), True
+    report.error, report.is_unanswered = broke_reason(report.lang), True
 
     return list(history)
+
+
+def broke_reason(lang: str) -> str:
+    """What the person is told when something on this Mac failed, in their language."""
+    return answer_phrase(lang, "broke", DEFAULT_BROKE)
 
 
 def goes_on[Session: Host, **Given](
