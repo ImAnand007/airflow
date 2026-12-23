@@ -159,13 +159,14 @@ def test_nothing_is_sent_when_another_window_comes_to_the_front_during_the_wait(
 
 
 def test_the_planner_is_told_that_nothing_came_and_the_task_stays_on_watch() -> None:
-    light, session = lit(3.2, *[f"{AT_THE_LIGHT}\nkey space\nlook"] * 8, "done")
-    session.place_limits = PlaceLimits(watched_in_seconds=0.6)
+    light, session = lit(0.4, *[f"{AT_THE_LIGHT}\nkey space\nlook"] * 8, "done")
+    session.brain.on_asked = lambda: light.begin() if len(session.brain.turns) == 3 else None       # while its wait looks
+    session.place_limits = PlaceLimits(watched_in_seconds=1.2)
 
     report = session.handle(REQUEST, "en", max_rounds=AutomaticTurns(2))
 
     turns = session.brain.turns
-    nothing_came = UNMET[Ending.NEVER].format(seconds=0.6)
+    nothing_came = UNMET[Ending.NEVER].format(seconds=1.2)
     assert sum(nothing_came in line for line in turns[2]["history"]) == 2 and len(turns) > 3
     assert "key space" in [line for line, *_ in session.ex.ran] and not report.error
 
