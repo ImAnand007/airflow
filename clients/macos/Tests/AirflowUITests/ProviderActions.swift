@@ -121,12 +121,28 @@ private final class FakeProviderModelPreferences: ProviderModelPreferences {
 
         let other = try makeVendor("openai")
         #expect(ProviderDecision.vendorRoute(
-            other, isUsable: false, selectedPlanner: .none, rememberedModel: "gpt-6") == .key(other))
+            other, isUsable: false, selectedPlanner: .none, rememberedModel: "gpt-6") == .connection(Account("openai")))
 
         let compatible = try makeVendor("compatible")
         #expect(ProviderDecision.vendorRoute(
-            compatible, isUsable: false, selectedPlanner: .none, rememberedModel: nil) == .key(compatible))
+            compatible, isUsable: false, selectedPlanner: .none, rememberedModel: nil) == .connection(Account("compatible")))
         #expect(ProviderDecision.vendorState(compatible, isUsable: false, selectedPlanner: .none) == .configure)
+    }
+
+    @Test func aVerifiedKeyIsPutToUseOrAsksForItsModelRightAway() throws {
+        let anthropic = try makeVendor("anthropic")
+        #expect(ProviderDecision.useRoute(anthropic, rememberedModel: nil) == .activate(Account("anthropic")))
+
+        let openai = try makeVendor("openai")
+        #expect(ProviderDecision.useRoute(openai, rememberedModel: nil) == .models(openai))
+        #expect(ProviderDecision.useRoute(openai, rememberedModel: "gpt-6") == .activate(Account("openai:gpt-6")))
+    }
+
+    @Test func theVendorThatNeedsAnAddressIsOfferedOnlyOnceItCanBeUsed() throws {
+        #expect(!ProviderDirectory.isOffered(try makeVendor("compatible", usable: false)))
+        #expect(ProviderDirectory.isOffered(try makeVendor("compatible", usable: true)))
+        #expect(ProviderDirectory.isOffered(try makeVendor("groq", usable: false)))
+        #expect(!ProviderDirectory.isOffered(try makeVendor("ollama", local: true, keyEnv: nil)))
     }
 
     @Test func clickingAnActiveRemoteVendorOpensManagement() throws {
@@ -136,7 +152,7 @@ private final class FakeProviderModelPreferences: ProviderModelPreferences {
         let action = ProviderDecision.vendorRoute(
             vendor, isUsable: true, selectedPlanner: selected, rememberedModel: "gpt-6")
 
-        #expect(action == .key(vendor))
+        #expect(action == .connection(Account("openai")))
         #expect(ProviderDecision.vendorState(vendor, isUsable: true, selectedPlanner: selected) == .inUse)
     }
 

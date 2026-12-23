@@ -5,6 +5,9 @@ from typing import TYPE_CHECKING
 
 from .actiontiming import is_effective_action
 from .intelligence.catalog import FAST, THINKING
+from .intelligence.pricing import charge, is_cost_unknown
+from .progress.messages import CHANGES_SCREEN
+from .result import DONE
 
 if TYPE_CHECKING:
     from .actions import Action
@@ -65,6 +68,22 @@ def record_call(report: Report, call: Call) -> None:
         report.record_picture_failure(OMITTED_PICTURE)
 
 
+def cost_so_far(report: Report, call: Call | None) -> float:
+    """What the request spent in dollars, with the call in flight that the report does not hold yet."""
+    if call is None or (report.brain_calls and report.brain_calls[-1].get("_id") == id(call)):
+        return report.cost_usd
+
+    return report.cost_usd + (charge(call) or 0.0)
+
+
+def count_cloud_call(report: Report, call: Call) -> None:
+    """Add one cloud call to the report: the dollars its vendor told, or what its tokens come to."""
+    charged = charge(call)
+    report.cloud_calls += 1
+    report.cost_usd = round(report.cost_usd + (charged or 0.0), 6)
+    report.brain_calls[-1].update(charge_usd=charged, is_cost_unknown=is_cost_unknown(call))
+
+
 @dataclass(frozen=True)
 class Ran:
     action: Action
@@ -82,5 +101,7 @@ def record_action(report: Report, ran: Ran) -> None:
                            "fallback": result.fallback, "risk": result.risk, "ms": result.ms,
                            "label": result.label, "app": result.app, "drafted": ran.is_drafted,
                            "t": round(started_at_ms, 1)})
+    if result.status == DONE and ran.action.verb in CHANGES_SCREEN:
+        report.goes_on_after_its_answer()
     if report.ms_to_first_action is None and is_effective_action(result.status, ran.action.verb):
         report.ms_to_first_action = round(started_at_ms, 1)

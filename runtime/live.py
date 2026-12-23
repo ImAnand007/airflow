@@ -50,7 +50,7 @@ from .historyclear import clear_learnt
 from . import addressing, announcing, canvasedit, contextanswer, longtask, orientation
 from . import browserread, localdraft, look, marks, me, negation, outcome, plancontext, proper, recent, surface, surfacewords
 from . import frontsearch, ownlink, ownplanner, quantity, references, screenwords, writtenhere
-from . import routines, statusflags, target as command_target, targetwindow
+from . import routines, spentnote, statusflags, target as command_target, targetwindow
 from .voice_preparation import VoicePreparation
 from .world import voice as world_voice
 
@@ -1121,7 +1121,7 @@ class LiveCommand(LiveMemory, RecipeRunner, ResultNavigation, ScreenNavigation, 
         self._button_document = None
         self._release()
         self._drop_drafts()
-        self.notify("state", value="idle")
+        self.notify("state", value="idle", **spentnote.ending_fields(rep))
         return rep
 
     def _button_clause(self, step: Step, lang: str, snapshot: Snapshot) -> bool:
@@ -1897,7 +1897,7 @@ class LiveCommand(LiveMemory, RecipeRunner, ResultNavigation, ScreenNavigation, 
         if self._reply(text, lang, rep):
             self.activity.clear()
             self._button_document = None
-            self.notify("state", value="idle")
+            self.notify("state", value="idle", **spentnote.ending_fields(rep))
             self._drop_drafts()
             return rep
         if self._standing_rule(text, lang, rep) or self._recollection(text, lang, rep):
@@ -1994,8 +1994,8 @@ class LiveCommand(LiveMemory, RecipeRunner, ResultNavigation, ScreenNavigation, 
                 self.notify("action", line=public_action_line(a["line"]), status=a["status"],
                             description=a.get("description"), app=a.get("app"), step=a.get("step"), of=a.get("of"))
         if rep.error:
-            self.notify("error", message=rep.error)
-        self.notify("state", value="idle")
+            self.notify("error", message=rep.error, **ownplanner.reason_fields(rep.error, rep.lang))
+        self.notify("state", value="idle", **spentnote.ending_fields(rep))
         from .actiontiming import first_effective_start
         ran = [a for a in rep.actions if a["status"] == DONE and a["source"] != "memory"]
         if ran:
@@ -2079,7 +2079,7 @@ class LiveCommand(LiveMemory, RecipeRunner, ResultNavigation, ScreenNavigation, 
         self.activity.clear()
         self._release()
         self._drop_drafts()
-        self.notify("state", value="idle")
+        self.notify("state", value="idle", **spentnote.ending_fields(rep))
 
         return True
 

@@ -232,6 +232,11 @@ when both site entries have the same address.
   resolved target with a fresh accessibility read, stop the batch on failure and expire references.
   When pictures are disabled, live resolution still checks accessibility identity. Sampling can
   miss changes between frames and cannot guarantee that the screen stays still during execution.
+- When the window changed since a line was planned, `runtime/perception/meaning.py` reads it again and
+  runs the line where it still means the same. A window that also changes during that read is not read
+  a second time when `runtime/perception/inplace.py` finds, with a few questions to the app, the same
+  control in the same window and document, with the same name, state and frame and nothing over it. A
+  line with a risk, an erase or a doubt takes the second read.
 - `runtime/localcapture.py` binds a local capture to a snapshot's process and bundle id, requires
   the verified window number through `PictureScreen`, and lets `runtime/vision.py` recheck
   `is_current` after OCR or pointing. A changed focus, binding, window number or frame rejects
@@ -374,7 +379,10 @@ delivery attempt, even if the app has yet to report its effect.
 For a verified change in the same window, the next compatible action can skip the settle delay.
 It still needs a fresh target check. The fallback waits for a change and confirms it after a quiet
 interval, checking for stop between reads. Navigation, switches and dialogs require conservative
-checks. The planner still verifies completion.
+checks. The planner still verifies completion. After the last action of a reply, the read that saw the
+same window come to rest is the one the next turn is planned on, and after nothing but plain
+keys and clicks on a drawn surface the wait counts from the end of the last one, not of the reply
+(`runtime/replanwait.py`). Enter and space are not plain keys here: they press a control.
 
 `runtime/focus/` lets compatible actions in one local batch borrow the front for a pinned
 process and exact window. A borrow ends at batch exit, after 250 ms idle or after two seconds
@@ -750,7 +758,10 @@ selector nor a learned step can check the condition. While the task is on watch:
   an hour was named, because the time of day that ticks counts as no change.
 - What came and went is kept with its second, twelve texts at most (`runtime/sightings.py`), and told
   to the planner as a note, unless it sees only the names of controls. A text that only went for a moment
-  is no news, and what went is dropped before what appeared. Under it go the last values of the named
+  is no news. One that did so before and comes and goes again only flickers, as a read of a busy page misses some texts:
+  the model of the task looks at four such turns in a row and the fast one at the rest, until something new shows, the
+  task acts, it is told again what to do in the wait or 30 seconds pass with no look. A page that flickers all the time
+  so gets about four looks every half minute. What went is dropped before what appeared. Under it go the last values of the named
   figures that changed (`runtime/figures.py`), so a price that rose between two turns is told, and the
   seconds to the hour that the request names, by a clock that the screen itself shows
   (`runtime/deadline.py`). Nothing is read during the planner's own reply.
@@ -797,7 +808,10 @@ action line is told to the planner once, a run of `idle_rounds` rounds with no a
 request (a continuing task gets one fresh planning window after a stale target), and a line that fails or goes stale three times in a row counts as repetition. A task
 that ended without an answer is closed by one planner `answer` line saying what was done and what
 was not, with the language pack's unfinished wording as the fallback
-(`runtime/closing.py: close_report`).
+(`runtime/closing.py: close_report`). An answer whose own `done` was sent back is
+dropped when a later reply did more and the task ended well, unless the request asked to be told
+(`runtime/asking.py`). One from before the last step is kept, and the closing words of a long task
+take its place when the planner gives them.
 Planner turns with notes also get a bounded summary after two action receipts. It names
 the verbs and outcomes without arguments, paths or ids. A long task near its turn limit also
 gets a closing hint. Neither hint can authorize an action or prove completion. A task the
@@ -854,7 +868,11 @@ shorter than half the selected full screen, and controls projections still withh
 content. With a page open, or in a browser with none, only menu items with a shortcut are sent
 (`runtime/snapshot.py: Projection`), plus those the command names
 (`runtime/relevance/tokens.py: is_named`), which also stay listed once `runtime/briefing.py` leaves
-the menu bar out. Sent and dropped element counts use the selected view.
+the menu bar out; coming back to an app from another one or from a page lists it again. In a browser it leaves out the menus
+and the buttons and fields of its bar after the first two turns with a page in the whole request, since the planner has lines
+of its own to go to an address, back or to a tab. The button that loads the page again (`data/lang/*.yaml:
+fast.reload_controls`), a control that was not there at first, one with the keyboard and the open tabs stay, and everything is listed after a step that came to nothing, with a dialog or menu open, or on a turn that is told
+what to do in a wait. Sent and dropped element counts use the selected view.
 
 In `cloud_sees: content` (the default), a request carries the transcript, app and
 address, window title, elements, visible text, non-secret field values and prior action lines with

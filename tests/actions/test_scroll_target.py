@@ -3,7 +3,7 @@ from __future__ import annotations
 import pytest
 
 from runtime.axtree import Element
-from runtime.scroll_target import compute_scroll_zone
+from runtime.scroll_target import compute_scroll_zone, scroll_zone_in_front
 
 
 def web_element(frame: list[float] | None, *, in_web: bool = True,
@@ -75,3 +75,58 @@ def test_the_top_edge_never_leaves_less_than_two_fifths_of_the_window():
 ])
 def test_an_unusable_window_area_has_no_zone(area):
     assert compute_scroll_zone(area, [web_element([0.0, 50.0, 400.0, 300.0])]) is None
+
+
+class Tree:
+    """A window as nested nodes, which counts what is read of it."""
+
+    AS = None
+
+    def __init__(self, window: dict) -> None:
+        self.window = window
+        self.nodes_read = 0
+
+    def app_element(self, pid: int) -> dict:
+        return {"AXFocusedWindow": self.window, "AXMainWindow": self.window}
+
+    def pid_of(self, element: object) -> int:
+        return 7
+
+    def attr_raw(self, node: dict, name: str) -> object:
+        self.nodes_read += name == "AXRole"
+        return node.get(name)
+
+    def attrs(self, node: dict, names: tuple[str, ...]) -> dict:
+        return {name: node[name] for name in names if name in node}
+
+
+class FrontReader:
+    def __init__(self, tree: Tree) -> None:
+        self.ax = tree
+
+    def actual_front(self) -> dict:
+        return {"pid": 7}
+
+
+def node(role: str, frame: list[float], *children: dict) -> dict:
+    return {"AXRole": role, "AXFrame": frame, "AXChildren": list(children)}
+
+
+def test_the_zone_in_front_starts_at_the_page_and_reads_nothing_inside_it():
+    links = [node("AXLink", [0.0, 200.0 + place, 90.0, 20.0]) for place in range(250)]
+    page = node("AXWebArea", [0.0, -900.0, 1000.0, 5000.0], *links)
+    tree = Tree(node("AXWindow", [0.0, 30.0, 1000.0, 800.0], node("AXToolbar", [0.0, 30.0, 1000.0, 60.0]),
+                     node("AXScrollArea", [0.0, 90.0, 1000.0, 740.0], page)))
+
+    assert scroll_zone_in_front(FrontReader(tree)) == [0.0, 90.0, 1000.0, 740.0]
+    assert tree.nodes_read < 10
+
+
+def test_a_window_with_no_page_gets_the_default_margin():
+    tree = Tree(node("AXWindow", [100.0, 50.0, 800.0, 600.0], node("AXScrollArea", [100.0, 80.0, 200.0, 570.0])))
+
+    assert scroll_zone_in_front(FrontReader(tree)) == [100.0, 170.0, 800.0, 480.0]
+
+
+def test_no_window_in_front_gives_no_zone():
+    assert scroll_zone_in_front(FrontReader(Tree(None))) is None

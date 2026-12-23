@@ -105,7 +105,7 @@ activity:
          redactar, redactalo, redactala, anotá, anota, anotar, anotalo, anotala, apuntá, apunta,
          apuntar, apuntalo, apuntala, pegá, pega, pegar, pegalo, pegala, pegame, tipeá, tipea,
          tipear, guardá, guarda, guardar, guardalo, guardala, pasá, pasa, pasar, pasalo, pasala]
-  needs_planner: "Para esto necesito el planificador en la nube: es una tarea de varios pasos."
+  needs_planner: "Esta tarea lleva varios pasos y necesita un modelo. Conectá uno en Ajustes > Proveedores."
 # Fast path without a model (runtime/fast.py): verbs, connectors and closed-set targets.
 fast:
   topic_modifiers: ["ese", "esa", "aquel", "aquella", "este", "esta"]
@@ -118,6 +118,7 @@ fast:
     deslizador, deslizante, desplegable, menú contextual, tabla, texto enriquecido, tamaño
     de fuente, arrastrá, arrastra, arrastrar, reemplazá, reemplaza, reemplazar, hasta que
   ]
+  reload_controls: [volver a cargar, recargar]
   conjunctions: ["y", "y después", "después", "entonces", "y luego", "luego", "y entonces"]
   # Polite, discourse or ordering words before the request: they carry no action of their own.
   fillers: [listo, uy, ay, che, ahora, dale, por favor, porfa, eh, bueno, a ver, mirá, mira, "mirá si", "mira si",

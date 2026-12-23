@@ -6,7 +6,7 @@ import pytest
 
 from runtime.judge import questions
 from runtime.judge.schema import Evidence, JudgeError
-from runtime.judge.structured import MAXIMUM_REPLY_TOKENS, StructuredJudge
+from runtime.judge.structured import MAXIMUM_REPLY_TOKENS, MISSING_CHARACTERS, MISSING_KEY, StructuredJudge
 
 PICTURE = "data:image/png;base64,AAAA"
 
@@ -104,3 +104,25 @@ def test_a_malformed_reply_raises_a_judge_error(reply: str) -> None:
 
     with pytest.raises(JudgeError):
         StructuredJudge(complete, "model").decide(_questions(), Evidence(), 1.0)
+
+
+def test_what_is_missing_comes_back_on_one_short_line() -> None:
+    complete = FakeComplete(json.dumps({"task_done": 0.1, "task_done_missing": "the file\n is not  in Trash " * 20}))
+
+    answer = StructuredJudge(complete, "model").decide([questions.task_done()], Evidence(), 1.0)[0]
+
+    assert answer.probability == 0.1
+    assert answer.missing.startswith("the file is not in Trash") and len(answer.missing) <= MISSING_CHARACTERS
+
+
+@pytest.mark.parametrize("more", [{}, {"task_done_missing": None}, {"task_done_missing": ["a part"]}])
+def test_an_answer_that_does_not_say_what_is_missing_still_counts(more: dict[str, object]) -> None:
+    complete = FakeComplete(json.dumps({"task_done": 0.1, **more}))
+
+    answer = StructuredJudge(complete, "model").decide([questions.task_done()], Evidence(), 1.0)[0]
+
+    assert answer.probability == 0.1 and answer.missing == ""
+
+
+def test_the_question_of_the_end_names_the_key_that_is_read_for_what_is_missing() -> None:
+    assert MISSING_KEY.format(name="task_done") in questions.task_done().instructions

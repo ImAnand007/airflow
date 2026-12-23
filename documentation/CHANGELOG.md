@@ -7,6 +7,14 @@ All notable changes to Airflow are documented in this file. The format is based 
 
 ## [Unreleased]
 
+### Everyday speed (2026-12-23)
+
+- A scroll said by voice starts moving the page sooner: where to aim is found from the window's frame and the place
+  of its page, without reading what the page holds. On one Mac the action went from 390 to 930 ms down to 32 to 200 ms.
+- While Airflow steers, places or waits for something that moves, each look compares two pictures about 8 times faster.
+- A picture of the window that macOS holds back, because another program takes pictures the same way at the same time,
+  no longer stops a task for 30 seconds: after 2 seconds the task goes on with what the window says in text.
+
 ### Launch fixes (2026-12-22)
 
 Spreadsheets and documents:
@@ -63,6 +71,28 @@ What moves by itself (a video, a live map, a game):
 - A reply can wait for words: "as soon as the parcel is delivered, press sign" is prepared ahead, and the button is
   pressed as soon as a new text that says it shows, with no planner turn in between.
 
+How long a step takes:
+
+- On a page that never stops changing, a click, a text or a key goes out after one look at the window instead of two:
+  about a tenth of a second sooner, and most of a second on a page that is slow to read.
+- The next step after one that changed the window starts about a tenth of a second sooner, and up to a third of a second
+  sooner after a key or a click on a drawing.
+- The used letters of a word game, or of any keypad whose keys go off, no longer hold the next letter for up to 3 seconds.
+- From about half a second after a start, the first command and the first click on a point no longer wait for what they
+  need to load.
+What you are told at the end:
+
+- The answer the planner has ready is told when the quick check ends the task before the planner says done. It was left
+  out, and then nothing was said, or a second request that could not see the screen said it could not confirm it.
+- The quick check does not end a question, or a request to be told something, before there is an answer, as it did when
+  the page opened. Only the planner can end it with none.
+- An answer that came with a "done" the check sent back, such as "I do not see it", is not what you are told once more
+  work was done. An answer given before the last step ("read the last email and archive it") is told at the end, and a
+  long task that went on after one ends with words of its own when the planner gives them.
+- The check of the end is told what each step changed and what went away, also when a menu or a question asked first, so
+  what was deleted or closed can be told from what was never done. When it sends a task back it says which part it did
+  not see.
+
 Listening and speaking:
 
 - "Stop" is heard when it follows the wake phrase or the greeting, and "cancel" stops a task too.
@@ -114,8 +144,9 @@ Tasks:
 
 - The planner writes down on one screen what it needs on the next (`remember "..."`), and what a section said is kept when
   the task comes back to it: it no longer goes back and forth to look again.
-- A request that has to act in time, such as "if Ana declines, call Luis", is decided by the account's precise model on its
-  fast tier, while the fast model keeps watch for as long as nothing new shows. It is not given up after a few failed steps.
+- A request that has to act in time, such as "if Ana declines, call Luis", is decided by the account's balanced
+  model, or by the precise one with the Precision priority, while the fast model keeps watch for as long as nothing new
+  shows. It is not given up after a few failed steps.
 - A request that depends on something that has not happened yet, such as "if Ana declines, write to Juan" or "tell me
   when the download finishes", goes on until it happens instead of ending with "it has not happened". The planner says
   what it waits for with `wait "..."`, the screen is read on the Mac meanwhile, and the planner is asked as soon as more
@@ -140,6 +171,18 @@ Tasks:
 
 Planner and cost:
 
+- The spending limit per request also counts an API that reports tokens and no dollars, such as Claude, GPT-6 or Gemini
+  used from their own maker: until now it never stopped one of those. The monthly budget counts Claude and GPT-6 the same
+  way instead of pausing after the first call. A model whose price is not known is still counted as nothing per request.
+- A task that has to act in time costs less. Only the Precision priority uses the most expensive model of the account,
+  the fast tier (twice the price) is asked for only while the task is on watch or after a line that came too late, and
+  texts of a busy page that only flicker are soon left to the fast model.
+- The buttons and menus of a browser are told to the planner on its first two turns there in a request, and again after a
+  step that came to nothing, when the request names one of them or now and then in a long wait, instead of on every turn.
+  The one that loads the page again is always told.
+- What is the same in every turn of a task goes first and is read from the cache by the models that need to be told so.
+- A reply that is cut counts against the monthly budget for the models Airflow picks by itself on OpenRouter and Gemini,
+  and no longer blocks the budget on OpenRouter.
 - The balanced recommendation of OpenRouter and Vercel is GPT-6.2 Sol, and the menu offers Qwen4, Gemma 4, Mistral 5
   Flash, Hy4 Flash, Muse Ember 1.1, Gemini 4 Hydrogen and Claude Sonnet 5.6, measured over recorded turns.
 - A click of a model that gives places in thousandths of the picture (Mistral 5, Gemma 4, Step 3.7, Gemini 3.5 Flash
@@ -176,6 +219,28 @@ Another agent over MCP:
 
 Mac app and settings:
 
+- The settings say what is true: a single choice says when the model gets a picture (every turn, only when needed, never),
+  the privacy page follows the account (a server of this Mac gets nothing out, a subscription gets no picture), a month
+  without a budget reads "No limit", the model in use is named, and the Routines page says that saving a task by its
+  name is turned off.
+- The last page of the guide connects a model: OpenRouter with the browser, another account, or only on this Mac.
+- A request that needs a model with none connected says so with an **Open Providers** button, on the screen and in the
+  panel, instead of an internal message that went away in six seconds.
+- Every known error of the core is written in English for a person, as it was in Spanish, and the panel no longer says
+  "Done" of a request that failed. It says "Stopped after" with the model and the cost, also of a request that reached
+  its spending limit.
+- The guide and the settings name the pane where each macOS keeps the permission to read and use other apps. Since 27.3
+  it is "System & App Protection Override", and not the separate "Accessibility"; they say how to allow Airflow there and
+  why macOS warns.
+- Screen Recording is read by the app itself, so its row no longer waits for the core, and **Reopen Airflow** is offered
+  when macOS will apply a permission only then.
+- "Verify and use" does both for every provider with a key: it checks the key with a free request, puts the account to use
+  or asks for its model right away, and says first what is sent to that provider. It did so for three of fifteen. A
+  restricted key that may not list models is kept and used without that check.
+- A key saved in the app is read by the core without macOS asking for the login password.
+- The list of models of Together is read.
+- After a task the panel says how long it took, which cloud model did it and what it cost, as far as the provider tells
+  or its prices are known. It no longer says "without a model" after a cloud task that ended without an answer.
 - The privacy page lists your voice among what leaves the Mac while a live conversation is on.
 - The panel says how a command ended in the interface language.
 - Start and stop stay in reach while a model downloads, and Start is offered when a live conversation is

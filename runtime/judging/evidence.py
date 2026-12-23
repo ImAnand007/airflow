@@ -13,6 +13,7 @@ if TYPE_CHECKING:
     from ..snapshot import Snapshot
 
 RECENT_ACTIONS = 20
+RECENT_EFFECTS = 8          # the text sent is cut at a length, and the screen comes last
 
 
 @dataclass(frozen=True)
@@ -23,10 +24,14 @@ class EvidenceRequest:
 
 
 def evidence_for(request: EvidenceRequest) -> Evidence:
-    """The task, the recent action lines, the screen as text and its picture when there is one."""
+    """The task, what the recent action lines did, the screen as text and its picture when there is one.
+
+    What the planner says of its own work is left out: only what was read on the Mac is evidence.
+    """
     from ..planner import screen_text
 
-    executed = [_describe(action) for action in request.report.actions[-RECENT_ACTIONS:]]
+    actions = request.report.actions[-RECENT_ACTIONS:]
+    executed = [*map(_named, actions[:-RECENT_EFFECTS]), *map(_describe, actions[-RECENT_EFFECTS:])]
     text = "\n".join([
         f"Task: {request.report.transcript}",
         "Recent actions:",
@@ -39,7 +44,13 @@ def evidence_for(request: EvidenceRequest) -> Evidence:
 
 
 def _describe(action: dict) -> str:
-    """What one recorded action did, naming the element it acted on when the report has it."""
+    """What one recorded action did: the element it acted on and what it changed, when the report has them."""
+    effect = str(action.get("effect") or "")
+
+    return _named(action) + (f"; {effect}" if effect else "")
+
+
+def _named(action: dict) -> str:
     described = f'{action.get("line", "")} -> {action.get("status", "")}'
     if action.get("verb") in FILE_VERBS and action.get("detail"):
         return f'{described}: {action["detail"]}'     # read from the disk: no screen shows it

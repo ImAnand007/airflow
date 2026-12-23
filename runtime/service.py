@@ -14,7 +14,7 @@ from .listener_health import (
     activation_lost, refuse_activation, refuse_microphone, stop_activation)
 from .model_lifecycle import ModelLifecycle, ReleasableModel
 from .model_loading import _load_models_together
-from .relaunch import take_restart, wait_for_stopped_command
+from .relaunch import SecondChance, take_restart, wait_for_stopped_command
 from .transcriptmask import HIDDEN_TEXT, mask_transcript
 
 if TYPE_CHECKING:
@@ -126,10 +126,7 @@ class Service:
             self.lessons = None          # a consent that is gone also drops the store it built
             return
 
-        if self._is_secure_input():
-            return
-
-        failure = lessons.failure_of(report)
+        failure = None if self._is_secure_input() else lessons.failure_of(report)
         if failure is None:
             return
 
@@ -291,7 +288,7 @@ class Service:
                 if self._closed:
                     raise RuntimeError("the service is closed")
             try:
-                from . import addressing, announcing, axtree, captureprobe, mem
+                from . import addressing, announcing, axtree, captureprobe, mem, warmup
                 from .background import PidBridge
                 from .executor import Executor
                 from .guide import gate
@@ -347,6 +344,7 @@ class Service:
                 raise
             if not self.dry_run:
                 self.capture = captureprobe.start_watch(self.reader, self.default_lang, self._warn)
+                warmup.start(warmup.steps_for(self.live.router, self.lang))
 
     def _connect_planner(self, automatic: bool) -> Connection | None:
         from .intelligence.connection import configure
@@ -407,8 +405,7 @@ class Service:
             flag.clear()
 
     def run(self, source=None, once: bool = False) -> None:
-        """Listen on `source` (the microphone by default) until `stop()`. Blocks; `start()` runs
-        it on a thread."""
+        """Listen on `source` (the microphone by default) until `stop()`. Blocks; `start()` runs it on a thread."""
         with self._lock:
             if self._closed:
                 raise RuntimeError("the service is closed")
@@ -578,13 +575,14 @@ class Service:
             self._reset_stop()               # cleared before thread creation only: a later stop holds
 
             def target() -> None:
+                second_chance = SecondChance(self)
                 while True:
                     try:
                         self._listen(None, False)
                     except (ActivationUnavailable, MicrophoneUnavailable):
                         pass  # The refusal was already reported.
                     except Exception as error:  # noqa: BLE001
-                        self._emit("error", {"message": type(error).__name__})
+                        second_chance.take(error)
                     wait_for_stopped_command(self)
                     with self._lock:
                         if take_restart(self):

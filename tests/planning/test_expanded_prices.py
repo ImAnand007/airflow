@@ -60,20 +60,21 @@ def test_gemini_3_6_flash_changes_price_on_the_transition_date(
 
 @pytest.mark.parametrize(("provider", "model", "expected"), [
     ("openrouter", "openai/gpt-6.2-sol", 12.00),
+    ("openrouter", "openai/gpt-6.3-astra", 48.00),
     ("openrouter", "mistralai/mistral-5-flash:nitro", 0.81),
     ("vercel", "mistral/mistral-5-flash", 0.81),
     ("openrouter", "google/gemma-4-31b-it:nitro", 0.60),
     ("vercel", "alibaba/qwen4-max", 6.00),
     ("gemini", "gemini-4-hydrogen", 9.00),
-    ("openai", "gpt-6.2-sol", None),
+    ("openai", "gpt-6.2-sol", 12.00),
 ])
 def test_a_model_of_any_maker_has_the_price_of_the_gateway_that_serves_it(
-    provider: str, model: str, expected: float | None,
+    provider: str, model: str, expected: float,
 ) -> None:
     call = Call(provider=provider, model=model, prompt_tokens=1_000_000, completion_tokens=1_000_000,
                 usage_reported=True)
 
-    assert charge(call, BILLING_DATE) == (None if expected is None else pytest.approx(expected))
+    assert charge(call, BILLING_DATE) == pytest.approx(expected)
 
 
 def test_new_model_prefers_reported_cost_over_estimated_rates() -> None:

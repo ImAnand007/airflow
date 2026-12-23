@@ -30,6 +30,12 @@ enum ProviderDirectory {
         vendor.name == "compatible"
     }
 
+    /// Whether the page offers a vendor with a key. The catch-all needs an address this app has no field for, so it
+    /// shows only once the settings file holds one.
+    static func isOffered(_ vendor: Vendor) -> Bool {
+        !vendor.local && vendor.keyEnv != nil && (!isCompatible(vendor) || vendor.usable)
+    }
+
     private static let displayNames: [String: Phrase] = [
         "vercel": Phrase("Vercel", "Vercel"),
         "mistral": Phrase("Mistral", "Mistral"),

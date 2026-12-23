@@ -13,6 +13,9 @@ struct PanelResting: View {
             if let transcript = guide.status.transcript {
                 PanelLastCommand(guide: guide, transcript: transcript)
             }
+            if let error = guide.status.error, error.needsModel {
+                PanelNeedsModel(message: strings.coreMessage(error), strings: strings, open: guide.openProviders)
+            }
             if let settings = guide.status.settings {
                 rows(settings)
             }
@@ -44,6 +47,21 @@ struct PanelResting: View {
 
     private func select(_ field: WritableKeyPath<Changes, Bool?>, _ value: Bool) {
         Task { await guide.select(Changes(field, value)) }
+    }
+}
+
+/// The way out of a request that needed a model with none connected.
+private struct PanelNeedsModel: View {
+    let message: String
+    let strings: Strings
+    let open: () -> Void
+
+    var body: some View {
+        PanelCard {
+            FlowText(message, size: PanelDesign.warningSize, lineHeight: PanelDesign.warningLineHeight)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Button(strings.openProviders, action: open).buttonStyle(SoftButton(height: PanelDesign.rowButton))
+        }
     }
 }
 

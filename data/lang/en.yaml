@@ -83,7 +83,7 @@ activity:
   lookups: [find, finds, finding, search, searches, searching, look, looking, read, reads, reading,
             copy, copies, copying, google]
   puts: [write, type, paste, put, save, add, enter, note]
-  needs_planner: "This needs the cloud planner: it is a task of several steps."
+  needs_planner: "This task takes several steps and needs a model. Connect one in Settings > Providers."
 # Fast path without a model (runtime/fast.py): verbs, connectors and closed-set targets.
 fast:
   topic_modifiers: ["that", "this"]
@@ -95,6 +95,7 @@ fast:
     slider, dropdown, drop down, context menu, table, rich text, font size, drag, replace,
     until
   ]
+  reload_controls: [reload, refresh]
   conjunctions: ["and", "and then", "then"]
   # Polite, discourse or ordering words before the request: they carry no action of their own.
   fillers: [just, alright, "okay so", "ok so", oops, hey, please, uh, um, ok, okay, "come on", "go ahead",

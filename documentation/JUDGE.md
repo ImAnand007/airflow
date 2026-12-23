@@ -59,12 +59,18 @@ a relaunch (`runtime/judging/desk.py`).
 
 - **Completion check** (`runtime/judging/completion.py`): when the planner declares `done` and no
   visible goal can verify it, the judge is asked whether the task is finished; below the threshold
-  the task gets another turn with a note that the screen does not show it completed.
+  the task gets another turn with a note that the screen does not show it completed, and with the part
+  that the judge named as not done when it named one (`task_done_missing`, one line of 160 characters
+  at most).
 - **Early completion** (`runtime/judging/early.py`): after a round that acted, the question runs on
-  its own thread while the planner works on the next round; a yes ends the task early. When the
-  planner's reply is only `done`, the completion check uses this answer, waiting for it if it is
-  still in flight, instead of asking again. It asks a new question when an action ran since, when
-  the screen read or its picture is another one, or when the early question failed or ran late.
+  its own thread while the planner works on the next round; a yes ends the task early. An answer
+  that opens the planner's reply is told first, and the check is waited for when it is still in
+  flight. A request to be told something, or a question, that has no answer yet is not ended before
+  one, unless the planner itself says `done` (`runtime/asking.py`). A question that only says what to
+  open, search or play is not waited for. When the planner's reply is only
+  `done`, the completion check uses this answer, waiting for it if it is still in flight, instead of
+  asking again. It asks a new question when an action ran since, when the screen read or its picture
+  is another one, or when the early question failed or ran late.
 - **Outcome** (`runtime/outcome.py`): a search the rules resolved opens its page at once, and in
   parallel the judge is asked whether the request wants more than the page; at or above the
   threshold the request continues as a cloud task.
@@ -72,9 +78,14 @@ a relaunch (`runtime/judging/desk.py`).
   on only when the judge says it was spoken to the agent.
 
 Evidence is the request, up to 20 recent action lines, the rendered screen and the turn's picture
-when there is one, fenced as untrusted data (`data/prompts/judge.txt`). `outcome` and `addressed` get
-only what was said. See [PRIVACY.md](PRIVACY.md#what-can-leave-and-when) for where it goes. The judge
-cost is kept in the session report as `judge_calls`, `judge_ms` and `judge_fallbacks`.
+when there is one, fenced as untrusted data (`data/prompts/judge.txt`). Each of the last eight lines
+says what it changed as read on the Mac: what is no longer shown, what it brought up, or that
+nothing changed (`runtime/progress/receipts.py`). A menu, a sheet or a dialog that opens only
+covers the window: once it closes, the window is compared with how it was before. What the
+planner answers is never part of it.
+`outcome` and `addressed` get only what was said. See
+[PRIVACY.md](PRIVACY.md#what-can-leave-and-when) for where it goes. The judge cost is kept in the
+session report as `judge_calls`, `judge_ms` and `judge_fallbacks`.
 
 ## Not verified live
 

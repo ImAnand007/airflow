@@ -17,6 +17,7 @@ from .meaning import READ_ERRORS
 from .schema import Region
 
 if TYPE_CHECKING:
+    from .inplace import PlaceCheck
     from .watch import Watch
 
 CLICKS = frozenset({"press", "open", "menu"})
@@ -37,6 +38,7 @@ class Repaint:
     is_uncovered: Callable[[Element, Snapshot], bool] | None = None
     is_open_point: Callable[[Action, Snapshot, list[float] | None], bool] | None = None
     has_come: Callable[[], bool] | None = None      # whether the line waited for its place to change, and it did
+    is_in_place: PlaceCheck | None = None           # whether what a line acts on is right now as a read has it
 
     def is_open_to(self, action: Action, snapshot: Snapshot, origin: list[float] | None) -> bool:
         """Whether a line on a point has no risk and lands on what the planner was shown there."""

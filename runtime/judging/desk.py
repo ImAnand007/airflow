@@ -52,7 +52,7 @@ class Desk:
         """Whether a declared done needs another planner turn."""
         is_sent_back = should_replan(completion, self.judge())
         if is_sent_back:
-            completion.evidence.report.is_answer_unchecked = True
+            completion.evidence.report.send_back()
 
         return is_sent_back
 

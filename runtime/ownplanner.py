@@ -7,6 +7,7 @@ from .fast import BRAIN, READY, Step, config
 from .routing import Target, activity_like, activity_message
 
 NEEDS_PLANNER = "this goal needs a planner"
+NEEDS_MODEL = "needs_model"
 DEFAULT_TASK_ROUNDS = 16
 DEFAULT_LONGEST_STEP_IN_WORDS = 8
 
@@ -85,6 +86,14 @@ def run_or_refuse(live: object, step: Clause, lang: str, started: float, done: l
     live.brain_reports.append(report)
 
     return ""
+
+
+def reason_fields(message: str, lang: str) -> dict[str, str]:
+    """What tells a client that a request ended because no model is connected, nothing for another error."""
+    if message not in (NEEDS_PLANNER, activity_message(lang)):
+        return {}
+
+    return {"reason": NEEDS_MODEL}
 
 
 def _can_run(live: object, step: Clause) -> bool:

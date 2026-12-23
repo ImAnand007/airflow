@@ -37,7 +37,7 @@ from .safety import ActionPolicy, Consent, DenyAll, Risk, StopFlag, action_finge
 from .safety import question as risk_question
 from .pageedge import FrontPage, scroll_page
 from .scroll import Scroller
-from .scroll_target import compute_scroll_zone
+from .scroll_target import compute_scroll_zone, scroll_zone_in_front
 from .selectitem import is_list_item, select_icon
 from .window_action import move_window
 
@@ -2004,13 +2004,11 @@ class Executor(CursorActions):
         of the window in front: the page when there is one, else the middle of the window."""
         if self.dry_run:
             return
-        if snap is None:
-            try:
-                snap = axtree.capture(self.reader, menus=False, max_nodes=300, budget_s=0.3)
-            except Exception:  # noqa: BLE001
-                return
-        area = self._window_frame(snap)
-        zone = compute_scroll_zone(area, snap.elements)
+        try:
+            zone = (scroll_zone_in_front(self.reader) if snap is None
+                    else compute_scroll_zone(self._window_frame(snap), snap.elements))
+        except Exception:  # noqa: BLE001
+            return
         if zone is None:
             return
         x, y = self._pointer_input().pointer_position()
