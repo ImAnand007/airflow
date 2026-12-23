@@ -43,7 +43,7 @@ def test_an_active_rescue_ends_the_task_when_the_readback_is_unverified() -> Non
 
 
 def test_a_loop_found_while_running_the_lines_still_reaches_the_rescue() -> None:
-    session = Replay([["Counter: 11"]] * 8, ["press #1"] * 8, Worker(fails=True))
+    session = Replay([["Counter: 11"]] * 24, ["press #1"] * 24, Worker(fails=True))
 
     report = session.handle("Press add until the counter says 12", "en")
 

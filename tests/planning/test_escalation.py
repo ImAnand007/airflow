@@ -283,3 +283,10 @@ def test_restoring_puts_the_planner_back_on_its_own_model():
 
     assert bodies[-1]["model"] == brain.model
     assert brain.last.model == brain.model
+
+
+def test_a_request_that_has_to_act_in_time_is_not_given_up_after_a_few_rounds() -> None:
+    patient = Escalation.for_request(Planner([]), "if Ana declines, call Luis", "en")
+
+    assert patient.round_limit == rescue_rounds(is_live=True) > rescue_rounds()
+    assert Escalation.for_request(Planner([]), "open the settings", "en").round_limit == rescue_rounds()

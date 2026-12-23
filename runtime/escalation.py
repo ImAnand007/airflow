@@ -3,6 +3,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Protocol
 
 from . import environment
+from .awaited import is_live
 from .intelligence.catalog import read_catalog, recommended_model
 from .planner import PROVIDERS
 from .progress.tracker import STUCK
@@ -22,13 +23,17 @@ INEFFECTIVE_STEPS = 2
 # A rescue is a bounded attempt, not the task's new model: a task that stays stuck past these rounds
 # ends there instead of paying for the stronger model for the rest of its turns.
 RESCUE_ROUNDS = 2
+# A task that has to act in time has a stronger model already, and there is no second try once it is given up.
+LIVE_RESCUE_ROUNDS = 8
 
 
-def rescue_rounds() -> int:
-    """How many rounds the stuck-task rescue may run (data/fast.yaml: escalation.rounds)."""
+def rescue_rounds(is_live: bool = False) -> int:
+    """How many rounds the stuck-task rescue may run (data/fast.yaml: escalation.rounds, escalation.live_rounds)."""
     from .fast import config
 
-    return int((config().get("escalation") or {}).get("rounds") or RESCUE_ROUNDS)
+    limits = config().get("escalation") or {}
+
+    return int(limits.get("live_rounds") or LIVE_RESCUE_ROUNDS) if is_live else int(limits.get("rounds") or RESCUE_ROUNDS)
 
 
 class Escalatable(Protocol):
@@ -81,6 +86,11 @@ class Escalation:
         self.is_active = False
         self.rounds_run = 0
         self._seeks_new_places = False
+
+    @classmethod
+    def for_request(cls, brain: Escalatable, request: str, language: str) -> Escalation | None:
+        """The rescue of a request, longer when it has to act in time; None for a planner that cannot be moved."""
+        return cls(brain, rescue_rounds(is_live(request, language))) if can_escalate(brain) else None
 
     def advance(self, progress: Progress) -> bool:
         """Decide the rescue for this round: enter it, keep it going, hand the task back or give up.

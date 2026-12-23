@@ -305,6 +305,7 @@ busy_wait_s: 3.0
 # without one it hands the task back instead of ending it.
 escalation:
   rounds: 2
+  live_rounds: 8        # for a request that has to act in time: giving up early is losing it
 # Long tasks extend the turn count and, with it, the picture allowance (one picture per turn).
 # `pictures` is the least number of pictures a task may take, however few turns it has. `rounds` is
 # also bounded by `longest_s`: at the fastest a round may go (one a second) the time ceiling allows

@@ -86,13 +86,13 @@ class Routing:
 
         is_activity = self._is_activity(request)
 
+        if live := self._live_model(request):          # as strong as a rescue at least, and quicker
+            return self._clear_complex_route(request, Route(LIVE_ROUTE, live, reasoning=self.policy.reasoning, tier=tier))
+
         if recovery and self.policy.allow_recovery:
             recovery_route = self._recovery_route(request, recovery, tier, is_activity)
             if recovery_route is not None:
                 return self._clear_complex_route(request, recovery_route)
-
-        if live := self._live_model(request):
-            return self._clear_complex_route(request, Route(LIVE_ROUTE, live, reasoning=self.policy.reasoning, tier=tier))
 
         if request.picture:
             return self._clear_complex_route(request, self._picture_route(tier, is_activity))

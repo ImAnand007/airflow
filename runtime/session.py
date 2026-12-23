@@ -16,7 +16,7 @@ from .actions import TREE_CHANGING
 from .answerrequest import AnswerRequest
 from .chain import already_held, ends_for_closed_window, repeat_key
 from .closing import Closing, close_report, is_written_ahead, nothing_came, record_failure
-from .escalation import Escalation, can_escalate
+from .escalation import Escalation
 from .executor import DONE, REFUSED, STALE, STOPPED, Executor
 from .incremental.adapter import NativeOcrCache
 from .intelligence.catalog import FAST, THINKING
@@ -164,7 +164,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
         watch = onwatch.Watch(budget, progress if budget.automatic or max_rounds is None else None)
         other_side = otherside.OtherSide(self.reader, self.ex.stop.is_set, budget, pictures, self._window_only,
                                          watch=watch)
-        escalation = Escalation(self.brain) if progress is not None and can_escalate(self.brain) else None
+        escalation = Escalation.for_request(self.brain, transcript, lang) if progress is not None else None
         declare_done = lambda early=None: self.judging.complete(
             Completion(progress, EvidenceRequest(rep, snap, picture), automatic, early))
         ends, rounds, reply = TaskEnds(declare_done, watch), 0, None

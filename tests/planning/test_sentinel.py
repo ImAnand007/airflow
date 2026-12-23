@@ -85,3 +85,10 @@ def test_an_activity_on_what_moves_keeps_the_model_that_answers_first_unless_it_
 
 def test_the_choice_of_the_person_wins_for_a_live_request(tmp_path: Path) -> None:
     assert model_of(tmp_path, request(), Policy(primary="key", profile="fast")) != recommended("key", "precise")
+
+
+def test_a_rescue_does_not_put_a_weaker_model_on_a_request_that_has_to_act_in_time(tmp_path: Path) -> None:
+    balanced, precise = recommended("key", "balanced") or "", recommended("key", "precise")
+    routing = Routing(Policy(primary="key"), tmp_path / "usage", recommended("key", "fast") or "")
+
+    assert routing.choose(request(), balanced, THINKING).model == precise
