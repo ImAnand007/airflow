@@ -8,6 +8,7 @@ SMALLEST_CELL_IN_PIXELS = 5.0
 LEAST_OPEN_SHARE = 0.03              # of a line across the space: less is its side, as a full row has some gap
 LEAST_SHARE_ON_THE_GRID = 0.9        # of the edges that are drawn
 MOST_CHANGES_TRIED = 5
+MOST_SHARE_CHANGED = 0.5             # of the window, between two looks
 LOOKS_FOR_A_GRID = 4
 LOOKS_BEFORE_READ_ANEW = 5           # in a row that fit no pile that was expected: a row that goes takes some
 LOOKS_KEPT_UNREAD = 8

@@ -3,9 +3,11 @@ from __future__ import annotations
 import numpy
 import pytest
 
+from runtime.placing.grid import grids_in
 from runtime.placing.reader import Reader
 from runtime.placing.schema import Scene
 from runtime.steering.eyes import Eyes
+from runtime.steering.schema import Look
 from tests.placing.worlds import FRAME, Kind, Stack
 from tests.steering.worlds import Crawler, Screen
 from tests.steering.worlds import Kind as Crawling
@@ -64,3 +66,22 @@ def test_the_shadow_on_the_pile_is_not_taken_for_a_part_of_it_right_under_the_th
             seen.append(numpy.array_equal(reader.read(look).pile, world.pile))
 
     assert len(seen) > 10 and all(seen)
+
+
+def test_a_window_that_shows_another_scene_is_not_searched_for_a_grid() -> None:
+    world = Stack(Kind(), 1)
+    eyes = Eyes(Screen(world), 42, FRAME, world.clock)
+    before = eyes.look()
+    world.clock.pump(0.3)
+    now = eyes.look()
+    another = Look(before.at, 255 - before.colors)
+
+    assert grids_in([before, now], eyes.box_of(FRAME))
+    assert grids_in([another, now], eyes.box_of(FRAME)) == []
+
+
+def test_a_part_of_the_window_with_nothing_in_it_has_no_grid() -> None:
+    world = Stack(Kind(), 1)
+    look = Eyes(Screen(world), 42, FRAME, world.clock).look()
+
+    assert grids_in([look, look], (0.0, 0.0, 0.0, 0.0)) == []
