@@ -49,7 +49,7 @@ from .guide import gate
 from .historyclear import clear_learnt
 from . import addressing, announcing, canvasedit, contextanswer, longtask, orientation
 from . import browserread, localdraft, look, marks, me, negation, outcome, plancontext, proper, recent, surface, surfacewords
-from . import frontsearch, ownplanner, quantity, references, screenwords, writtenhere
+from . import frontsearch, ownlink, ownplanner, quantity, references, screenwords, writtenhere
 from . import routines, statusflags, target as command_target, targetwindow
 from .voice_preparation import VoicePreparation
 from .world import voice as world_voice
@@ -1575,6 +1575,7 @@ class LiveCommand(LiveMemory, RecipeRunner, ResultNavigation, ScreenNavigation, 
             return
 
         steps = self.router.parse(text, lang, final=False, quiet_ms=quiet_ms, site=self.site)
+        steps = ownlink.stay_on_page(steps, lang, self.pre_snap)
         partial = localdraft.PartialTranscript(steps, text, lang, fresh, self.prev)
         if not self._plans_whole(steps, text, lang):
             self._fire(steps, lang, quiet_ms >= config().get("soft_close_ms", 160),
@@ -1917,6 +1918,7 @@ class LiveCommand(LiveMemory, RecipeRunner, ResultNavigation, ScreenNavigation, 
         steps = [Step(0, "answer", BRAIN, None, text)] if protected or context \
             else again if again is not None else self.router.parse(text, lang, final=True, site=self.site)
 
+        steps = steps if self.fired else ownlink.stay_on_page(steps, lang, self.pre_snap)
         feedback = len(steps) == 1 and steps[0].intent == "recipe" and "@forget" in steps[0].recipe
         local_condition = (held.holds and not held.is_dangerous and not self.fired and self.cloud is None
             and len(steps) == 1 and steps[0].intent == "goal" and steps[0].text == text
