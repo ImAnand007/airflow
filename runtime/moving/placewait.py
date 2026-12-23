@@ -8,6 +8,7 @@ import numpy
 
 from ..perception.capture import picture_of
 from ..perception.schema import Region, View
+from ..steering.eyes import CAPTURE_ERRORS
 from .already import has_passed, heading_to, since_the_picture, turned_to
 from .change import Change
 from .enums import Ending
@@ -151,8 +152,11 @@ def _within(middle: float, half: int, first: float, length: float) -> tuple[floa
 
 def _looks_at(scene: Scene, part: Region) -> Callable[[], ndarray | None]:
     def look() -> ndarray | None:
-        captured = scene.screen.capture_part(scene.view.number, part)
-        picture = picture_of(captured, part) if captured is not None else None
+        try:
+            captured = scene.screen.capture_part(scene.view.number, part)
+            picture = picture_of(captured, part) if captured is not None else None
+        except CAPTURE_ERRORS:
+            return None
 
         return numpy.asarray(picture.convert("RGB"), dtype=numpy.int16) if picture is not None else None
 

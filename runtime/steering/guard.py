@@ -1,12 +1,12 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-from concurrent.futures import Future
+from concurrent.futures import Future, wait
 from contextvars import copy_context
 from threading import Thread
 
 from .enums import Outcome
-from .limits import LONGEST_ASKING_IN_SECONDS, WINDOW_ASKED_EVERY_IN_SECONDS
+from .limits import LONGEST_ASKING_IN_SECONDS, STOP_ASKED_EVERY_IN_SECONDS, WINDOW_ASKED_EVERY_IN_SECONDS
 
 
 class Guard:
@@ -31,7 +31,11 @@ class Guard:
         waited = self._clock() - self._asked_at
         if not self._answer.done() and waited < LONGEST_ASKING_IN_SECONDS:
             return None
-        if not self._answer.result():
+        while not self._answer.done():
+            if self._stopped():
+                return Outcome.STOPPED
+            wait((self._answer,), STOP_ASKED_EVERY_IN_SECONDS)
+        if self._answer.exception() is not None or not self._answer.result():
             return Outcome.LOST
         if waited >= WINDOW_ASKED_EVERY_IN_SECONDS:
             self._ask()
@@ -45,5 +49,5 @@ class Guard:
     def _find_out(self, answer: Future[bool]) -> None:
         try:
             answer.set_result(self._is_same_window())
-        except Exception as error:  # noqa: BLE001 - it is raised where the answer is taken
+        except Exception as error:  # noqa: BLE001 - a window that cannot be asked about counts as lost
             answer.set_exception(error)

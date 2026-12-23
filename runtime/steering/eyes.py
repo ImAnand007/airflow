@@ -15,6 +15,9 @@ if TYPE_CHECKING:
     from ..picturescreen import PictureScreen
 
 
+CAPTURE_ERRORS = (AttributeError, OSError, RuntimeError, TypeError, ValueError)     # a window that goes away while it is drawn
+
+
 @dataclass(frozen=True)
 class Eyes:
     screen: PictureScreen
@@ -30,12 +33,14 @@ class Eyes:
     def look(self) -> Look | None:
         """The window as it is now, or None when it cannot be captured."""
         began = self.clock()
-        captured = self.screen.capture_part(self.number, self.frame)
-        taken = self.clock()
-        if captured is None:
+        try:
+            captured = self.screen.capture_part(self.number, self.frame)
+            taken = self.clock()
+            picture = (captured.pixels.pointer_fitted_picture(captured.image, list(self.frame), self.size)
+                       if captured is not None else None)
+        except CAPTURE_ERRORS:
             return None
 
-        picture = captured.pixels.pointer_fitted_picture(captured.image, list(self.frame), self.size)
         if picture is None:
             return None
 

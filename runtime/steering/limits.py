@@ -10,6 +10,7 @@ LONGEST_KEPT_IN_SECONDS = 6.0        # on its own after the last point, while th
 LONGEST_UNSEEN_IN_SECONDS = 0.4      # and it is looked for again
 WINDOW_ASKED_EVERY_IN_SECONDS = 0.3
 LONGEST_ASKING_IN_SECONDS = 0.5
+STOP_ASKED_EVERY_IN_SECONDS = 0.02  # while the window is slow to say whether it is still in front
 LONGEST_AHEAD_IN_SECONDS = 0.2       # a key due sooner is waited for with no other look, which may take too long
 LATEST_KEY_IN_WIDTHS = 0.5           # a key later than this turns it somewhere else: the way is planned again
 MOST_LOOKS_MISSED = 3
