@@ -16,6 +16,7 @@ NON_EFFECT_VERBS = frozenset({
     "look",
     "answer",
     "long",
+    "list_folder",
 })
 EFFECT_VERBS = frozenset(VERBS) - NON_EFFECT_VERBS
 

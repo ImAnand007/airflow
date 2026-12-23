@@ -178,6 +178,11 @@ would need in order to act in it:
   first 40 with a shortcut), and always the items the request names. In a browser that can be the title of a
   visited page in its history menu, when the request says the words of that title; the other visited titles
   stay out;
+- when the request may be about files, or the app that shows files is in front, the path of the file
+  or folder that the window in front shows;
+- when the planner asks for it with `list_folder`, the names, sizes and dates of up to 200 files and
+  folders of one of your folders, never what is in a file, and the path that a file has after it was
+  renamed, moved, copied or put in the trash;
 - when the planner asks for it with `read`, up to 12,000 characters of the page's text, as a note
   for that request.
 
@@ -219,7 +224,8 @@ and marked with rulers and a faint grid; it is not blurred or redacted inside. I
 provider as the rest of the request, and the allowance is one picture per turn, shared with sight
 drafts, up to 16 per request or a long task's own turn count. When that window moves by itself, such as a
 video or a game, the picture has under it one or two smaller ones of the same window and document, taken up to
-3 seconds before. The exact app, window and document are
+3 seconds before. When the planner asks to see a part of it larger, that part of the same capture goes under it with
+all its pixels. The exact app, window and document are
 verified, and a picture is checked again against a fresh read before it is sent. With
 `cloud_sees: controls` no planner receives a picture.
 

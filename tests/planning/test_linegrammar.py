@@ -17,9 +17,11 @@ LINES = (
     'key enter on button "Save"', "scroll down", "scroll down x12", "scroll #9", "drag #1 #2", "drag #1 -30 +4", "drag #1 5 6 70 80",
     "back", "forward", "tab new", "window left", "select all", 'select_text "words"', 'select_text #2 "words"',
     "copy", "copy #4", 'copy "words"', "copy_page", "paste", "paste #4", 'save "~/Documents/a.txt"', "focus #8",
-    'run "skill" "value" "other"', 'again "a" "b" "c" "d"', "read", "look", "wait", 'wait "it ends"', "wait 0.8", "wait 12",
+    'run "skill" "value" "other"', 'again "a" "b" "c" "d"', "read", "look", "wait", "look #3", "look #3 40 7", "look #3 40 7 90 80", 'wait "it ends"', "wait 0.8", "wait 12",
     "wait #3 350 729", 'wait words "parcel" "is delivered"', 'wait gone "Loading"', 'wait enabled "Send"',
     "steer #3 350 729", "steer #3 350 729 40 7", "place #3 350 1", "aim #3 350 700 410 120", "place #3 350 1 410 0",
+    'rename "~/a.txt" "b.txt"', 'move_file "~/a.txt" "~/Desktop"', 'copy_file "~/a.txt" "~/Desktop"',
+    'make_folder "~/Trips"', 'trash "~/a.txt"', 'list_folder "~/Downloads"',
     'remember "left is open"', "long", "done", "erase",
     'answer "Listo."', 'draw circle #3 "1"', 'draw arrow #3 4 5 "aquí"', "draw box #3", 'note "x"', 'note #2 "x"',
 )

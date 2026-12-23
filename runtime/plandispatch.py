@@ -8,6 +8,7 @@ from typing import Protocol
 from . import look as looking
 from .actions import Action
 from .axtree import Snapshot
+from .closer import points
 from .conversation import Conversation
 from .look import Picture
 from .progress.traversal import Traversal
@@ -50,9 +51,9 @@ def open_plan(call: PlanCall) -> tuple[Iterator[Action], list[Action] | None]:
 
     picture = call.picture
     if picture is not None and call.short_prompt:
-        return iter(_sight_plan(call, picture, call.short_prompt)), call.pending_plan
+        return iter(points.in_the_window(_sight_plan(call, picture, call.short_prompt), picture)), call.pending_plan
 
-    return iter(_ordinary_plan(call)), call.pending_plan
+    return iter(points.in_the_window(_ordinary_plan(call), picture)), call.pending_plan
 
 
 def _sight_plan(call: PlanCall, picture: Picture, short_prompt: str) -> Iterator[Action]:

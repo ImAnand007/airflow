@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import Protocol
 
-from .base import (Apps, Audio, Browser, Clipboard, Guards, Input, Permissions, Pixels,
+from .base import (Apps, Audio, Browser, Clipboard, Files, Guards, Input, Permissions, Pixels,
                    ScreenReader, Secrets, Voice)
 
 
@@ -40,6 +40,11 @@ class Host(Protocol):
     @property
     def clipboard(self) -> Clipboard:
         """The system clipboard as plain text."""
+        ...
+
+    @property
+    def files(self) -> Files:
+        """The person's files and folders, by path."""
         ...
 
     @property

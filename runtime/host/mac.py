@@ -9,10 +9,11 @@ from typing import Any
 
 from . import pointer
 from .apps import MacApps
-from .base import (Apps, Audio, Browser, Clipboard, Guards, Input, Permissions, Pixels,
+from .base import (Apps, Audio, Browser, Clipboard, Files, Guards, Input, Permissions, Pixels,
                    ScreenReader, Secrets, Voice)
 from .clipboard import MacClipboard
 from .levels import UI_LEVEL
+from .macfiles import MacFiles
 from .speech import MacVoice
 
 PANEL_FIELD_IDENTIFIERS = {"name": "saveAsNameTextField", "go_to_folder": "PathTextField", "chooser": "open-panel"}
@@ -274,6 +275,7 @@ class MacHost:
         self.guards: Guards = _MacGuards()
         self.pixels: Pixels = _MacPixels()
         self.clipboard: Clipboard = MacClipboard()
+        self.files: Files = MacFiles()
         self.permissions: Permissions = _MacPermissions()
         self.secrets: Secrets = _MacSecrets()
         self.audio: Audio = _MacAudio()

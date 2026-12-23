@@ -57,7 +57,7 @@ class Binding:
 
             queue.extend((child, (*path, index)) for index, child in enumerate(node.get("children", [])))
 
-        return cls(window, file=openfile.file_of(accessibility, window))
+        return cls(window, file=openfile.file_of(accessibility, window) or openfile.folder_shown(tree))
 
     @classmethod
     def _capture_page(cls, window: object, node: Node, path: tuple[int, ...],
