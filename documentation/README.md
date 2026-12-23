@@ -13,6 +13,8 @@ router without downloading models or granting microphone access, start with the
 | Run the menu bar app against a checkout | [Local app](LOCAL_APP.md) and [macOS client](../clients/macos/README.md) |
 | Find examples of spoken commands | [Use cases](USE_CASES.md) |
 | Choose an account and a model, and see what they cost | [Accounts and usage](INTELLIGENCE.md) |
+| Start a spoken conversation | [Live conversation](CONVERSATION.md) |
+| Try experimental Gemini text planning | [Live planning](LIVE_PLANNING.md) |
 | Let another agent drive Airflow | [MCP](MCP.md) |
 | Understand data flows and permissions | [Privacy](PRIVACY.md) and [security](SECURITY.md) |
 | Choose local models and understand memory limits | [Memory policy](MEMORY.md) and [lessons](LESSONS.md) |
@@ -30,6 +32,9 @@ Start with [contributing](CONTRIBUTING.md), the [engineering standard](CODE.md) 
 - Check the [roadmap](ROADMAP.md), [known issues](BUGS.md) and [deferred work](LATER.md).
 
 ## Verify a change
+
+Read local logs with the [debug log reader](DEBUG.md) and see how Airflow checks results
+with the [judge](JUDGE.md).
 
 The [benchmark guide](BENCHMARKS.md) starts with the results measured for the launch, every pass of
 them, and then helps to choose a workload. The [offline challenges](CHALLENGES.md) exercise commands
