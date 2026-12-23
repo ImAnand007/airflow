@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from dataclasses import replace
+
 from ..actions import Action
 from ..binding import Binding
 from ..snapshot import Element, Snapshot
@@ -49,7 +51,7 @@ class Identities:
     def action(self, action: Action, snapshot: Snapshot | None) -> int:
         """Identify an attempted operation without storing its text or transient element IDs."""
         if snapshot is None or action.target is None:
-            return hash(action.line())
+            return hash(replace(action, times=1).line())
 
         return hash((
             action.verb, self._target(snapshot, action.target), self._target(snapshot, action.target2),

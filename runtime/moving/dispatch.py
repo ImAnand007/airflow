@@ -5,6 +5,7 @@ from typing import Protocol
 
 from .. import keys
 from ..actions import Action
+from ..repeated import Reader, run_times
 from ..result import DONE, FAILED, STALE, STOPPED, TIMED, Result
 from ..snapshot import Snapshot
 from .rules import KEYS_SENT_HERE, place_of
@@ -23,6 +24,7 @@ class Moment(Protocol):
 
 
 class Host(Protocol):
+    reader: Reader
     point_origin: list[float] | None
 
     def focus_acting(self) -> AbstractContextManager[object]: ...
@@ -52,11 +54,10 @@ def send(host: Host, action: Action, snapshot: Snapshot, moment: Moment) -> Resu
 
 def _send_key(host: Host, action: Action) -> Result:
     try:
-        was_sent = host._press(action.text or "")
+        return run_times(host.reader, action, lambda: Result(
+            DONE if host._press(action.text or "") else STOPPED, action.line(), fallback=TIMED))
     except keys.KeyError_ as error:
         return Result(FAILED, action.line(), str(error))
-
-    return Result(DONE if was_sent else STOPPED, action.line(), fallback=TIMED)
 
 
 def _send_click(host: Host, action: Action, snapshot: Snapshot) -> Result:

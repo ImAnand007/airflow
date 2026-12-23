@@ -41,6 +41,15 @@ def test_a_key_of_a_series_is_sent_with_nothing_read() -> None:
     assert (result.status, result.fallback, hands.pressed) == (DONE, TIMED, ["down"])
 
 
+def test_a_key_of_a_series_is_sent_as_many_times_as_it_says() -> None:
+    hands = Hands()
+    hands.reader.pump = lambda seconds: None
+
+    result = hands.run(parse_line("key left x3"), page(), "en", moment=Moment())
+
+    assert (result.status, result.action, hands.pressed) == (DONE, "key left x3", ["left"] * 3)
+
+
 def test_a_click_of_a_series_lands_on_the_point_of_the_picture() -> None:
     hands = Hands()
     hands.point_origin = [0.0, 100.0, 1324.0, 768.0]

@@ -13,8 +13,8 @@ FRAMED = compiled(reply_grammar(FRAME))
 LINES = (
     'open_app "Notes"', 'open_url "https://example.com"', 'open_url "https://example.com" tab',
     'open_path "~/Downloads"', "open #3", "press #12", "press #12 40 7", "menu #4", 'press button "Save"',
-    'type #7 "text"', 'type "text"', 'type field "Name" "text"', "key cmd+shift+g", "key enter", "key a",
-    'key enter on button "Save"', "scroll down", "scroll #9", "drag #1 #2", "drag #1 -30 +4", "drag #1 5 6 70 80",
+    'type #7 "text"', 'type "text"', 'type field "Name" "text"', "key cmd+shift+g", "key enter", "key a", "key down x5",
+    'key enter on button "Save"', "scroll down", "scroll down x12", "scroll #9", "drag #1 #2", "drag #1 -30 +4", "drag #1 5 6 70 80",
     "back", "forward", "tab new", "window left", "select all", 'select_text "words"', 'select_text #2 "words"',
     "copy", "copy #4", 'copy "words"', "copy_page", "paste", "paste #4", 'save "~/Documents/a.txt"', "focus #8",
     'run "skill" "value" "other"', 'again "a" "b" "c" "d"', "read", "look", "wait", 'wait "it ends"', "wait 0.8", "wait 12",
@@ -48,7 +48,7 @@ def test_the_quoted_text_can_be_in_any_language(text: str) -> None:
 
 @pytest.mark.parametrize("reply", [
     "", "I will press it.", '{"name": "press"}', "<press>#12</press>", "press #12 done", "press", "key combo",
-    "confirm", "press #123456", '```\npress #12\n```', 'type #7 "a\nb"', "#1\n#2",
+    "confirm", "press #123456", "key down x0", "scroll #9 x3", '```\npress #12\n```', 'type #7 "a\nb"', "#1\n#2",
 ])
 def test_nothing_else_is_allowed(reply: str) -> None:
     assert not PLAIN.fullmatch(reply)

@@ -7,7 +7,7 @@ from ..actions import Action
 from ..binding import Binding
 from ..snapshot import Snapshot
 from ..longtask import MAX_REPEATS, MOST_STEPS, RECENT_ACTIONS
-from ..loops import is_looping, requested_key_repetitions, skips_loop_check
+from ..loops import counted_times, is_looping, requested_key_repetitions, skips_loop_check
 from ..look import Picture, always
 from ..rows import is_forward_scroll
 from . import edits, readouts
@@ -238,8 +238,8 @@ class Progress:
         self._origin = self.current if self.gesture else None
         self._follows_unseen = self._last is not None       # the step before waits for a picture to be judged
         self._last, self._entry, self._ran = action, entry, self._ran.then(action, snapshot, entry)
-        self._marked, self._goal_reminders = None, 0
-        self._attempts.append((self._identities.action(action, snapshot), self._fingerprint()))
+        self._marked, self._goal_reminders, operation = None, 0, self._identities.action(action, snapshot)
+        self._attempts.extend([(operation, self._fingerprint())] * counted_times(action, self.report))
         self.trips.add(action, snapshot, self.history, entry)
         self._clicks.add(action, snapshot, self._fingerprint())
 

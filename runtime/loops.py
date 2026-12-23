@@ -96,6 +96,11 @@ def requested_key_repetitions(action: Action | None, request: Report | None) -> 
     return max(counts, default=0)
 
 
+def counted_times(action: Action, request: Report | None) -> int:
+    """How many attempts a line stands for: all its times for a shortcut the request counts, one for any other."""
+    return action.times if action.times > 1 and requested_key_repetitions(action, request) else 1
+
+
 def _warned_at(history: Sequence[str], shown: str) -> int:
     """The repeat count of the last warning for this shortcut, or 0 when it was never warned."""
     for entry in reversed(history):
