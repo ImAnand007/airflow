@@ -13,6 +13,7 @@ HALF_BOXES_IN_PIXELS = (90, 55, 35)  # around the named point, where it and what
 NAMED_WITHIN_IN_PIXELS = 20.0        # of the edge of the thing: a planner names a point some points aside
 SMALLEST_THING_IN_PIXELS = 4.0
 LARGEST_SHARE_OF_THE_BOX = 0.85
+LEAST_FILLED = 0.1                   # of its box: less, with something in it, is only a line around that
 LEAST_LEVELS_APART = 24              # from what is behind it
 LEAST_SHARE_OF_ITS_COLOR = 0.5       # on the way from what is behind it to its color: it may still be fading in
 MOST_SHARE_OF_ITS_COLOR = 1.4        # and it may be drawn lighter under the pointer

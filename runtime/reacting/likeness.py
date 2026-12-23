@@ -7,10 +7,10 @@ import numpy
 from ..moving.blobs import Blob, blob_in, blobs_of, grown
 from ..steering.field import around, commonest, cut
 from ..steering.schema import Point
-from .limits import (HALF_BOXES_IN_PIXELS, LARGEST_SHARE_OF_ITS_SIZE, LARGEST_SHARE_OF_THE_BOX, LEAST_LEVELS_APART,
-                     LEAST_SHARE_OF_ITS_COLOR, MOST_FILLED_APART, MOST_LEVELS_ASIDE, MOST_LEVELS_OF_ONE_COLOR,
-                     MOST_SHARE_OF_ITS_COLOR, MOST_STRETCHED, NAMED_WITHIN_IN_PIXELS, SMALLEST_SHARE_OF_ITS_SIZE,
-                     SMALLEST_THING_IN_PIXELS)
+from .limits import (HALF_BOXES_IN_PIXELS, LARGEST_SHARE_OF_ITS_SIZE, LARGEST_SHARE_OF_THE_BOX, LEAST_FILLED,
+                     LEAST_LEVELS_APART, LEAST_SHARE_OF_ITS_COLOR, MOST_FILLED_APART, MOST_LEVELS_ASIDE,
+                     MOST_LEVELS_OF_ONE_COLOR, MOST_SHARE_OF_ITS_COLOR, MOST_STRETCHED, NAMED_WITHIN_IN_PIXELS,
+                     SMALLEST_SHARE_OF_ITS_SIZE, SMALLEST_THING_IN_PIXELS)
 from .pieces import boxes_of
 
 HUNDRED = 100.0
@@ -105,6 +105,7 @@ def _likeness_in(colors: numpy.ndarray, place: Point, half: float) -> Likeness |
     difference = numpy.abs(part - ground).max(axis=2)
     near = [blob for blob in blobs_of(difference, LEAST_LEVELS_APART)
             if _is_a_thing(blob, 2 * half) and _away(blob, named) <= NAMED_WITHIN_IN_PIXELS]
+    near = [blob for blob in near if not _only_frames(blob, near)]
     if not near:
         return None
 
@@ -130,6 +131,11 @@ def _is_of(color: numpy.ndarray, colors: numpy.ndarray) -> numpy.ndarray:
 def _is_a_thing(blob: Blob, side: float) -> bool:
     """Whether something in a box of this side is a thing of its own, and not a part of the ground."""
     return SMALLEST_THING_IN_PIXELS <= min(size_of(blob)) and max(size_of(blob)) <= LARGEST_SHARE_OF_THE_BOX * side
+
+
+def _only_frames(blob: Blob, others: list[Blob]) -> bool:
+    """Whether something is a thin line around another thing, as the edge of the panel it comes up in."""
+    return _filled(blob) < LEAST_FILLED and any(_is_inside(other, blob) for other in others if other is not blob)
 
 
 def _filled(blob: Blob) -> float:
