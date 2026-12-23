@@ -50,3 +50,10 @@ def test_only_a_charged_call_can_have_an_unknown_cost() -> None:
     assert not is_cost_unknown(_call("anthropic", "claude-opus-5-5"))
     assert not is_cost_unknown(_call("claude", "claude-opus-5-5"))
     assert not is_cost_unknown(Call(provider="groq", model="any"))
+
+
+def test_a_call_that_lost_the_price_of_one_reply_does_not_pass_for_its_whole_cost() -> None:
+    retried = Call(provider="openrouter", model="any", cost_usd=0.01, unsettled=[Ceiling(1_000, 1_000)])
+
+    assert charge(retried) == 0.01
+    assert is_cost_unknown(retried)

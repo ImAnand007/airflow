@@ -110,11 +110,11 @@ def settled(call: Call, today: date | None = None) -> float | None:
 
 
 def is_cost_unknown(call: Call) -> bool:
-    """Whether a metered call was charged for and nothing tells how much."""
-    if call.provider in SUBSCRIPTIONS or charge(call) is not None:
+    """Whether a metered call was charged for something and nothing tells how much."""
+    if call.provider in SUBSCRIPTIONS:
         return False
 
-    return call.usage_reported or bool(call.unsettled)
+    return bool(call.unsettled) or (call.usage_reported and charge(call) is None)
 
 
 def _prices_of(call: Call, today: date | None) -> tuple[float, float] | None:
