@@ -13,6 +13,7 @@ from runtime.aiming import telling as aiming
 from runtime.errors import BrainError
 from runtime.mishaps import MOST_REPLIES_CUT, REPLY_CUT
 from runtime.moving import telling
+from runtime.revision import Revision
 from runtime.snapshot import Snapshot
 from tests.moving.worlds import Hands, LivePixels, LiveSession, Planner, crawling, page
 from tests.support.waiting import wait_until
@@ -215,6 +216,24 @@ def test_a_fault_anywhere_in_a_turn_starts_the_request_again_from_what_was_done(
     assert report.finished and [line for line, *_ in session.ex.ran] == ["press #1 100 100", "press #1 200 200"]
     assert any(line.startswith("press #1 100 100") for line in history) and "starts again on this request" in history[-1]
     assert report.executed == ["press #1 100 100", "press #1 200 200"]
+
+
+def test_a_request_whose_words_changed_meanwhile_does_not_start_again() -> None:
+    session = LiveSession("look", "press #1 100 100", "done")
+    session.revision = Revision(session.ex.stop)
+    observe, calls = session._observe, []
+
+    def fails_once(*given: object) -> bool:
+        calls.append(given)
+        if len(calls) > 1:
+            return observe(*given)
+        session.revision.change()
+        raise AttributeError
+
+    session._observe = fails_once
+    session.handle("open the board", "en")
+
+    assert len(session.brain.turns) == 0 and session.ex.ran == []
 
 
 def test_a_request_starts_again_only_once() -> None:

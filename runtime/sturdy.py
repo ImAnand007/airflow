@@ -58,7 +58,7 @@ class SturdySurface(AimingSurface):
     def first_look(self, picture: Picture | None, is_open_ended: bool) -> Picture | None:
         """The planner's copy with what was read of the window; what fails to read it is not asked again."""
         try:
-            is_whole = "place" not in self._broken
+            is_whole = "place" not in self._broken or self._aiming.is_known
             return (super().first_look(picture, is_open_ended) if is_whole
                     else MovingSurface.first_look(self, picture, is_open_ended))
         except Exception as error:  # noqa: BLE001

@@ -7,6 +7,7 @@ from typing import Concatenate, Protocol
 from .closing import answer_phrase, record_failure
 from .errorlog import write_down
 from .errors import BrainError
+from .revision import Revision, Ticket
 from .session_types import Report
 from .stopflag import StopFlag
 
@@ -29,6 +30,9 @@ class Host(Protocol):
     ex: Executor
     told_before_it_broke: list[str] | None      # what the planner knew when this Mac failed, None when it did not
     used_usd: float                              # by the part of the request before that
+    revision: Revision | None
+
+    def _was_superseded(self, ticket: Ticket | None) -> bool: ...
 
 
 def record_fault(report: Report, error: Exception, history: list[str]) -> list[str] | None:
@@ -61,9 +65,11 @@ def goes_on[Session: Host, **Given](
     def handled(session: Session, transcript: str, lang: str, t0: float | None = None, history: list[str] | None = None,
                 *given: Given.args, **named: Given.kwargs) -> Report:
         session.told_before_it_broke, session.used_usd = None, 0.0
+        ticket = session.revision.ticket() if session.revision is not None else None
         report = handle(session, transcript, lang, t0, history, *given, **named)
         told, session.told_before_it_broke = session.told_before_it_broke, None
-        if told is None or not getattr(session.brain, "cloud", False) or session.ex.dry_run or session.ex.stop.is_set():
+        is_over = session.ex.stop.is_set() or session._was_superseded(ticket)
+        if told is None or is_over or session.ex.dry_run or not getattr(session.brain, "cloud", False):
             return report
 
         session.used_usd = report.cost_usd
