@@ -46,6 +46,24 @@ def test_a_request_to_be_told_something_goes_on_until_it_is_told(transcript: str
     assert report.finished and report.answer == TOLD
 
 
+@pytest.mark.parametrize(("transcript", "language"), [
+    ("buscá cómo hacer pan casero", "es"), ("buscar cómo hacer pan casero", "es"),
+    ("search how long to boil an egg", "en"), ("play who let the dogs out", "en")])
+def test_a_question_that_is_what_to_search_or_play_does_not_hold_the_end(transcript: str, language: str) -> None:
+    report, session = handle(["press #1", "press #2", "done"], transcript, language)
+
+    assert report.early_done and session.ex.ran == ["press #1"]
+
+
+@pytest.mark.parametrize(("transcript", "language"), [
+    ("a qué hora cierra", "es"), ("che, cuánto falta", "es"), ("hey what's the time", "en"),
+    ("check what time it is", "en")])
+def test_a_question_after_another_word_still_waits_for_its_answer(transcript: str, language: str) -> None:
+    report, session = handle(["press #1", "press #2", f'answer "{TOLD}"\ndone'], transcript, language)
+
+    assert report.answer == TOLD and session.ex.ran == ["press #1", "press #2"]
+
+
 def test_a_request_that_was_told_already_ends_early() -> None:
     report, session = handle([f'press #1\nanswer "{TOLD}"', "press #2"], "open the page and tell me the population")
 
