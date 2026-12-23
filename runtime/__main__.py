@@ -217,6 +217,7 @@ class CommandLine:
     def _run_service(self) -> int:
         arguments = self.arguments
         from .audio import FileSource, MicrophoneUnavailable
+        from .errors import BrainError
         emitted_errors: list[str] = []
         shown_warnings: set[str] = set()
 
@@ -257,7 +258,7 @@ class CommandLine:
             if MICROPHONE_ERROR_MESSAGE not in emitted_errors:
                 print(MICROPHONE_ERROR_MESSAGE, file=sys.stderr)
             return 2
-        except PermissionError as error:
+        except (PermissionError, BrainError) as error:
             shown = _display_text(error)
             if shown not in emitted_errors:
                 print(shown, file=sys.stderr)
