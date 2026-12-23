@@ -5,9 +5,18 @@ from dataclasses import replace
 
 from .. import watchadvice
 from ..actions import Action
+from ..errors import BrainError
 from .request import Request
 
 WAIT = "wait"
+
+
+def _first(lines: Iterator[Action]) -> Action | None:
+    """The first line of the fast model, none when it could not give one: the model of the task is asked then."""
+    try:
+        return next(lines, None)
+    except BrainError:
+        return None
 
 
 def plan(request: Request, attempt: Callable[[Request], Iterator[Action]], *, has_a_choice: bool) -> Iterator[Action]:
@@ -22,7 +31,7 @@ def plan(request: Request, attempt: Callable[[Request], Iterator[Action]], *, ha
     """
     if has_a_choice and watchadvice.is_quiet(request.notes):
         lines = attempt(request)
-        first = next(lines, None)
+        first = _first(lines)
         if first is not None and first.verb == WAIT:
             yield first
             yield from lines

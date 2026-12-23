@@ -7,6 +7,7 @@ import pytest
 
 from runtime.actions import Action, parse_line
 from runtime.clicktrail import PICTURE_NOTE
+from runtime.errors import BrainError
 from runtime.intelligence import sentinel
 from runtime.intelligence.catalog import FAST, THINKING
 from runtime.intelligence.policy import Policy, recommended, tier_model
@@ -14,7 +15,7 @@ from runtime.intelligence.request import Request
 from runtime.intelligence.routing import Routing
 from runtime.moving import telling
 from runtime.placing import words
-from runtime.watchadvice import WatchNote
+from runtime.watchadvice import WatchNote, is_quiet
 
 LIVE, PLAIN = "if Ana declines, call Luis", "open the settings"
 GAME = "play the game until you win"
@@ -100,3 +101,14 @@ def test_a_rescue_does_not_put_a_weaker_model_on_a_request_that_has_to_act_in_ti
     routing = Routing(Policy(primary="key"), tmp_path / "usage", recommended("key", "fast") or "")
 
     assert routing.choose(request(), balanced, THINKING).model == precise
+
+
+def test_a_quick_model_that_gives_no_line_leaves_the_turn_to_the_one_of_the_task() -> None:
+    models = Models("wait")
+
+    def attempt(asked: Request) -> Iterator[Action]:
+        if is_quiet(asked.notes):
+            raise BrainError("the reply was cut at its limit")
+        yield from models.attempt(asked)
+
+    assert [action.line() for action in sentinel.plan(request(notes=[QUIET]), attempt, has_a_choice=True)] == ["press #1"]

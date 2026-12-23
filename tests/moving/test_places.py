@@ -19,7 +19,7 @@ from tests.moving.worlds import Light, LiveSession, Worm, page
 from tests.support.keyfakes import Keyboard
 from tests.support.live_fakes import FakeSession
 
-REACTION_IN_SECONDS = 0.1
+REACTION_IN_SECONDS = 0.2
 REQUEST = "When the light turns on, press the space bar"
 AT_THE_LIGHT = "wait #1 350 480"         # the surface of the page begins 120 points under the top of the window
 
