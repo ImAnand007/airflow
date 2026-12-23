@@ -9,7 +9,7 @@ from dataclasses import dataclass
 import yaml
 
 from . import aboutsearch, apps, environment, negation, ownsearch, playback, quoted, references, routing
-from . import appswitch, awaited, clausewords, commandwords, dictation, jotted, lang as L, searchgrammar, visible
+from . import appswitch, clausewords, commandwords, dictation, jotted, lang as L, searchgrammar, visible
 from .pack import (
     PackSource,
     _Pack,
@@ -24,6 +24,7 @@ from .pack import scroll_phrases as _cached_scroll_phrases
 from .playback import TOKEN as _TOKEN, ends as _ends, starts as _starts
 from .progress.goals import parse_goal
 from .spokenaddress import address_of
+from .reacting.asked import is_of_what_comes
 from .site_catalog import _is_search_root as _is_search_root, config as config
 from .site_urls import (
     _DOMAIN as _DOMAIN,
@@ -757,11 +758,10 @@ class Router:
         return any(L.fold(t) in p.remember_words for t in _TOKEN.findall(text))
 
     def is_task(self, steps: list, text: str, code: str) -> bool:
-        """A whole request is a task when what the rules cannot resolve is task-like, or is more
-        than one clause (one step on one screen is the selector's; a sequence needs a plan)."""
+        """Whether what the rules cannot resolve is task-like or more than one clause: a sequence needs a plan."""
         open_steps = [s for s in steps if s.status != READY]
-        if any(step.intent == "goal" for step in steps) or (open_steps and awaited.depends_on_a_condition(text, code)):
-            return True         # neither a rule nor a choice among names can check a condition
+        if any(step.intent == "goal" for step in steps) or (open_steps and is_of_what_comes(text, code)):
+            return True         # neither a rule nor a choice among names can check a condition, or what is not there yet
         if any(step.control for step in steps):
             return False
         return bool(open_steps) and (len(open_steps) >= 2 or any(

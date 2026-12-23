@@ -1085,6 +1085,29 @@ longer fits it, the best way there is then is aimed at and told instead (`aiming
 it is. The line is offered in an open-ended activity, after two clicks that got nowhere with the advice that a drawing may
 answer to keys, and a turn that has ways to choose from asks the model that answers first.
 
+`hit #N x y` clicks each thing that looks like the one drawn at a point, at any place of the surface, as soon as it
+shows (`runtime/reacting/`); `hit #N x y x1 y1 x2 y2` keeps to a box, and `times 30` ends after that many. The example
+is read from a look taken when the line runs, or from the planner's picture when it is gone by then or something of
+another color is there: its color, what is behind it, and the size of the part that has that color and how much of its
+box that part fills (`likeness.py`), so a target of rings of two colors is known by its rings of one. In each look, what
+lies on the way from the ground to that color and has about that size and shape is one of them, also while it fades in,
+grows or is lit up under the pointer; of others of the same shape in another color none is. The pieces of that color are
+told apart however many there are, as on a page full of text (`pieces.py`). Each is told from the others from look to
+look (`seen.py`). One that is still there some time after its click is one that the click fell beside, or, if others
+went away at once, is taken for the next one at that place and clicked once more; after that it is one that stays, and
+is left alone. So something that looks the same and never answers is clicked twice at most, and is not counted as gone.
+What moves is seen twice first, for the click to land where it will be. It ends after the count, 4 s with nothing new, 8
+s with nothing at all, 60 s, three that stay, a stop or another window (`hitter.py`). The click is the one of a timed
+line: no glide, nothing waited for after it. Where the last read has a control with a risk nothing is clicked.
+
+`hit #N x y green` looks at 64 points around one place and clicks it when most of it turns that color, one of ten words
+(`colors.py`, `turning.py`); with `times 5`, each time. A color it has from the first look counts only after 0.35 s, as it
+may be left from the click before. The line is kept when the click above it in the same reply redrew the place
+(`runtime/pointfresh.py`), so several rounds fit in one reply. The planner is told how many were clicked, how many went away
+and the time in the middle case, counted from halfway between the last look without it and the first one with it. The line is
+told only for a request that asks for it in words of `data/lang/*.yaml: reacting`, which goes past the local selector and is
+not offered to steer or to aim (`asked.py`, `telling.py`).
+
 A point line planned on a picture survives a re-read when the surface is the same element in the same
 frame and the pictured region around its points did not change, so a page that renumbers its elements
 does not force the point to be planned again (`runtime/pointfresh.py`). A click on the page behind a dialog, in the

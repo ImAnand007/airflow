@@ -37,7 +37,7 @@ _SECRET = re.compile(r"@|\d{6,}")
 # means nothing tomorrow, and a drag can move a file.
 _UNSAFE_VERBS = frozenset({"press", "open", "menu", "type", "paste", "copy", "copy_page", "select_text",
                            "drag", "erase", "confirm", "answer", "note", "remember", "draw", "look", "long",
-                           "scroll", "open_path", "steer", "place", "aim", *FILE_VERBS})
+                           "scroll", "open_path", "steer", "place", "aim", "hit", *FILE_VERBS})
 # The only keys a fixed plan may replay: opening the location bar, a new window or a tab.
 _SAFE_KEYS = frozenset({"cmd+l", "cmd+n", "cmd+t"})
 # The statuses that still count as having happened: `noop` lines have nothing to do.

@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import re
 
+from .actionwords import COLORS
+
 # The shapes a mark is drawn with; a client draws one it does not know as a box.
 DRAW_SHAPES = ("circle", "box", "underline", "highlight", "arrow", "text")
 MAX_NUMBER_DIGITS = 12
@@ -43,8 +45,12 @@ CLOSER = re.compile(r"^look\s+#(?P<target>\d+)(?:[\s,]+(?P<x1>\d+)[\s,]+(?P<y1>\
 # The places of an element that what moves by itself in it is taken to, in their order: `steer #3 350 729 512 400`.
 # And where what comes down in it is let go, each an x and some quarter turns: `place #3 452 1 610 0`.
 # Or the point that something turns around and the one it is aimed at: `aim #3 659 757 720 250`.
-PAIRS = re.compile(r"^(?P<verb>steer|place|aim(?=\s+#\d+(?:[\s,;]+\d+[\s,]+\d+){2}\s*$))"
-                   r"\s+#(?P<target>\d+)(?P<points>(?:[\s,;]+\d+[\s,]+\d+)+)\s*$")
+# Or an example of what to click as it comes, or one surface with the color it has to turn, and how many times:
+# `hit #3 350 729`, `hit #3 350 729 0 100 900 700 times 20` in a box, `hit #3 350 729 green times 5`.
+PAIRS = re.compile(r"^(?P<verb>steer|place|aim(?=\s+#\d+(?:[\s,;]+\d+[\s,]+\d+){2}\s*$)"
+                   r"|(?P<hits>hit)(?=\s+#\d+(?:(?:[\s,;]+\d+[\s,]+\d+){2})?[\s,;]+\d+[\s,]+\d+(?:\s+[a-z]|\s*$)))"
+                   r"\s+#(?P<target>\d+)(?P<points>(?:[\s,;]+\d+[\s,]+\d+)+)"
+                   rf"(?(hits)(?:\s+(?P<how>(?:{'|'.join(COLORS)})(?:\s+times\s+\d{{1,3}})?|times\s+\d{{1,3}}))?)\s*$")
 
 # A control by its kind and label instead of an id of the current screen (`press button "Save"`): it is
 # found when the line runs, so it may be on a screen that is not open yet (runtime/world/).

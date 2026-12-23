@@ -36,7 +36,7 @@ def blobs_of(difference: ndarray, least_level: int) -> list[Blob]:
         One blob for each thing; pieces a pixel apart are one thing. None when there are too many pieces to tell.
     """
     mask = difference >= least_level
-    runs = _runs(_grown(mask))
+    runs = _runs(grown(mask))
     if len(runs) > MOST_RUNS:
         return []
 
@@ -44,16 +44,17 @@ def blobs_of(difference: ndarray, least_level: int) -> list[Blob]:
     for run, root in zip(runs, _roots(runs), strict=True):
         boxes[root].append(run)
 
-    return [_blob(difference, mask, runs_of_one) for runs_of_one in boxes.values()]
+    return [blob_in(difference, mask, _box_of(runs_of_one)) for runs_of_one in boxes.values()]
 
 
-def _grown(mask: ndarray) -> ndarray:
-    grown = mask.copy()
-    grown[:, 1:] |= mask[:, :-1]
-    across = grown.copy()
-    grown[1:] |= across[:-1]
+def grown(mask: ndarray) -> ndarray:
+    """A mask with each pixel spread to the right and down, so that pieces a pixel apart touch."""
+    wider = mask.copy()
+    wider[:, 1:] |= mask[:, :-1]
+    across = wider.copy()
+    wider[1:] |= across[:-1]
 
-    return grown
+    return wider
 
 
 def _runs(mask: ndarray) -> list[tuple[int, int, int]]:
@@ -91,9 +92,13 @@ def _roots(runs: list[tuple[int, int, int]]) -> list[int]:
     return [root(number) for number in range(len(runs))]
 
 
-def _blob(difference: ndarray, mask: ndarray, runs: list[tuple[int, int, int]]) -> Blob:
-    top, bottom = runs[0][0], runs[-1][0] + 1
-    left, right = min(run[1] for run in runs), max(run[2] for run in runs)
+def _box_of(runs: list[tuple[int, int, int]]) -> tuple[int, int, int, int]:
+    return min(run[1] for run in runs), runs[0][0], max(run[2] for run in runs), runs[-1][0] + 1
+
+
+def blob_in(difference: ndarray, mask: ndarray, box: tuple[int, int, int, int]) -> Blob:
+    """The thing in a box (left, top, right, bottom), its edges to a part of a pixel."""
+    left, top, right, bottom = box
     part = numpy.where(mask[top:bottom, left:right], difference[top:bottom, left:right], 0).astype(numpy.float64)
     first_column, last_column = _edges(part.max(axis=0))
     first_row, last_row = _edges(part.max(axis=1))

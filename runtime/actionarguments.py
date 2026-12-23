@@ -44,8 +44,9 @@ def _of_an_exact_line(verb: str, target: int | None, text: str | None) -> str:
     """The same for a verb whose good lines were read before this, by their exact shape, or have no argument."""
     if verb in ("run", "again"):
         return f"{verb} needs quoted values and nothing else:"
-    if verb in ("drag", "steer", "place", "aim"):
-        return "drag needs #A #B, #A dx dy or #A x1 y1 x2 y2, steer #A x y, place #A x turns, aim #A x y x y:"
+    if verb in ("drag", "steer", "place", "aim", "hit"):
+        return ("drag needs #A #B, #A dx dy or #A x1 y1 x2 y2, steer or hit #A x y, place #A x turns, "
+                "aim #A x y x y:")
     if verb in TEXTS:
         return f"{verb} takes {TEXTS[verb]} quoted:"
     if verb in BARE_VERBS and (target is not None or (text is not None and verb != "wait")):

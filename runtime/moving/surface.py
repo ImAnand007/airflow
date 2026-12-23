@@ -162,7 +162,7 @@ class MovingSurface:
         """Whether a line goes out at its time with nothing read before or after it."""
         if action.verb != "steer":
             self._steering.let_go()
-        is_timed = (self.is_moving or self._is_series or action.verb in rules.KEYS_SENT_HERE) and self._in_front is not None
+        is_timed = (self.is_moving or self._is_series or action.verb in rules.SENT_HERE) and self._in_front is not None
         is_taken = is_timed and rules.goes_at_once(action, snapshot, hands)
         self._read = self._read if is_taken else None
         if is_taken and action.verb == "key":
