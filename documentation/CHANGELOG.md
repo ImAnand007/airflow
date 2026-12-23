@@ -79,7 +79,11 @@ Understanding a request:
 - More requests for what only you have, such as your mail or your files, are no longer looked up on the web.
 - A search said over an app that has its own search field, such as a map or a font manager, is planned: it is made in
   that app when that is where it belongs, and on the web when it is not.
-- What is asked after a search is carried out instead of becoming part of the search.
+- What is asked after a search is carried out instead of becoming part of the search, also when it is told only by its
+  shape: "search hotels in Rome and book it", "find a flight and buy two tickets". "Salt and pepper" stays whole.
+- "Play the video", "play the presentation" and "play it from the start" play what is in front: with its only play button,
+  with the key of a page that plays videos, or as the planner finds. They no longer open a video site over your work, nor
+  stop with an error when an app names no play button.
 - A site inside another one is searched by its own address.
 - A note leaves out the words that introduce it, and words that only say what it is about are not typed.
 - Polite and everyday English requests open apps and sites and press the volume and playback keys with
@@ -118,7 +122,12 @@ Tasks:
 - A task that goes round the same places of a page with a clock, a countdown or ages is told so, with the places it has
   already opened, and the stuck-task rescue takes over. A score, a quantity or a page number that the steps move is not
   a circle.
-- A task that waits between the rounds of a loop is no longer ended for repeating itself.
+- A task that waits between the rounds of a loop is no longer ended for repeating itself. One button that did nothing
+  twice, with a wait after each press, is not pressed again: the planner is told, and does something else.
+- A key or a scroll line may say how many times: `key down x5` sends the five at once, with a stop heard between any two,
+  and tells how many ran when not all did.
+- An item of a menu that was not open yet is found by its name: the Mac opens the menu it most likely is in and presses it,
+  or leaves that menu open for the planner to choose.
 - The planner thinks when it looks at what it just wrote, so work that is done is not written again as often.
 - Choosing something in a place no longer waits for a menu with the name of that place.
 - A slider named in Spanish with a preposition before its name is found.
