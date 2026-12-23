@@ -6,10 +6,12 @@ from dataclasses import dataclass
 from .spoken import with_real_folder
 
 HOME = "~"
-TRASH = ".Trash"
-LIBRARY = "Library"
+# Written folded, as they are compared: the disk does not tell capital letters apart.
+TRASH = ".trash"
+LIBRARY = "library"
 # What the person keeps in the cloud is theirs, although the system puts it with what belongs to the apps.
-CLOUD_FOLDERS = frozenset(("Mobile Documents", "CloudStorage"))
+CLOUD_FOLDERS = frozenset(("mobile documents", "cloudstorage"))
+NAMES_TO_A_CLOUD_ROOT = 3      # Library, one of those, and the account or the app it is of
 
 NOT_WHOLE = "give the whole path, from ~/"
 OUTSIDE = "only what is in the person's own folder (~) can be worked on by path"
@@ -47,6 +49,8 @@ def place_of(asked: str) -> Place:
     folder, name = os.path.split(os.path.normpath(_whole(asked)))
     place = Place(os.path.realpath(folder), name)
     _check(place.path)
+    if _is_kept_by_the_system(_names(place.path)):
+        raise PathRefused(NOT_THEIRS)
 
     return place
 
@@ -80,15 +84,24 @@ def _whole(asked: str) -> str:
 
 
 def _check(path: str) -> None:
-    home = _home()
-    if not path.startswith(home + os.sep):
+    if not path.startswith(_home() + os.sep):
         raise PathRefused(OUTSIDE)
 
-    names = path[len(home) + 1:].split(os.sep)
+    names = _names(path)
     if names[0] == LIBRARY and not CLOUD_FOLDERS.intersection(names[1:2]):
         raise PathRefused(NOT_THEIRS)
-    if any(name.startswith(".") for name in (names[1:] if names[0] == TRASH else names)):
+    if any(name.startswith(".") and name != TRASH for name in names):
         raise PathRefused(NOT_THEIRS)
+
+
+def _names(path: str) -> list[str]:
+    """The folders of a path under the person's, and its name, folded."""
+    return path[len(_home()) + 1:].casefold().split(os.sep)
+
+
+def _is_kept_by_the_system(names: list[str]) -> bool:
+    """Whether a folder is only a way to the person's files: a trash, and the root of each cloud account."""
+    return names[-1] == TRASH or (names[0] == LIBRARY and len(names) <= NAMES_TO_A_CLOUD_ROOT)
 
 
 def _home() -> str:

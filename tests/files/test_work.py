@@ -175,7 +175,9 @@ def test_a_folder_with_a_name_that_begins_the_same_is_another_one(home: Path, di
     ("scan.pdf", NOT_WHOLE), ("", NOT_WHOLE), ("/etc/hosts", OUTSIDE), ("~", OUTSIDE), ("~/../other/a.txt", OUTSIDE),
     ("~/Downloads/../../other/a.txt", OUTSIDE), ("/", OUTSIDE), ("~/.ssh/id_rsa", NOT_THEIRS), ("~/.zshrc", NOT_THEIRS),
     ("~/Library/Keychains/login.keychain-db", NOT_THEIRS), ("~/Library", NOT_THEIRS),
-    ("~/Documents/.git/config", NOT_THEIRS),
+    ("~/Documents/.git/config", NOT_THEIRS), ("~/library", NOT_THEIRS), ("~/LIBRARY/Preferences/a.plist", NOT_THEIRS),
+    ("~/.Trash", NOT_THEIRS), ("~/.trash", NOT_THEIRS), ("~/Library/Mobile Documents", NOT_THEIRS),
+    ("~/Library/Mobile Documents/com~apple~CloudDocs", NOT_THEIRS), ("~/library/cloudstorage/Any", NOT_THEIRS),
 ])
 def test_only_the_files_of_the_person_are_worked_on(home: Path, disk: FakeTrash, path: str, why: str) -> None:
     for verb, others in (("trash", ()), ("make_folder", ()), ("rename", ("b",)), ("copy_file", ("~/Documents",))):
@@ -190,6 +192,37 @@ def test_what_the_person_keeps_in_the_cloud_is_theirs(home: Path, disk: FakeTras
     did(disk, f'move_file "~/Downloads/scan.pdf" "{cloud}"')
 
     assert (cloud / "scan.pdf").exists()
+
+    did(disk, f'rename "{cloud}/scan.pdf" "Invoice"')
+    assert (cloud / "Invoice.pdf").exists()
+
+
+def test_what_a_cloud_folder_put_in_a_trash_of_its_own_is_taken_back(home: Path, disk: FakeTrash) -> None:
+    cloud = home / "Library" / "Mobile Documents" / "com~apple~CloudDocs"
+    (cloud / ".Trash").mkdir(parents=True)
+    (cloud / ".Trash" / "scan.pdf").write_text("a scan")
+
+    did(disk, f'move_file "{cloud}/.Trash/scan.pdf" "{cloud}"')
+
+    assert (cloud / "scan.pdf").exists()
+
+
+@pytest.mark.parametrize("folder", ["~/library", "~/LIBRARY/Preferences", "~/Library/Mobile Documents/../Preferences"])
+def test_nothing_goes_into_what_belongs_to_the_apps(home: Path, disk: FakeTrash, folder: str) -> None:
+    (home / "Library" / "Mobile Documents").mkdir(parents=True)
+    (home / "Library" / "Preferences").mkdir()
+
+    assert refusal(disk, f'move_file "~/Downloads/scan.pdf" "{folder}"') == NOT_THEIRS
+
+
+def test_a_name_written_with_other_capitals_stays_as_the_disk_has_it(home: Path, disk: FakeTrash) -> None:
+    if not (home / "Downloads" / "SCAN.pdf").exists():
+        pytest.skip("this disk tells capital letters apart")
+
+    did(disk, 'move_file "~/Downloads/SCAN.pdf" "~/Documents"')
+
+    assert os.listdir(home / "Documents") == ["scan.pdf"]
+    assert refusal(disk, 'copy_file "~/DOCUMENTS" "~/documents"') == words.INTO_ITSELF
 
 
 def test_a_folder_is_found_by_the_name_the_person_sees(home: Path, disk: FakeTrash) -> None:

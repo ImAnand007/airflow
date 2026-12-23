@@ -121,7 +121,20 @@ def _source(files: Files, path: str) -> Place:
     if files.kind_of(place.path) is None:
         raise WorkRefused(words.MISSING.format(path=place.shown))
 
-    return place
+    return Place(place.folder, _name_on_disk(files, place))
+
+
+def _name_on_disk(files: Files, place: Place) -> str:
+    """The name as the disk has it, which may differ from the one asked for in its capital letters."""
+    try:
+        names = files.names(place.folder)
+    except PermissionError:      # what is in the trash may be taken out by its path and not listed
+        return place.name
+
+    if is_in(place.name, names):
+        return place.name
+
+    return next((name for name in names if name.casefold() == place.name.casefold()), place.name)
 
 
 def _target(files: Files, source: Place, destination: str) -> Place:
@@ -134,7 +147,7 @@ def _target(files: Files, source: Place, destination: str) -> Place:
     kind = files.kind_of(folder)
     is_folder = files.kind_of(source.path) is Kind.FOLDER
     if kind is Kind.FOLDER:
-        if is_folder and (folder + os.sep).startswith(source.path + os.sep):
+        if is_folder and (folder + os.sep).casefold().startswith((source.path + os.sep).casefold()):
             raise WorkRefused(words.INTO_ITSELF)
 
         return Place(folder, source.name)
