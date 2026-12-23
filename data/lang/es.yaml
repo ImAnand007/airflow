@@ -1704,10 +1704,10 @@ commands:
       - "(zoom normal|tamaño (normal|real|original))"
       - "(<put>|<back>|restablecé|restablecer) (zoom [normal]|zoom cien|tamaño (normal|real|original))"
     text_bigger:
-      - "<enlarge> [<bit>] (letra|letras|texto|página) [<bit>]"
+      - "<enlarge> [<bit>] (letra|letras|texto|página) [de [<this>] página] [<bit>]"
       - "[<put>] letra más grande"
     text_smaller:
-      - "<shrink> [<bit>] (letra|letras|texto|página) [<bit>]"
+      - "<shrink> [<bit>] (letra|letras|texto|página) [de [<this>] página] [<bit>]"
       - "[<put>] letra más (chica|pequeña)"
     undo:
       - "<undo> [<this>|último|lo último|último cambio|cambio|lo que hice|lo que acabo hacer]"

@@ -102,6 +102,7 @@ page:
     - ["minimizá", key cmd+m]
     - ["pantalla completa", key ctrl+cmd+f]
     - ["agrandá la letra", key cmd+plus]
+    - ["agrandá la letra de la página", key cmd+plus]
     - ["alejá un poco", key cmd+minus]
   two:
     - ["abrí spotify y poné play", 'open_app "Spotify"', key playpause]

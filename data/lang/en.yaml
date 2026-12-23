@@ -1473,11 +1473,11 @@ commands:
       - "(reset zoom|reset zoom level|actual size|normal size|zoom normal|zoom back normal|normal zoom)"
       - "(set|put) zoom back normal"
     text_bigger:
-      - "make [<this>] (text|font|letters|page|words) [<bit>] (bigger|larger)"
+      - "make [<this>] (text|font|letters|page|words) [on [<this>] page] [<bit>] (bigger|larger)"
       - "(bigger|larger) (text|font)"
       - "(increase|enlarge) (text|font) [size]"
     text_smaller:
-      - "make [<this>] (text|font|letters|page|words) [<bit>] smaller"
+      - "make [<this>] (text|font|letters|page|words) [on [<this>] page] [<bit>] smaller"
       - "smaller (text|font)"
       - "(decrease|reduce) (text|font) [size]"
     undo:
