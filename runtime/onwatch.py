@@ -8,7 +8,7 @@ from .awaited import hint
 from .deadline import Deadline
 from .longtask import WAIT_CEILING_SECONDS, Budget
 from .sightings import Sightings
-from .watchadvice import Advice, WatchNote
+from .watchadvice import QUIET_SECONDS, Advice, WatchNote
 
 if TYPE_CHECKING:
     from .actions import Action
@@ -43,7 +43,7 @@ class Watch:
         self._early_answer = ""
         self._news_shown = self._news_told = 0         # a round that only looks again shows the news to nobody
         self._flickers_shown = self._flickers_told = 0
-        self._looks_with_nothing_new = 0
+        self._looks_with_nothing_new, self._looked_at_s = 0, budget.clock()
         self._is_quiet = False
         self._sightings = Sightings(budget.clock)
         self._advice = Advice(budget.clock)
@@ -102,7 +102,8 @@ class Watch:
         note = "\n".join(filter(None, (self._sightings.note(), self._deadline.note())))
 
         advice = self._advice.current(self._sightings.quiet_seconds())
-        self._is_quiet = self._is_declared and not self._has_to_decide(advice)
+        has_to_decide = self._has_to_decide(advice)
+        self._is_quiet = self._is_declared and not has_to_decide
 
         return [WatchNote(note, advice, is_quiet=self._is_quiet)]
 
@@ -127,20 +128,22 @@ class Watch:
         was_sent_back, self._was_sent_back = self._was_sent_back, False
         self._advice.told()
         self._news_told, self._flickers_told = self._news_shown, self._flickers_shown
-        self._looks_with_nothing_new += not self._is_quiet
+        if not self._is_quiet:
+            self._looks_with_nothing_new, self._looked_at_s = self._looks_with_nothing_new + 1, self.budget.clock()
         if ran_an_action and not has_waited:
             self._acted()
 
         return was_sent_back or (has_only_told and self._reminds())
 
     def _has_to_decide(self, advice: str) -> bool:
-        """Whether the turn brings something new; texts that only flicker are looked at with care a few times."""
+        """Whether the turn brings something new; texts that only flicker are decided on a few times, then now and then."""
         self._news_shown, self._flickers_shown = self._sightings.news_count, self._sightings.flicker_count
         if self._news_shown > self._news_told or self.was_reminded or advice:
             self._looks_with_nothing_new = 0
             return True
 
-        return self._flickers_shown > self._flickers_told and self._looks_with_nothing_new < LOOKS_AT_FLICKERS
+        is_due = self.budget.clock() - self._looked_at_s >= QUIET_SECONDS
+        return self._flickers_shown > self._flickers_told and (is_due or self._looks_with_nothing_new < LOOKS_AT_FLICKERS)
 
     def _begin(self, said: str) -> None:
         self.is_on = True

@@ -112,15 +112,15 @@ class Sightings:
             del self._kept[_least_telling(self._kept)]
 
     def _count(self, change: str, name: str) -> None:
-        if change == WENT:
-            self._went_at_s[name] = self._clock()
-        if name in self._flickering:
-            self._flicker_count += 1
-            return
-
-        self._news_count += 1
         if change == APPEARED:
             self._news_at_s = self._clock()
+        else:
+            self._went_at_s[name] = self._clock()
+
+        if name in self._flickering:
+            self._flicker_count += 1
+        else:
+            self._news_count += 1
 
     def _seconds(self) -> int:
         return int(self._clock() - self._began_at_s)

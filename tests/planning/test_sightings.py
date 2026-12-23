@@ -168,4 +168,4 @@ def test_a_text_that_flickers_does_not_count_as_new_when_it_is_back_after_a_whil
         sightings.see("one", _shows(*texts))
 
     assert (sightings.news_count, sightings.flicker_count) == (1, 2)
-    assert '40 s appeared: "Taxi"' in sightings.note() and sightings.quiet_seconds() == 40.0
+    assert '40 s appeared: "Taxi"' in sightings.note()

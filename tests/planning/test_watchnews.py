@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from collections.abc import Callable
+
 from runtime import watchadvice
 from runtime.actions import Action
 from runtime.longtask import Budget
@@ -8,6 +10,7 @@ from runtime.progress.tracker import Progress
 from runtime.session_types import Report
 from runtime.sightings import Sightings
 from runtime.snapshot import Snapshot
+from runtime.watchadvice import QUIET_SECONDS
 from tests.support.watch_fakes import LIMITS
 
 APP = {"name": "Board", "pid": 3}
@@ -18,9 +21,9 @@ def _shows(*texts: str) -> Snapshot:
     return Snapshot(app=APP, window="Board", texts=list(texts))
 
 
-def _watch_that_told_its_first_turn() -> Watch:
+def _watch_that_told_its_first_turn(clock: Callable[[], float] = lambda: 0.0) -> Watch:
     progress = Progress(Report(lang="en", transcript="if Ana declines, call Luis"), [], None)
-    watch = Watch(Budget(3, 3, limits=dict(LIMITS), clock=lambda: 0.0), progress)
+    watch = Watch(Budget(3, 3, limits=dict(LIMITS), clock=clock), progress)
     watch.waits(AWAITED, _shows("Pending"), has_acted=False)
     watch.notes()
     watch.round_goes_on(ran_an_action=False, has_only_told=False)
@@ -112,3 +115,26 @@ def test_a_new_text_among_texts_that_flicker_is_decided_on_at_once() -> None:
     turns = _quiet_turns(watch, [_shows("Pending", "Taxiing", "Ana declined"), _shows("Pending", "Ana declined")])
 
     assert turns == [False, False]
+
+
+def test_texts_that_go_on_flickering_are_decided_on_again_after_a_while() -> None:
+    seconds = [0.0]
+    watch = _watch_that_told_its_first_turn(lambda: seconds[0])
+    flickers = [_shows("Pending", "Taxiing"), _shows("Pending")]
+    assert _quiet_turns(watch, flickers * 8)[-2:] == [True, True]
+
+    seconds[0] = QUIET_SECONDS + 1
+
+    assert _quiet_turns(watch, flickers)[0] is False
+
+
+def test_news_told_on_a_turn_that_does_not_wait_is_not_told_again_as_news_on_the_next() -> None:
+    watch = _watch_that_told_its_first_turn()
+    watch.round_goes_on(ran_an_action=True, has_only_told=False)
+    watch.saw(_shows("Pending", "Ana declined"))
+    watch.notes()
+    watch.round_goes_on(ran_an_action=False, has_only_told=False)
+
+    watch.waits(AWAITED, _shows("Pending", "Ana declined"), has_acted=False)
+
+    assert watchadvice.is_quiet(watch.notes())
