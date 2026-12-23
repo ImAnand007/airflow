@@ -5,9 +5,9 @@ from typing import TYPE_CHECKING
 
 from .audio_stop import StopMark, authorize_stop, capture_stop, may_replay
 from .command_owner import VoiceLease
-from .hearing import check_destination, rehear
+from .hearing import Said, SecondHearing
 from .measurement.local import SpeechTiming
-from . import negation, replay_audio, screenwords
+from . import replay_audio, screenwords
 from .partial_confidence import partial_confidence
 from .utterance import RunningCommand, feed_command, finish_stream, level_meter as _level_meter, prefer_screen_words
 
@@ -37,6 +37,7 @@ def listen(source, backend, live: LiveCommand, default_lang: str, on_partial=Non
     voiced = None                         # when the last voiced chunk of this utterance arrived
     pre: deque = deque(maxlen=4)          # audio just before speech was detected: the first sounds of the command
     replay = replay_audio.ReplayAudio(second is not None)
+    second_hearing = SecondHearing(live, second, backend)
     last_raw_text, last_raw_lang = "", default_lang   # last non-empty decode, in case the final one is blank
     stream_error = ""
     screen_limits = screenwords.configured_limits()
@@ -50,6 +51,9 @@ def listen(source, backend, live: LiveCommand, default_lang: str, on_partial=Non
             return False
 
         return utterance_press.cancelled if utterance_press is not None else bool(activation.cancelled)
+
+    def is_replay_wanted() -> bool:
+        return not is_cancelled() and may_replay(live.ex.stop, utterance_stop, should_stop)
 
     def accept() -> bool:
         nonlocal active, is_rejected
@@ -114,18 +118,11 @@ def listen(source, backend, live: LiveCommand, default_lang: str, on_partial=Non
             if not accepted and not typing:
                 voice.stop_other_command(command or text, command is not None)
             if second is not None and accepted and command and not typing and not live.fired and replay.is_available:
-                current = may_replay(live.ex.stop, utterance_stop, should_stop)
-                skip = not current or negation.guard(command, lang).holds
-                better = None if skip else rehear(live, second, replay.chunks, text, lang)
-                review = not skip and better is None and command == text and not is_cancelled()
-                if review:
-                    current = may_replay(live.ex.stop, utterance_stop, should_stop)
-                if review and current:
-                    better = check_destination(live, second, replay.chunks, command, lang,
-                                               partial_confidence(u), backend, getattr(u, "token_floor", 0.0))
-                if not current or is_cancelled() or not may_replay(live.ex.stop, utterance_stop, should_stop):
+                said = Said(text, lang, command, partial_confidence(u), getattr(u, "token_floor", 0.0))
+                better = second_hearing.of(said, replay.chunks, is_replay_wanted)
+                if better is None or not is_replay_wanted():
                     command = None
-                elif better is not None:
+                else:
                     text, lang = better
                     command = meant(text, lang) if text else None
             if accepted and command and not typing:
