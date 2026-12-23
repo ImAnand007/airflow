@@ -5,6 +5,8 @@ from collections.abc import Iterable
 
 from . import longtask, look, looksaid, onwatch, puthere
 from .actions import VERBS, Action, ParseError, parse_line
+from .goingon import BROKE_OFF
+from .mishaps import REPLY_CUT
 from .progress import effectmark, tracker
 from .snapshot import Element
 from .progress.messages import CHANGED_ELSEWHERE, CHANGES, GOAL_PENDING
@@ -30,7 +32,7 @@ _PROGRESS_HINTS = frozenset((
     *CHANGES,
 ))
 _SAFE_HINTS = frozenset((READ_HINT, STALE_REPLAN, longtask.CONTINUING, puthere.CORRECTIVE, onwatch.NOT_YET,
-                         *LOOK_HINTS, *_PROGRESS_HINTS))
+                         BROKE_OFF, REPLY_CUT, *LOOK_HINTS, *_PROGRESS_HINTS))
 _HINT_TEMPLATES = (longtask.WAITED, longtask.LENGTHENED, longtask.EARLIER, tracker.CYCLE, KEEP_ACTING,
                    ALREADY_SEEN)
 _HINT_ONLY_VERBS = frozenset(("look", "long", "read", "wait"))
