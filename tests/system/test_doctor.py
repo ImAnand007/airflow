@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import replace
+from pathlib import Path
 
 import pytest
 
@@ -52,6 +53,18 @@ def test_an_account_whose_key_is_not_stored_is_told_which_key_to_store() -> None
 
     assert "NOT READY" in "\n".join(doctor.report(unkeyed, "en"))
     assert "runtime.secrets GEMINI_API_KEY" in doctor.next_step(unkeyed)
+
+
+@pytest.mark.parametrize("name", ["claude", "chatgpt"])
+def test_a_program_that_is_not_installed_is_never_told_to_store_a_key(
+        name: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("AIRFLOW_CLOUD", "1")
+    monkeypatch.setenv("AIRFLOW_PLANNER", name)
+    monkeypatch.setenv("PATH", str(tmp_path))
+
+    step = doctor.next_step(replace(NEWCOMER, account=doctor._account()))
+
+    assert step.startswith(f"install the {name} program") and "runtime.secrets" not in step
 
 
 def test_offline_mode_without_the_speech_model_says_what_to_change() -> None:

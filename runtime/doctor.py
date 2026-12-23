@@ -32,7 +32,7 @@ class Speech(Enum):
 class Account:
     name: str = ""
     is_ready: bool = False
-    key: str = DEFAULT_KEY
+    key: str = DEFAULT_KEY  # empty for a program, which signs in by itself
 
     def describe(self) -> str:
         """The account that takes what the rules leave, and whether it can be asked."""
@@ -80,6 +80,10 @@ def next_step(findings: Findings) -> str:
     if findings.speech is Speech.MISSING:
         return "unset HF_HUB_OFFLINE for the first start, or put the speech pack in models/stt"
     if not findings.has_selector and not findings.account.is_ready:
+        if not findings.account.key:
+            return (f"install the {findings.account.name} program and sign in to it\n"
+                    f"           or start with the rules alone: {RUN_COMMAND}")
+
         return (f"store a key with: printf '%s\\n' \"your-key\" | {RUN_COMMAND}.secrets {findings.account.key}\n"
                 f"           or start with the rules alone: {RUN_COMMAND}")
 
@@ -103,6 +107,7 @@ def _account() -> Account:
     from . import cloud, providers
     from .errors import BrainError
     from .providers import registry
+    from .wiretypes import PROGRAM_ACCOUNTS
 
     name = cloud.planner_name()
     if name == "none" or not cloud.allowed():
@@ -114,7 +119,9 @@ def _account() -> Account:
     except BrainError:
         provider = None
 
-    return Account(name, provider is not None and provider.usable(), getattr(vendor, "key_env", None) or DEFAULT_KEY)
+    key = "" if name in PROGRAM_ACCOUNTS else getattr(vendor, "key_env", None) or DEFAULT_KEY
+
+    return Account(name, provider is not None and provider.usable(), key)
 
 
 def _row(label: str, value: str) -> str:
