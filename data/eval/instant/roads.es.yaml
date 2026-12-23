@@ -1,0 +1,48 @@
+# Everyday requests that once took the wrong road: what is in front looked for on a video site, and an order after a
+# search left inside its words. The format is the one of es.yaml.
+timeline:
+  play:
+    - reproducí el video
+    - reproducí el video desde el principio
+    - reproducir el video desde el inicio
+    - reproducilo desde el principio
+    - poné la presentación
+    - reproducí el video de nuevo
+    - dale play
+    - reproducí este video por favor
+    - ["poné el video de la llegada a la luna",
+       'open_url "https://www.youtube.com/results?search_query=llegada a la luna"', 'press "First video of the new page"']
+player:
+  play:
+    - ["reproducí el video", 'press "Reproducir"']
+    - ["reproducí la película", 'press "Reproducir"']
+    - ["poné la canción porfa", 'press "Reproducir"']
+    - ["dale play", 'press "Reproducir"']
+    - reproducí el video desde el principio
+    - poné la canción desde el comienzo
+video:
+  play:
+    - ["reproducí el video", key player.resume]
+    - ["reproducir el video desde el inicio", key player.restart]
+    - ["reproducilo desde el principio", key player.restart]
+page:
+  order:
+    - buscá un hotel en roma y reservalo
+    - buscá zapatillas negras y compralas
+    - buscá receta de empanadas y reproducilo
+    - buscá un vuelo a madrid y comprá dos pasajes
+    - buscá un departamento en palermo y compará los tres primeros
+    - buscá una pizzería cerca y llamala
+    - buscá auriculares y elegí el más barato
+    - buscá el clima y escribilo en una nota
+    - buscá recitales de jazz y compartilo con ana
+    - buscar un hotel y reservarlo
+  whole:
+    - ["buscá arroz y pollo", 'open_url "https://www.google.com/search?q=arroz y pollo"']
+    - ["buscá mamá y papá", 'open_url "https://www.google.com/search?q=mamá y papá"']
+    - ["buscá café y té", 'open_url "https://www.google.com/search?q=café y té"']
+    - ["buscá compra y venta de autos", 'open_url "https://www.google.com/search?q=compra y venta de autos"']
+    - ["buscá vainilla y canela", 'open_url "https://www.google.com/search?q=vainilla y canela"']
+    - ["buscá un hotel con sofá y jardín", 'open_url "https://www.google.com/search?q=hotel con sofá y jardín"']
+    - ["buscá yoga y mandala", 'open_url "https://www.google.com/search?q=yoga y mandala"']
+    - ["buscá copiar y pegar en mac", 'open_url "https://www.google.com/search?q=copiar y pegar en mac"']

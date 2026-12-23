@@ -176,7 +176,7 @@ def test_a_circle_ends_a_task_only_when_it_does_not_wait_between_the_rounds(wait
 @pytest.mark.parametrize("waits", [True, False])
 def test_a_step_done_three_times_on_one_screen_runs_again_only_in_a_task_that_waits(waits: bool) -> None:
     same = page("Go", texts=["Queued"])
-    others = ('press #2 (button "Shipments")', 'press #3 (button "Rates")')
+    others = ('press #2 (button "Shipments")', 'press #1 (button "Orders")')
     steps = [step for line in (PRESS, others[0], PRESS, others[1], PRESS)
              for step in (((line, same), (WAITED, same)) if waits else ((line, same),))]
 

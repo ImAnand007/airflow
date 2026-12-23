@@ -82,7 +82,8 @@ def test_no_crossing_into_a_site_for_a_relative_play_request(live: Commands) -> 
     ("play the trailer in front of me", "en"),
     ("reproducí el audio que aparece a la izquierda", "es"),
 ])
-def test_missing_relative_media_stays_local(live: Commands, text: str, code: str) -> None:
+def test_missing_relative_media_stays_local_with_no_planner(live: Commands, text: str, code: str) -> None:
+    live.cloud = None
     step, = live.router.parse(text, code, final=True, site=live.site)
     assert step.control and not step.line and not step.follow
     result = live.finish(text, code)

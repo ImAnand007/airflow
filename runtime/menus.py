@@ -69,14 +69,14 @@ def for_press(lookup: MenuLookup, control: Element) -> MenuLookup | None:
     if control.role in CHOICE_ROLES:
         return lookup
 
-    wait_s = lookup.wait_s if _announces_a_menu(lookup.reader.ax, control.handle) else UNANNOUNCED_WAIT_S
+    wait_s = lookup.wait_s if announces_a_menu(lookup.reader.ax, control.handle) else UNANNOUNCED_WAIT_S
     already = [menu for handle in _menu_candidates(lookup) for menu in _readable_menus(lookup.reader, handle)]
     return replace(lookup, handles=_holders(lookup.reader, control.handle), already=tuple(already),
                    wait_s=min(wait_s, lookup.wait_s))
 
 
-def _announces_a_menu(ax: MenuAX, handle: object) -> bool:
-    """Whether a header says that it opens a menu, or that it has one open or closed."""
+def announces_a_menu(ax: MenuAX, handle: object) -> bool:
+    """Whether a header or an item says that it opens a menu, or that it has one open or closed."""
     attributes = ax.attrs(handle, ("AXHasPopup", "AXExpanded")) or {}
     return bool(attributes.get("AXHasPopup")) or attributes.get("AXExpanded") is not None
 

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import re
 
-from .actionpatterns import MAX_NUMBER_DIGITS, NUMBER, SECONDS
+from .actionpatterns import MAX_NUMBER_DIGITS, MOST_TIMES, NUMBER, SECONDS, TIMES
 from .linestream import MAX_ERROR_LENGTH
 
 
@@ -22,6 +22,19 @@ def parse_number(text: str, shown: str, allow_sign: bool = False) -> int:
     if match is None or (match["sign"] and not allow_sign) or len(match["digits"]) > MAX_NUMBER_DIGITS:
         raise ParseError(f"number exceeds {MAX_NUMBER_DIGITS} digits or is malformed: {shown}")
     return int(text)
+
+
+def split_times(text: str) -> tuple[str, int]:
+    """What a key or scroll line names, and how many times it is done: ("down", 5) for "down x5"."""
+    match = TIMES.match(text.strip().lower())
+    if match is None:
+        return text, 1
+
+    times = parse_number(match["times"], line_excerpt(text))
+    if not 1 <= times <= MOST_TIMES:
+        raise ParseError(f"a line is done from 1 to {MOST_TIMES} times: {line_excerpt(text)}")
+
+    return match["what"], times
 
 
 def parse_seconds(text: str, shown: str) -> str:

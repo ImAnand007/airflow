@@ -62,6 +62,12 @@ def test_a_safe_key_and_an_opening_are_recorded_but_another_key_hands_back():
     assert other is not None and other.steps == (RoutineStep(PLANNER),)
 
 
+def test_a_key_sent_several_times_hands_back_instead_of_being_replayed_once():
+    routine = record.build("open it", finished([("key cmd+t x3", "done")]))
+
+    assert routine is not None and routine.steps == (RoutineStep(PLANNER),)
+
+
 def test_an_open_in_a_new_tab_is_recorded_with_the_tab():
     routine = record.build("open it", finished([('open_url "https://example.com/x" tab', "done")]))
 

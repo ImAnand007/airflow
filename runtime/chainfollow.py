@@ -25,7 +25,7 @@ from .safety import StopFlag
 from .screencache import QUIET
 from .session_types import Report
 from .taskends import drop_chain, tell_left_over
-from .world.controls import is_shown
+from .world.submenu import is_within_reach
 
 STALE_LINE = (STALE, STALE_READ)
 LONGEST_MENU_FADE_IN_SECONDS = 0.6
@@ -106,7 +106,7 @@ def follow_chain(host: ChainHost, state: ChainState) -> ChainStep:
         return ChainStep(replan=True)
 
     fresh, spent = _read_after_action(host, state, next_action)
-    if opens_menu and not is_shown(next_action, fresh):
+    if opens_menu and not is_within_reach(next_action, fresh):
         return ChainStep(replan=True, spent=spent)
 
     next_action, keeps = _kept_action(state, fresh, next_action)

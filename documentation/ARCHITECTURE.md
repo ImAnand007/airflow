@@ -626,7 +626,11 @@ README carries the measured table and its conditions.
   is told after the command to do none of those steps, and thinks, until it opens a new place or another
   step does something. The rescue takes over for as
   long as it opens new places, then hands the task back. An exact repeated cycle still stops a task,
-  unless it waited between the rounds.
+  unless it waited between the rounds. One press or click alone is not such a round: when it ran twice in a row and
+  changed nothing, with a wait after each, the third is kept back and the planner told (`runtime/progress/misses.py`:
+  `hold_back`), and insisting ends the task as stuck. A number of times that the person gave ("five times") is carried
+  out first, and a request with no end ("keep pressing", "until it says ready") or a task on watch is never held back
+  (`runtime/progress/repetitions.py`, with the words of `repetitions` in the language pack).
 - `runtime/progress/unfilled.py` notices a small window with an empty field that a task opened and left twice
   for the same unchanged screen, with nothing written in it. While it is in front again, the planner is told to fill
   it in or to leave it.
@@ -680,6 +684,12 @@ README carries the measured table and its conditions.
   existing file is classified as an overwrite in `runtime/safety.py`.
 - `runtime/aboutsearch.py` builds a known site's own search address for a topic named with an about
   phrase ("the article about X on Wikipedia"), reusing the playback query rules.
+- `runtime/repeated.py` does a `key` or `scroll` line as many times as it says (`key down x5`). Its risk is judged once,
+  before the first; the stop, the app and window in front, the focus and the clipboard are checked again before each. The
+  first that is stopped or does not go ends the rest, and the result tells how many ran: it has failed, and is never
+  stale, once some were sent, so no caller sends the line again from the start.
+- `runtime/world/submenu.py` looks for a menu item named by a line that the open menu does not have: it opens the one item
+  that leads to another menu and shares most words with the name, and presses the only new item with all of them.
 - `runtime/menus.py` finds and notes the menu a secondary click opens, so the next read lists its
   items, trying the element, its holder and the app.
 - `runtime/snapshot.py` defines the portable `Snapshot` and `Element` schema, `quote_field` and the
@@ -702,6 +712,16 @@ README carries the measured table and its conditions.
 - `runtime/ownsearch.py` tells a search inside the person's own mail, notes, chats or files ("search in my mail
   for the invoice") from a web search, with the closed lists of `own_places` in each language pack; the
   planner takes it. A searchable site that is named or open wins.
+- `runtime/orders.py` tells an order that follows a search ("book it", "buy two tickets", "reservalo") from more words to
+  search for by its shape, with the lists of `search_orders` in the language pack: a verb joined to its pronoun, any word
+  before a pronoun, or a verb and the word that opens its object. `searchgrammar.is_order` adds the fixed phrases of
+  `search_breaks`. After words that say what something is for (`purposes`: "apps to", "requisitos para") the shape tells
+  nothing, since the search has verbs of its own ("apps to record and share my screen"): only those phrases, an ordinal or
+  an opening verb end it. What is dictated is never cut at an order.
+- `runtime/visible.py` reads a request to play what is in front (`Target.MEDIA`): `shown`, `from_start` and `again` of
+  `data/visible.yaml` hold its words. `runtime/livegrounding.py` answers it with the page's own key, the only play button
+  or, when there is a planner, a turn of it that may not open an address; going back to the start is never taken for the
+  play button while a planner can be asked.
 - `runtime/frontsearch.py` leaves to the planner a search that names no web, engine or site (`Step.is_unplaced`,
   set in `runtime/fast.py`) when the app in front is not a browser and its window shows a search field. It holds from
   the first partial transcript. With no planner, in a browser or with no search field, the results page opens at once.

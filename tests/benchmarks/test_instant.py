@@ -7,8 +7,8 @@ from benchmark.instant.replay import judge, partials, replay
 from benchmark.instant.schema import MODEL, Case, Verdict
 
 LEAST_COMMANDS_PER_LANGUAGE = 150
-LEAST_RIGHT = {"development": 0.95, "second": 0.80}
-MOST_FALSE_TRIGGERS = {"development": 0, "second": 1}
+LEAST_RIGHT = {"development": 0.95, "second": 0.80, "roads": 1.0}
+MOST_FALSE_TRIGGERS = {"development": 0, "second": 1, "roads": 0}
 
 
 def _case(*expected: str, said: str = "open notes", scene: str = "page") -> Case:

@@ -10,7 +10,7 @@ press #N  press element #N
 press #N x y  click point x,y of the picture, from its top-left corner, in #N (also open #N x y, menu #N x y)
 type #N "text"  type into element #N (type "text" types where the focus is); in a text \n ends a line or cell, \t goes to the next
 type #N "30"  set slider, stepper or date #N, written the way it is listed
-key combo  a key or shortcut: enter, tab, escape, space, delete, up, down, cmd+n, cmd+f, cmd+shift+g
+key combo  a key or combo: enter, tab, escape, space, delete, up, cmd+shift+g; key down x5: 5 times
 scroll down  move the page (also up, top, bottom; scroll #N brings #N into view)
 drag #A #B  drag #A onto #B (also drag #A dx dy, or drag #A x1 y1 x2 y2 inside #A)
 back  the previous page (also forward)

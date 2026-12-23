@@ -6,7 +6,7 @@ from contextlib import suppress
 from dataclasses import dataclass, field, replace
 
 from .actionarguments import refusal
-from .actionnumber import ParseError, line_excerpt, parse_number, parse_points, parse_seconds
+from .actionnumber import ParseError, line_excerpt, parse_number, parse_points, parse_seconds, split_times
 from .actionpatterns import CLOSER, DRAG, FILES, LINE, MAX_NUMBER_DIGITS as MAX_NUMBER_DIGITS, NAMED, PAIRS, POINT, PROGRAM, QUOTED, SECONDS
 from .actiontext import as_shown, compact_combo, escape, escape_line_breaks, quoted_line, unescape
 from .actionwords import (DIRECTIONS as DIRECTIONS, NEW_TAB_WORD as NEW_TAB_WORD, SELECT_WORDS as SELECT_WORDS,
@@ -34,6 +34,7 @@ class Action:
     opens_in_new_tab: bool = False         # open_url only: a new tab instead of the tab in front
     kind: str = ""                         # with `label`: a control named by kind and label, found when the line runs
     label: str = ""
+    times: int = 1                         # key, scroll: how many times it is done, one right after the other
     arguments: tuple[str, ...] = ()        # of the skill in `text`, of `again`, awaited words, a new name or folder
     # Where the line stands in the reply that streamed it; a reply sent again restarts at 0.
     position: int | None = field(default=None, compare=False, repr=False)
@@ -100,6 +101,8 @@ class Action:
             parts.append(escape_line_breaks(self.text) if is_bare else f'"{escape(self.text)}"')
         if self.opens_in_new_tab:
             parts.append(NEW_TAB_WORD)
+        if self.times > 1:
+            parts.append(f"x{self.times}")
         return " ".join(parts)
 
 
@@ -179,21 +182,21 @@ def parse_line(line: str) -> Action | None:
     bare = (m["bare"] or "").strip() or None
     shape = m["shape"]
     if verb == "key":
-        combo = bare or text
+        combo, times = split_times(bare or text or "")
         if not combo or target is not None:
             raise ParseError(f"key needs a combo: {shown}")
-        return Action("key", text=compact_combo(combo), raw=raw)
+        return Action("key", text=compact_combo(combo), times=times, raw=raw)
     if verb == "scroll":
         if text is not None and bare is not None:
             raise ParseError(f"scroll takes one direction, not two: {shown}")
-        direction = (bare or text or "").strip().lower()
+        direction, times = split_times((bare or text or "").strip().lower())
         if target is not None:
             if direction or shape is not None:
                 raise ParseError(f"scroll takes a direction or #N, not both: {shown}")
             return Action("scroll", target=target, raw=raw)
         if not direction or shape is not None or direction not in DIRECTIONS:
             raise ParseError(f"scroll needs one of {', '.join(DIRECTIONS)} or #N: {shown}")
-        return Action("scroll", text=direction, raw=raw)
+        return Action("scroll", text=direction, times=times, raw=raw)
     if verb in ("select", "tab", "window"):
         word = (bare or "").strip().lower()
         words = {"select": SELECT_WORDS, "tab": TAB_WORDS, "window": WINDOW_WORDS}[verb]

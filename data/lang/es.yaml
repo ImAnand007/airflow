@@ -560,6 +560,11 @@ fast:
     cmd+n: [pestaña, pestañas, pestana, pestanas, ventana, ventanas, página, páginas, pagina, paginas,
             archivo, archivos, documento, documentos, nota, notas]
     cmd+t: [pestaña, pestañas, pestana, pestanas, página, páginas, pagina, paginas]
+  # What asks for something to be done again and again: a unit with its number before it ("cinco veces"), which is
+  # endless with none ("varias veces"), or a phrase that sets no end.
+  repetitions:
+    units: [veces]
+    endless: [seguí, sigue, seguir, una y otra vez, sin parar, repetidamente]
   search_articles: [el, la, los, las, un, una, mi, mis]
   indefinite_articles: [un, una]
   definite_articles: [el, la, los, las]
@@ -571,6 +576,32 @@ fast:
                   ordenalo, ordenala, ordenalos, ordenalas, filtralo, filtralos, "filtrá por",
                   agregalo, agregala, "cerrá la", "cerrá el", "hacé clic", "sacá una captura",
                   "subí el volumen", "bajá el volumen"]
+  # What tells the order of something to do with what was found from more words to search for, by its shape and not by
+  # a list of whole phrases: a verb with its pronoun joined ("reservalo", "compralas"), or a verb and the word that
+  # opens what it is done to ("comprá dos pasajes", "elegí el más barato"). `never` are joined forms that are a noun.
+  search_orders:
+    verbs: [comprá, comprar, reservá, reservar, compará, comparar, elegí, elige, elegir, escogé, escoger, seleccioná,
+            seleccionar, reproducí, reproduce, reproducir, poné, poner, abrí, abre, abrir, mirá, mirar, escuchá,
+            escuchar, llamá, llamar, escribí, escribe, escribir, anotá, anotar, guardá, guardar, agregá, agregar,
+            sumá, sumar, añadí, añade, añadir, meté, meter, mandá, mandar, enviá, enviar, compartí, comparte,
+            compartir, copiá, copiar, pegá, pegar, pedí, pide, pedir, contratá, contratar, descargá, descargar,
+            bajá, bajar, imprimí, imprime, imprimir, traducí, traduce, traducir, resumí, resume, resumir, hacé, hace,
+            hacer, armá, armar, creá, crear, ordená, ordenar, filtrá, filtrar, marcá, marcar, contactá, contactar,
+            seguí, seguir, leé, leer, probá, probar, pagá, pagar, sacá, sacar, buscá, buscar, preguntá, preguntar,
+            pasá, pasar, alquilá, alquilar, instalá, instalar]
+    joined: [lo, la, los, las, le, les, me, melo, mela, melos, melas, selo, sela, selos, selas]
+    objects: [el, la, los, las, un, una, unos, unas, dos, tres, cuatro, cinco, seis, siete, ocho, nueve, diez, ese, esa,
+              esos, esas, este, esta, estos, estas, mi, mis, todo, todos, todas]
+    never: [mandala, mandalas, sacala]
+    # What a search is made for has verbs of its own ("apps para grabar y compartir la pantalla"): after one of these an
+    # order is told only by a whole phrase of `search_breaks`, an ordinal or a verb that opens something.
+    purposes: [formas de, forma de, formas para, maneras de, manera de, modos de, modo de, apps para, app para,
+               aplicaciones para, aplicación para, herramientas para, herramienta para, programas para, programa para,
+               software para, páginas para, página para, sitios para, sitio para, servicios para, servicio para,
+               consejos para, tips para, trucos para, ideas para, pasos para, ejercicios para, juegos para,
+               canciones para, música para, libros para, recetas para, cosas para, lugares para, lugar para,
+               requisitos para, documentos para, dónde, qué hacer, que pueda, que puedan, que permita, que permitan,
+               que deje, que sirva para]
   # What keeps the person's own things, which no web search reaches ("buscá en mi mail la factura").
   # `named` is enough by itself before a word of `topic_starts` ("buscá en notas la receta", never "en notas
   # musicales"); `owned` needs one of `owners`. After its topic a place counts only for one of `kept_things`

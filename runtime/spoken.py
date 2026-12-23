@@ -26,6 +26,8 @@ class Target(Enum):
 class Request:
     target: Target
     labels: frozenset[str]
+    is_from_start: bool = False         # MEDIA only: played again from its beginning, which a play button does not do
+    is_described: bool = False          # MEDIA only: told apart by where it is or how it looks ("the one on the right")
 
 
 @dataclass(frozen=True)

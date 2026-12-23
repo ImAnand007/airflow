@@ -11,7 +11,7 @@ from functools import partial
 from vendor.opendive.mac import tree as T
 
 from . import apps, backgroundedit, capabilities, cellbox, chain, clipboard, controlaction, copydispatch, copyguard
-from . import fileguard, linebreaks, livefield, menushortcut, savepanel, strictness
+from . import fileguard, linebreaks, livefield, menushortcut, repeated, savepanel, strictness
 from . import clickmark, clipboard_shortcuts, handback, hitcheck, host, keys, liveapps, point, pointchange
 from .background import Events, Ports, Request, as_result, deliver, key_request, press_request, scroll_request, typing_request, verify
 from . import lang as L, livecontrol, me, pasteguard, pointfresh, pointrules, seencheck, selection as text_selection, surface
@@ -68,8 +68,7 @@ PLAYER_CONTROLS = {
 PLAYER_WANTS = {"player.pause": "paused", "player.resume": "playing", "player.mute": "muted", "player.unmute": "unmuted",
                 "player.fullscreen": "fullscreen", "player.windowed": "windowed"}
 
-# What each verb that is only a keyboard shortcut presses. Data, not code, because the keys of
-# another operating system are not these.
+# What each verb that is only a keyboard shortcut presses: data, because another system has other keys.
 SHORTCUTS = {"copy": "cmd+c", "paste": "cmd+v", "select all": "cmd+a", "back": "cmd+[",
              "forward": "cmd+]", "tab new": "cmd+t", "tab close": "cmd+w",
              "tab next": "ctrl+tab", "tab previous": "ctrl+shift+tab"}
@@ -459,7 +458,8 @@ class Executor(CursorActions):
                 if refused is not None:
                     return refused
                 with focus_integration.dispatch(self, a, line) as refused:
-                    return refused if refused is not None else getattr(self, "_do_" + a.verb)(a, el, destination, risk)
+                    act = partial(getattr(self, "_do_" + a.verb), a, el, destination, risk)
+                    return refused if refused is not None else repeated.run_times(self.reader, a, act)
         except Exception as e:  # noqa: BLE001  one failing action must not kill the session
             return Result(FAILED, line, f"{type(e).__name__}: {e}")
 

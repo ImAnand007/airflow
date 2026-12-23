@@ -8,7 +8,7 @@ from ..effects import Effect
 from ..grounding import words
 from ..result import DONE, FAILED, STALE, Result
 from ..safety import classify
-from ..snapshot import Snapshot
+from ..snapshot import Element, Snapshot
 from . import limits
 from .controls import holds, is_flip, is_shown, resolve, turns_off
 from .ports import Area, Runner
@@ -17,6 +17,7 @@ from .reasons import ALREADY_ON, ANOTHER_APP, find_obstacle
 from .schema import App, Outcome, Performed, World
 from .seek import Search, may_be_out_of_view
 from .sight import Sight, is_whole
+from .submenu import Unfolding, find_opener
 
 ALREADY_SO = Result(DONE, "", effect=Effect.VERIFIED)      # a step whose control has the wanted state: nothing is sent
 
@@ -31,6 +32,7 @@ class Performer:
     is_allowed: Callable[[Action], bool] = lambda action: True
     has_seen: Callable[[Action], bool] = lambda action: True      # whether the control was on the screen the line answers
     areas_around: Callable[[Sequence[object]], Sequence[Area]] = lambda handles: ()     # what scrolls these elements
+    opens_a_menu: Callable[[Element], bool] = lambda item: False      # whether an app says that a menu item opens another
 
     def perform(self, action: Action, world: World, lang: str) -> Outcome:
         """Carry out a line that finds its own controls, each step on a fresh read of the right app.
@@ -162,7 +164,11 @@ class _Attempt(Sight):
         result = self._try(step)
         while result is None or (result.status == STALE and not result.risk):      # stale: nothing was sent
             has_waited = self.has_waited(started, self._patience(step))
-            if not has_searched and (has_waited or self._holds_still(started)) and self._is_further_on(step):
+            is_due = not has_searched and (has_waited or self._holds_still(started))
+            if is_due and (opener := find_opener(step, self.screen, self.performer.opens_a_menu)) is not None:
+                has_searched, step = True, Unfolding(self, step, self.lang).run(opener) or step
+                has_waited = not is_shown(step, self.screen)
+            if not has_searched and is_due and self._is_further_on(step):
                 has_searched = True
                 Search(self, step, self.lang).run()
             elif has_waited:

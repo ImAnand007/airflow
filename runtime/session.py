@@ -320,8 +320,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
                 wants_early = False
                 if asked_to_look:
                     history.append(f"look   -> {looking.outcome(picture, snap)}")
-                    cannot_see = picture is None
-                    asked_to_look = False
+                    cannot_see, asked_to_look = picture is None, False
                 told = projection.view(windowed=budget.long or automatic)
                 drafted = pending_plan is not None
                 motion.begin(snap, picture)
@@ -469,6 +468,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
                     key = repeat_key(action, target.label if target is not None else None)
                     again = key == previous or (action.target is None and action.line() in history)
                     if progress and not progress.can_run(action, snap):
+                        replan = not rep.error
                         break
                     if (cloud or traversal) and budget.reached_step_limit(len(rep.actions), self.max_steps):
                         rep.note = rep.error = longtask.STEP_LIMIT

@@ -1,6 +1,12 @@
 es:
-  playback: [reproducir, reproducí, reproduce, reproduzca, reproduzcas, reproducime, poné, poneme, pon, play]
+  playback: [reproducir, reproducí, reproduce, reproduzca, reproduzcas, reproducime, poné, poneme, poner, pon, play, dale play]
+  # A playback verb with its pronoun joined: it says all by itself that what is in front is played.
+  playback_of_it: [reproducilo, reproducila, reproducirlo, reproducirla, reprodúcelo, reprodúcela, reproducímelo]
   objects: [video, audio, clip]
+  # What an app shows and plays by itself. Said with its article and no title ("la presentación"), it is the one in front.
+  shown: [película, peli, film, canción, tema, pista, presentación, diapositivas, animación, grabación, montaje]
+  from_start: [desde el principio, desde el comienzo, desde el inicio, desde cero, desde el arranque]
+  again: [de nuevo, otra vez, de vuelta]
   connectors: [de, del, en, sobre, acerca, con]
   labels: [reproducir, reproducir video, reproducir el video, iniciar reproducción, reproducir multimedia, reproducir vídeo, botón de reproducción]
   navigate: [vamos, andá, andate, ir, ve, llevarme, llevame, volvé, volvamos, cambiá, cambiar,
@@ -12,6 +18,11 @@ es:
 en:
   playback: [play, start, play back, resume playing]
   objects: [video, audio, clip]
+  # What an app shows and plays by itself. Said with its article and no title ("the presentation"), it is the one in front.
+  # `start` is also said to make something new, so what is started and not played ("the recording") is not here.
+  shown: [movie, film, song, track, presentation, slideshow, slides, animation, timeline]
+  from_start: [from the start, from the beginning, from the top, from the very beginning]
+  again: [again, over again, once more]
   connectors: ["on", about, for, of, with, named, called, titled]
   labels: [play, play video, play the video, play media, start playback, play movie, play button]
   navigate: [open, go to, take me to, switch to, go back to, let s go to, select]

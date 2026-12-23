@@ -1136,6 +1136,7 @@ class LiveCommand(LiveMemory, RecipeRunner, ResultNavigation, ScreenNavigation, 
             self.activity.clear()
         self._button_document = None
 
+        started = self.t_ref if self.t_ref is not None else time.perf_counter()
         page = Page(snapshot, self._front_url(), self._front_window()[1])
         matches = self.activity.candidates(page, request)
         if len(matches) == 1:
@@ -1148,10 +1149,9 @@ class LiveCommand(LiveMemory, RecipeRunner, ResultNavigation, ScreenNavigation, 
             self._recipe(step, lang)
             return True
         else:
-            self.halted = "could not identify a single visible button"
+            self.halted = self._plan_playback(step, lang, started, "could not identify a single visible button")
             return True
 
-        started = self.t_ref if self.t_ref is not None else time.perf_counter()
         result = self.ex.run(action, snapshot, lang)
         if matches and result.status == DONE and not result.risk and request.target is not Target.CLOSE:
             self.activity.remember(page, matches[0])

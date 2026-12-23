@@ -49,7 +49,8 @@ def skips_loop_check(verb: str, text: str | None) -> bool:
     return verb == "key" and not COMMAND_MODIFIERS.intersection(_parts(text))
 
 
-def _repeats(ran: Sequence[tuple[str | int, int]], line: str | int) -> int:
+def repeats_in_a_row(ran: Sequence[tuple[str | int, int]], line: str | int) -> int:
+    """How many of the last steps are this one, with no other between them."""
     return next((count for count, (step, _) in enumerate(reversed(ran)) if step != line), len(ran))
 
 
@@ -96,6 +97,11 @@ def requested_key_repetitions(action: Action | None, request: Report | None) -> 
     return max(counts, default=0)
 
 
+def counted_times(action: Action, request: Report | None) -> int:
+    """How many attempts a line stands for: all its times for a shortcut the request counts, one for any other."""
+    return action.times if action.times > 1 and requested_key_repetitions(action, request) else 1
+
+
 def _warned_at(history: Sequence[str], shown: str) -> int:
     """The repeat count of the last warning for this shortcut, or 0 when it was never warned."""
     for entry in reversed(history):
@@ -106,7 +112,7 @@ def _warned_at(history: Sequence[str], shown: str) -> int:
 
 
 def _completed_named_run(ran: Sequence[tuple[str | int, int]], line: str | int, asked: int) -> bool:
-    trailing = _repeats(ran, line)
+    trailing = repeats_in_a_row(ran, line)
     count = 0
     for step, _ in ran[:len(ran) - trailing]:
         count = count + 1 if step == line else 0
@@ -124,7 +130,7 @@ def _named_count_ended(ran: Sequence[tuple[str | int, int]], line: str | int,
     if _completed_named_run(ran, line, asked):
         return None
 
-    repeats = _repeats(ran, line)
+    repeats = repeats_in_a_row(ran, line)
     if repeats >= asked:
         return True
     if sum(1 for step, _ in ran if step == line) >= asked:
@@ -150,7 +156,7 @@ def is_looping(ran: Sequence[tuple[str | int, int]], line: str | int, screen: in
     if history is None or action is None or action.verb != "key":
         return False
 
-    repeats = _repeats(ran, line)
+    repeats = repeats_in_a_row(ran, line)
     if repeats < MAX_REPEATS:
         return False
     if request is not None and parse_goal(request.transcript, request.lang) is not None:

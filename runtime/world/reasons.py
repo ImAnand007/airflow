@@ -14,6 +14,8 @@ def find_obstacle(step: Action, screen: Snapshot, *, is_app_in_front: bool) -> s
         return ANOTHER_APP
 
     over = f"; a {screen.dialog} is open" if screen.dialog else ""
+    if screen.context_menu and step.kind == "menuitem" and not is_shown(step, screen):
+        return "no item of the open menu has that name: choose one of those it lists now, by its number"
     if not step.kind:
         return f"no editable field has the keyboard{over}"
     if is_shown(step, screen):
