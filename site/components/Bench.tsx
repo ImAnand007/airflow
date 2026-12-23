@@ -18,6 +18,7 @@ function ease(t: number): number {
 }
 
 function formatTiming(timing: Timing, text: Copy["bench"]): string {
+  if (timing.kind === "told") return text.told[timing.id];
   if (timing.kind === "firstAction") {
     return `${text.timing.firstAction} ${timing.milliseconds} ms (${text.timing.p90} ${timing.p90Milliseconds} ms)`;
   }
@@ -32,7 +33,7 @@ function formatTiming(timing: Timing, text: Copy["bench"]): string {
   return `${text.timing.median} ${parts.join(" · ")}`;
 }
 
-/** Historical Airflow task counts and agent duration medians, one battery at a time. */
+/** Airflow task counts and what was measured with them, one battery at a time. */
 export function Bench({ copy }: { copy: Copy }) {
   const [tab, setTab] = useState(0);
   const choice = CHOICES[tab];
@@ -160,7 +161,7 @@ export function Bench({ copy }: { copy: Copy }) {
             </button>
           ))}
         </div>
-        <span className="bench-stamp">{text.stamp}</span>
+        <span className="bench-stamp">{text.stamp[choice.stamp]}</span>
       </div>
 
       <p className="bench-summary" role="status" aria-live="polite">{formatTiming(choice.timing, text)}</p>
@@ -203,6 +204,7 @@ export function Bench({ copy }: { copy: Copy }) {
           </div>
         ))}
       </dl>
+      <p className="note">{text.launch}</p>
       <p className="note">{text.basis} {text.note}</p>
     </div>
   );
