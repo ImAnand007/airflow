@@ -8,6 +8,7 @@ extension Gallery {
     static func panels() throws {
         try renderPanelRest()
         try renderPanelSpent()
+        try renderPanelNeedsModel()
         try renderPanelWorking()
         try renderPanelGuiding()
         try renderPanelLive()
@@ -23,6 +24,16 @@ extension Gallery {
         guide.status.apply(try decode(transcript("Abrí Wikipedia")))
         guide.status.apply(.state(.idle), at: start + .milliseconds(200))
         try render(Panel(guide), "panel-rest")
+    }
+
+    private static func renderPanelNeedsModel() throws {
+        let guide = try panelSample()
+        guide.status.apply(.state(.thinking))
+        guide.status.apply(try decode(transcript("Ordená mis fotos por año")))
+        guide.status.apply(try decode(
+            #"{"v":1,"type":"error","message":"this goal needs a planner","fatal":false,"reason":"needs_model"}"#))
+        guide.status.apply(.state(.idle))
+        try render(Panel(guide), "panel-model")
     }
 
     private static func renderPanelSpent() throws {

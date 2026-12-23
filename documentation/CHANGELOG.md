@@ -166,6 +166,11 @@ Another agent over MCP:
 
 Mac app and settings:
 
+- The last page of the guide connects a model: OpenRouter with the browser, another account, or only on this Mac.
+- A request that needs a model with none connected says so with an **Open Providers** button, on the screen and in the
+  panel, instead of an internal message that went away in six seconds.
+- Every known error of the core is written in English for a person, as it was in Spanish, and the panel no longer says
+  "Done" of a request that failed.
 - The guide and the settings name the Accessibility permission as each macOS does ("System & App Protection Override"
   since 27.3), and say how to add Airflow and why macOS warns.
 - Screen Recording is read by the app itself, so its row no longer waits for the core, and **Reopen Airflow** is offered

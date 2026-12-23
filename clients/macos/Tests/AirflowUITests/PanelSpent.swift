@@ -29,6 +29,20 @@ private let spanish = Strings(language: "es-AR")
 }
 
 @Test(arguments: [
+    (#"","reason":"needs_model""#, "Not done"), (#"""#, "Stopped after 3.2 s"),
+])
+@MainActor func aRequestThatFailedIsNotSaidToBeDone(_ ending: String, _ line: String) throws {
+    let guide = Guide(setup: Setup(source: .development, root: URL(filePath: "/unused")), strings: english)
+    let start = ContinuousClock.now
+    let error = #"{"v":1,"type":"error","fatal":false,"message":"failed\#(ending)}"#
+    guide.status.apply(.state(.acting), at: start)
+    guide.status.apply(try #require(try CoreMessage.decode(line: Data(error.utf8))), at: start)
+    guide.status.apply(.state(.idle), at: start + .milliseconds(3200))
+
+    #expect(PanelLines(guide: guide).timing == line)
+}
+
+@Test(arguments: [
     (Spent(model: "maker/some-model", costUnknown: true), "some-model · cost unknown"),
     (Spent(model: "some-model", costUsd: 0.5, costUnknown: true), "some-model · at least US$ 0.5"),
     (Spent(model: "some-model", costUsd: 0.0004), "some-model · less than US$ 0.01"),

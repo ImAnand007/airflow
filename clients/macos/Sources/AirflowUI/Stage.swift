@@ -55,8 +55,9 @@ struct Stage: View {
             }
         case 3: Example(guide: guide, wiki: false, mail: true)
         case 5:
-            VStack(spacing: Design.Space.inset) {
-                CloudLogo(width: Design.welcomeLogo)
+            ModelChoices(guide: guide)
+            HStack(spacing: Design.Space.actions) {
+                CloudLogo(width: Design.logoWidth)
                 Text(strings.copy(.lives)).foregroundStyle(palette.muted)
             }
         default:

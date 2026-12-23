@@ -30,16 +30,65 @@ private func failed(_ message: String) throws -> CoreStatus {
 
     #expect(Message.live(try failed(busy), strings: spanish) == .failure(shown))
     #expect(try panelLine(busy, spanish) == shown)
-    #expect(Message.live(try failed(busy), strings: english) == .failure(busy))
-    #expect(try panelLine(busy, english) == busy)
+    #expect(Message.live(try failed(busy), strings: english) == .failure("Another request is still running."))
+    #expect(try panelLine(busy, english) == "Another request is still running.")
 }
 
-@Test(arguments: CoreFailures.spanish.keys.sorted())
-func everyKnownCoreMessageIsTranslatedWithWhatFollowsIt(_ opening: String) {
+@Test(arguments: CoreFailures.known.keys.sorted())
+func everyKnownCoreMessageIsWrittenForThePersonInBothLanguages(_ opening: String) {
     let detailed = opening + " (press -> failed)"
 
-    #expect(spanish.coreMessage(detailed) == CoreFailures.spanish[opening])
-    #expect(english.coreMessage(detailed) == detailed)
+    #expect(spanish.coreMessage(detailed) == CoreFailures.known[opening]?.es)
+    #expect(english.coreMessage(detailed) == CoreFailures.known[opening]?.en)
+    #expect(CoreFailures.known[opening]?.en.first?.isUppercase == true)
+}
+
+/// The reasons a command of the core halts with, as its source writes them.
+private func haltingReasons() throws -> [String] {
+    let runtime = URL(filePath: #filePath).deletingLastPathComponent().appending(path: "../../../../runtime")
+    let files = try FileManager.default.contentsOfDirectory(at: runtime, includingPropertiesForKeys: nil)
+        .filter { $0.pathExtension == "py" }
+
+    return try files.flatMap { file in
+        try String(contentsOf: file, encoding: .utf8).matches(of: /self\.halted = f?"([^"{]+)/).map { String($0.1) }
+    }
+}
+
+@Test func everyReasonTheCoreHaltsACommandWithIsWrittenForThePerson() throws {
+    let reasons = try haltingReasons()
+
+    #expect(reasons.count > 5)
+    for reason in reasons { #expect(CoreFailures.known.keys.contains { reason.hasPrefix($0) }, "\(reason)") }
+}
+
+@Test func aRequestThatNeedsAModelSaysWhereToConnectOneWhateverTheCoreWrote() throws {
+    let line = #"{"v":1,"type":"error","message":"Tam reikia debesies planuotojo","fatal":false,"reason":"needs_model"}"#
+    var status = CoreStatus()
+    let now = ContinuousClock.now
+    status.apply(try #require(try CoreMessage.decode(line: Data(line.utf8))), at: now)
+
+    let shown = Message.live(status, strings: english, now: now + .seconds(15))
+
+    #expect(shown == .failure("I need a model for this. Connect one in Settings > Providers."))
+    #expect(Message.live(status, strings: english, now: now + .seconds(21)) == nil)
+}
+
+@Test @MainActor func thePanelLeadsToTheProvidersPage() {
+    let guide = Guide(setup: Setup(source: .development, root: URL(filePath: "/unused")), strings: english)
+    var openings = 0
+    guide.showSettings = { openings += 1 }
+
+    guide.openProviders()
+
+    #expect(guide.page == .providers && openings == 1)
+}
+
+@Test(arguments: [
+    (Account.none, ModelChoice.local), (.auto, .local), (.key, .gateway), (Account("key:some/model"), .gateway),
+    (.claude, .other), (Account("anthropic"), .other),
+])
+func theGuideShowsWhichWayToPlanIsInUse(_ planner: Account, _ choice: ModelChoice) {
+    #expect(ModelChoice(planner: planner) == choice)
 }
 
 @Test(arguments: ["RuntimeError", "OSError", "WireError", "ModelsError", "KeyError: 'name'", "DecodeFailure: no frames"])

@@ -22,8 +22,8 @@ extension Copy {
                        "Envío, borro, pago y escribo contraseñas sin pedir confirmación. Revisá el destino antes de hablar. Probalo: es un ejemplo.")
         case .intro4: ("Any time, no exceptions. Try pressing esc twice in a row.",
                        "En cualquier momento, sin excepción. Probalo: apretá dos veces seguidas la tecla esc.")
-        case .intro5: ("Hold right Option and ask me anything. For complex tasks, connect an account or keep everything on this Mac. You can change it whenever you want in Settings.",
-                       "Mantené Option derecha y pedime algo. Para tareas complejas, conectá una cuenta o seguí solo en esta Mac. Lo cambiás cuando quieras en Ajustes.")
+        case .intro5: ("Hold right Option and say “open Wikipedia”: everyday commands run on this Mac. For longer tasks, connect a model here, or later in Settings.",
+                       "Mantené Option derecha y decí «abrí Wikipedia»: las órdenes de todos los días corren en esta Mac. Para tareas más largas, conectá un modelo acá, o después en Ajustes.")
         case .skip: ("Skip", "Saltear")
         case .microphone: ("To hear your voice commands.", "Para escuchar tus órdenes de voz.")
         case .monitorPurpose: ("For the talk key and the double Escape.", "Para la tecla de hablar y el doble Escape.")

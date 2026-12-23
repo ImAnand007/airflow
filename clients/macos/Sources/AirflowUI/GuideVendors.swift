@@ -2,6 +2,12 @@ import AirflowCore
 import AirflowProtocol
 
 extension Guide {
+    /// Opens the page where an account is connected.
+    package func openProviders() {
+        page = .providers
+        showSettings?()
+    }
+
     /// Every planner vendor the core reports, with explicit local key changes applied.
     package var vendors: [Vendor] {
         let reported = status.capabilities?.accounts.vendors ?? []

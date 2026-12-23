@@ -57,6 +57,7 @@ import SwiftUI
             self?.windows.showSettings()
             self?.app.activate()
         }
+        layer.connect = { [weak self] in self?.guide.openProviders() }
         guide.finish = { [weak self] in
             self?.shouldStart = true
             self?.windows.closeSetup()

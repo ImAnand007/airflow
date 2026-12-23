@@ -78,6 +78,10 @@ public struct CoreStatus: Sendable, Equatable {
     /// The last picture of the screen the cloud planner was given during the current command.
     public private(set) var looked: Looked?
 
+    private static let errorDuration = Duration.seconds(6)
+    /// An error with a button stays long enough to reach it.
+    private static let actionableErrorDuration = Duration.seconds(20)
+
     /// Begins before hello.
     public init() {}
 
@@ -136,7 +140,7 @@ public struct CoreStatus: Sendable, Equatable {
         case .warning(let message): warning = message
         case .error(let failure):
             error = failure
-            errorUntil = now + .seconds(6)
+            errorUntil = now + (failure.needsModel ? Self.actionableErrorDuration : Self.errorDuration)
             if failure.fatal {
                 finish(nil)
             } else if historyClear == .clearing {
