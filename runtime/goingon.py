@@ -1,13 +1,16 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from copy import deepcopy
 from dataclasses import dataclass, replace
 from functools import wraps
 from typing import TYPE_CHECKING, Concatenate
 
+from .briefing import Briefing
 from .closing import answer_phrase, record_failure
 from .errors import BrainError
 from .failuretrace import record
+from .notebook import PageReads
 from .session_types import Report
 
 if TYPE_CHECKING:
@@ -23,8 +26,15 @@ KEPT = ("forbid", "permit", "max_rounds")        # of what a request was given: 
 
 
 @dataclass(frozen=True)
+class Notes:
+    reads: PageReads
+    brief: Briefing
+
+
+@dataclass(frozen=True)
 class FirstPart:
     report: Report
+    notes: Notes                 # what was read and written down for later turns
     told: list[str]              # what the planner knew when this Mac failed
     longest_s: float             # how long the request may take, with what its progress added
 
@@ -34,6 +44,7 @@ class ResumedSession:
     brain: object
     broke_off: FirstPart | None = None       # of the request that runs, once this Mac failed in it
     goes_on_from: FirstPart | None = None    # of a request that was started again
+    _notes: Notes | None = None
 
     def _begin_report(self, lang: str, transcript: str, is_cloud: bool) -> Report:
         """The report of a request: a new one, or the one of its first part with all that was done, told and spent."""
@@ -45,6 +56,13 @@ class ResumedSession:
         return replace(before, actions=list(before.actions), brain_calls=list(before.brain_calls),
                        sent_back_answers=list(before.sent_back_answers), picture_failures=list(before.picture_failures),
                        error="", is_unanswered=False, actions_at_fresh_replan=None, seen=None)
+
+    def _begin_notes(self, transcript: str) -> tuple[PageReads, Briefing]:
+        """What a request keeps for its later turns: nothing yet, or what its first part had."""
+        before = self.goes_on_from
+        self._notes = Notes(PageReads(), Briefing(transcript)) if before is None else before.notes
+
+        return self._notes.reads, self._notes.brief
 
     def _spent_seconds(self) -> float:
         """How long the first part of the request took, which counts against its time limit."""
@@ -69,7 +87,8 @@ class ResumedSession:
 
         report.error, report.is_unanswered = broke_reason(report.lang), True
         if self.goes_on_from is None:
-            self.broke_off = FirstPart(report, mishaps.told(), budget.longest_s)
+            notes = replace(self._notes, reads=deepcopy(self._notes.reads))      # the end of this part clears its own
+            self.broke_off = FirstPart(report, notes, mishaps.told(), budget.longest_s)
 
     def _starts_again(self, ticket: Ticket | None) -> bool:
         """Whether the request goes on after a fault, so that its first part is neither closed nor written out."""
@@ -94,15 +113,16 @@ def goes_on[Session: ResumedSession, **Given](
     def handled(session: Session, transcript: str, lang: str, t0: float | None = None,
                 history: list[str] | None = None, *given: Given.args, **named: Given.kwargs) -> Report:
         session.broke_off = session.goes_on_from = None
-        report = handle(session, transcript, lang, t0, history, *given, **named)
-        if session.broke_off is None:
-            return report
-
-        session.goes_on_from, session.broke_off = session.broke_off, None
-        kept = {name: named[name] for name in KEPT if name in named}
         try:
+            report = handle(session, transcript, lang, t0, history, *given, **named)
+            if session.broke_off is None:
+                return report
+
+            session.goes_on_from, session.broke_off = session.broke_off, None
+            kept = {name: named[name] for name in KEPT if name in named}
+
             return handle(session, transcript, lang, t0, [*session.goes_on_from.told, BROKE_OFF], **kept)
         finally:
-            session.goes_on_from = None
+            session.goes_on_from = session._notes = None
 
     return handled

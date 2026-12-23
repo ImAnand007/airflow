@@ -217,3 +217,25 @@ def test_a_request_starts_again_only_once() -> None:
     report = session.handle("open the board", "en")
 
     assert report.error == BROKE and session.brain.turns == []
+
+
+def test_what_was_written_down_and_read_before_a_fault_is_told_after_it() -> None:
+    session = KeptSession("read", f'remember "store A asks for 40 euros"\n{PRESS}', "done")
+    session._read = lambda is_cloud: ("Page text", ["Store A", "Delivery on Monday"])
+    fails_at(session, "_observe", 3)
+
+    report = session.handle("open both stores and buy at the cheaper one", "en", max_rounds=TASK)
+
+    notes = "\n".join(session.brain.turns[2]["notes"])
+    assert "store A asks for 40 euros" in notes and "Delivery on Monday" in notes
+    assert report.finished
+
+
+def test_a_request_knows_nothing_of_what_the_one_before_wrote_down() -> None:
+    session = KeptSession(f'remember "store A asks for 40 euros"\n{PRESS}', "done", "done")
+    fails_at(session, "_observe", 2)
+
+    session.handle("open both stores", "en", max_rounds=TASK)
+    session.handle("open the board", "en", max_rounds=TASK)
+
+    assert "40 euros" not in "\n".join(session.brain.turns[2]["notes"])
