@@ -125,7 +125,7 @@ time what is known is loaded.
 | `level` | `value` (number from 0 to 1) | The microphone's loudness while the core listens, about twelve times a second. Never the audio. |
 | `looked` | `app` (the app whose window was pictured), `surface` (boolean: the picture shows a drawing surface of a page, not the whole window) | Sent before a picture of the screen is given to a cloud planner that accepts one; a client shows it. Never the picture or the window's text. |
 | `warning` | `message` | Something the person should know; the core goes on. |
-| `error` | `message`, `fatal` (boolean) | Something failed. The core exits after a fatal error. |
+| `error` | `message`, `fatal` (boolean); optional `reason` (string; `needs_model`: the request needs a model and no account is connected, so a client can lead to its accounts) | Something failed. The core exits after a fatal error. |
 | `bye` | | The last record before the core exits on `quit`. |
 
 `checking` and `guiding` are optional and independent of the state machine: an older client ignores

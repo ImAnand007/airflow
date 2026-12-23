@@ -260,4 +260,9 @@ public struct Failure: Codable, Equatable, Sendable {
     public let message: String
     /// Whether the core will exit.
     public let fatal: Bool
+    /// Why it failed, for a reason the client can lead out of.
+    public let reason: String?
+
+    /// Whether the request needs a model and no account is connected.
+    public var needsModel: Bool { reason == "needs_model" }
 }

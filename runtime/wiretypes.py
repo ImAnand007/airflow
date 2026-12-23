@@ -250,6 +250,7 @@ class Warning:
 class Error:
     message: str
     fatal: bool
+    reason: str | None = None
 
 
 @dataclass(frozen=True)

@@ -386,7 +386,7 @@ class Server:
         elif kind == "report":
             self._send_final_transcript(data.get("report"), "", "")
         elif kind == "error":
-            self._send(wire.Error(_text(data.get("message")), False))
+            self._send(wire.Error(_text(data.get("message")), False, _optional_text(data.get("reason"))))
         elif kind == "warning":
             self._flush_warnings()
         elif kind == "conversation_failed":

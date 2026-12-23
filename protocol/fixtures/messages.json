@@ -63,6 +63,7 @@
     {"v": 1, "type": "models", "vendor": "key", "ids": ["deepseek/deepseek-v4.1-flash-1214:nitro", "anthropic/claude-sonnet-5.5"]},
     {"v": 1, "type": "accounts", "accounts": {"claude": true, "chatgpt": false, "key": true, "vendors": [{"name": "key", "key_env": "OPENROUTER_API_KEY", "local": false, "usable": true}, {"name": "local", "key_env": null, "local": true, "usable": false}]}},
     {"v": 1, "type": "warning", "message": "the trained selector is not installed"},
+    {"v": 1, "type": "error", "message": "this goal needs a planner", "fatal": false, "reason": "needs_model"},
     {"v": 1, "type": "error", "message": "the microphone could not be opened", "fatal": false},
     {"v": 1, "type": "history_cleared", "entries": 7},
     {"v": 1, "type": "learned", "file": "/Users/ana/Library/Application Support/Airflow/world.yaml", "apps": []},

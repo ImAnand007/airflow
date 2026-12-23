@@ -1994,7 +1994,7 @@ class LiveCommand(LiveMemory, RecipeRunner, ResultNavigation, ScreenNavigation, 
                 self.notify("action", line=public_action_line(a["line"]), status=a["status"],
                             description=a.get("description"), app=a.get("app"), step=a.get("step"), of=a.get("of"))
         if rep.error:
-            self.notify("error", message=rep.error)
+            self.notify("error", message=rep.error, **ownplanner.reason_fields(rep.error, rep.lang))
         self.notify("state", value="idle", **spentnote.spent_fields(rep))
         from .actiontiming import first_effective_start
         ran = [a for a in rep.actions if a["status"] == DONE and a["source"] != "memory"]

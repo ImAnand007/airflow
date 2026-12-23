@@ -344,7 +344,8 @@
         "v": {"const": 1},
         "type": {"const": "error"},
         "message": {"type": "string"},
-        "fatal": {"type": "boolean"}
+        "fatal": {"type": "boolean"},
+        "reason": {"type": "string"}
       },
       "required": ["v", "type", "message", "fatal"]
     },

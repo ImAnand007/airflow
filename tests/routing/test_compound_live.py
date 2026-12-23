@@ -4,6 +4,7 @@ import pytest
 from runtime.fast import Router
 from runtime.live import LiveCommand
 from runtime.longtask import AutomaticTurns
+from runtime.ownplanner import NEEDS_MODEL
 from runtime.routing import activity_message
 from tests.support.live_fakes import FakeExecutor, FakeSession
 
@@ -52,7 +53,9 @@ def test_the_whole_compound_request_is_one_task(code: str, text: str, activity: 
 @pytest.mark.parametrize(("code", "text", "activity"), COMPOUND)
 def test_the_app_still_opens_when_there_is_no_escalation_planner(code: str, text: str, activity: str) -> None:
     executor = FakeExecutor()
-    live = LiveCommand(FakeSession(), executor, router=_router(), log=lambda *_: None, cloud=None, decide=lambda *_: None)
+    errors: list[dict[str, str]] = []
+    live = LiveCommand(FakeSession(), executor, router=_router(), log=lambda *_: None, cloud=None, decide=lambda *_: None,
+                       on_event=lambda kind, data: errors.append(data) if kind == "error" else None)
     try:
         report = live.finish(text, code)
     finally:
@@ -60,3 +63,4 @@ def test_the_app_still_opens_when_there_is_no_escalation_planner(code: str, text
 
     assert executor.ran == ['open_app "Chess"']
     assert report.error == activity_message(code)
+    assert errors == [{"message": activity_message(code), "reason": NEEDS_MODEL}]
