@@ -4,7 +4,7 @@ package enum AccessibilityPane: Equatable, Sendable {
     case accessibility
     /// Device Control and Data Access, in macOS 27.0 to 27.2.
     case deviceControl
-    /// System & App Protection Override, since macOS 27.3, which lists the apps it covers and warns more.
+    /// System & App Protection Override, since macOS 27.3, beside a new Accessibility pane for assistive technologies.
     case protectionOverride
 
     /// The pane of one macOS release.
@@ -31,10 +31,12 @@ private enum Words {
         "On this macOS, Accessibility is “Device Control and Data Access”, in Privacy & Security.",
         "En esta versión de macOS, Accesibilidad es «Device Control and Data Access», en Privacidad y seguridad.")
     static let protectionOverride = Phrase(
-        "On this macOS, Accessibility is “System & App Protection Override”, in Privacy & Security. Add Airflow with + "
-            + "if it is not listed, and allow all apps. macOS warns because this lets an app read and use the others: "
-            + "Airflow does it to carry out what you ask.",
-        "En esta versión de macOS, Accesibilidad es «System & App Protection Override», en Privacidad y seguridad. "
-            + "Agregá Airflow con + si no está en la lista, y permití todas las apps. macOS avisa porque así una app "
-            + "puede leer y usar las demás: Airflow lo hace para cumplir lo que pedís.")
+        "Airflow needs “System & App Protection Override”, in Privacy & Security. The separate Accessibility pane is not "
+            + "the one. Choose Airflow in the list, or add it with + if it is missing, allow all apps, and do not choose "
+            + "to be asked every time. macOS warns because this lets an app read and use the others: Airflow does it to "
+            + "carry out what you ask.",
+        "Airflow necesita «System & App Protection Override», en Privacidad y seguridad. El panel Accesibilidad, que es "
+            + "otro, no sirve. Elegí Airflow en la lista, o agregalo con + si no está, permití todas las apps y no elijas "
+            + "que te pregunte cada vez. macOS avisa porque así una app puede leer y usar las demás: Airflow lo hace para "
+            + "cumplir lo que pedís.")
 }

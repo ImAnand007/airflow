@@ -18,11 +18,11 @@ enum CoreFailures {
             "I could not start the model. Check Settings > Local models and Settings > Providers, then start again.",
             "No pude iniciar el modelo. Revisá Ajustes > Modelos locales y Ajustes > Proveedores, y volvé a empezar."),
         "PermissionError": Phrase(
-            "Airflow is missing a permission. Check Accessibility (System & App Protection Override since macOS "
-                + "27.3) and Input Monitoring in "
+            "Airflow is missing a permission. Check Accessibility (since macOS 27.3, "
+                + "System & App Protection Override instead) and Input Monitoring in "
                 + "System Settings > Privacy & Security, then start again.",
-            "An Airflow le falta un permiso. Revisá Accesibilidad (System & App Protection Override desde macOS "
-                + "27.3) y Monitorización de entrada en "
+            "An Airflow le falta un permiso. Revisá Accesibilidad (desde macOS 27.3, "
+                + "en su lugar, System & App Protection Override) y Monitorización de entrada en "
                 + "Ajustes del Sistema > Privacidad y seguridad, y volvé a empezar."),
     ]
 

@@ -65,6 +65,19 @@ func theAccessibilityPermissionHasTheNameOfEachRelease(_ major: Int, _ minor: In
     #expect(AccessibilityPane.accessibility.hint == nil)
 }
 
+/// macOS 27.3 split the permission in two and kept a pane called Accessibility, which is not the one Airflow uses.
+@Test func thePaneThatKeptTheOldNameIsSaidNotToBeTheOne() throws {
+    let hint = try #require(AccessibilityPane.protectionOverride.hint)
+    let missing = try #require(CoreFailures.kinds["PermissionError"])
+
+    #expect(!hint.en.contains("Accessibility is") && hint.en.contains("The separate Accessibility pane is not the one"))
+    #expect(!hint.es.contains("Accesibilidad es") && hint.es.contains("El panel Accesibilidad, que es otro, no sirve"))
+    #expect(hint.en.contains("in the list") && hint.en.contains("every time"))
+    #expect(hint.es.contains("en la lista") && hint.es.contains("cada vez"))
+    #expect(missing.en.contains("System & App Protection Override instead"))
+    #expect(missing.es.contains("en su lugar, System & App Protection Override"))
+}
+
 @Test @MainActor func aChangeOfScreenRecordingAsksTheCoreAgain() async throws {
     let guide = try makeGuide()
     let pipe = MemoryTransport()

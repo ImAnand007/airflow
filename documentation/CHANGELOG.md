@@ -175,8 +175,9 @@ Mac app and settings:
   panel, instead of an internal message that went away in six seconds.
 - Every known error of the core is written in English for a person, as it was in Spanish, and the panel no longer says
   "Done" of a request that failed.
-- The guide and the settings name the Accessibility permission as each macOS does ("System & App Protection Override"
-  since 27.3), and say how to add Airflow and why macOS warns.
+- The guide and the settings name the pane where each macOS keeps the permission to read and use other apps. Since 27.3
+  it is "System & App Protection Override", and not the separate "Accessibility"; they say how to allow Airflow there and
+  why macOS warns.
 - Screen Recording is read by the app itself, so its row no longer waits for the core, and **Reopen Airflow** is offered
   when macOS will apply a permission only then.
 - "Verify and use" does both for every provider with a key: it checks the key with a free request, puts the account to use
