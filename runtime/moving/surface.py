@@ -117,7 +117,7 @@ class MovingSurface:
 
         self._is_known, self.is_moving = True, self._drift.is_seen(self.pace.watch_for)
         if self.is_moving:
-            self.pace.watch_for(self._can_measure, FIRST_MEASURE_IN_SECONDS)
+            self.pace.watch_for(self._reel.movers, FIRST_MEASURE_IN_SECONDS)
 
         return self.told(picture)
 
@@ -260,26 +260,17 @@ class MovingSurface:
 
     def _scene(self, is_on_watch: bool) -> Scene | None:
         """What is known of the window when a wait for a place begins, None when no watch looks at it."""
-        from .measure import movers_in
-
-        in_front, shots = self._in_front, self._reel.shots()
+        in_front = self._in_front
         if in_front is None:
             return None
 
-        return Scene(in_front.screen, in_front.view, in_front.window, shots,
-                     movers=(movers_in(shots) or self._movers) if self.is_moving and not self._has_sent else (),
+        return Scene(in_front.screen, in_front.view, in_front.window, self._reel.shots(),
+                     movers=(self._reel.movers() or self._movers) if self.is_moving and not self._has_sent else (),
                      pictured_at=self._pictured_at, is_moving=self.is_moving, follows_the_picture=not self._has_sent,
                      is_on_watch=is_on_watch)
 
-    def _can_measure(self) -> bool:
-        from .measure import movers_in
-
-        return bool(movers_in(self._reel.shots()))
-
     def _measured(self, picture: Picture, seconds: float) -> str:
-        from .measure import movers_in
-
-        pictured_at, self._movers = self._pictured_at, movers_in(self._reel.shots())
+        pictured_at, self._movers = self._pictured_at, self._reel.movers()
 
         return words.of(self._movers, picture.geometry.frame, pictured_at, pictured_at + seconds)
 

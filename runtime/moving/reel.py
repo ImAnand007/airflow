@@ -12,6 +12,8 @@ from .limits import LONGEST_REEL_IN_SECONDS
 if TYPE_CHECKING:
     from numpy import ndarray
 
+    from .schema import Mover
+
 
 @dataclass(frozen=True)
 class Shot:
@@ -46,6 +48,12 @@ class Reel:
             insort(self._shots, shot, key=attrgetter("at"))
             oldest = self._shots[-1].at - LONGEST_REEL_IN_SECONDS
             self._shots = [each for each in self._shots if each.at >= oldest]
+
+    def movers(self) -> tuple[Mover, ...]:
+        """What moves steadily in the views of the last moments."""
+        from .measure import movers_in
+
+        return movers_in(self.shots())
 
     def shots(self) -> list[Shot]:
         """The views of the last moments, oldest first."""
