@@ -4,7 +4,7 @@ from ..actions import Action
 from ..snapshot import Snapshot
 from . import stagnation
 
-OUT_OF_VIEW = "   -> brought up out of view, further along this page: "
+OUT_OF_VIEW = "   -> brought up elsewhere on this page, out of view: "
 MOST_CHARACTERS = 200
 CAN_BRING_UP = frozenset(("press", "open", "key", "type"))
 

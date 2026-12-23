@@ -48,7 +48,7 @@ def test_what_a_step_wrote_out_of_view_is_told_with_it() -> None:
 
     report = form.handle("send the form", "en")
 
-    assert entries(form)[0].endswith(f"out of view, further along this page: {SENT}")
+    assert entries(form)[0].endswith(f"elsewhere on this page, out of view: {SENT}")
     assert "Cancel" not in entries(form)[0]
     assert SENT in report.actions[0]["effect"]
 
