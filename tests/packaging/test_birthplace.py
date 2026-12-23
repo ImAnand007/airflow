@@ -4,7 +4,8 @@ from pathlib import Path
 
 import pytest
 
-from tools.packaging import birthplace, pruning
+from tests.packaging.test_build_runtime import FakeCommandRun, make_python_prefix
+from tools.packaging import birthplace, build_runtime, pruning
 
 BUILDER = "/Users/somebody/python/cpython-3.12"
 
@@ -45,3 +46,16 @@ def test_a_runtime_that_still_names_the_builders_folder_is_refused(tmp_path: Pat
 
     with pytest.raises(RuntimeError, match="extension.so"):
         birthplace.erase(str(tmp_path), (BUILDER, str(tmp_path)))
+
+
+def test_a_prepared_runtime_does_not_name_the_folder_its_interpreter_came_from(tmp_path: Path) -> None:
+    prefix = make_python_prefix(tmp_path / "python")
+    record = prefix / "lib" / "_sysconfigdata__darwin_darwin.py"
+    record.parent.mkdir()
+    record.write_text(f'build_time_vars = {{"BINDIR": "{prefix}/bin"}}')
+    work = tmp_path / "dist"
+
+    code = build_runtime.main(["--out", str(work), "--prepare"], run=FakeCommandRun(prefix))
+
+    assert code == 0
+    assert str(prefix) not in (work / "runtime" / "lib" / record.name).read_text()
