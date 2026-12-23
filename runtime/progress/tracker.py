@@ -7,7 +7,7 @@ from ..actions import Action
 from ..binding import Binding
 from ..snapshot import Snapshot
 from ..longtask import MAX_REPEATS, MOST_STEPS, RECENT_ACTIONS
-from ..loops import counted_times, is_looping, requested_key_repetitions, skips_loop_check
+from ..loops import counted_times, is_looping, repeats_in_a_row, requested_key_repetitions, skips_loop_check
 from ..look import Picture, always
 from ..rows import is_forward_scroll
 from . import edits, readouts
@@ -19,7 +19,7 @@ from .goals import Goal, Outcome, is_rejected
 from .identity import Identities, readback_origin
 from .messages import ALREADY_IN_FRONT, CHANGED_ELSEWHERE, CHANGES_SCREEN, COUNTER_CHANGED, DOCUMENT_APPEARED
 from .messages import GOAL_PENDING, NO_EFFECT, REJECTED, STUCK, UNKNOWN, UNOBSERVABLE, UNVERIFIED
-from .misses import Misses
+from .misses import ENOUGH_TIMES, Misses, hold_back
 from .roundtrip import RoundTrips
 from .screen import Screen
 from .stagnation import calm, is_requested_repeat
@@ -100,8 +100,7 @@ class Progress:
         if self.goal and self.goal.document_scroll:
             snapshot = self.goal.document_view(snapshot)
 
-        calmed = calm(snapshot)
-        after = Screen.read(calmed, picture)
+        after = Screen.read(calmed := calm(snapshot), picture)
         action, before, self._last = self._last, self.current, None
         self.cycle_steps = self.trips.observe(calmed, after, is_after_step=action is not None, uncalmed=snapshot)
         self.current = after
@@ -200,8 +199,7 @@ class Progress:
 
         operation = self._identities.action(action, snapshot)
         if self._readouts and self._attempts and self._attempts[-1][0] == operation:
-            current = readouts.read(snapshot, action, self.report.transcript)
-            if self._readouts.ambiguous(current):
+            if self._readouts.ambiguous(readouts.read(snapshot, action, self.report.transcript)):
                 self.report.error = UNVERIFIED
                 self.report.tell(readouts.question(self.report.lang))
                 return False
@@ -209,6 +207,9 @@ class Progress:
         if self._last is None and is_looping(list(self._attempts), operation, self._fingerprint(), action,
                                              self.history, self.report):
             return self._halt(action, RECENT_ACTIONS)
+        in_vain = 0 if self.on_watch else min(self.ineffective_run, repeats_in_a_row(self._attempts, operation))
+        if in_vain >= ENOUGH_TIMES and (held := hold_back(action, self.history)):
+            return held >= MAX_REPEATS and self._halt(action)
         return True
 
     def sent(self, action: Action) -> None:
@@ -233,8 +234,7 @@ class Progress:
         counting = self._counter is not None and action.verb in {"press", "drag", "key"}
         self._counter_origin = readback_origin(snapshot) if counting else None
         self._readouts = None if self.goal else readouts.read(snapshot, action, self.report.transcript)
-        detail = self.current.detail
-        self.gesture = detail.surface.gesture(action) if detail else None
+        self.gesture = detail.surface.gesture(action) if (detail := self.current.detail) else None
         self._origin = self.current if self.gesture else None
         self._follows_unseen = self._last is not None       # the step before waits for a picture to be judged
         self._last, self._entry, self._ran = action, entry, self._ran.then(action, snapshot, entry)

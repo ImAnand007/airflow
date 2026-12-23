@@ -2,10 +2,16 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 
-from ..longtask import MAX_REPEATS
+from ..actions import Action
+from ..actiontiming import EFFECT_VERBS, extract_verb
+from ..longtask import MAX_REPEATS, is_wait
 from ..result import STALE
 
 MOST_DROPPED = 30
+ENOUGH_TIMES = MAX_REPEATS - 1
+KEPT_BACK = (
+    "   -> not sent again: it ran twice, with a wait after each, and this window stayed as it was. What it does may show "
+    "in another window or app, or it does nothing here: look there, or do something else.")
 
 
 class Misses:
@@ -38,3 +44,30 @@ class Misses:
         self._dropped = 0
         if line == self._line:
             self._line, self._count = "", 0
+
+
+def hold_back(action: Action, history: list[str]) -> int:
+    """Keep back a step that changed nothing the last times it ran, when the planner waited after each of them.
+
+    Args:
+        action: The step about to run once more.
+        history: What the planner is told of the task, where the step is written down as not sent.
+
+    Returns:
+        How many times in a row it was kept back, or 0 when it may run.
+    """
+    note, held, steps, has_waited = f"{action.line()}{KEPT_BACK}", 1, 0, False
+    for entry in reversed(history):
+        if entry == note:
+            held += 1
+        elif is_wait(entry):
+            has_waited = True
+        elif extract_verb(entry) in EFFECT_VERBS:
+            if not has_waited:
+                return 0
+            steps, has_waited = steps + 1, False
+        if steps == ENOUGH_TIMES:
+            history.append(note)
+            return held
+
+    return 0
