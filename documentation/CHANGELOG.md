@@ -14,6 +14,10 @@ All notable changes to Airflow are documented in this file. The format is based 
 - A box or a switch that its page draws anew when it changes is known by its name and its kind. The change was made, and
   then Airflow said that it could not finish.
 - A question that was answered no longer ends with an error beside its answer.
+- In a page of cards, such as a shop, each "Add to cart" says which product it is of, also when part of the page is out
+  of view and when the browser gives the cards with nothing that holds them.
+- A press says when its control went away with it, so the one that took its number is not pressed next.
+- "Close it without saving" ends well once the window is gone.
 
 ### Everyday speed (2026-12-23)
 
