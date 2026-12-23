@@ -127,6 +127,9 @@ Tasks:
 
 Planner and cost:
 
+- The spending limit per request also counts an API that reports tokens and no dollars, such as Claude, GPT-6 or Gemini
+  used from their own maker: until now it never stopped one of those. The monthly budget counts Claude and GPT-6 the same
+  way instead of pausing after the first call. A model whose price is not known is still counted as nothing per request.
 - The balanced recommendation of OpenRouter and Vercel is GPT-6.2 Sol, and the menu offers Qwen4, Gemma 4, Mistral 5
   Flash, Hy4 Flash, Muse Ember 1.1, Gemini 4 Hydrogen and Claude Sonnet 5.6, measured over recorded turns.
 - A click of a model that gives places in thousandths of the picture (Mistral 5, Gemma 4, Step 3.7, Gemini 3.5 Flash

@@ -249,7 +249,7 @@ rotations, not only the database: the core exposes `runtime.usage_log.clear()` f
 Under **Monthly API budget** in **Settings > Account and model**, set a USD amount and a warning
 percentage. The same card shows what the month has used. Zero disables the limit. The budget counts
 metered API calls made through Airflow while enabled, starting at activation. It uses reported costs where
-available and estimates supported Gemini prices from tokens. Provider invoices can differ.
+available and estimates the rest from tokens, for the models whose prices it knows. Provider invoices can differ.
 
 Airflow checks the limit before each metered API call. One call can take the total over the limit.
 A pending call or unknown charge pauses further API calls while a limit is set. A call that never
@@ -257,8 +257,14 @@ reached the service, or that it refused, counts as no charge and pauses nothing.
 stopped, or lost, before its usage came counts as the most that request could have cost, so the
 limit holds and the planner keeps working: every byte sent counts as a token, a picture as 2,240
 tokens (the most Gemini documents for one) and the reply as its whole token limit. Airflow can do
-this only for the Gemini models whose prices it knows (`runtime/intelligence/pricing.py`), directly
-or through Vercel AI Gateway or OpenRouter. With any other model the charge stays unknown and pauses
-the calls. The counter resets at the start of the next local calendar month. Clearing or pausing
+this only for the models whose prices it knows: Gemini, directly or through Vercel AI Gateway or
+OpenRouter, the other models of those two gateways it lists (`runtime/intelligence/pricing.py`), and
+Claude and GPT-6 on the API of their own maker (`runtime/intelligence/makerrates.py`). With any other
+model the charge stays unknown and pauses the calls. The counter resets at the start of the next local calendar month. Clearing or pausing
 usage history leaves this separate monthly total intact. Nonsecret policy preferences live in
 `intelligence.json` beside the database, including `latency_routing`.
+
+**Spending limit per request**, in **Settings > Behavior**, is separate: US$10 as shipped, and a request
+that reaches it stops. It counts the same way: the dollars the provider reports, or an estimate from its
+tokens when it reports none. A model whose price is unknown counts as nothing there, so the limit cannot
+stop it, and the panel says "cost unknown" after the request.

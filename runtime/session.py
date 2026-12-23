@@ -659,12 +659,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
         return fresh
 
     def _known_cost(self, report: Report) -> float:
-        call = self.brain.last
-        if not getattr(self.brain, "cloud", False) or call is None:
-            return report.cost_usd
-        reported = report.brain_calls and report.brain_calls[-1].get("_id") == id(call)
-
-        return report.cost_usd if reported else report.cost_usd + (call.cost_usd or 0.0)
+        return callrecord.cost_so_far(report, self.brain.last if getattr(self.brain, "cloud", False) else None)
 
     def _account(self, rep: Report) -> None:
         c = self.brain.last
@@ -672,8 +667,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
             return
         callrecord.record_call(rep, c)
         if getattr(self.brain, "cloud", False):
-            rep.cloud_calls += 1
-            rep.cost_usd = round(rep.cost_usd + (c.cost_usd or 0.0), 6)
+            callrecord.count_cloud_call(rep, c)
 
     def _write(self, rep: Report) -> None:
         self.record_judging(rep)
