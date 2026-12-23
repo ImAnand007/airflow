@@ -86,6 +86,22 @@ def test_the_window_is_read_several_times_a_second_and_no_more() -> None:
     assert max(apart) == pytest.approx(0.15) and min(apart) == pytest.approx(0.15)
 
 
+def test_a_read_that_fails_on_a_missing_part_does_not_end_the_wait() -> None:
+    page = Page(cued, PREPARED)
+    read, missed = page._window_only, []
+
+    def misses_one() -> Snapshot:
+        if page.reader.now > DECOY_AT and not missed:
+            missed.append(page.reader.now)
+            raise KeyError("AXFrame")
+        return read()
+
+    page._window_only = misses_one
+    page.ask_it()
+
+    assert missed and page.ex.ran == ["press #1"] and 0 <= page.ran_at[0] - CUE_AT <= MOST_SECONDS_TO_ACT
+
+
 def test_a_slow_window_is_left_alone_for_half_of_the_time() -> None:
     page = Page(cued, PREPARED)
     read, began = page._window_only, []
