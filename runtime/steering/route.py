@@ -10,6 +10,8 @@ from .schema import Goal, Point, Turn, Way
 
 MOST_NODES = 4000
 LEAST_PITCH_IN_PIXELS = 3.0
+COARSE_AND_FINE = (3.0, 1.0)         # widths between the lines it may turn on: far away, few are enough to go around walls
+FAR_IN_WIDTHS = 20.0
 BODY_SHARE = 0.3                     # of its width, to each side of its middle, that nothing may stand in
 NEAR_IN_WIDTHS = 1.6                 # closer to something than this is a way to take only when there is no other
 COST_OF_NEARNESS = 1.5
@@ -42,13 +44,16 @@ def route_to(goal: Goal, begins: tuple[Point, Way], walls: Walls, body: Body) ->
         walls: What it must not touch.
         body: Its size, and how much it needs before a turn.
     """
-    return _Search(goal, begins, walls, body).run()
+    away = abs(goal.place[0] - begins[0][0]) + abs(goal.place[1] - begins[0][1])
+    pitches = COARSE_AND_FINE if away > FAR_IN_WIDTHS * body.width else COARSE_AND_FINE[::-1]
+
+    return next(filter(None, (_Search(goal, begins, walls, body, pitch).run() for pitch in pitches)), None)
 
 
 class _Search:
-    def __init__(self, goal: Goal, begins: tuple[Point, Way], walls: Walls, body: Body) -> None:
+    def __init__(self, goal: Goal, begins: tuple[Point, Way], walls: Walls, body: Body, pitch: float) -> None:
         (x, y), self.first_way = begins
-        pitch = max(LEAST_PITCH_IN_PIXELS, body.width)
+        pitch = max(LEAST_PITCH_IN_PIXELS, pitch * body.width)
         self.goal, self.walls, self.body = goal, walls, body
         self.columns = _lines(x, goal.place[0], pitch, walls.width)
         self.rows = _lines(y, goal.place[1], pitch, walls.height)

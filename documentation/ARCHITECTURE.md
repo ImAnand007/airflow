@@ -905,7 +905,7 @@ answer is taken again on every turn. There, a bare key and a click on what is on
 time the reply gives them (`rules.py`, `dispatch.py`): only the stop and the identity of the window are checked,
 and nothing waits for the window to be still. A line with a risk, a named control or a text field in its way keeps
 every check, as does any line under a dialog or with the strict guards on. The next picture is taken right away, on the
-read of the turn before at most once in a row, and a timed line is never said to have changed nothing nor learned
+read of the turn before at most once in a row (four times while something is steered), and a timed line is never said to have changed nothing nor learned
 as a step. The planner's copy of the picture then says that what it shows moves, how long a reply has taken in this
 task, and has under it one or two smaller pictures of the same window about 0.5 and 1 s before (`earlier.py`,
 `telling.py`), and the request asks for one short timed series. Any other window is told and worked as before.
@@ -915,8 +915,8 @@ taken between two turns included (`between.py`), are compared with what is behin
 last one is followed back while it is surely the same. The note of the picture then says in words (`words.py`) how large
 it is, which way and how fast it goes, and where its front is when the first line of the reply runs, for at most three
 things. Nothing is said of what flickers, stops, circles or ticks, nor of a page that scrolls or of a turn just made.
-For a thing that goes on evenly the planner is asked where to take it, in one line that steers; for one that goes in
-steps, a short timed series as before. A line of a reply that begins with `#` runs nothing.
+The planner is asked where to take what moves, in one line that steers, also when it could not be measured; for a
+thing that was seen to go in steps, a short timed series as before. A line of a reply that begins with `#` runs nothing.
 
 `wait 0.8` holds the next line of a reply for 0.8 s, counted from the line before it, or from the picture when it
 comes first, or from the moment the words of a `wait words` came (`runtime/moving/pace.py`). One wait takes up to 10 s and those of a reply up to 20 s together; a longer
@@ -954,7 +954,10 @@ A leg ends when the thing at the point is gone or the front is at the point, whe
 free for 3 s, when 4 keys turned nothing or after 20 s, and at once with a stop, with the person taking over or with
 another window or page. The planner is told how many points were reached, why not the others and where the front was
 (`words.py`). After the last point, and until the next line comes or the request ends, the mover is only kept off what is
-ahead of it, for at most 6 s, on a thread that looks at the same stops (`keeper.py`). The line takes the path of a timed
+ahead of it, for at most 6 s, on a thread that looks at the same stops (`keeper.py`). In an open-ended activity that is
+done too after an arrow key the planner sent itself, only for what is seen to go the way of that key. Which window is in
+front is asked on a thread of its own (`guard.py`), as an app that draws all the time may take longer to answer than a
+turn may be late. A key due within 0.2 s is waited for with no other look, and one that is late is not sent. The line takes the path of a timed
 key and needs what it needs (`moving/rules.py`): no text field with the keyboard, no dialog, no risk, no strict guards.
 
 A point line planned on a picture survives a re-read when the surface is the same element in the same

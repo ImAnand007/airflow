@@ -10,7 +10,7 @@ from .field import Box, Ground, Walls, around, cut, differs
 from .finder import Finder
 from .goals import goal_at, has_changed
 from .helm import PLANNING_IN_SECONDS, Helm
-from .limits import (LATEST_KEY_IN_WIDTHS, LONGEST_CLOSED_IN_SECONDS, LONGEST_LEG_IN_SECONDS, LONGEST_SEARCH_IN_SECONDS,
+from .limits import (LATEST_KEY_IN_WIDTHS, LONGEST_AHEAD_IN_SECONDS, LONGEST_CLOSED_IN_SECONDS, LONGEST_LEG_IN_SECONDS, LONGEST_SEARCH_IN_SECONDS,
                      LONGEST_UNSEEN_IN_SECONDS, MOST_KEYS_UNANSWERED, MOST_LOOKS_MISSED, PAUSE_BETWEEN_LOOKS_IN_SECONDS, PAUSE_WHEN_KEEPING_IN_SECONDS)
 from .schema import WAYS, Ended, Goal, Look, Point, Turn, Way
 from .track import Track
@@ -194,14 +194,14 @@ class Pilot:
         return is_open
 
     def _send_when_due(self, turn: Turn, track: Track) -> None:
-        clock, is_ended = self.senses.clock, self.senses.halted() is not None
+        clock, halted = self.senses.clock, self.senses.halted
         due = track.moment_at(turn.place) - self.helm.lag
-        if is_ended or due > clock() + self.helm.seconds_a_look + PAUSE_BETWEEN_LOOKS_IN_SECONDS:
+        if due > clock() + max(LONGEST_AHEAD_IN_SECONDS, self.helm.seconds_a_look):
             return
-        while (left := due - clock()) > 0:
+        while halted() is None and (left := due - clock()) > 0:
             self.senses.rest(min(left, PAUSE_BETWEEN_LOOKS_IN_SECONDS))
         is_too_late = clock() - due > LATEST_KEY_IN_WIDTHS * track.width / track.speed + PLANNING_IN_SECONDS
-        if not is_too_late and self.senses.press(WAYS[turn.way]):
+        if not is_too_late and halted() is None and self.senses.press(WAYS[turn.way]):
             self.helm.sent(turn.way, clock(), track)
 
     def _walls(self, goal: Goal | None) -> Walls:
