@@ -128,6 +128,14 @@ Tasks:
 
 Planner and cost:
 
+- A task that has to act in time costs less. Only the Precision priority uses the most expensive model of the account,
+  the fast tier (twice the price) is asked for only while the task is on watch or after a line that came too late, and
+  texts of a busy page that only flicker are soon left to the fast model.
+- The buttons and menus of a browser are told to the planner with the first two turns of a page, and again after a step
+  that came to nothing or when the request names one of them, instead of on every turn.
+- What is the same in every turn of a task goes first and is read from the cache by the models that need to be told so.
+- A reply that is cut counts against the monthly budget for the models Airflow picks by itself on OpenRouter and Gemini,
+  and no longer blocks the budget on OpenRouter.
 - The balanced recommendation of OpenRouter and Vercel is GPT-6.2 Sol, and the menu offers Qwen4, Gemma 4, Mistral 5
   Flash, Hy4 Flash, Muse Ember 1.1, Gemini 4 Hydrogen and Claude Sonnet 5.6, measured over recorded turns.
 - A click of a model that gives places in thousandths of the picture (Mistral 5, Gemma 4, Step 3.7, Gemini 3.5 Flash

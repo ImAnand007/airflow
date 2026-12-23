@@ -286,6 +286,29 @@ What follows from it: the fast recommendation stays, since nothing else answers 
 less right. GPT-6.2 Sol replaces Claude Sonnet 5.5 as the balanced one: over the same 33 turns it was
 right in 31 against 29, sooner and for a little less. GPT-6.3 Astra stays the precise one.
 
+## What a task that has to act in time costs
+
+23 December 2026. Four passes over ten tasks in a page, recorded the day before on `openai/gpt-6.3-astra` with the fast
+tier in every turn, worked out again with what ships now. No model was asked anything, so the numbers take for granted
+that it answers the same. Prices are the ones charged then (US$15.84 per million input tokens, 0.792 cached and 79.20
+output) and half of them without the fast tier; for `openai/gpt-6.2-sol`, 3.92, 0.29 and 15.56, and 2.00, 0.20 and 10.00.
+
+| Change | Turns of the strong model | Fresh and cached input tokens a turn | USD a pass of ten tasks |
+| --- | --- | --- | --- |
+| As recorded | 810 | 4,851 and 1,998 | 16.32 |
+| Texts that flicker go to the fast model after four looks | 783 | 4,837 and 1,998 | 15.75 |
+| The fast tier only on watch or after a line that came too late | 810 | 4,851 and 1,998 | 13.40 |
+| What is alike in every turn goes in a cached part | 810 | 4,536 and 2,295 | 15.43 |
+| The bar and menus of the browser with the first two turns only | 810 | 4,403 and 1,998 | 14.88 |
+| All of them | 783 | 4,064 and 2,297 | 10.95 |
+| All of them on the balanced model | 783 | 4,064 and 2,297 | 2.83 |
+
+None of the 588 turns that acted or answered is among the 27 that move to the fast model, and none of the lines of those
+replies named a control of the browser that is no longer sent. The 37 turns whose cost never came count as the mean turn.
+What changes the most is the model, and it may also change the result: the one pass recorded on the balanced model
+solved 3 of the 10 tasks for US$3.70, against 7, 4, 6 and 7 on the precise one. A single pass, on earlier code, says little,
+but a task that must not fail is a reason to choose the Precision priority.
+
 ## Comparison method
 
 Prioritize these measurements in order:
