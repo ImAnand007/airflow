@@ -61,13 +61,15 @@ class Likeness:
         clearest = int(numpy.abs(way).argmax())         # one level a pixel tells most of them apart, in little time
         half_way = float(self.ground[clearest] + way[clearest] * LEAST_SHARE_OF_ITS_COLOR)
         levels = colors[:, :, clearest]
-        rows, columns = numpy.nonzero(levels >= half_way if way[clearest] > 0 else levels <= half_way)
+        is_near = levels >= half_way if way[clearest] > 0 else levels <= half_way
+        is_whole = _is_of(self.color, colors)           # often most of a page, and it needs no more arithmetic
+        told = is_whole * numpy.int16(HUNDRED)
+        rows, columns = numpy.nonzero(is_near & ~is_whole)
 
         apart = (colors[rows, columns] - self.ground).astype(numpy.float32)
         shares = apart @ (way / float(way @ way))
         aside = numpy.abs(apart - shares[:, None] * way).max(axis=1)
         is_far_enough = (shares >= LEAST_SHARE_OF_ITS_COLOR) & (shares <= MOST_SHARE_OF_ITS_COLOR)
-        told = numpy.zeros(levels.shape, numpy.int16)
         is_of_it = is_far_enough & (aside <= MOST_LEVELS_ASIDE)
         told[rows, columns] = numpy.where(is_of_it, numpy.minimum(shares, 1.0) * HUNDRED, 0)
 
@@ -116,6 +118,13 @@ def _likeness_in(colors: numpy.ndarray, place: Point, half: float) -> Likeness |
 def size_of(blob: Blob) -> Point:
     """How wide and how high something is."""
     return blob.right - blob.left, blob.bottom - blob.top
+
+
+def _is_of(color: numpy.ndarray, colors: numpy.ndarray) -> numpy.ndarray:
+    """Where a look has exactly a color."""
+    first, second, third = (colors[:, :, level] == color[level] for level in range(3))
+
+    return first & second & third
 
 
 def _is_a_thing(blob: Blob, side: float) -> bool:
