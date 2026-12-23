@@ -83,6 +83,19 @@ def test_an_order_told_by_its_shape_is_not_searched_for(command: str, language: 
     assert (follow_up.status, follow_up.text) == (BRAIN, rest)
 
 
+@pytest.mark.parametrize(("command", "language", "text"), [
+    ("type I love dogs and want them", "en", "I love dogs and want them"),
+    ("type see you tomorrow and book it", "en", "see you tomorrow and book it"),
+    ("write see you tomorrow and bring it", "en", "see you tomorrow and bring it"),
+    ("escribí que vi la peli y mirarla de nuevo", "es", "que vi la peli y mirarla de nuevo"),
+    ("escribí te veo mañana y reservalo", "es", "te veo mañana y reservalo"),
+])
+def test_what_is_dictated_is_never_cut_at_an_order(command: str, language: str, text: str) -> None:
+    step, = _parse(command, language)
+
+    assert step.status == READY and step.recipe == (f'type "{text}"',)
+
+
 @pytest.mark.parametrize(("command", "language", "query"), [
     ("buscá compra y venta de autos", "es", "compra y venta de autos"),
     ("buscá vainilla y canela", "es", "vainilla y canela"),

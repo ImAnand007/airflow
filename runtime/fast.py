@@ -305,7 +305,7 @@ class Router:
             if intent == "none" and not (out and out[-1][0] in ("search", "play")) and (
                     self.commands(p.code).find(tok[a:b]).command or self._app_closed(p, tok[a:b])):
                 intent, vlen = "command", 0                  # "... and silence" after a search is what is searched for
-            if intent == "none" and out and searchgrammar.is_order(p, tok, a):
+            if intent == "none" and out and out[-1][0] in ("search", "play") and searchgrammar.is_order(p, tok, a):
                 intent, vlen = "other", 1                    # "... and book it" is done with what was found
             if out and (intent == "none" or (intent == "other" and self._is_video_clause(p, out[-1][2])
                                              and not (names_a_result or searchgrammar.is_order(p, tok, a)))):
