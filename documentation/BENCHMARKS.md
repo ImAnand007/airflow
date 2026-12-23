@@ -125,7 +125,7 @@ in [DECISIONS.md](DECISIONS.md) give the conditions of each one.
 | Run a prepared line when its words show | 0.1 to 0.4 s after the words, against 2 s or more with a planner turn | Not timed |
 | Steer to a point around walls | Over 99% of the targets reached | The two crawler games above |
 | Place what falls | 4,737 of 4,745 pieces landed where asked | Won once in the four passes |
-| Aim and shoot | 34 of 36 boards cleared within 170 s, in simulated time | Lost or not run in the four passes, then 3 of 3 |
+| Aim and shoot | 34 of 36 boards cleared within 170 s, in simulated time | Lost or not run in the four passes, then lost five times while it was worked on, then won 3 of 3 |
 
 ## The generated set
 `benchmark/generate.py` writes a task file in the same YAML format as `agent_tasks.yaml`, so the
@@ -281,8 +281,8 @@ The failures of `heldout` were read once these numbers were taken. One fix came 
 told and not named is never searched for): it took the false triggers of `heldout en` from 1 to 0.
 
 The rules decide in 0.2 ms at the median and 1.1 ms at the 90th percentile. These are fakes: no key
-was pressed on a Mac. Run again on 23 December 2026, on a Mac busy with other work, every percentage
-was the same and the medians went from 0.5 to 1.4 ms.
+was pressed on a Mac. Run again on 23 December 2026 with the same rules, on a Mac busy with other work,
+every percentage was the same and the medians went from 0.5 to 1.4 ms.
 
 ## Local selector smoke
 An optional local check of the selector and prefilter. It requires already available complete
