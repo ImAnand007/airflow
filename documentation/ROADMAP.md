@@ -22,10 +22,11 @@ are planning dates rather than release commitments. See the [baseline](NEXT.md),
 
 ## Measured baseline
 
-Use the [18 December measurements](NEXT.md#baseline-measurements) for historical comparisons.
-They predate the expanded command vocabulary and changes to long tasks. Follow
-[VALIDATION.md](VALIDATION.md) and [BENCHMARKS.md](BENCHMARKS.md) before publishing new numbers
-or changing time and cost ceilings.
+The [launch measurements](BENCHMARKS.md#fifteen-live-tasks) of 22 and 23 December 2026 are the
+latest: 15 live tasks in four passes, and everyday commands with no model. Use the
+[18 December measurements](NEXT.md#baseline-measurements) for historical comparisons. They predate
+the expanded command vocabulary and changes to long tasks. Follow [VALIDATION.md](VALIDATION.md) and
+[BENCHMARKS.md](BENCHMARKS.md) before publishing new numbers or changing time and cost ceilings.
 
 ## Milestones
 
@@ -110,13 +111,17 @@ the Mac before any number or claim about them is published.
 | Judge | Typed questions with a time limit and a local fallback (`runtime/judge/`, `runtime/judging/`). | The thresholds and the model's answers against the live services. See [JUDGE.md](JUDGE.md). |
 | Background | Working in a window that is not in front, now on by default (`background.enabled: true`). | The background task battery with the witness, in both app orders. |
 | App notes | Standing per-app preferences the planner follows (`runtime/appnotes/`). | The planner following them in a real app. |
+| Things that move | Steering, placing and aiming on the Mac (`runtime/steering/`, `runtime/placing/`, `runtime/aiming/`). They ran live on [four games](BENCHMARKS.md#fifteen-live-tasks). | Repeated runs, and other windows than those games. The larger numbers are simulated. |
+| Prepared actions | Lines that wait for words, for a control or for a place (`runtime/wordwait/`, `runtime/moving/`). | The time from the words to the action on the real screen. |
 | MCP server | Driving Airflow from another agent (`runtime/mcp/`, [MCP.md](MCP.md)). | A client session on the real Mac. |
 
 ## Recommended order now
 
-1. Re-verify the reliability baseline in the installed app and define targets before optimizing.
-2. Run the complete live Mac suite and publish real numbers with their conditions and caveats.
-3. Run the new capabilities above on the Mac: the live conversation, the spoken output, guide mode,
+1. Publish the signed app and the model packs, so that a person can install Airflow without a
+   checkout.
+2. Re-verify the reliability baseline in the installed app and define targets before optimizing.
+3. Run the complete live Mac suite and publish real numbers with their conditions and caveats.
+4. Run the new capabilities above on the Mac: the live conversation, the spoken output, guide mode,
    the new vendors, looking with `look.strict` off, the judge and background work.
-4. Connect accessibility tree diffs, evaluate local screen vision and complete human control.
-5. Freeze cross-platform contracts and implement the Windows and Linux backends.
+5. Connect accessibility tree diffs, evaluate local screen vision and complete human control.
+6. Freeze cross-platform contracts and implement the Windows and Linux backends.
