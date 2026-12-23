@@ -205,7 +205,7 @@ class Stack:
             for across, is_taken in enumerate(cells):
                 if is_taken:
                     x, y = left + across * size, top + down * size
-                    pen.rectangle((x, y, x + size - 2, y + size - 2), fill=COLORS[self.next])
+                    pen.rectangle((x, y, x + size - 4, y + size - 4), fill=COLORS[self.next])
 
     def _cell(self, pen: ImageDraw.ImageDraw, column: float, row: float, color: tuple[int, ...]) -> None:
         size, (left, top) = self.kind.cell, self.origin

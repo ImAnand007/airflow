@@ -5,7 +5,7 @@ from dataclasses import dataclass, field
 import numpy
 
 from ..moving.blobs import Blob, blobs_of
-from ..steering.field import Box, Ground, around, commonest, cut, differs
+from ..steering.field import Box, Ground, around, commonest, cut
 from ..steering.schema import Look
 from .grid import space_around
 from .limits import SMALLEST_CELL_IN_PIXELS
@@ -45,10 +45,9 @@ class Ahead:
             tint: Its color.
             grid: Where it comes down, which is no place to look in.
         """
-        alike = ~differs(before.colors, tint) if tint is not None else numpy.zeros(before.colors.shape[:2], dtype=bool)
+        alike = numpy.abs(before.colors - tint).max(axis=2) <= LARGEST_COLOR_ERROR
         cut(alike, (grid.left, grid.top, grid.left + grid.columns * grid.cell, grid.top + grid.rows * grid.cell))[:] = False
-        things = [blob for blob in blobs_of(alike.astype(numpy.int16) * WHOLE_LEVEL, WHOLE_LEVEL)]
-        shown = [(blob, cell) for blob in things if (cell := _cell_of(blob, shape, grid.cell))
+        shown = [(blob, cell) for blob in _things_in(alike) if (cell := _cell_of(blob, shape, grid.cell))
                  and _shape_in(cut(alike, _box(blob)), cell) == shape]
         if len(shown) == 1:                                        # two alike are no place to be sure of
             self._panel = _panel_around(before, *shown[0])
@@ -61,12 +60,22 @@ class Ahead:
         panel = self._panel
         covered = panel.ground.covers(cut(look.colors, panel.box))
         middle = covered.shape[1] / 2, covered.shape[0] / 2
-        blobs = [blob for blob in blobs_of(covered.astype(numpy.int16) * WHOLE_LEVEL, WHOLE_LEVEL)
+        blobs = [blob for blob in _things_in(covered)
                  if min(blob.right - blob.left, blob.bottom - blob.top) > panel.cell / 2]
         near = min(blobs, key=lambda blob: max(abs(each - at) for each, at in zip(blob.center, middle, strict=True)), default=None)
         shape = _shape_in(cut(covered, _box(near)), panel.cell) if near is not None else None
 
         return shape if shape is not None and sum(map(sum, shape)) == cells else None
+
+
+def _things_in(drawn: numpy.ndarray) -> list[Blob]:
+    """What is drawn, with cells that have a gap of two pixels between them as one thing."""
+    grown = drawn.copy()
+    grown[:, 1:] |= drawn[:, :-1]
+    grown[1:] |= grown[:-1].copy()
+
+    return [Blob(blob.left, blob.top, blob.right - 1, blob.bottom - 1, blob.area)
+            for blob in blobs_of(grown.astype(numpy.int16) * WHOLE_LEVEL, WHOLE_LEVEL)]
 
 
 def _cell_of(blob: Blob, shape: Shape, most: float) -> float | None:
