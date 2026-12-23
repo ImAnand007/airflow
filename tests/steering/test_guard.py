@@ -4,6 +4,7 @@ import time
 from threading import Event, Timer
 
 import pytest
+from PIL import Image
 
 from runtime.steering.enums import Outcome
 from runtime.steering.eyes import Eyes
@@ -52,3 +53,18 @@ class GoneScreen:
 @pytest.mark.parametrize("error", [OSError("no window"), RuntimeError("no image"), ValueError("no size")])
 def test_a_capture_that_fails_is_a_look_that_was_missed(error: Exception) -> None:
     assert Eyes(GoneScreen(error), 42, FRAME, Clock()).look() is None
+
+
+class ShrunkScreen:
+    """A screen whose window shrank to nothing right before the capture."""
+
+    def capture_part(self, number: int, part: tuple[float, ...]) -> object:
+        self.image, self.pixels = Image.new("RGB", (1, 1)), self
+        return self
+
+    def pointer_fitted_picture(self, image: Image.Image, frame: list[float], size: tuple[int, int]) -> Image.Image:
+        return image
+
+
+def test_a_picture_of_another_size_is_a_look_that_was_missed() -> None:
+    assert Eyes(ShrunkScreen(), 42, FRAME, Clock()).look() is None

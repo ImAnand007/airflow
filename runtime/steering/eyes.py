@@ -41,7 +41,7 @@ class Eyes:
         except CAPTURE_ERRORS:
             return None
 
-        if picture is None:
+        if picture is None or picture.size != self.size:
             return None
 
         return Look((began + taken) / 2, numpy.asarray(picture.convert("RGB"), dtype=numpy.int16))
