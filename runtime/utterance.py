@@ -4,10 +4,12 @@ import functools
 import threading
 import time
 from concurrent.futures import Future
+from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from . import screenwords
 from .hush import StopListener
+from .partial_confidence import partial_confidence
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -16,6 +18,7 @@ if TYPE_CHECKING:
     import numpy as np
     from transcription.base import Update
 
+    from .command_owner import VoiceLease
     from .holdbuffer import HoldBuffer
     from .hush import SpeechBackend, SpeechStream
     from .live import LiveCommand, LiveReport
@@ -58,6 +61,34 @@ def prefer_screen_words(stream, snapshot: Snapshot | None, limits: screenwords.S
         return
 
     prefer(screenwords.screen_words(snapshot, limits))
+
+
+@dataclass(frozen=True)
+class HeardSoFar:
+    update: Update
+    text: str
+    lang: str
+    quiet_ms: float
+    is_fresh: bool
+
+
+@dataclass(frozen=True)
+class PartialFollower:
+    live: LiveCommand
+    voice: VoiceLease
+    on_partial: Callable[[Update], None] | None
+    may_close: bool
+
+    def is_over(self, heard: HeardSoFar) -> bool:
+        """Act on what is heard of a sentence so far, and tell whether it is over with no silence after it."""
+        if heard.is_fresh:
+            self.voice.hear(heard.update)
+            if self.on_partial:
+                self.on_partial(heard.update)
+
+        self.live.update(heard.text, heard.lang, heard.quiet_ms, partial_confidence(heard.update), heard.is_fresh)
+
+        return self.may_close and self.live.should_close(heard.text, heard.lang, heard.quiet_ms)
 
 
 def _finish_into(finished: Future[LiveReport], finish: Callable[[], LiveReport]) -> None:

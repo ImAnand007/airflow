@@ -1,15 +1,17 @@
 from __future__ import annotations
 
 from contextlib import nullcontext
+from functools import partial
 from typing import TYPE_CHECKING
 
-from .audio_stop import StopMark, authorize_stop, capture_stop, may_replay
+from .audio_stop import StopMark, capture_stop, may_replay
 from .command_owner import VoiceLease
 from .hearing import Said, SecondHearing
 from .measurement.local import SpeechTiming
 from . import replay_audio, screenwords
 from .partial_confidence import partial_confidence
-from .utterance import RunningCommand, feed_command, finish_stream, level_meter as _level_meter, prefer_screen_words
+from .utterance import HeardSoFar, PartialFollower, RunningCommand, feed_command, finish_stream, prefer_screen_words
+from .utterance import level_meter as _level_meter
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -44,6 +46,7 @@ def listen(source, backend, live: LiveCommand, default_lang: str, on_partial=Non
     held = HoldBuffer(source, hold, lambda: activation.open)
     command_runner = RunningCommand(live, held, backend)
     voice = VoiceLease(live)
+    follower = PartialFollower(live, voice, on_partial, not hold)
     utterance_press: HoldPress | None = None
 
     def is_cancelled() -> bool:
@@ -64,26 +67,31 @@ def listen(source, backend, live: LiveCommand, default_lang: str, on_partial=Non
         if not voice.acquire():
             is_rejected = True
             return False
-        try:
-            if not authorize_stop(live.ex.stop, utterance_stop or capture_stop(live.ex.stop)):
-                active, is_rejected = False, True
-                voice.finish()
-                return False
-            active = True
-            live.start()
-        except BaseException:
-            voice.abandon(active)
-            active = False
-            raise
-        if live.ex.stop.is_set() or (should_stop is not None and should_stop()):
+        if not voice.may_begin(utterance_stop):
+            active, is_rejected = False, True
+            return False
+        active = True
+        attempt(live.start)
+        if not is_rejected and (live.ex.stop.is_set() or (should_stop is not None and should_stop())):
             live.ex.stop.set()
             active, is_rejected = False, True
             voice.cancel()
             return False
-        live.speech_started()
-        if stream is not None:
+        if not is_rejected:
+            attempt(live.speech_started)
+        if stream is not None and not is_rejected:
             prefer_screen_words(stream, live.pre_snap, screen_limits)
-        return True
+        return not is_rejected
+
+    def attempt(step: Callable[[], object]) -> object:
+        """Run one step of the open sentence: one that fails costs that sentence, never the listener."""
+        nonlocal accepted, active, is_rejected
+        try:
+            return step()
+        except Exception as failure:  # noqa: BLE001  it is told, and the next sentence is heard
+            accepted, active, is_rejected = False, False, True
+            voice.drop(failure)
+            return None
 
     def close_utterance(error: str = "", finish=None, is_abandoned: bool = False):
         """Finish the open utterance and return its report, leaving no job for the next one."""
@@ -269,14 +277,9 @@ def listen(source, backend, live: LiveCommand, default_lang: str, on_partial=Non
                     last_raw_text, last_raw_lang = last.text.strip(), lang
                 if text is not None and not accepted and not is_rejected:
                     accepted = accept()           # the wake phrase was heard: from here on it is a command
-                if accepted and not is_cancelled():
-                    if fresh:
-                        voice.hear(last)
-                    if fresh and on_partial:
-                        on_partial(last)
-                    live.update(text or "", lang, ep.quiet_ms, partial_confidence(last), fresh)
-                    if not hold and live.should_close(text or "", lang, ep.quiet_ms):
-                        ev = ep.close()
+                if accepted and not is_cancelled() and attempt(
+                        partial(follower.is_over, HeardSoFar(last, text or "", lang, ep.quiet_ms, fresh))):
+                    ev = ep.close()
             if ev == "end":
                 report = close_utterance(stream_error, command_runner.finish)
                 stream_error = ""

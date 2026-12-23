@@ -48,7 +48,8 @@ def _path() -> str:
 
 def _own_frames(error: BaseException) -> list[str]:
     """The places in our own code, as module:line, from the outermost to where it was raised."""
-    modules = [(str(frame.f_globals.get("__name__", "")), line) for frame, line in traceback.walk_tb(error.__traceback__)]
+    places = traceback.walk_tb(error.__traceback__)
+    modules = [(str(frame.f_globals.get("__name__", "")), line) for frame, line in places]
 
     return [f"{module}:{line}" for module, line in modules if module.partition(".")[0] in OWN_PACKAGES][-MOST_FRAMES:]
 

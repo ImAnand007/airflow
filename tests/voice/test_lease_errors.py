@@ -172,16 +172,17 @@ def test_pointing_end_failure_propagates_while_releasing_ownership():
     assert live.finished == ["abrí notas"] and is_free(live.owner)
 
 
-def test_a_start_failure_is_not_masked_by_cleanup_errors():
+def test_a_start_failure_is_told_and_not_masked_by_cleanup_errors_which_stop_all_that_acts():
     live = FakeLive()
     live.start_error = RuntimeError("start failed")
     live.cancel_error = RuntimeError("cancel failed")
     live.pointing.end_error = RuntimeError("end failed")
 
-    with pytest.raises(RuntimeError, match="start failed"):
-        run_voice(live)
+    assert run_voice(live) == []
 
+    assert [fields["message"] for kind, fields in live.notified if kind == "error"] == ["RuntimeError: start failed"]
     assert live.pointing.ends == 1 and is_free(live.owner)
+    assert live.ex.stop.is_set()
 
 
 def test_a_source_interruption_is_not_masked_by_a_pointing_end_failure():
