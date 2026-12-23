@@ -15,4 +15,4 @@ labels: ["enhancement"]
 
 ## Alternatives considered
 
-Link any related issue or milestone in the [roadmap](../../documentation/ROADMAP.md).
+Link any related issue or milestone in the [roadmap](https://github.com/galfrevn/airflow/blob/main/documentation/ROADMAP.md).
