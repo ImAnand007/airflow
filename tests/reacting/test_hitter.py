@@ -52,6 +52,23 @@ def test_what_stays_after_a_click_is_never_clicked_again_and_ends_it() -> None:
     assert world.hits == len(world.clicks) <= 4
 
 
+def test_one_that_comes_where_another_just_went_is_told_as_one_more() -> None:
+    world = Gallery(Kind(under_the_pointer=True), 7)
+
+    ended = hit_in(world, 30)
+
+    assert (world.hits, ended.gone) == (30, 30)
+
+
+def test_what_stays_among_others_that_go_is_clicked_twice_at_most_and_never_told_as_gone() -> None:
+    world = Gallery(Kind(still_ones=3), 0)
+
+    ended = hit_in(world, 30)
+
+    assert world.wrong <= 2 * world.kind.still_ones and ended.clicked == 30
+    assert world.hits - 1 <= ended.gone <= world.hits
+
+
 def test_it_ends_when_nothing_new_comes() -> None:
     world = Gallery(Kind(every=1000.0), 2)
 

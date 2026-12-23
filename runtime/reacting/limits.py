@@ -32,7 +32,7 @@ MOST_AHEAD_IN_SIZES = 0.15           # what goes further than this until the cli
 SENDING_LAG_IN_SECONDS = 0.012       # from the click that is sent to the one that lands
 LONGEST_TO_ANSWER_IN_SECONDS = 0.25  # of a window, to a click: what is there after it was not hit, or stays
 TIMES_THE_SLOWEST = 2.0              # of the ones that went away after a click: one that is there for longer is another
-MOST_FOLLOWERS = 3                   # at one place with no look that shows it empty: more, and it is one that stays
+MOST_FOLLOWERS = 1                   # at one place with no look that shows it empty: more, and it is one that stays
 MOST_THAT_STAY = 3                   # with none that went after a click: they do not answer to clicks
 
 # One surface that takes a color.

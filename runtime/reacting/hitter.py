@@ -14,7 +14,7 @@ from .seen import InSight, Seen, Shot
 
 @dataclass
 class Hitter:
-    """Clicks each thing that looks like an example as soon as it shows, and none of them twice."""
+    """Clicks each thing that looks like an example as soon as it shows."""
 
     senses: Senses
     likeness: Likeness
@@ -48,7 +48,7 @@ class Hitter:
         """Take in a look and click one thing that is new in it; whether one was clicked."""
         for thing in self._sight.take(self.likeness.things_in(look.colors), look.at):
             if thing.is_awaited:
-                self._gone += 1
+                self._gone += 1 + thing.followers        # what goes with a click went with the ones before it too
                 self._patience = max(self._patience, TIMES_THE_SLOWEST * (look.at - thing.click.at))
         for thing in self._sight.things:
             self._settle(thing, look.at)
@@ -75,7 +75,6 @@ class Hitter:
         others_go = self._gone > self._stay
         if thing.followers < (MOST_FOLLOWERS if others_go else int(bool(self._sight.fastest))):
             thing.click, thing.came, thing.followers = None, None, thing.followers + 1
-            self._gone += others_go
             return
 
         thing.is_settled = True
