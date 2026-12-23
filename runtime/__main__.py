@@ -172,8 +172,9 @@ class CommandLine:
         reader = self._make_reader()
         if not reader.trusted():
             reader.prompt_trust()
-            print("Accessibility permission is missing for this terminal; grant it and run again.",
-                  file=sys.stderr)
+            from .panes import PRIVACY_PANE, accessibility_pane
+            print(f"Accessibility permission is missing for this terminal: allow it in {PRIVACY_PANE} > "
+                  f"{accessibility_pane()}, open it again and repeat.", file=sys.stderr)
             return 2
         try:
             brain = self._make_brain()
