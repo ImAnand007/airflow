@@ -54,6 +54,6 @@ package enum ConnectionError: Error, Equatable, Sendable {
 
 package enum KeyValidationOutcome: Sendable, Equatable {
     case valid, quota, invalid, failed
-    /// The provider tells nothing about a key without charging.
+    /// The provider told nothing of the key: it has no free check, or the key may not use the one there is.
     case unchecked
 }

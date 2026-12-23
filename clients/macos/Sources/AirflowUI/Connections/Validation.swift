@@ -54,11 +54,15 @@ package struct MetadataKeyValidator: KeyValidating, Sendable {
     private func classify(statusCode: Int, data: Data, for connection: ConnectionID) -> KeyValidationOutcome {
         if (300..<400).contains(statusCode) { return .failed }
 
+        let isGateway = Account.gateways.contains(Account(connection.rawValue))
+
         switch statusCode {
         case 200..<300:
             return evaluate(data, for: connection)
-        case 400 where !Account.gateways.contains(Account(connection.rawValue)):
+        case 400 where !isGateway:
             return .invalid
+        case 403 where !isGateway:
+            return .unchecked
         case 401, 403:
             return .invalid
         case 402, 429:

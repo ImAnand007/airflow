@@ -46,6 +46,11 @@ extension Account {
     /// Whether the provider can tell, without charging, if a key works.
     var canCheckKey: Bool { KeyCheck.exists(for: rawValue) }
 
+    /// Whether the account can be put to use once its connection ends in a state.
+    func isReady(_ state: ConnectionState) -> Bool {
+        state == .connected || (requiresKey && state == .unverified)
+    }
+
     var resource: URL? {
         switch self {
         case .key: URL(string: "https://openrouter.ai/settings/keys")

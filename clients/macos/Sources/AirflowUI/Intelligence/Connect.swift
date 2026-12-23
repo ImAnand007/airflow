@@ -160,7 +160,7 @@ struct ConnectionSheet: View {
     private func finish(_ result: ConnectionState) throws {
         try Task.checkCancellation()
         state = result
-        if result == .connected || (result == .unverified && !account.canCheckKey) { complete(result, true) }
+        if account.isReady(result) { complete(result, true) }
     }
 
     private func store() async throws {

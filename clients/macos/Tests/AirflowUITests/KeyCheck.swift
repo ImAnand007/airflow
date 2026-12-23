@@ -32,11 +32,26 @@ extension ConnectionValidationTests {
     }
 
     @Test func aRejectedKeyOfAnyProviderIsNotTakenForAGoodOne() async throws {
-        for (vendor, status) in [("openai", 401), ("anthropic", 401), ("xai", 400), ("cerebras", 403)] {
+        for (vendor, status) in [("openai", 401), ("anthropic", 401), ("xai", 400), ("cerebras", 401), ("gemini", 403)] {
             let session = ConnectionHTTPStub.serve(ConnectionHTTPResponse(status: status))
             let connection = try #require(ConnectionID(rawValue: vendor))
 
             #expect(await MetadataKeyValidator(session: session).validate("secret", for: connection) == .invalid)
+        }
+    }
+
+    /// A key limited to some endpoints is refused the listing with a 403 and can still reach a model.
+    @Test @MainActor func aRestrictedKeyThatCannotListModelsIsKeptAndPutToUse() async throws {
+        for vendor in ["openai", "cerebras"] {
+            let keychain = FakeKeychain()
+            let refusal = ConnectionHTTPResponse(status: 403, body: Data(#"{"error":"Missing scopes: api.model.read"}"#.utf8))
+            let connections = AccountConnections(keychain: keychain, preferences: FakePreferences(),
+                                                 session: ConnectionHTTPStub.serve(refusal), cli: FakeCLI(), validatesOnSave: true)
+
+            let state = try await connections.save("restricted", for: vendor)
+
+            #expect(state == .unverified && Account(vendor).isReady(state))
+            #expect(keychain.value(service: "airflow", account: "\(vendor.uppercased())_API_KEY") == "restricted")
         }
     }
 
@@ -48,6 +63,14 @@ extension ConnectionValidationTests {
         #expect(try await connections.save("secret", for: "nvidia") == .unverified)
         #expect(ConnectionHTTPStub.requests.isEmpty)
         #expect(keychain.value(service: "airflow", account: "NVIDIA_API_KEY") == "secret")
+    }
+}
+
+@Test func onlyAStoredKeyIsPutToUseWithoutACheckThatPassed() {
+    #expect(Account("openai").isReady(.connected) && Account.claude.isReady(.connected))
+    #expect(Account("nvidia").isReady(.unverified) && !Account.claude.isReady(.unverified))
+    for state in [ConnectionState.missing, .signedOut, .quota, .invalid, .failed] {
+        #expect(!Account("openai").isReady(state))
     }
 }
 

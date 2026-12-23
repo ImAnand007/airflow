@@ -52,7 +52,7 @@ no code. The settings menu offers every vendor the file lists, plus the two subs
 | OpenRouter | An OpenRouter account | Continue in the browser or paste an [API key](https://openrouter.ai/settings/keys). |
 | Gemini | A [Google AI Studio key](https://aistudio.google.com/apikey) | Paste and verify the key. Gemini app subscriptions do not cover this connection. |
 | Vercel AI Gateway | An [AI Gateway key](https://vercel.com/dashboard/ai-gateway) | Paste and verify the key. |
-| Anthropic, OpenAI, DeepSeek, Groq, xAI, Mistral, Together, Fireworks, Cerebras, Hugging Face | An API key for that vendor | Paste and verify the key. All but Anthropic then ask for the model. |
+| Anthropic, OpenAI, DeepSeek, Groq, xAI, Mistral, Together, Fireworks, Cerebras, Hugging Face | An API key for that vendor | Paste and verify the key. All but Anthropic then ask for the model. A restricted key that may not list models is kept too, and a wrong one is refused. |
 | NVIDIA | An API key | Paste the key and choose the model. NVIDIA has no free way to check a key, so a wrong one shows with the first request. |
 | Compatible | A base URL and key for an OpenAI-compatible endpoint | The app has no field for the address: write `custom_base_url` and `custom_model` in `settings.json` and store the key with `python -m runtime.secrets COMPATIBLE_API_KEY`. The app lists it once its key is stored. |
 | Local, Ollama, LM Studio, vLLM | A server running on this Mac | Point Airflow at the loopback endpoint; no key is needed. |
