@@ -26,6 +26,22 @@ grammar fixes the form of the reply, not what the model decides. The other local
 request without it. A server that says its model reads no pictures gets the turn again without the
 picture, and that model is no longer told to look.
 
+An open model that can think, such as Gemma 4 or Qwen4, does it on every turn unless it is told not
+to, and the thought takes the time and the room of the answer. Airflow tells the server to answer at
+once (`without_thought` in `data/providers.yaml`) except on a turn that has something to work out. A
+server that refuses that is asked again without it, and a thought that a server leaves in the answer
+is taken out before the lines are read (`runtime/replythought.py`). LM Studio does not document how to
+turn a thought off in a request: if the model still thinks, turn it off in the settings of the model.
+
+A turn with its picture is 5,000 to 8,000 tokens, more than the context some servers load a model
+with. Load it with at least 16,384: `-c 16384` in llama.cpp, `OLLAMA_CONTEXT_LENGTH=16384` for
+Ollama, or the context length of the model in LM Studio. Ollama may cut a request that is too long
+without saying so. A server that does say so gets the turn once more without the picture, and the
+model still gets the picture of the next turn.
+
+A server of MLX works in the **vLLM** account when it listens on its port, for example
+`mlx_vlm.server --port 8000`. Some versions of `mlx_lm.server` read no pictures.
+
 `data/providers.yaml` is the single list of model vendors: adding a vendor is one entry there and
 no code. The settings menu offers every vendor the file lists, plus the two subscription programs:
 

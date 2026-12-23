@@ -1,6 +1,6 @@
 # Latency and model selection
 
-20 December 2026
+22 December 2026
 
 This guide describes the cloud planner accounts supported by the runtime today and how to compare
 them for voice latency. It records earlier observations as limited evidence, not benchmark results.
@@ -29,11 +29,8 @@ keychain.
 
 For the subscription accounts, the authenticated CLI program controls which models are available.
 Choose a model in [Account and model](INTELLIGENCE.md#model-and-priority) or leave it on
-**Automatic** for the defaults above. Two alternatives worth comparing on your own tasks are
-the following models.
-
-- [Claude Haiku 5.5](https://platform.claude.com/docs/en/models/haiku-5-5/overview)
-- [OpenAI GPT-6 Luna](https://developers.openai.com/api/docs/models/gpt-6-luna)
+**Automatic** for the defaults above. [Quick models over recorded turns](#quick-models-over-recorded-turns)
+compares the ones worth trying.
 
 Looking at the screen is on and takes a picture on every turn (`data/fast.yaml: look.enabled`,
 `look.always`). A cloud planner that accepts a picture receives the front window's pixels for each
@@ -238,6 +235,48 @@ tokens and cost do not appear in the report.
 
 The report summarizes logged planner timings; it does not measure action validity, task success or
 picture preparation.
+
+## Quick models over recorded turns
+
+22 December 2026. 66 turns recorded on one Mac were sent again through OpenRouter with the planner's
+own instructions, each with its picture when it had one. The first actions that count as right were
+written down before any model was called. 41 turns are plain commands, 17 belong to a task with a
+deadline and 8 stand guard while a task waits. Reasoning was off, or at low effort where a model
+cannot turn it off. The turns came from the maintainers' own apps and pages, so they stay out of the
+repository, and the numbers say nothing about other work. A model with few turns or a difference of
+two or three turns is not better or worse than its neighbour.
+
+| Model | Turns | Right | Commands | Deadline | Guard | First line, median and p90 | USD a turn |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| GPT-6.3 Astra | 66 | 98% | 40/41 | 17/17 | 8/8 | 1.91 s, 2.29 s | 0.0250 |
+| GPT-6.2 Sol | 66 | 95% | 40/41 | 17/17 | 6/8 | 1.16 s, 1.46 s | 0.0094 |
+| Mistral 5 Flash | 132 | 91% | 77/82 | 28/34 | 15/16 | 1.92 s, 5.23 s | 0.0004 |
+| Qwen4 Max | 66 | 91% | 38/41 | 16/17 | 6/8 | 1.85 s, 2.67 s | 0.0064 |
+| Claude Sonnet 5.6 | 33 | 91% | 20/21 | 7/9 | 3/3 | 2.69 s, 4.80 s | 0.0130 |
+| Claude Sonnet 5.5 | 33 | 88% | 21/21 | 7/9 | 1/3 | 1.44 s, 3.80 s | 0.0107 |
+| Gemini 4 Hydrogen | 66 | 86% | 33/41 | 16/17 | 8/8 | 3.68 s, 5.90 s | 0.0106 |
+| Muse Ember 1.1 | 132 | 81% | 72/82 | 23/34 | 12/16 | 1.52 s, 2.08 s | 0.0002 |
+| Hy4 Flash | 132 | 80% | 74/82 | 20/34 | 12/16 | 0.96 s, 1.44 s | 0.0002 |
+| Gemini 3.5 Flash Lite | 66 | 80% | 35/41 | 13/17 | 5/8 | 1.90 s, 2.62 s | 0.0021 |
+| DeepSeek V4.1 Flash 1214 | 66 | 79% | 35/41 | 10/17 | 7/8 | 0.66 s, 1.05 s | 0.0018 |
+| Gemma 4 31B | 132 | 70% | 63/82 | 21/34 | 9/16 | 1.23 s, 2.56 s | 0.0008 |
+| Step 3.7 Flash | 66 | 68% | 30/41 | 11/17 | 4/8 | 6.23 s, 12.33 s | 0.0014 |
+| Gemini 3.1 Flash Lite | 66 | 67% | 27/41 | 13/17 | 4/8 | 1.47 s, 1.67 s | 0.0015 |
+| Claude Haiku 5.5 | 132 | 64% | 60/82 | 14/34 | 10/16 | 1.09 s, 1.65 s | 0.0006 |
+| Qwen4 35B A3B | 132 | 61% | 54/82 | 16/34 | 10/16 | 0.98 s, 1.48 s | 0.0002 |
+| Gemma 4 26B A4B | 66 | 45% | 20/41 | 8/17 | 2/8 | 0.76 s, 1.08 s | 0.0003 |
+
+DeepSeek, Mistral, Muse, Hy4, Gemma, Step and Qwen4 35B ran on `:nitro`. The right answers of
+Mistral, Gemma, Step, Gemini 3.5 Flash Lite and Sonnet 5.5 are counted with the reading that ships
+now, applied to the replies they had given: a place in thousandths of the picture becomes points
+(`points_in_thousandths` in `data/providers.yaml`), and a number followed by the name of its control
+is read. As they were first read, Mistral 5 Flash had 80%, Gemma 4 31B 63%, Step 59% and Gemma 4 26B
+35%. One line more in the instructions, that a thought goes in a line that starts with `#`, or that
+places are the numbers of the rulers, changed nothing beyond the noise, so neither was added.
+
+What follows from it: the fast recommendation stays, since nothing else answers as soon and is no
+less right. GPT-6.2 Sol replaces Claude Sonnet 5.5 as the balanced one: over the same 33 turns it was
+right in 31 against 29, sooner and for a little less. GPT-6.3 Astra stays the precise one.
 
 ## Comparison method
 
