@@ -70,7 +70,12 @@ def parse_arguments(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--hold-key",
                         help="the key to hold in hold mode (see data/activation.yaml; default right_option)")
     parser.add_argument("--doctor", action="store_true", help="check the setup and exit")
-    return parser.parse_args(argv)
+    arguments = parser.parse_args(argv)
+
+    from . import options
+    options.check(parser, arguments)
+
+    return arguments
 
 
 class CommandLine:

@@ -212,6 +212,21 @@ def test_doctor_never_installs_event_taps() -> None:
     assert command.preferences_loaded == 0
 
 
+@pytest.mark.parametrize("typed", ["", "  "])
+def test_a_typed_command_with_no_words_never_opens_the_microphone(typed: str) -> None:
+    with pytest.raises(SystemExit) as ended:
+        FakeCommandLine(["--text", typed]).run()
+
+    assert ended.value.code == 2
+
+
+def test_a_language_with_no_pack_is_told_with_the_ones_there_are(capsys: pytest.CaptureFixture[str]) -> None:
+    with pytest.raises(SystemExit):
+        FakeCommandLine(["--text", "open notes", "--lang", "xx"])
+
+    assert "unknown language 'xx'; one of auto, en, es" in capsys.readouterr().err
+
+
 def test_audio_command_leaves_execution_to_the_service() -> None:
     command = FakeCommandLine(["--audio", "command.wav", "--lang", "en"],
                               install=lambda: pytest.fail("audio installed CLI guards"))
