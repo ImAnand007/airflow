@@ -26,6 +26,7 @@ class Report:
     is_answer_unchecked: bool = False                 # it was written before its effect was seen, or its done was sent back
     calls_when_told: int = 0                          # replies of the planner that had ended when it was told
     is_answer_sent_back: bool = False                 # its own done was sent back, before a later reply did more
+    is_answer_last: bool = False                      # the judge ended the task on it, with nothing done after it
     is_answer_outrun: bool = False                    # a later reply went on changing the screen: it tells an older state
     sent_back_answers: list[str] = field(default_factory=list)     # those whose done the judge asked to look at again
     error: str = ""

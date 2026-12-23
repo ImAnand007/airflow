@@ -69,8 +69,9 @@ class EarlyDone:
             return False
 
         self._wait()
+        self._evidence.report.is_answer_last = self.is_finished()
 
-        return self.is_finished() and self._end()
+        return self._evidence.report.is_answer_last and self._end()
 
     def _end(self) -> bool:
         self._evidence.report.finished = self._evidence.report.early_done = True

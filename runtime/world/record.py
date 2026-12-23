@@ -4,6 +4,7 @@ from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING
 
 from ..actions import Action
+from ..asking import wants_words
 from ..result import TIMED, Result
 from ..scope import SHEET
 from ..snapshot import Snapshot
@@ -125,7 +126,7 @@ def keep(report: Report, trace: Trace, brain: Brain, is_whole: bool) -> None:
         known, world = world, _scored(world, trace, _ended_well(report))
         if _ended_well(report):
             episode = _episode(report, trace)
-            world, learned = learn(world, replace(episode, is_whole=is_whole and not report.answer))
+            world, learned = learn(world, replace(episode, is_whole=is_whole and not _told_more_than_its_end(report)))
         elif not (report.stopped or report.refused or trace.is_stopped):
             world = learn_from_failure(world, _episode(report, trace))
 
@@ -135,6 +136,14 @@ def keep(report: Report, trace: Trace, brain: Brain, is_whole: bool) -> None:
     if learned:
         names = name_skills(brain, _template(world, learned), report.lang, learned)
         store.update(lambda current: trace.changed(current, renamed(current, names)))
+
+
+def _told_more_than_its_end(report: Report) -> bool:
+    """Whether the user was told what the steps by themselves do not give: not so for closing words nobody asked for."""
+    if not report.answer:
+        return False
+
+    return not report.is_answer_last or wants_words(report.transcript, report.lang)
 
 
 def _episode(report: Report, trace: Trace) -> Episode:
