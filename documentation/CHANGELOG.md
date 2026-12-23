@@ -58,6 +58,9 @@ What moves by itself (a video, a live map, a game):
   around and the point to aim at. After that the planner is told the best ways for what it holds and for what comes next, and
   sends both shots in one reply; the Mac looks again before each and takes a better way if that one is no longer open. Two
   clicks on a drawing that get nowhere are followed by the advice to try the keys.
+- "Click the targets as they appear" and "when it turns green, click" are done by the Mac itself: the planner names one
+  example, or the surface and its color, and the Mac clicks each one as soon as a look at the window shows it, never the same
+  one twice, and tells how many it clicked and how fast.
 - A reply can wait for a place: "when the light turns on, press the space bar" is prepared ahead, and the key goes out as
   soon as that point of the window changes.
 - A reply can wait for words: "as soon as the parcel is delivered, press sign" is prepared ahead, and the button is
