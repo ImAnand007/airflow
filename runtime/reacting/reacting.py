@@ -13,7 +13,7 @@ from ..steering.limits import POINTS_A_PIXEL
 from .enums import Outcome
 from .hitter import Hitter
 from .likeness import Likeness, likeness_at
-from .limits import HALF_SURFACE_IN_POINTS
+from .limits import HALF_SURFACE_IN_POINTS, MOST_LOOKS_MISSED
 from .order import Order
 from .schema import Ended, Senses
 from .turning import Turning
@@ -69,7 +69,7 @@ class Reacting:
         if task.order.color:
             return Turning(senses, task.order.color, task.order.times).run()
 
-        look = eyes.look()
+        look = next(filter(None, (eyes.look() for _ in range(MOST_LOOKS_MISSED))), None)
         if look is None:
             return Ended(Outcome.UNSEEN)
 

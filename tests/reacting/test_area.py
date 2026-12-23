@@ -4,6 +4,7 @@ import numpy
 import pytest
 
 from runtime import ground
+from runtime.reacting.enums import Outcome
 from runtime.reacting.order import Order
 from runtime.reacting.reacting import Hand, Reacting, Task
 from runtime.steering.eyes import Eyes
@@ -64,3 +65,17 @@ def test_what_moves_out_of_where_things_may_come_is_not_followed_there(area: tup
         Hand(world.click, lambda _: True), surface, Task(Order("", 12), example, area, (0, 0)))
 
     assert world.clicks and all(ground.inside(area, place) for place in world.clicks)
+
+
+@pytest.mark.parametrize(("missed", "is_seen"), [(1, True), (2, True), (3, False)])
+def test_a_first_look_that_failed_is_taken_again(missed: int, is_seen: bool) -> None:
+    world = Leaver(WINDOW[0] + WINDOW[2], 0)
+    captured, left = world.capture_part, iter(range(missed))
+    world.capture_part = lambda *part: captured(*part) if next(left, None) is None else None
+    surface = Surface(Eyes(world, 42, WINDOW, world.clock), world, WINDOW)
+    example = WINDOW[0] + world.right_side() - SIDE / 2, WINDOW[1] + 300 + SIDE / 2
+
+    ended = Reacting(lambda: False, world.clock.pump).hit(
+        Hand(world.click, lambda _: True), surface, Task(Order("", 1), example, WINDOW, (0, 0)))
+
+    assert bool(world.clicks) == is_seen and (ended.outcome is Outcome.UNSEEN) != is_seen
