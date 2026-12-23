@@ -829,7 +829,10 @@ shorter than half the selected full screen, and controls projections still withh
 content. With a page open, or in a browser with none, only menu items with a shortcut are sent
 (`runtime/snapshot.py: Projection`), plus those the command names
 (`runtime/relevance/tokens.py: is_named`), which also stay listed once `runtime/briefing.py` leaves
-the menu bar out. Sent and dropped element counts use the selected view.
+the menu bar out. In a browser it leaves out the menus and the buttons and fields of its bar after the first two turns with a
+page, since the planner has lines of its own to go to an address, back or to a tab. A control that was not there at first, one
+with the keyboard and the open tabs stay, and everything is listed after a step that came to nothing or with a dialog or menu
+open. Sent and dropped element counts use the selected view.
 
 In `cloud_sees: content` (the default), a request carries the transcript, app and
 address, window title, elements, visible text, non-secret field values and prior action lines with

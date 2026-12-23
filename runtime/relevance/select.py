@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from collections.abc import Iterable
 from functools import partial
 
 from ..controls import TEXT_ROLES
@@ -26,9 +27,14 @@ def eligible_menu_elements(snapshot: Snapshot, projection: Projection) -> list[E
 
 def named_menu(snapshot: Snapshot, transcript: str) -> frozenset[int]:
     """The ids of the menu-bar items whose own name the command says."""
+    return named_controls((element for element in snapshot.elements if element.kind == "menu"), transcript)
+
+
+def named_controls(elements: Iterable[Element], transcript: str) -> frozenset[int]:
+    """The ids of the elements whose own name the command says."""
     commands = command_words(transcript)
-    return frozenset(element.id for element in snapshot.elements
-                     if element.kind == "menu" and is_named(element.label.rpartition(MENU_SEPARATOR)[2], commands))
+    return frozenset(element.id for element in elements
+                     if is_named(element.label.rpartition(MENU_SEPARATOR)[2], commands))
 
 
 def deduplicate_texts(snapshot: Snapshot, projection: Projection) -> list[str]:

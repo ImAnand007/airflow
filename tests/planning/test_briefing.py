@@ -1,7 +1,10 @@
 from __future__ import annotations
 
+import pytest
+
 from runtime.briefing import TURNS_WITH_MENUS, Briefing, told
 from runtime.longtask import WAITED
+from runtime.progress.cycles import CYCLE
 from runtime.progress.messages import NO_EFFECT, TEXT_CHANGED, UNKNOWN, WINDOW_CHANGED
 from runtime.snapshot import Element, Snapshot
 
@@ -63,3 +66,64 @@ def test_a_change_that_arrives_late_replaces_what_was_said_of_its_step_before() 
 def test_a_wait_after_a_step_that_worked_does_not_say_that_nothing_is_new() -> None:
     assert told(["press #3", TEXT_CHANGED, WAITED.format(n=1)]) == ["press #3", "wait"]
     assert told(["press #3", TEXT_CHANGED, WAITED.format(n=4)]) == ["press #3", WAITED.format(n=4)]
+
+
+BROWSER = "com.google.Chrome"
+PAGE_BUTTON = Element(1, "AXButton", "button", "Buy", in_web=True)
+BAR = [Element(2, "AXButton", "button", "Reload this page"), Element(3, "AXTextField", "textfield", "Address"),
+       Element(4, "AXButton", "button", "Share"), Element(5, "AXRadioButton", "tab", "Mail"),
+       Element(6, "AXMenuItem", "menu", "File > New Tab", shortcut="cmd+t")]
+
+
+def _page(*more: Element, **state: object) -> Snapshot:
+    return Snapshot({"bundle_id": BROWSER}, elements=[PAGE_BUTTON, *BAR, *more], **state)
+
+
+def _after_the_first_pages(request: str = "buy the red one") -> Briefing:
+    briefing = Briefing(request)
+    for _ in range(TURNS_WITH_MENUS):
+        assert len(briefing.screen(_page(), WORKED).elements) == len(BAR) + 1
+
+    return briefing
+
+
+def _told(briefing: Briefing, page: Snapshot, history: list[str]) -> list[str]:
+    return [element.label for element in briefing.screen(page, history).elements]
+
+
+def test_the_bar_and_the_menus_of_a_browser_are_told_with_its_first_pages_only() -> None:
+    briefing = _after_the_first_pages()
+
+    assert _told(briefing, _page(), WORKED) == ["Buy", "Mail"]
+    assert _told(briefing, _page(), ['press button "Buy"']) == ["Buy", "Mail"]
+
+
+@pytest.mark.parametrize("trouble", [
+    NO_EFFECT, 'press button "Share"   -> failed: its control is not on the screen', CYCLE.format(width=2, count=3)])
+def test_after_a_step_that_came_to_nothing_all_of_the_browser_is_told(trouble: str) -> None:
+    assert len(_told(_after_the_first_pages(), _page(), [trouble])) == len(BAR) + 1
+
+
+def test_a_dialog_or_a_menu_that_is_open_brings_all_of_the_browser_back() -> None:
+    briefing = _after_the_first_pages()
+
+    assert "Share" in _told(briefing, _page(dialog="dialog"), WORKED)
+    assert "Share" in _told(briefing, _page(context_menu=True), WORKED)
+
+
+def test_what_is_new_in_the_bar_has_the_keyboard_or_is_named_stays_told() -> None:
+    allow = Element(7, "AXButton", "button", "Allow")
+    typed_in = Element(8, "AXTextField", "textfield", "Address", focused=True)
+
+    assert _told(_after_the_first_pages("share this page"), _page(allow, typed_in), WORKED) == [
+        "Buy", "Share", "Mail", "Allow", "Address"]
+
+
+def test_the_controls_of_an_app_that_shows_a_page_in_its_window_are_always_told() -> None:
+    briefing = Briefing("answer the mail")
+    mail = Snapshot({"bundle_id": "com.example.mail"}, elements=[PAGE_BUTTON, *BAR])
+
+    for _ in range(TURNS_WITH_MENUS + 1):
+        told_labels = _told(briefing, mail, WORKED)
+
+    assert "Share" in told_labels
