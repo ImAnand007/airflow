@@ -198,7 +198,14 @@ package enum Design {
     package static let labelColor = NSColor(ink)
     package static let resources = Bundle.main.bundleURL.pathExtension == "app"
         ? Bundle.main.bundleURL.appending(path: "Contents/Resources")
-        : URL(filePath: #filePath).deletingLastPathComponent().appending(path: "../../Resources").standardizedFileURL
+        : checkout.appending(path: "clients/macos/Resources")
+
+    #if DEBUG
+    /// Where the tests and the plates read the files from. A released app carries no path of its builder.
+    static let checkout = (1...5).reduce(URL(filePath: #filePath)) { url, _ in url.deletingLastPathComponent() }
+    #else
+    static let checkout = Bundle.main.bundleURL
+    #endif
 
     @discardableResult package static func registerFont() -> Bool {
         let font = resources.appending(path: "Fonts/Figtree-Variable.ttf")
