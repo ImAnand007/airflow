@@ -55,8 +55,9 @@ What moves by itself (a video, a live map, a game):
   the pile and the shapes off the drawing, tells the planner where they fit, and the planner names the place for this one
   and the next. What would land before an answer comes is placed where it leaves the pile lowest and most level.
 - Something that points somewhere and turns with the arrow keys is aimed by the Mac: the planner names the point it turns
-  around and the point to aim at. After that the planner is told where what it holds can go, straight or off a side wall, to
-  end next to its own color. Two clicks on a drawing that get nowhere are followed by the advice to try the keys.
+  around and the point to aim at. After that the planner is told the best ways for what it holds and for what comes next, and
+  sends both shots in one reply; the Mac looks again before each and takes a better way if that one is no longer open. Two
+  clicks on a drawing that get nowhere are followed by the advice to try the keys.
 - A reply can wait for a place: "when the light turns on, press the space bar" is prepared ahead, and the key goes out as
   soon as that point of the window changes.
 - A reply can wait for words: "as soon as the parcel is delivered, press sign" is prepared ahead, and the button is

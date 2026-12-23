@@ -1007,12 +1007,22 @@ After the key that should let go, what is held is looked at for a third of a sec
 itself. When nothing went, the key that worked before is sent, or each other one that may, once, if it carries no risk; the
 one that works is told (`trigger.py`).
 
-Once something was aimed, each turn also tells where what it holds can go, when that is round: the round things of its size
-ahead of it, the upright walls beside them, and up to four lines ready to send, on a straight way or off one wall, that end
-next to things of its color, with how many of those touch there and how many others touch the top only through them
-(`shots.py`, `words.py`). Nothing of this knows what happens when they touch. With fewer things than
-before the drawing is looked at a little longer, as a message may hide some for a moment. The line is offered in an open-ended activity, after two clicks that got nowhere with the advice that a drawing may answer to
-keys (`telling.py`), and a turn that has ways to choose from asks the model that answers first.
+Once something was aimed, each turn also tells where what it holds can go, when that is round. The things that hang ahead are
+the round ones of one size, learned once from the first of them, between the upright walls and under the line that goes from
+wall to wall, that touch that line or others that do (`hanging.py`). What is pale or faint next to them is a figure behind
+them, nothing above the line counts, and the line stays about where it was from look to look, so the edge of a message is not
+taken for it. The drawing is read once nothing is on its way up, and for a little longer when fewer things show than before,
+as a message may hide some (`reading.py`).
+
+For what is held and what is drawn near it as the next one, up to three pairs of shots are told, the best first, each as
+lines ready to copy: aim, key, aim, key (`shots.py`, `words.py`, `telling.py`). A shot, straight or off one wall, is worth
+more the more of its color it touches with one more to go with them, and the more hangs only from those; one that would stay
+near where it was let go is worth less. A pair is worth less the more shots what it leaves still needs, and what hangs only
+from others needs none, so a color with no place of its own goes under one that is about to go (`pairs.py`). When one of these
+lines aims, the drawing is read again right before the key: if the place is no longer free, or the color held by then no
+longer fits it, the best way there is then is aimed at and told instead (`aiming.py`). A point of the planner's own is left as
+it is. The line is offered in an open-ended activity, after two clicks that got nowhere with the advice that a drawing may
+answer to keys, and a turn that has ways to choose from asks the model that answers first.
 
 A point line planned on a picture survives a re-read when the surface is the same element in the same
 frame and the pictured region around its points did not change, so a page that renumbers its elements
