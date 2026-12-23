@@ -991,7 +991,8 @@ described_goals:
 # planner is told how to wait for it, and it alone decides whether there is something to wait for, so the list is wide.
 # A request with one of the conditions is also planned instead of pressing the control it names.
 awaited:
-  conditions: [if, when, whenever, "as soon as", "the moment", "once it", "once it's", "once the", "once there"]
+  conditions: [if, when, whenever, "each time", "every time", "as soon as", "the moment", "once it", "once it's",
+               "once the", "once there"]
   times: [once, until, till, after, before, while]
   # What is said out of politeness and sets no condition, and what sets a limit together with an hour.
   courtesy: ["if you can", "if you could", "if possible", "if you want", "if you don't mind", "if you please", "when you can",
@@ -1010,10 +1011,14 @@ reacting:
            "as soon as they appear", "as soon as they show", "as soon as one appears", "when they appear", "when they show up",
            "every time one appears", "each time one appears", "every time one shows", "each time one shows", "whenever one appears",
            "whenever one shows"]
+  each: [each, every]                 # with one of `coming_one`: "each target as soon as it shows up"
+  coming_one: ["as it appears", "as it shows", "as it comes", "as soon as it appears", "as soon as it shows",
+               "as soon as it comes", "when it appears", "when it shows up", "when it comes up", "the moment it appears",
+               "the moment it shows"]
   turns: [turns, turn, goes, gets, becomes, changes, change, is]
   colors: [red, orange, yellow, green, blue, purple, pink, white, gray, grey, black, color, colour]
   reactions: ["my reaction time", "my reaction times", "my reaction speed", "my reflexes", "your reaction time",
-              "your reaction speed", "your reflexes", "reaction test", "reaction time test", "reaction speed test"]
+              "your reaction speed", "your reflexes", "reaction test", "reaction time test", "reaction speed test", "aim test", "aim trainer"]
 
 # A request that asks for nothing but to wait ("wait until the download finishes"), which is done with no action once
 # the wait is over (runtime/progress/waiting.py). It has to be made of these words alone, in this order: what opens

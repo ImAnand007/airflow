@@ -1116,7 +1116,8 @@ described_goals:
 # dice al planificador cómo esperarlo, y solo él decide si hay algo que esperar: por eso la lista es amplia. Un pedido
 # con una de las condiciones además se planifica en vez de apretar el control que nombra. Van con sus acentos.
 awaited:
-  conditions: [si, cuando, "en cuanto", "una vez que", "ni bien", "tan pronto como", "apenas termine", "apenas acabe",
+  conditions: [si, cuando, "cada vez que", "en cuanto", "una vez que", "ni bien", "tan pronto como", "apenas termine",
+               "apenas acabe",
                "apenas empiece", "apenas llegue", "apenas aparezca", "apenas haya", "apenas esté", "apenas se",
                "apenas baje", "apenas suba"]
   times: [apenas, "hasta que", "a que", "después de que", "despues de que", "después que", "antes de que", "antes que",
@@ -1145,13 +1146,17 @@ reacting:
            "según aparezcan", "según aparecen", "que aparezcan", "que vayan apareciendo",
            "que van apareciendo", "que vayan saliendo", "que van saliendo", "cada vez que aparezca", "cada vez que aparece",
            "cada vez que salga", "cada vez que sale"]
+  each: [cada]                        # con una de `coming_one`: "cada blanco apenas aparezca"
+  coming_one: ["apenas aparezca", "apenas aparece", "apenas salga", "apenas sale", "en cuanto aparezca", "en cuanto aparece",
+               "en cuanto salga", "ni bien aparezca", "ni bien aparece", "ni bien salga", "cuando aparezca", "cuando aparece",
+               "cuando salga", "a medida que aparezca", "a medida que aparece", "a medida que salga"]
   turns: [ponga, pongan, pone, vuelva, vuelve, cambie, cambia, pase, pasa, esté, sea, quede]
   colors: [rojo, roja, naranja, amarillo, amarilla, verde, azul, celeste, violeta, morado, morada, lila, rosa, blanco,
            blanca, gris, negro, negra, color]
   reactions: ["mi tiempo de reacción", "mis tiempos de reacción", "mi velocidad de reacción", "mis reflejos",
               "tu tiempo de reacción", "tu velocidad de reacción", "tus reflejos", "prueba de reacción",
               "prueba de tiempo de reacción", "prueba de velocidad de reacción", "test de reacción",
-              "test de tiempo de reacción", "test de velocidad de reacción"]
+              "test de tiempo de reacción", "test de velocidad de reacción", "prueba de puntería", "test de puntería"]
 
 # Un pedido que solo pide esperar ("esperá hasta que termine la descarga"), que queda hecho sin ninguna acción cuando
 # termina la espera (runtime/progress/waiting.py). Tiene que estar hecho solo de estas palabras y en este orden: lo

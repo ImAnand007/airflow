@@ -9,6 +9,7 @@ from ..judge.questions import task_done
 from ..judge.schema import Answer
 from ..progress import edits
 from ..progress.tracker import Progress
+from ..reacting.asked import asked_for
 from ..textformat import missed_its_text
 from .completion import has_pending_evidence, report_allows_success
 from .core import Judging
@@ -51,11 +52,14 @@ class EarlyDone:
         return not _awaits_readback(report)
 
     def ends_before(self, action: Action) -> bool:
-        """End the task before a line it no longer needs: never before an answer, nor while words are owed."""
+        """End the task before a line it no longer needs: never before an answer, nor while words are owed or rounds
+        of something to click may be left, which one look at the screen does not tell."""
         report = self._evidence.report
         if action.verb == "answer" or not self.is_finished():
             return False
         if action.verb != "done" and not report.answer and wants_words(report.transcript, report.lang):
+            return False
+        if action.verb != "done" and asked_for(report.transcript, report.lang) is not None:
             return False
 
         return self._end()

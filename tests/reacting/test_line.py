@@ -173,6 +173,10 @@ ON_THE_SCREEN = [
     ("click the targets as they appear", "en", telling.THINGS), ("when it turns green, click", "en", telling.COLOR),
     ("clickeá los círculos a medida que aparezcan", "es", telling.THINGS),
     ("cuando se ponga verde, hacé clic", "es", telling.COLOR),
+    ("each time the box turns green, click", "en", telling.COLOR),
+    ("cada vez que se ponga verde, hacé clic", "es", telling.COLOR),
+    ("click each target as soon as it shows up", "en", telling.THINGS), ("do this aim test", "en", telling.THINGS),
+    ("clickeá cada blanco apenas aparezca", "es", telling.THINGS),
     ("tocar los globos que vayan apareciendo", "es", telling.THINGS), ("test my reaction time", "en", telling.COLOR)])
 def test_a_request_that_needs_it_is_told_how(said: str, language: str, is_told: str) -> None:
     message = request.user_message(language, said, page(), [], notes=[f"{PICTURE_NOTE} #1."], cloud=True)
@@ -182,7 +186,8 @@ def test_a_request_that_needs_it_is_told_how(said: str, language: str, is_told: 
 
 @pytest.mark.parametrize(("said", "language"), [
     ("click on share", "en"), ("when the page is ready click the blue button", "en"),
-    ("press the button when it appears", "en"),
+    ("press the button when it appears", "en"), ("click the send button as soon as it shows up", "en"),
+    ("tocá el botón de enviar apenas aparezca", "es"),
     ("if the build turns red tell me", "en"), ("abrí la carpeta de objetivos", "es"),
     ("clic en el botón rojo cuando termine", "es"),
     ("play the game until you win", "en"), *ON_THE_SCREEN])

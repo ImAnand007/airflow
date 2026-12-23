@@ -67,6 +67,17 @@ def test_an_early_completion_discards_the_next_reply() -> None:
     assert len(planner.turns) == 2
 
 
+def test_what_comes_in_rounds_is_ended_by_the_planner_and_not_between_two_of_them() -> None:
+    judge = AnsweredJudge({"task_done": 0.95})
+    planner = GatedPlanner(["press #1", "press #2", "done"])
+    planner.gate = judge.answered
+    session = JudgedBoard(planner, judge, rounds=4)
+
+    session.handle("each time the box turns green, click", "en")
+
+    assert session.ex.ran == ["press #1", "press #2"]
+
+
 def test_a_low_early_answer_lets_the_next_reply_run() -> None:
     judge = AnsweredJudge({"task_done": 0.2})
     planner = Planner(["press #1", "press #2"])
