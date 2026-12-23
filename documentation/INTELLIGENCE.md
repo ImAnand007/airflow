@@ -264,9 +264,10 @@ A pending call or unknown charge pauses further API calls while a limit is set. 
 reached the service, or that it refused, counts as no charge and pauses nothing. A reply that was
 stopped, or lost, before its usage came counts as the most that request could have cost, so the
 limit holds and the planner keeps working: every byte sent counts as a token, a picture as 2,240
-tokens (the most Gemini documents for one) and the reply as its whole token limit. Airflow can do
-this only for the Gemini models whose prices it knows (`runtime/intelligence/pricing.py`), directly
-or through Vercel AI Gateway or OpenRouter. With any other model the charge stays unknown and pauses
+tokens (the most Gemini documents for one) and the reply as its whole token limit. A request on the
+fast tier counts twice. Airflow can do this only for the models whose prices it knows
+(`runtime/intelligence/pricing.py`): the Gemini ones, and on Vercel AI Gateway or OpenRouter the
+ones recommended for OpenRouter and a few more. With any other model the charge stays unknown and pauses
 the calls. The counter resets at the start of the next local calendar month. Clearing or pausing
 usage history leaves this separate monthly total intact. Nonsecret policy preferences live in
 `intelligence.json` beside the database, including `latency_routing`.

@@ -60,6 +60,7 @@ def test_gemini_3_6_flash_changes_price_on_the_transition_date(
 
 @pytest.mark.parametrize(("provider", "model", "expected"), [
     ("openrouter", "openai/gpt-6.2-sol", 12.00),
+    ("openrouter", "openai/gpt-6.3-astra", 48.00),
     ("openrouter", "mistralai/mistral-5-flash:nitro", 0.81),
     ("vercel", "mistral/mistral-5-flash", 0.81),
     ("openrouter", "google/gemma-4-31b-it:nitro", 0.60),
