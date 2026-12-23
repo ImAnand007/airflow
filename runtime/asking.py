@@ -11,6 +11,11 @@ WORDS_BEFORE_A_QUESTION = 1                  # "a qué hora", "hey what's the ti
 _WORD = re.compile(r"[\w']+")
 
 
+def wants_words(transcript: str, lang: str) -> bool:
+    """Whether a request is only complete once something is said back: it asks to be told, or it is a question."""
+    return asks_to_be_told(transcript, lang) or opens_with_a_question(transcript, lang)
+
+
 def asks_to_be_told(transcript: str, lang: str) -> bool:
     """Whether the request asks for something to be said back, outside any dictated text."""
     said = " ".join(fold(_without_quotations(transcript)).split())

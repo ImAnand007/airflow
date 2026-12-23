@@ -17,12 +17,15 @@ from tests.planning.test_longtask import BoardSession, Planner
 
 
 class AnsweredJudge(Judge):
+    delay_in_seconds = 0.0
+
     def __init__(self, probabilities: dict[str, float]) -> None:
         super().__init__(probabilities)
         self.answered = threading.Event()
 
     def decide(self, questions, evidence, timeout_in_seconds: float) -> list[Answer]:
         """Answer and open the gate the planner waits on before its next reply."""
+        time.sleep(self.delay_in_seconds)
         answers = super().decide(questions, evidence, timeout_in_seconds)
         self.answered.set()
 

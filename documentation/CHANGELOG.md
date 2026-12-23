@@ -63,6 +63,12 @@ What moves by itself (a video, a live map, a game):
 - A reply can wait for words: "as soon as the parcel is delivered, press sign" is prepared ahead, and the button is
   pressed as soon as a new text that says it shows, with no planner turn in between.
 
+What you are told at the end:
+
+- The answer the planner has ready is told when the quick check ends the task before the planner says done. It was left
+  out, and then nothing was said, or a second request that could not see the screen said it could not confirm it.
+- A question, or a request to be told something, goes on until the answer is there, instead of ending when the page opens.
+
 Listening and speaking:
 
 - "Stop" is heard when it follows the wake phrase or the greeting, and "cancel" stops a task too.

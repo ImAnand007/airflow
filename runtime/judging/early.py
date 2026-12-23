@@ -3,7 +3,8 @@ from __future__ import annotations
 from threading import Thread
 from typing import TYPE_CHECKING
 
-from ..actions import ParseError, parse_line
+from ..actions import Action, ParseError, parse_line
+from ..asking import wants_words
 from ..judge.questions import task_done
 from ..progress import edits
 from ..progress.tracker import Progress
@@ -49,14 +50,44 @@ class EarlyDone:
 
         return not _awaits_readback(report)
 
+    def ends_before(self, action: Action) -> bool:
+        """End the task before a line it no longer needs: never before an answer, nor while words are owed."""
+        report = self._evidence.report
+        if action.verb == "answer" or not self.is_finished():
+            return False
+        if action.verb != "done" and not report.answer and wants_words(report.transcript, report.lang):
+            return False
+
+        return self._end()
+
+    def ends_with_the_answer(self) -> bool:
+        """End the task on the answer just told, unless more was done than what the judge saw.
+
+        A judge still at work is waited for: another turn of the planner takes longer.
+        """
+        if len(self._evidence.report.actions) != self._actions_when_asked:
+            return False
+
+        self._wait()
+
+        return self.is_finished() and self._end()
+
+    def _end(self) -> bool:
+        self._evidence.report.finished = self._evidence.report.early_done = True
+
+        return True
+
     def answer_for(self, evidence: EvidenceRequest) -> float | None:
         """The answer to this same evidence, waiting while it is in flight, or None when it must be asked."""
         if not self._was_asked_about(evidence):
             return None
 
-        self._thread.join(min(self._judging.timeout_in_seconds, self._judging.done_timeout_in_seconds))
+        self._wait()
 
         return self._probability
+
+    def _wait(self) -> None:
+        self._thread.join(min(self._judging.timeout_in_seconds, self._judging.done_timeout_in_seconds))
 
     def _was_asked_about(self, evidence: EvidenceRequest) -> bool:
         asked = self._evidence

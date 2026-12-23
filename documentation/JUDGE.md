@@ -61,7 +61,10 @@ a relaunch (`runtime/judging/desk.py`).
   visible goal can verify it, the judge is asked whether the task is finished; below the threshold
   the task gets another turn with a note that the screen does not show it completed.
 - **Early completion** (`runtime/judging/early.py`): after a round that acted, the question runs on
-  its own thread while the planner works on the next round; a yes ends the task early. When the
+  its own thread while the planner works on the next round; a yes ends the task early. An answer that
+  opens the planner's reply is told first, and the check is waited for when it is still in flight. A
+  request to be told something, or a question, that has no answer yet is not ended before one, unless
+  the planner itself says `done` (`runtime/asking.py`). When the
   planner's reply is only `done`, the completion check uses this answer, waiting for it if it is
   still in flight, instead of asking again. It asks a new question when an action ran since, when
   the screen read or its picture is another one, or when the early question failed or ran late.
