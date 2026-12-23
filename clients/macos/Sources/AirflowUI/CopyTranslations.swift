@@ -104,7 +104,6 @@ extension Copy {
         case .launchAtLogin: ("Open at login", "Abrir al iniciar sesión")
         case .background: ("Keep going in the background", "Seguir en segundo plano")
         case .showTargets: ("Show what I am about to touch", "Mostrar lo que voy a tocar")
-        case .look: ("Look at the screen when it has to", "Mirar la pantalla cuando hace falta")
         case .backgroundHint:
             ("I keep working in my window while you use another.", "Sigo en mi ventana mientras usás otra.")
         case .showTargetsHint:
@@ -114,7 +113,6 @@ extension Copy {
         case .modeGuide: ("Guide", "Guiar")
         case .speakReplies: ("Speak replies", "Decir las respuestas")
         case .speakRepliesHint: ("Read answers out loud.", "Lee las respuestas en voz alta.")
-        case .lookAlways: ("Always show the screen to the model", "Mostrar siempre la pantalla al modelo")
         case .add: ("Add", "Agregar")
         case .history: ("Request history", "Historial de órdenes")
         case .historyHint:

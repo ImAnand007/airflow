@@ -1,14 +1,14 @@
 import SwiftUI
 
-/// The measured cost of one picture, as the Screen page reports it.
+/// What one picture usually costs, as the Screen page reports it: not a reading of this Mac.
 ///
-/// The figures come from the capture measurement in `documentation/DECISIONS.md`:
-/// one downscale and JPEG encode per real change, and one picture per turn.
+/// The time is the offline median of a 3024x1964 window in `documentation/DECISIONS.md`. The size is the median of
+/// 1,130 pictures sent in recorded tasks of 22 December 2026 (122 kB, nine in ten under 162 kB).
 struct PictureCost {
     /// Time to prepare one picture, in milliseconds.
-    static let preparationInMilliseconds = 75.0
+    static let preparationInMilliseconds = 45.0
     /// Size of one encoded picture, in kilobytes.
-    static let sizeInKilobytes = 170.0
+    static let sizeInKilobytes = 120.0
     /// Pictures attached to one turn.
     static let picturesPerTurn = 1
 }
@@ -18,11 +18,11 @@ struct ScreenCost: View {
     let strings: Strings
 
     var body: some View {
-        let preparation = reading(PictureCost.preparationInMilliseconds, ScreenCopy.milliseconds)
+        let preparation = ScreenCopy.approximately + reading(PictureCost.preparationInMilliseconds, ScreenCopy.milliseconds)
         let size = ScreenCopy.approximately + reading(PictureCost.sizeInKilobytes, ScreenCopy.kilobytes)
         let perTurn = reading(Double(PictureCost.picturesPerTurn), ScreenCopy.perTurn)
 
-        return SettingsSection(strings(ScreenCopy.measuredHeading)) {
+        return SettingsSection(strings(ScreenCopy.typicalHeading)) {
             HStack(spacing: Metrics.tileGap) {
                 CostTile(value: preparation, caption: strings(ScreenCopy.prepareEachPicture))
                 CostTile(value: size, caption: strings(ScreenCopy.perPictureSent))

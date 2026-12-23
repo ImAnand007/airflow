@@ -166,6 +166,10 @@ Another agent over MCP:
 
 Mac app and settings:
 
+- The settings say what is true: a single choice says when the model gets a picture (every turn, only when needed, never),
+  the privacy page follows the account (a server of this Mac gets nothing out, a subscription gets no picture), a month
+  without a budget reads "No limit", the model in use is named, and the Routines page says that saving a task by its
+  name is turned off.
 - The last page of the guide connects a model: OpenRouter with the browser, another account, or only on this Mac.
 - A request that needs a model with none connected says so with an **Open Providers** button, on the screen and in the
   panel, instead of an internal message that went away in six seconds.

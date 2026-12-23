@@ -1,25 +1,53 @@
 import AirflowProtocol
 import SwiftUI
 
-/// The "what it sees" card: always, or only when the window does not describe itself.
+/// When the model gets a picture of the window, over the two choices the core saves.
+enum PictureChoice: CaseIterable {
+    case everyTurn, whenNeeded, never
+
+    init(_ settings: AirflowProtocol.Settings) {
+        self = !settings.look ? .never : settings.lookAlways ? .everyTurn : .whenNeeded
+    }
+
+    /// Both saved choices together, so neither can be left contradicting the other.
+    var changes: Changes {
+        var changes = Changes(\.look, self != .never)
+        changes.lookAlways = self == .everyTurn
+        return changes
+    }
+
+    var title: Phrase {
+        switch self {
+        case .everyTurn: ScreenCopy.everyTurn
+        case .whenNeeded: ScreenCopy.whenNeeded
+        case .never: ScreenCopy.never
+        }
+    }
+
+    var hint: Phrase {
+        switch self {
+        case .everyTurn: ScreenCopy.everyTurnHint
+        case .whenNeeded: ScreenCopy.whenNeededHint
+        case .never: ScreenCopy.neverHint
+        }
+    }
+}
+
+/// The "what it sees" card: a picture on every turn, only when it is needed or never.
 struct ScreenSeeSection: View {
     let settings: AirflowProtocol.Settings
     let strings: Strings
-    let select: (WritableKeyPath<Changes, Bool?>, Bool) -> Void
+    let select: (Changes) -> Void
 
     var body: some View {
-        SettingsSection(strings(ScreenCopy.seeHeading)) {
+        let choice = PictureChoice(settings)
+
+        return SettingsSection(strings(ScreenCopy.seeHeading)) {
             SettingsCard {
-                SettingsRow(strings.copy(.lookAlways), hint: strings(ScreenCopy.alwaysHint)) {
-                    Flip(on: settings.lookAlways, label: strings.copy(.lookAlways)) {
-                        select(\.lookAlways, !settings.lookAlways)
-                    }
-                }
-                SettingsRow(strings(ScreenCopy.lookOnlyWhenNeeded),
-                            hint: strings(ScreenCopy.lookOnlyWhenNeededHint), last: true) {
-                    Flip(on: settings.look, label: strings(ScreenCopy.lookOnlyWhenNeeded)) {
-                        select(\.look, !settings.look)
-                    }
+                SettingsRow(strings(ScreenCopy.pictures), hint: strings(choice.hint), last: true) {
+                    SettingsMenu(label: strings(ScreenCopy.pictures),
+                                 options: PictureChoice.allCases.map { (value: $0, title: strings($0.title)) },
+                                 selection: choice) { select($0.changes) }
                 }
             }
         }
