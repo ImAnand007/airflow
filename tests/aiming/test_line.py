@@ -14,7 +14,7 @@ from runtime.clicktrail import PICTURE_NOTE
 from runtime.moving import telling
 from runtime.moving.words import MEASURED
 from runtime.snapshot import Element
-from tests.aiming.worlds import MIDDLE, Hanging, Kind
+from tests.aiming.worlds import COLORS, MIDDLE, Hanging, Kind
 from tests.moving.worlds import LiveSession, page
 from tests.steering.test_line import WallClock
 
@@ -46,10 +46,11 @@ class ListedWays(LiveSession):
 
     def answer(self, let_go: str) -> None:
         note = self.brain.turns[-1]["notes"][-1]
-        lines = [line.split(":")[0] for line in note.splitlines() if line.startswith("aim #")]
-        self.listed += lines[:1]
+        options = aiming.words.lines_in(note)
+        self.listed += options[:1]
         time.sleep(0.4)
-        self.brain.replies[0:1] = [f"{(lines or [FIRST])[0]}\nkey {let_go}\nlook" if len(self.brain.replies) > 1 else "done"]
+        lines = [f"{line}\nkey {let_go}" for line in (options or [[FIRST]])[0]]
+        self.brain.replies[0:1] = ["\n".join([*lines, "look"]) if len(self.brain.replies) > 1 else "done"]
 
 
 @pytest.mark.parametrize("line", ["aim #1 660 630 500 200"])
@@ -142,12 +143,32 @@ def test_to_aim_is_offered_only_where_it_may_be_of_use(text: str, history: list[
     assert "aim #N" not in message
 
 
-def test_the_ways_are_lines_to_choose_from_and_nothing_is_offered_to_be_steered() -> None:
-    note = f"{TOLD} {aiming.words.REACHED}\naim #1 660 630 500 200: comes to lie at 500 200, touches 2 of its color"
+def test_the_ways_are_blocks_of_lines_to_copy_and_nothing_is_offered_to_be_steered() -> None:
+    first, second = "aim #1 660 630 500 200", "aim #1 660 630 700 210"
+    note = (f"{TOLD} {aiming.words.LETS_GO.format(key='up')} {aiming.words.REACHED}\n"
+            f"{first}{aiming.words.THEN}{second}: comes to lie at 500 200, touches 2 of its color")
 
     message = request.user_message("en", GAME, page(), [], notes=[note], cloud=True)
 
-    assert "aim #1 660 630 500 200\n" in message.split("Command")[1] and "steer #N" not in message
+    assert f"{first}\nkey up\n{second}\nkey up\n" in message.split("Command")[1] and "steer #N" not in message
+
+
+def test_a_way_that_is_not_open_any_more_gives_its_place_to_the_best_one_and_it_is_told() -> None:
+    world = Hanging(Kind(is_textured=False), 18, WallClock())
+    session = ListedWays(world, 4)
+    answer = session.brain.on_asked
+
+    def answer_and_change() -> None:
+        answer()
+        if len(session.listed) == 1:
+            world.held, world.hung = COLORS[3], {(3, 0): COLORS[3], (4, 0): COLORS[3], (0, 0): COLORS[4], (7, 0): COLORS[1]}
+
+    session.brain.on_asked = answer_and_change
+
+    session.handle(GAME, "en")
+
+    history = [line for turn in session.brain.turns for line in turn["history"]]
+    assert any("was no longer open" in line for line in history) and (3, 0) not in world.hung
 
 
 def test_a_key_that_worked_and_does_nothing_any_more_is_not_sent_for_ever() -> None:
@@ -163,4 +184,4 @@ def test_a_key_that_worked_and_does_nothing_any_more_is_not_sent_for_ever() -> N
 
     session.handle(GAME, "en")
 
-    assert world.shots >= 2 and world.sent.count("up") <= 9
+    assert world.shots >= 2 and world.sent.count("up") <= 14

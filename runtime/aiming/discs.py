@@ -14,6 +14,7 @@ from .limits import (LARGEST_RADIUS_IN_PIXELS, LEAST_COLOR, LEAST_EDGE_LEVELS, L
 PLACES_AROUND = 24
 RADIUS_STEP = 0.5
 NEARLY_AS_STRONG = 0.95
+NEAR_IN_PIXELS = 3
 WHOLE_LEVEL = 255
 LEAST_CHANGE_IN_PIXELS = 6
 INSIDE = 0.6                         # of the radius, where its color is read
@@ -25,6 +26,8 @@ class Disc:
     middle: Point                    # in pixels of a look
     radius: float
     color: tuple[float, float, float]     # which way it is from gray, the strongest level 1 and the weakest 0
+    outline: float = 0.0             # how strong its edge is
+    vividness: float = 0.0           # how far its color is from gray, from 0 to 1
 
     def is_like(self, other: Disc) -> bool:
         """Whether both have the same color, one of them maybe paler."""
@@ -77,17 +80,33 @@ def discs_in(look: Look, radius: float) -> list[Disc]:
         row, column = numpy.unravel_index(int(merit.argmax()), merit.shape)
         if not merit[row, column]:
             break
-        middle = float(column) + 0.5, float(row) + 0.5
-        color = color_at(look, middle, radius)
-        size = reach if color is not None else 1
+        middle = _middle_of_the_best(merit, int(row), int(column))
+        outline, painted = float(merit[row, column]), _painted_at(look, middle, radius)
+        size = reach if painted is not None else 1
         merit[max(0, row - size):row + size + 1, max(0, column - size):column + size + 1] = 0.0
-        found += [Disc(middle, radius, color)] if color is not None else []
+        found += [Disc(middle, radius, painted[0], outline, painted[1])] if painted is not None else []
 
     return found
 
 
+def _middle_of_the_best(merit: numpy.ndarray, row: int, column: int) -> Point:
+    """The middle of the pixels around one that are nearly as good a middle as it is."""
+    top, left = max(0, row - NEAR_IN_PIXELS), max(0, column - NEAR_IN_PIXELS)
+    part = merit[top:row + NEAR_IN_PIXELS + 1, left:column + NEAR_IN_PIXELS + 1]
+    rows, columns = numpy.nonzero(part >= NEARLY_AS_STRONG * merit[row, column])
+
+    return left + float(columns.mean()) + 0.5, top + float(rows.mean()) + 0.5
+
+
 def color_at(look: Look, middle: Point, radius: float) -> tuple[float, float, float] | None:
     """The color of what is drawn around a point, as which way it is from gray; None when it has none."""
+    painted = _painted_at(look, middle, radius)
+
+    return painted[0] if painted is not None else None
+
+
+def _painted_at(look: Look, middle: Point, radius: float) -> tuple[tuple[float, float, float], float] | None:
+    """The color around a point and how far it is from gray."""
     reach = INSIDE * radius
     part = cut(look.colors, (middle[0] - reach, middle[1] - reach, middle[0] + reach, middle[1] + reach))
     if not part.size:
@@ -100,7 +119,9 @@ def color_at(look: Look, middle: Point, radius: float) -> tuple[float, float, fl
     if range_of_levels < LEAST_COLOR * max(1.0, float(level.max())):
         return None
 
-    return tuple(float(each) for each in (level - level.min()) / range_of_levels)
+    way = tuple(float(each) for each in (level - level.min()) / range_of_levels)
+
+    return way, range_of_levels / max(1.0, float(level.max()))
 
 
 def apart_in_radii(one: Disc, other: Disc) -> float:

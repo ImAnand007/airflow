@@ -19,12 +19,12 @@ key space
 look"""
 WAYS = """\
 What was asked depends on what turns with the left and right keys here, and this Mac turns it: never count those keys. \
-{lines}Under the line goes {key}, and then look. aim #N X Y TX TY points what turns \
-around X Y to TX TY, for a way of your own."""
+{lines}Under each line that aims goes {key}. aim #N X Y TX TY points what turns around X Y to TX TY, for a way of your own."""
 LINES = """\
-Where what it holds can go was worked out from the drawing, the most of its color first, so a good reply begins with any one \
-of these lines:
+Where what it holds can go, and after it what comes next, was worked out from the drawing, the best first. So a good reply is \
+all the lines of one of these, as they are, with look after them:
 {lines}
+Right before each one goes this Mac looks again, and takes the best way there is then if the one of the line is not open.
 """
 AGAIN = """\
 Nothing was seen to turn there the last time, although this Mac tried both keys and a click on it. Look at where the middle \
@@ -107,8 +107,9 @@ def clicks_got_nowhere(history: Sequence[str]) -> bool:
 
 
 def _ways(note: str) -> str:
-    lines = [line.split(":")[0] for line in note.splitlines() if line.startswith("aim #")]
-    key = words.key_in(note)
+    key, options = words.key_in(note), words.lines_in(note)
+    lets_go = f"key {key}" if key else "key space"
+    listed = "\n\n".join("\n".join(f"{line}\n{lets_go}" for line in option) for option in options)
 
-    return WAYS.format(lines=LINES.format(lines="\n".join(lines)) if lines else "",
+    return WAYS.format(lines=LINES.format(lines=listed) if options else "",
                        key=f"the line key {key}, which lets go here" if key else "the key that lets go, as it worked before")

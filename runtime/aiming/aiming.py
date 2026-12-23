@@ -1,18 +1,19 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
+from math import dist
 from typing import TYPE_CHECKING
 
 from ..steering.guard import Guard
 from ..steering.pilot import Senses
 from . import words
 from .aimer import Aimed, Aimer
-from .discs import Disc
 from .enums import Outcome
-from .limits import (LEAST_DISCS, LONGEST_HIDDEN_IN_SECONDS, LONGEST_WAY_IN_SECONDS, PAUSE_BETWEEN_FIELDS_IN_SECONDS,
-                     PAUSE_BETWEEN_LOOKS_IN_SECONDS, SECONDS_TO_GO)
-from .shots import Field, field_in, shots_in
+from .limits import PAUSE_BETWEEN_LOOKS_IN_SECONDS, SECONDS_TO_GO
+from .pairs import after, pairs_in
+from .reading import Reading
+from .shots import Shot, shot_at, shots_in
 from .sight import Sight
 from .trigger import Trigger
 
@@ -22,6 +23,15 @@ if TYPE_CHECKING:
     from ..steering.steering import Hands, Surface
 
 
+SAME_POINT_IN_PIXELS = 1.5
+
+
+@dataclass(frozen=True)
+class Way:
+    shot: Shot
+    fewest: int                      # how many things hang there when it is taken
+
+
 @dataclass
 class Aiming:
     """Aims in the window of a request, and reads for each turn where what is held there can go."""
@@ -29,9 +39,11 @@ class Aiming:
     stopped: Callable[[], bool]
     rest: Callable[[float], None]
     _aimer: Aimer | None = field(default=None, init=False)
-    _ahead: Field | None = field(default=None, init=False)        # what was told of the turn before
+    _reading: Reading | None = field(default=None, init=False)
+    _told: list[Way] = field(default_factory=list, init=False)    # the ways the last note had
+    _fewest: int = field(default=0, init=False)                   # how many things hung there then
+    _name: Callable[[Point], words.Named] | None = field(default=None, init=False)     # a pixel as a point of the picture
     _was_aimed: bool = field(default=False, init=False)           # since then
-    _has_seen_some: bool = field(default=False, init=False)       # round things ahead of it: the last one counts too
     _seen_with: Eyes | None = field(default=None, init=False)
     _is_still_held: bool = field(default=False, init=False)       # after every key that may let it go
     _is_sent: bool = field(default=False, init=False)             # a key, since it was aimed
@@ -56,14 +68,29 @@ class Aiming:
         senses = Senses(eyes.look, hands._press, eyes.clock, self.rest,
                         Guard(self.stopped, surface.window.is_still, eyes.clock), eyes.box_of(surface.frame))
         if self._aimer is None or self._seen_with != eyes:
-            self._aimer, self._seen_with = Aimer(senses), eyes
+            self._aimer, self._seen_with, self._reading = Aimer(senses), eyes, Reading(eyes, self.rest)
         self._aimer.senses, self._aimer.wake = senses, wake
         middle, point = (eyes.pixel_of(place) for place in places)
 
         aimed = self._aimer.aim(middle, point)
         self._was_aimed = aimed.outcome is Outcome.AIMED
+        planned = next((way for way in self._told if dist(way.shot.aim, point) <= SAME_POINT_IN_PIXELS), None)
 
-        return aimed
+        return self._as_it_is_now(aimed, planned) if self._was_aimed and planned is not None else aimed
+
+    def _as_it_is_now(self, aimed: Aimed, planned: Way) -> Aimed:
+        """Look again right before it goes: where what is held by now can no longer go as planned, it is aimed at the best way."""
+        held = self._aimer.middle
+        ahead = self._reading.at_rest(held, planned.fewest) if held is not None else None
+        best = next(iter(shots_in(ahead)), None) if ahead is not None else None
+        still = shot_at(ahead, planned.shot.aim) if best is not None else None
+        if best is None or still is not None and still.worth >= min(planned.shot.worth, best.worth):
+            return aimed
+
+        other = self._aimer.aim(held.middle, best.aim)
+        self._was_aimed = other.outcome is Outcome.AIMED
+
+        return replace(other, instead=self._name(best.aim)) if self._name is not None else other
 
     def was_sent(self, combo: str) -> None:
         """Take in a key of the planner, which may let go what was aimed."""
@@ -106,27 +133,6 @@ class Aiming:
 
         return False
 
-    def _field_at_rest(self, eyes: Eyes, held: Disc) -> Field | None:
-        """What is ahead of what is held, once nothing that was let go is on its way any more.
-
-        With fewer things there than before some went, or a message hides them that comes and goes: it is looked at longer.
-        """
-        began, last, best = eyes.clock(), None, None
-        before = len(self._ahead.discs) if self._ahead is not None else 0
-        while True:
-            look = eyes.look()
-            now = field_in(look, held, 1 if self._has_seen_some else LEAST_DISCS) if look is not None else None
-            self._has_seen_some = self._has_seen_some or now is not None
-            waited = eyes.clock() - began
-            if now is not None and last is not None and now.is_same(last):
-                best = now if best is None or len(now.discs) > len(best.discs) else best
-                if len(best.discs) >= before or waited >= LONGEST_HIDDEN_IN_SECONDS:
-                    return best
-            if waited >= LONGEST_WAY_IN_SECONDS:
-                return best or now
-            last = now
-            self.rest(PAUSE_BETWEEN_FIELDS_IN_SECONDS)
-
     def note(self, surface: Surface, origin: Point, line_of: Callable[[Sequence[words.Named]], str]) -> str:
         """What the planner is told of what is held and of where it can go; empty when nothing round is held there.
 
@@ -136,7 +142,7 @@ class Aiming:
             line_of: The line that aims from a middle to a point, both in the picture.
         """
         held = self._aimer.middle if self.is_known and self._seen_with == surface.eyes else None
-        ahead = self._field_at_rest(surface.eyes, held) if held is not None else None
+        ahead = self._reading.at_rest(held, self._fewest) if held is not None else None
         if ahead is None:
             return ""
 
@@ -145,11 +151,13 @@ class Aiming:
 
             return round(x - origin[0]), round(y - origin[1])
 
-        shots, middle = shots_in(ahead), named(held.middle)
-        lines = [line_of((middle, named(shot.aim))) for shot in shots]
-
+        pairs, middle = pairs_in(ahead), named(held.middle)
+        self._name, self._fewest, self._was_aimed = named, len(ahead.discs), False
+        self._told = [Way(first, len(ahead.discs)) for first, _ in pairs]
+        self._told += [Way(second, len(after(ahead, first).discs)) for first, second in pairs if second is not None]
+        options = [words.Option(tuple(shot for shot in pair if shot is not None),
+                                tuple(line_of((middle, named(shot.aim))) for shot in pair if shot is not None),
+                                tuple(named(shot.lands) for shot in pair if shot is not None)) for pair in pairs]
         is_still_held, self._is_still_held = self._is_still_held, False
-        self._ahead, self._was_aimed = ahead, False
 
-        return words.of(shots, lines, [named(shot.lands) for shot in shots], (middle, len(ahead.discs)),
-                        words.key_told(self._trigger.key, is_still_held=is_still_held))
+        return words.of(options, (middle, len(ahead.discs)), words.key_told(self._trigger.key, is_still_held=is_still_held))

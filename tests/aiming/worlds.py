@@ -38,6 +38,7 @@ class Kind:
     turns_other_way: bool = False
     goes_after: float = 1000.0       # seconds, by itself
     has_message: bool = False        # that comes and goes over the drawing before it goes by itself
+    has_figures: bool = False        # pale round ones behind what hangs, and bright ones on what is above it
     needs_a_click: bool = False      # before it takes keys
     trigger: tuple[str, ...] = ("up", "space")
 
@@ -162,6 +163,8 @@ class Hanging(Launcher):
         for x in (LEFT - 14, LEFT + 2 * COLUMNS * RADIUS):
             pen.rectangle((x, 100, x + 13, 700), fill=(90, 50, 20), outline=(20, 10, 0))
         pen.rectangle((LEFT, TOP - 12 + ROW * self.down, LEFT + 2 * COLUMNS * RADIUS, TOP + ROW * self.down - 2), fill=(90, 50, 20))
+        if self.kind.has_figures:
+            self._draw_figures(pen, TOP - 12 + ROW * self.down)
         for cell, color in self.hung.items():
             _ball(pen, self.middle_of(cell), color)
         _ball(pen, (MIDDLE[0], MIDDLE[1] + 80), self.next)
@@ -174,6 +177,15 @@ class Hanging(Launcher):
             pen.rectangle((LEFT + 20, 520, LEFT + 2 * COLUMNS * RADIUS, 670), fill=(150, 90, 30), outline=(250, 250, 250), width=8)
 
         return image
+
+    def _draw_figures(self, pen: ImageDraw.ImageDraw, top: float) -> None:
+        for number, (across, y) in enumerate(((60, 260), (130, 330), (210, 300), (300, 390), (350, 280), (90, 450), (250, 480))):
+            pale = tuple(round(0.3 * level + 0.7 * 175) for level in COLORS[number % len(COLORS)])
+            pen.ellipse((LEFT + across - RADIUS, y - RADIUS, LEFT + across + RADIUS, y + RADIUS), fill=pale,
+                        outline=tuple(level - 45 for level in pale), width=2)
+        for across in (80, 300):
+            pen.rectangle((LEFT + across - 40, 104, LEFT + across + 40, top), fill=(60, 60, 60))
+            _ball(pen, (LEFT + across, top - 34), COLORS[across % 5])
 
     def _color(self) -> tuple[int, int, int]:
         return self.chance.choice(sorted(set(self.hung.values()))) if self.hung else COLORS[0]

@@ -35,6 +35,7 @@ class Halted(Exception):
 class Aimed:
     outcome: Outcome
     off: float | None = None         # how far from the point it is left, in degrees; to the right of it when positive
+    instead: tuple[int, int] | None = None     # another point than the one asked for, as that way was no longer open
 
 
 @dataclass
