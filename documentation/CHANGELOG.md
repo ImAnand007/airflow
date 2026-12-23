@@ -109,8 +109,9 @@ Tasks:
 
 - The planner writes down on one screen what it needs on the next (`remember "..."`), and what a section said is kept when
   the task comes back to it: it no longer goes back and forth to look again.
-- A request that has to act in time, such as "if Ana declines, call Luis", is decided by the account's precise model on its
-  fast tier, while the fast model keeps watch for as long as nothing new shows. It is not given up after a few failed steps.
+- A request that has to act in time, such as "if Ana declines, call Luis", is decided by the account's balanced
+  model, or by the precise one with the Precision priority, while the fast model keeps watch for as long as nothing new
+  shows. It is not given up after a few failed steps.
 - A request that depends on something that has not happened yet, such as "if Ana declines, write to Juan" or "tell me
   when the download finishes", goes on until it happens instead of ending with "it has not happened". The planner says
   what it waits for with `wait "..."`, the screen is read on the Mac meanwhile, and the planner is asked as soon as more
@@ -138,6 +139,15 @@ Planner and cost:
 - The spending limit per request also counts an API that reports tokens and no dollars, such as Claude, GPT-6 or Gemini
   used from their own maker: until now it never stopped one of those. The monthly budget counts Claude and GPT-6 the same
   way instead of pausing after the first call. A model whose price is not known is still counted as nothing per request.
+- A task that has to act in time costs less. Only the Precision priority uses the most expensive model of the account,
+  the fast tier (twice the price) is asked for only while the task is on watch or after a line that came too late, and
+  texts of a busy page that only flicker are soon left to the fast model.
+- The buttons and menus of a browser are told to the planner on its first two turns there in a request, and again after a
+  step that came to nothing, when the request names one of them or now and then in a long wait, instead of on every turn.
+  The one that loads the page again is always told.
+- What is the same in every turn of a task goes first and is read from the cache by the models that need to be told so.
+- A reply that is cut counts against the monthly budget for the models Airflow picks by itself on OpenRouter and Gemini,
+  and no longer blocks the budget on OpenRouter.
 - The balanced recommendation of OpenRouter and Vercel is GPT-6.2 Sol, and the menu offers Qwen4, Gemma 4, Mistral 5
   Flash, Hy4 Flash, Muse Ember 1.1, Gemini 4 Hydrogen and Claude Sonnet 5.6, measured over recorded turns.
 - A click of a model that gives places in thousandths of the picture (Mistral 5, Gemma 4, Step 3.7, Gemini 3.5 Flash

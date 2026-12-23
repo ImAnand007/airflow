@@ -63,7 +63,9 @@ or images.
 `AIRFLOW_ROUTING` overrides the saved switch for that process. When it is set, a trimmed and
 lowercased value equal to `latency` enables latency routing, while any other value, including lists
 such as `latency,default`, keeps the default behavior. When it is unset, the saved
-`latency_routing` boolean decides. A task that has to act in time (the `live` route) asks for the fast tier by itself, at about twice the price per turn.
+`latency_routing` boolean decides. A task that has to act in time asks for the fast tier by itself, at about
+twice the price per turn, but only near the moment (the `live` route): while it is on watch, or right after a line that came
+too late for the screen. Its other turns, which get things ready, keep the default route (`live_setup`).
 
 When latency routing is active, each OpenRouter request sent to the default endpoint
 (`runtime/planner.py`):
@@ -158,6 +160,12 @@ also write the rest of every prompt to the cache, at a quarter more than its pri
 reads it, because each round sends one new message. Those requests now ask for only the marked
 instructions to be written (`data/providers.yaml: caches_unasked`): 0.0107 to 0.0090 dollars a turn on
 `openai/gpt-6.2-sol` (40 pairs), with no measurable change in time.
+
+A model that is told what to cache also gets what is alike in every turn of a task as a first, marked part of its user
+message: the learned skills, the names of what is known about the person and where the request started
+(`runtime/standing.py`). Over 810 recorded turns that part was the same as in the turn before in 769 of 770 and holds
+about 315 tokens. The command and how to stay on watch still close the message: moving them would keep some 600 tokens
+more in the cache, but nobody has measured whether the model then decides as well.
 
 A new connection costs 60 ms more than a kept one, and a kept one still worked after 100 s without use.
 Upload and network take about 60 ms of a turn. The rest is the wait for the model.
@@ -277,6 +285,32 @@ places are the numbers of the rulers, changed nothing beyond the noise, so neith
 What follows from it: the fast recommendation stays, since nothing else answers as soon and is no
 less right. GPT-6.2 Sol replaces Claude Sonnet 5.5 as the balanced one: over the same 33 turns it was
 right in 31 against 29, sooner and for a little less. GPT-6.3 Astra stays the precise one.
+
+## What a task that has to act in time costs
+
+23 December 2026. Four passes over ten tasks in a page, recorded the day before on `openai/gpt-6.3-astra` with the fast
+tier in every turn, worked out again with what ships now. No model was asked anything, so the numbers take for granted
+that it answers the same. Prices are the ones charged then (US$15.84 per million input tokens, 0.792 cached and 79.20
+output) and half of them without the fast tier; for `openai/gpt-6.2-sol`, 3.92, 0.29 and 15.56, and 2.00, 0.20 and 10.00.
+
+| Change | Turns of the strong model | Fresh and cached input tokens a turn | USD a pass of ten tasks |
+| --- | --- | --- | --- |
+| As recorded | 810 | 4,851 and 1,998 | 16.32 |
+| Texts that flicker go to the fast model after four looks | 783 | 4,837 and 1,998 | 15.75 |
+| The fast tier only on watch or after a line that came too late | 810 | 4,851 and 1,998 | 13.40 |
+| What is alike in every turn goes in a cached part | 810 | 4,536 and 2,295 | 15.43 |
+| The bar and menus of the browser with the first two turns only | 810 | 4,403 and 1,998 | 14.88 |
+| All of them | 783 | 4,064 and 2,297 | 10.95 |
+| All of them on the balanced model | 783 | 4,064 and 2,297 | 2.83 |
+
+None of the 588 turns that acted or answered is among the 27 that move to the fast model, and none of the lines of those
+replies named a control of the browser that is no longer sent. In other recorded tasks a few replies pressed the button that
+loads the page again, up to turn 45, so that one is always told, and the whole bar on a turn that is told what to do in its
+wait (45 of the recorded ones). Neither is in the table: together they add at most US$0.13 a pass, or 0.03 on the balanced
+model. The 37 turns whose cost never came count as the mean turn.
+What changes the most is the model, and it may also change the result: the one pass recorded on the balanced model
+solved 3 of the 10 tasks for US$3.70, against 7, 4, 6 and 7 on the precise one. A single pass, on earlier code, says little,
+but a task that must not fail is a reason to choose the Precision priority.
 
 ## Comparison method
 

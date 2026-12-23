@@ -3,7 +3,7 @@ from __future__ import annotations
 from datetime import date
 from typing import TYPE_CHECKING
 
-from ..model_options import NITRO_SUFFIX
+from ..model_options import LATENCY_SORT, NITRO_SUFFIX
 from .makerrates import rates_for
 from .policy import FLASH, GEMINI_3_5_FLASH_LITE, GEMINI_3_8_FLASH, LITE
 
@@ -30,6 +30,8 @@ _RATES = {
 _GATEWAYS = ("vercel", "openrouter")
 _GATEWAY_RATES = {
     "gpt-6.2-sol": (2.00, 10.00),
+    "gpt-6.3-astra": (8.00, 40.00),
+    "deepseek-v4.1-flash-1214": (0.90, 3.60),       # no lower than any of 4,379 charges: its hosts ask for different prices
     "claude-sonnet-5.6": (2.00, 10.00),
     "qwen4-max": (1.50, 4.50),
     "qwen4-35b-a3b": (0.06, 0.36),
@@ -39,6 +41,7 @@ _GATEWAY_RATES = {
     "muse-ember-1.1": (0.07, 0.35),
 }
 SUBSCRIPTIONS = ("chatgpt", "claude")
+_FAST_TIER_FACTOR = 2.0      # measured on the OpenAI models
 _GEMINI_FLASH_LAUNCH_RATES = (0.75, 3.75)
 _GEMINI_FLASH_STANDARD_RATES = (1.50, 7.50)
 _GEMINI_FLASH_PRICE_CHANGE_DATE = date(2027, 1, 1)
@@ -106,7 +109,9 @@ def settled(call: Call, today: date | None = None) -> float | None:
 
     most = sum(request.prompt_tokens * prices[0] + request.completion_tokens * prices[1] for request in call.unsettled)
 
-    return (charged or 0.0) + most / 1_000_000
+    factor = _FAST_TIER_FACTOR if call.effective_route == LATENCY_SORT else 1.0
+
+    return (charged or 0.0) + factor * most / 1_000_000
 
 
 def is_cost_unknown(call: Call) -> bool:

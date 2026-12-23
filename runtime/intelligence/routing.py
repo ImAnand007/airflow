@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from functools import lru_cache
 from pathlib import Path
 
@@ -9,9 +9,10 @@ from .. import awaited, longtask, look, watchadvice
 from ..aiming import telling as aiming
 from ..fast import Router
 from ..lang import all_packs, fold
-from ..model_options import LIVE_ROUTE
+from ..model_options import LIVE_ROUTE, LIVE_SETUP_ROUTE
 from ..moving import telling
 from ..progress.goals import parse_goal
+from ..result import STALE
 from ..routing import activity_like
 from . import outcomes
 from .catalog import FAST, THINKING
@@ -24,6 +25,7 @@ _HARD_CONTROLS = frozenset({"slider", "stepper", "popup", "combobox", "menubutto
 _LENGTHENED_MARK = longtask.LENGTHENED.partition("{")[0]
 # The picture model of data/fast.yaml (look.model) is a model of this provider's own menu.
 _PICTURE_PROVIDER = "openrouter"
+LATEST_LINES = 3
 
 
 @dataclass(frozen=True)
@@ -37,6 +39,13 @@ class Route:
 def is_lengthened(history: list[str]) -> bool:
     """Whether the planner of this run already called the request long (runtime/longtask.py)."""
     return any(line == longtask.CONTINUING or line.startswith(_LENGTHENED_MARK) for line in history)
+
+
+def is_moment_near(request: Request) -> bool:
+    """Whether what the task waits for may be happening: it is on watch, or its last line came too late for the screen."""
+    came_late = f"-> {STALE}"
+
+    return watchadvice.is_on(request.notes) or any(came_late in line for line in request.history[-LATEST_LINES:])
 
 
 def _words(text: str) -> str:
@@ -84,11 +93,14 @@ class Routing:
         """Respect manual choices and keep picture authorization separate from model routing."""
         if self.policy.model:
             return self._clear_complex_route(request, self._pinned_route(tier))
+        if self.policy.profile == "precise" and watchadvice.is_quiet(request.notes):
+            return replace(self, policy=replace(self.policy, profile="balanced")).choose(request, recovery, tier)
 
         is_activity = self._is_activity(request)
 
         if live := self._live_model(request):          # as strong as a rescue at least, and quicker
-            return self._clear_complex_route(request, Route(LIVE_ROUTE, live, reasoning=self.policy.reasoning, tier=tier))
+            category = LIVE_ROUTE if is_moment_near(request) else LIVE_SETUP_ROUTE
+            return self._clear_complex_route(request, Route(category, live, reasoning=self.policy.reasoning, tier=tier))
 
         if recovery and self.policy.allow_recovery:
             recovery_route = self._recovery_route(request, recovery, tier, is_activity)
@@ -152,8 +164,12 @@ class Routing:
 
     def _is_activity(self, request: Request) -> bool:
         """Whether the request names an open-ended activity the rules route as a long task
-        (runtime/routing.py: activity_like). What moves by itself does not wait for a slower and better answer."""
-        return not telling.is_told(request.notes) and activity_like(request.transcript, request.language)
+        (runtime/routing.py: activity_like). What moves by itself does not wait for a slower and better answer,
+        and a turn that only keeps watch needs none."""
+        if telling.is_told(request.notes) or watchadvice.is_quiet(request.notes):
+            return False
+
+        return activity_like(request.transcript, request.language)
 
     @staticmethod
     def _is_steered(request: Request) -> bool:
@@ -170,8 +186,11 @@ class Routing:
                 and activity_like(said, language) and not awaited.depends_on_a_condition(said, language))
 
     def _live_model(self, request: Request) -> str:
-        """The account's precise recommendation for a request that has to act in time on what has not happened yet: there
-        is no second try. Empty for every other request, for a turn that brings no news and for a choice of the user."""
+        """A stronger model for a request that has to act in time on what has not happened yet: there is no second try.
+
+        It is the account's balanced recommendation, and the precise one only for the person who chose that priority.
+        Empty for every other request, for a turn that brings no news and for a choice of the user.
+        """
         policy = self.policy
         if policy.profile == "fast" or policy.visual_model or policy.complex_model:
             return ""
@@ -180,8 +199,9 @@ class Routing:
         if not awaited.is_live(request.transcript, request.language):
             return ""
         account = self._account()
+        priority = "precise" if policy.profile == "precise" else "balanced"
 
-        return native_model(account, recommended(account, "precise") or "")
+        return native_model(account, recommended(account, priority) or "")
 
     def own_model(self, tier: str, is_activity: bool = False) -> str:
         """The model of this tier when the user left the choice automatic: a task keeps its own

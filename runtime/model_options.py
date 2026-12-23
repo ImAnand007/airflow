@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from enum import Enum
 
 from .intelligence import policy
+from .messageparts import cacheable_block
 from .providers import registry
 from .providers.schema import DEFAULT_LIMIT_FIELD, LIMIT_FIELDS
 from .reasoningmemory import NITRO_SUFFIX, REASONING_MEMORY as REASONING_MEMORY, ReasoningMemory as ReasoningMemory
@@ -11,11 +12,11 @@ from .reasoningmemory import NITRO_SUFFIX, REASONING_MEMORY as REASONING_MEMORY,
 NITRO_ROUTING = "nitro"
 DEFAULT_ROUTING = "default"
 LATENCY_SORT = "latency"
-LIVE_ROUTE = "live"            # a task that has to act in time: it is worth the price of the fast tier
+LIVE_ROUTE = "live"            # a task that has to act in time, near the moment: worth the price of the fast tier
+LIVE_SETUP_ROUTE = "live_setup"     # the same task while it only gets ready: an answer 0.2 s later costs half
 PRIORITY_TIER = "priority"     # served first when the model has it, and by its other endpoints when it does not
 REFUSAL_STATUS = 400
 LOW_REASONING_EFFORT = "low"
-CACHE_CONTROL = {"type": "ephemeral"}
 ONLY_MARKED_BLOCKS = {"mode": "explicit"}
 STATELESS_ROLES = ["system", "user"]
 
@@ -164,9 +165,7 @@ def cacheable_system(messages: list[dict[str, object]]) -> list[dict[str, object
     if not isinstance(content, str):
         return messages
 
-    block = {"type": "text", "text": content, "cache_control": CACHE_CONTROL}
-
-    return [{**messages[0], "content": [block]}, *messages[1:]]
+    return [{**messages[0], "content": [cacheable_block(content)]}, *messages[1:]]
 
 
 def caches_system(provider: str, model: str) -> bool:

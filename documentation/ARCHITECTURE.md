@@ -723,7 +723,10 @@ selector nor a learned step can check the condition. While the task is on watch:
   an hour was named, because the time of day that ticks counts as no change.
 - What came and went is kept with its second, twelve texts at most (`runtime/sightings.py`), and told
   to the planner as a note, unless it sees only the names of controls. A text that only went for a moment
-  is no news, and what went is dropped before what appeared. Under it go the last values of the named
+  is no news. One that did so before and comes and goes again only flickers, as a read of a busy page misses some texts:
+  the model of the task looks at four such turns in a row and the fast one at the rest, until something new shows, the
+  task acts, it is told again what to do in the wait or 30 seconds pass with no look. A page that flickers all the time
+  so gets about four looks every half minute. What went is dropped before what appeared. Under it go the last values of the named
   figures that changed (`runtime/figures.py`), so a price that rose between two turns is told, and the
   seconds to the hour that the request names, by a clock that the screen itself shows
   (`runtime/deadline.py`). Nothing is read during the planner's own reply.
@@ -827,7 +830,11 @@ shorter than half the selected full screen, and controls projections still withh
 content. With a page open, or in a browser with none, only menu items with a shortcut are sent
 (`runtime/snapshot.py: Projection`), plus those the command names
 (`runtime/relevance/tokens.py: is_named`), which also stay listed once `runtime/briefing.py` leaves
-the menu bar out. Sent and dropped element counts use the selected view.
+the menu bar out; coming back to an app from another one or from a page lists it again. In a browser it leaves out the menus
+and the buttons and fields of its bar after the first two turns with a page in the whole request, since the planner has lines
+of its own to go to an address, back or to a tab. The button that loads the page again (`data/lang/*.yaml:
+fast.reload_controls`), a control that was not there at first, one with the keyboard and the open tabs stay, and everything is listed after a step that came to nothing, with a dialog or menu open, or on a turn that is told
+what to do in a wait. Sent and dropped element counts use the selected view.
 
 In `cloud_sees: content` (the default), a request carries the transcript, app and
 address, window title, elements, visible text, non-secret field values and prior action lines with
