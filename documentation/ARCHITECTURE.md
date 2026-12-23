@@ -656,6 +656,14 @@ README carries the measured table and its conditions.
   tables. `runtime/fast.py` re-exports both.
 - `runtime/searchgrammar.py` is pure: it takes a language `_Pack`, folded and raw tokens and
   `SearchRoots`, and returns match lengths, intents, site mentions, sort order and split decisions.
+- `runtime/commandwords.py` knows the everyday commands ("cerrame la pestaña", "turn it up a bit"): what each one
+  does is in `data/fast.yaml: commands`, the words that ask for it are patterns in the `commands` block of a language
+  pack (`runtime/spokenpattern.py`), and only a whole request counts. One marked `early` runs while the person speaks,
+  once the next step begins or after a short pause; every other one waits for the end of the sentence.
+  `runtime/appswitch.py` goes to an app or a site, or quits an app, only by its exact name; `runtime/dictation.py` and
+  `runtime/writtenhere.py` write what is dictated when a text has the keyboard; `runtime/namedcontrol.py` presses the
+  only control whose name was said; `runtime/ownlink.py` prefers a link of the page to a site or a folder of its name.
+  What none of them is sure of goes on to a model.
 - `runtime/ownsearch.py` tells a search inside the person's own mail, notes, chats or files ("search in my mail
   for the invoice") from a web search, with the closed lists of `own_places` in each language pack; the
   planner takes it. A searchable site that is named or open wins.

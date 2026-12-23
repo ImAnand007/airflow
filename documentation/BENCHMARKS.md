@@ -139,6 +139,33 @@ Measured on Apple silicon after grammar indexing:
 
 These measure routing alone. Do not combine them with end-to-end measurements.
 
+## Everyday commands with no model
+
+`benchmark/instant` says each command of `data/eval/instant` word by word to the real command loop, over made-up
+screens, with fakes for the hands, the local selector and the planner. It tells which ones the rules carry out alone,
+whether the lines are right, whether one ran before the sentence ended and whether a rule acted on a text that was
+not for it.
+
+```sh
+.venv/bin/python -m benchmark.instant --failures
+```
+
+`development` and `second` are the lists the rules are worked on with; `heldout` was written apart and no rule is
+tuned on it. Measured on 22 Dec 2026, commands carried out right with no model, before and after the everyday
+commands were added:
+
+| Part | Commands | Before | After | False triggers before | After |
+|---|---:|---:|---:|---:|---:|
+| `development es` | 158 | 40% | 97% | 0 of 34 | 0 of 34 |
+| `development en` | 158 | 36% | 98% | 0 of 34 | 0 of 34 |
+| `second es` | 120 | 29% | 81% | 1 of 60 | 1 of 60 |
+| `second en` | 120 | 21% | 84% | 3 of 60 | 1 of 60 |
+| `heldout es` | 62 | 35% | 81% | 3 of 25 | 3 of 25 |
+| `heldout en` | 62 | 34% | 84% | 0 of 25 | 0 of 25 |
+
+The rules decide in 0.2 ms at the median and 1.1 ms at the 90th percentile. These are fakes: no key was pressed on a
+Mac.
+
 ## Local selector smoke
 An optional local check of the selector and prefilter. It requires already available complete
 selector and prefilter folders under `--models`, forces offline model access, does not download,
