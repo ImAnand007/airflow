@@ -5,7 +5,7 @@ import time
 
 import pytest
 
-from runtime.host.capturelimit import GRAPHICS_OF_A_CAPTURE, CaptureLimit, GraphicsLoader
+from runtime.host.capturelimit import GRAPHICS_OF_A_CAPTURE, CaptureLimit, GraphicsLoader, captures
 
 SHORT = 0.05
 
@@ -45,6 +45,19 @@ def test_what_goes_wrong_in_a_capture_is_told_to_who_asked() -> None:
 
     with pytest.raises(OSError, match="no window"):
         CaptureLimit().take(broken)
+
+
+def test_what_the_system_makes_on_its_way_to_a_picture_is_let_go_with_it() -> None:
+    objc = pytest.importorskip("objc")
+    foundation = pytest.importorskip("Foundation")
+    made = []
+
+    def capture() -> str:
+        made.append(objc.WeakRef(foundation.NSMutableData.dataWithLength_(1000)))
+        return "picture"
+
+    assert [captures.take(capture) for _ in range(3)] == ["picture"] * 3
+    assert [each() for each in made] == [None] * 3
 
 
 class LazyGraphics:
