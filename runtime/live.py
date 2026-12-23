@@ -49,7 +49,7 @@ from .sightclaim import Ahead, SightClaim
 from .guide import gate, telling
 from .historyclear import clear_learnt
 from . import addressing, announcing, canvasedit, contextanswer, longtask, orientation
-from . import browserread, localdraft, look, marks, me, negation, outcome, plancontext, proper, recent, surface, surfacewords
+from . import browserread, localdraft, look, marks, me, negation, outcome, plancontext, proper, recent, selectoranswer, surface, surfacewords
 from . import frontsearch, ownlink, ownplanner, quantity, references, screenwords, writtenhere
 from . import routines, spentnote, statusflags, target as command_target, targetwindow, unaided
 from .voice_preparation import VoicePreparation
@@ -1677,25 +1677,11 @@ class LiveCommand(LiveMemory, RecipeRunner, ResultNavigation, ScreenNavigation, 
                     return None
                 self._prepare_selector(step)
                 lines = list(brain.plan(lang, step.text, snap, []))
-                if lines or self._is_clean_empty_selector_answer(brain):
+                if lines or selectoranswer.is_clean_and_empty(brain):
                     return lines
                 return None
         except Exception:  # noqa: BLE001  a selector that fails is no answer, never a reason to stop listening
             return None
-
-    @staticmethod
-    def _is_clean_empty_selector_answer(brain) -> bool:
-        """Whether the local selector answered nothing cleanly, not by error or uncertainty."""
-        last = getattr(brain, "last", None)
-        if last is None:
-            return False
-        if getattr(last, "skipped", False) or getattr(last, "cut", False) or getattr(last, "errors", None):
-            return False
-
-        confidence, needed = getattr(last, "confidence", None), getattr(brain, "min_confidence", None)
-        if type(confidence) not in (int, float) or type(needed) not in (int, float):
-            return False
-        return 0 <= needed <= confidence <= 1
 
     def _prepare_selector(self, step) -> None:
         """How sure the selector has to be for this clause (more so with words the rules do not even recognise) and
