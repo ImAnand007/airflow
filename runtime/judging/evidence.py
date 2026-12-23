@@ -12,6 +12,7 @@ if TYPE_CHECKING:
     from ..snapshot import Snapshot
 
 RECENT_ACTIONS = 20
+RECENT_EFFECTS = 8          # the text sent is cut at a length, and the screen comes last
 
 
 @dataclass(frozen=True)
@@ -28,7 +29,8 @@ def evidence_for(request: EvidenceRequest) -> Evidence:
     """
     from ..planner import screen_text
 
-    executed = [_describe(action) for action in request.report.actions[-RECENT_ACTIONS:]]
+    actions = request.report.actions[-RECENT_ACTIONS:]
+    executed = [*map(_named, actions[:-RECENT_EFFECTS]), *map(_describe, actions[-RECENT_EFFECTS:])]
     text = "\n".join([
         f"Task: {request.report.transcript}",
         "Recent actions:",
