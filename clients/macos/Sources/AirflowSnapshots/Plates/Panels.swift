@@ -32,7 +32,7 @@ extension Gallery {
         guide.status.apply(try decode(transcript("Ordená mis fotos por año")))
         guide.status.apply(try decode(
             #"{"v":1,"type":"error","message":"this goal needs a planner","fatal":false,"reason":"needs_model"}"#))
-        guide.status.apply(.state(.idle))
+        guide.status.apply(.state(Activity(.idle, failed: true)))
         try render(Panel(guide), "panel-model")
     }
 
