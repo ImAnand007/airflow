@@ -156,6 +156,11 @@ The **Speed** and **Precision** priorities pick the catalog's fast and precise r
 command; a task uses the fast one unless the priority is **Precision**, which uses the precise one for
 tasks too.
 
+A request that has to act in time ("if Ana declines, call Luis", "before 9:00") is the other exception:
+its turns take the balanced recommendation, or the precise one with **Precision**, and with **Speed** the
+fast one like every other request. So the dearest model of an account is only used by the person who asked
+for it. While such a task waits and nothing new shows, its turns stay with the fast model.
+
 ## Route difficult OpenRouter tasks
 
 With **OpenRouter** selected, open **Settings > Account and model**, set **Model** to **Automatic**,

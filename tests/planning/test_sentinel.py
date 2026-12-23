@@ -71,20 +71,28 @@ def test_a_turn_with_news_or_with_a_chosen_model_is_asked_once(notes: list[str] 
     assert len(models.asked) == 1
 
 
-def test_a_request_that_has_to_act_in_time_takes_the_precise_model_but_on_quiet_turns(tmp_path: Path) -> None:
-    precise, fast = recommended("key", "precise"), tier_model("key", FAST)
+def test_a_request_that_has_to_act_in_time_takes_the_balanced_model_but_on_quiet_turns(tmp_path: Path) -> None:
+    balanced, fast = recommended("key", "balanced"), tier_model("key", FAST)
 
-    assert model_of(tmp_path, request()) == model_of(tmp_path, request(notes=[NEWS])) == precise != fast
+    assert model_of(tmp_path, request()) == model_of(tmp_path, request(notes=[NEWS])) == balanced != fast
     assert model_of(tmp_path, request(notes=[QUIET])) == model_of(tmp_path, request(PLAIN)) == fast
 
 
+@pytest.mark.parametrize("account", ["key", "vercel", "gemini"])
+def test_only_the_precision_priority_puts_the_dearest_model_on_a_live_request(tmp_path: Path, account: str) -> None:
+    balanced, precise = Policy(primary=account), Policy(primary=account, profile="precise")
+
+    assert model_of(tmp_path, request(), balanced) == recommended(account, "balanced")
+    assert model_of(tmp_path, request(), precise) == recommended(account, "precise")
+
+
 def test_an_activity_on_what_moves_keeps_the_model_that_answers_first_unless_it_is_on_watch(tmp_path: Path) -> None:
-    fast, precise = tier_model("key", FAST), recommended("key", "precise")
+    fast, balanced = tier_model("key", FAST), recommended("key", "balanced")
 
     assert model_of(tmp_path, request(GAME, notes=[MOVES])) == fast
-    assert model_of(tmp_path, request(GAME, notes=[NEWS, MOVES])) == precise
-    assert model_of(tmp_path, request(notes=[MOVES])) == precise
-    assert model_of(tmp_path, request("I'm playing a game: if Ana writes, answer her", notes=[MOVES])) == precise
+    assert model_of(tmp_path, request(GAME, notes=[NEWS, MOVES])) == balanced
+    assert model_of(tmp_path, request(notes=[MOVES])) == balanced
+    assert model_of(tmp_path, request("I'm playing a game: if Ana writes, answer her", notes=[MOVES])) == balanced
 
 
 def test_places_worked_out_on_this_mac_are_chosen_from_by_the_model_that_answers_first(tmp_path: Path) -> None:
@@ -97,12 +105,12 @@ def test_places_worked_out_on_this_mac_are_chosen_from_by_the_model_that_answers
 
 
 def test_the_choice_of_the_person_wins_for_a_live_request(tmp_path: Path) -> None:
-    assert model_of(tmp_path, request(), Policy(primary="key", profile="fast")) != recommended("key", "precise")
+    assert model_of(tmp_path, request(), Policy(primary="key", profile="fast")) == recommended("key", "fast")
 
 
 def test_a_rescue_does_not_put_a_weaker_model_on_a_request_that_has_to_act_in_time(tmp_path: Path) -> None:
     balanced, precise = recommended("key", "balanced") or "", recommended("key", "precise")
-    routing = Routing(Policy(primary="key"), tmp_path / "usage", recommended("key", "fast") or "")
+    routing = Routing(Policy(primary="key", profile="precise"), tmp_path / "usage", recommended("key", "fast") or "")
 
     assert routing.choose(request(), balanced, THINKING).model == precise
 

@@ -101,8 +101,9 @@ Tasks:
 
 - The planner writes down on one screen what it needs on the next (`remember "..."`), and what a section said is kept when
   the task comes back to it: it no longer goes back and forth to look again.
-- A request that has to act in time, such as "if Ana declines, call Luis", is decided by the account's precise model on its
-  fast tier, while the fast model keeps watch for as long as nothing new shows. It is not given up after a few failed steps.
+- A request that has to act in time, such as "if Ana declines, call Luis", is decided by the account's balanced
+  model, or by the precise one with the Precision priority, while the fast model keeps watch for as long as nothing new
+  shows. It is not given up after a few failed steps.
 - A request that depends on something that has not happened yet, such as "if Ana declines, write to Juan" or "tell me
   when the download finishes", goes on until it happens instead of ending with "it has not happened". The planner says
   what it waits for with `wait "..."`, the screen is read on the Mac meanwhile, and the planner is asked as soon as more

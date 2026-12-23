@@ -170,8 +170,11 @@ class Routing:
                 and activity_like(said, language) and not awaited.depends_on_a_condition(said, language))
 
     def _live_model(self, request: Request) -> str:
-        """The account's precise recommendation for a request that has to act in time on what has not happened yet: there
-        is no second try. Empty for every other request, for a turn that brings no news and for a choice of the user."""
+        """A stronger model for a request that has to act in time on what has not happened yet: there is no second try.
+
+        It is the account's balanced recommendation, and the precise one only for the person who chose that priority.
+        Empty for every other request, for a turn that brings no news and for a choice of the user.
+        """
         policy = self.policy
         if policy.profile == "fast" or policy.visual_model or policy.complex_model:
             return ""
@@ -180,8 +183,9 @@ class Routing:
         if not awaited.is_live(request.transcript, request.language):
             return ""
         account = self._account()
+        priority = "precise" if policy.profile == "precise" else "balanced"
 
-        return native_model(account, recommended(account, "precise") or "")
+        return native_model(account, recommended(account, priority) or "")
 
     def own_model(self, tier: str, is_activity: bool = False) -> str:
         """The model of this tier when the user left the choice automatic: a task keeps its own
