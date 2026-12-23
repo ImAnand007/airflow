@@ -3,8 +3,10 @@ from __future__ import annotations
 import pytest
 from PIL import Image
 
+from runtime.actions import parse_line
 from runtime.closer.piece import FEWEST_TIMES_LARGER, HIGHEST_IN_PIXELS, MOST_TIMES_LARGER, cut
-from runtime.pictureencoding import part_of_image
+from runtime.closer.points import in_the_window
+from runtime.pictureencoding import Picture, part_of_image
 from runtime.snapshot import Element
 
 RETINA = 2
@@ -74,6 +76,16 @@ def test_a_pixel_outside_the_part_is_no_place() -> None:
 
     assert piece.place_of(piece.image.width, 0) is None
     assert piece.place_of(0, -1) is None
+
+
+@pytest.mark.parametrize(("line", "is_run_as"), [
+    ("press #1 40 520", "press #1 210 105"), ("hit #1 40 520 green", "hit #1 210 105 green"),
+    ("hit #1 40 520 200 100 80 560", "hit #1 210 105 200 100 220 115"), ("place #1 40 3", "place #1 40 3")])
+def test_every_point_of_a_line_counted_on_the_part_is_the_place_it_shows(line: str, is_run_as: str) -> None:
+    piece = cut(capture(), WINDOW, SHOWN, (300.0, 200.0, 100.0, 80.0))
+    picture = Picture("", 1, 600, 500, 1.0, closer=piece)
+
+    assert [action.line() for action in in_the_window([parse_line(line)], picture)] == [is_run_as]
 
 
 def test_a_native_capture_is_cut_at_the_same_place() -> None:

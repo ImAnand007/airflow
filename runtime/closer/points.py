@@ -26,7 +26,8 @@ def in_the_window(lines: Iterable[Action], picture: Picture | None) -> Iterable[
 def _placed(lines: Generator[Action] | Iterable[Action], picture: Picture) -> Iterator[Action]:
     with closing(lines) if isinstance(lines, Generator) else nullcontext():
         for action in lines:
-            yield replace(action, start=_place(action.start, picture), end=_place(action.end, picture))
+            yield replace(action, start=_place(action.start, picture), end=_place(action.end, picture),
+                          points=tuple(_place(point, picture) for point in action.points))
 
 
 def _place(point: tuple[int, int] | None, picture: Picture) -> tuple[int, int] | None:
