@@ -251,3 +251,14 @@ def test_a_task_that_waits_for_somebody_else_is_still_allowed_to_after_a_fault()
 
     assert [budget.long for budget in budgets] == [True, True]
     assert budgets[1].rounds >= budgets[0].rounds and budgets[1].limits == budgets[0].limits
+
+
+def test_what_ran_right_before_a_fault_is_given_time_to_show() -> None:
+    session = KeptSession(PRESS, "done")
+    session.settle_s, waited = 0.3, []
+    session.reader.pump = lambda seconds: waited.append((seconds, len(session.brain.turns)))
+    fails_at(session, "_keep_step", 1)
+
+    session.handle("open the board", "en", max_rounds=TASK)
+
+    assert (0.3, 1) in waited

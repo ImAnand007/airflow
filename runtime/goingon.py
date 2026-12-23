@@ -4,12 +4,13 @@ from collections.abc import Callable
 from copy import deepcopy
 from dataclasses import dataclass, replace
 from functools import wraps
-from typing import TYPE_CHECKING, Concatenate
+from typing import TYPE_CHECKING, Concatenate, Protocol
 
 from .briefing import Briefing
 from .closing import answer_phrase, record_failure
 from .errors import BrainError
 from .failuretrace import record
+from .mishaps import attempt
 from .notebook import PageReads
 from .session_types import Report
 
@@ -23,6 +24,10 @@ BROKE_OFF = ("reply   -> this Mac failed here and starts again on this request. 
              "maybe one more: do not do them again. Go on from what the screen shows now.")
 DEFAULT_BROKE = "Something in Airflow failed, so I could not finish."
 KEPT = ("forbid", "permit", "max_rounds")        # of what a request was given: the rest was of a screen that is gone
+
+
+class Pumper(Protocol):
+    def pump(self, seconds: float) -> None: ...
 
 
 @dataclass(frozen=True)
@@ -42,6 +47,8 @@ class FirstPart:
 class ResumedSession:
     ex: Executor
     brain: object
+    reader: Pumper
+    settle_s: float
     broke_off: FirstPart | None = None       # of the request that runs, once this Mac failed in it
     goes_on_from: FirstPart | None = None    # of a request that was started again
     _notes: Notes | None = None
@@ -124,6 +131,7 @@ def goes_on[Session: ResumedSession, **Given](
                 return report
 
             session.goes_on_from, session.broke_off = session.broke_off, None
+            attempt("settling", lambda: session.reader.pump(session.settle_s))     # what ran last may not show yet
             kept = {name: named[name] for name in KEPT if name in named}
 
             return handle(session, transcript, lang, t0, [*session.goes_on_from.told, BROKE_OFF], **kept)
