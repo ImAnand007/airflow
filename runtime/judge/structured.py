@@ -15,9 +15,11 @@ from .schema import Answer, Evidence, JudgeError, Question
 SYSTEM_PROMPT_FILE = "judge.txt"
 MAXIMUM_REPLY_TOKENS = 200
 EVIDENCE_CHARACTERS = 6000
+MISSING_CHARACTERS = 160
+MISSING_KEY = "{name}_missing"
 REPLY_INSTRUCTIONS = (
-    "Reply with one compact JSON object, no prose, keyed by question name. Give a probability "
-    "between 0 and 1 for a predicate, one option exactly as written for a choice, or one whole "
+    "Reply with one compact JSON object, no prose, keyed by question name and any other key a question names. "
+    "Give a probability between 0 and 1 for a predicate, one option exactly as written for a choice, or one whole "
     "number in range for a score."
 )
 
@@ -113,12 +115,20 @@ def _answer_for(question: Question, decoded: dict[str, object], backend: str,
     value = decoded[question.name]
     if question.kind is QuestionKind.PREDICATE:
         probability = _probability(value, question.name)
-        return Answer(name=question.name, probability=probability, backend=backend, latency_ms=latency_ms)
+        return Answer(name=question.name, probability=probability, missing=_missing(question.name, decoded),
+                      backend=backend, latency_ms=latency_ms)
     if question.kind is QuestionKind.CHOICE:
         return Answer(name=question.name, choice=_choice(value, question), backend=backend,
                       latency_ms=latency_ms)
 
     return Answer(name=question.name, score=_score(value, question), backend=backend, latency_ms=latency_ms)
+
+
+def _missing(name: str, decoded: dict[str, object]) -> str:
+    """What the judge says is missing on one short line: it only helps, so one that is no text is left out."""
+    said = decoded.get(MISSING_KEY.format(name=name))
+
+    return " ".join(said.split())[:MISSING_CHARACTERS] if isinstance(said, str) else ""
 
 
 def _as_number(value: object, name: str) -> float:

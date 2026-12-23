@@ -126,7 +126,7 @@ def test_an_answer_still_in_flight_is_waited_for() -> None:
     with held_question(LONG_WAIT_IN_SECONDS) as (early, request, release):
         Timer(SHORT_WAIT_IN_SECONDS, release.set).start()
 
-        assert early.answer_for(request) == 0.4
+        assert early.answer_for(request).probability == 0.4
 
 
 def test_the_wait_for_an_answer_is_bounded_by_the_completion_limit() -> None:
@@ -142,7 +142,7 @@ def test_an_answer_belongs_only_to_the_evidence_it_was_given_for() -> None:
         release.set()
         other = request_for(request.report)
 
-        assert early.answer_for(EvidenceRequest(request.report, request.snapshot, request.picture)) == 0.4
+        assert early.answer_for(EvidenceRequest(request.report, request.snapshot, request.picture)).probability == 0.4
         assert early.answer_for(EvidenceRequest(request.report, other.snapshot, request.picture)) is None
         assert early.answer_for(EvidenceRequest(request.report, request.snapshot, other.picture)) is None
 

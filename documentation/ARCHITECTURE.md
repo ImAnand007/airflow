@@ -781,7 +781,10 @@ action line is told to the planner once, a run of `idle_rounds` rounds with no a
 request (a continuing task gets one fresh planning window after a stale target), and a line that fails or goes stale three times in a row counts as repetition. A task
 that ended without an answer is closed by one planner `answer` line saying what was done and what
 was not, with the language pack's unfinished wording as the fallback
-(`runtime/closing.py: close_report`).
+(`runtime/closing.py: close_report`). An answer whose own `done` was sent back is
+dropped when a later reply did more and the task ended well, unless the request asked to be told
+(`runtime/asking.py`). One from before the last step is kept, and the closing words of a long task
+take its place when the planner gives them.
 Planner turns with notes also get a bounded summary after two action receipts. It names
 the verbs and outcomes without arguments, paths or ids. A long task near its turn limit also
 gets a closing hint. Neither hint can authorize an action or prove completion. A task the

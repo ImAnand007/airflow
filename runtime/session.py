@@ -338,8 +338,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
                     snapshot=brief.screen(snap, history, given) if takes_notes else snap, picture=planner_picture,
                     told=told if conversation else briefing.told(told), given=given, short_prompt=short_prompt,
                     conversation=conversation, traversal=traversal, pending_plan=pending_plan, takes_notes=takes_notes))
-                reply = next_reply(reply, self.generation, snap)
-                picture_available = picture is not None
+                reply, picture_available = next_reply(reply, self.generation, snap), picture is not None
                 plan = request.suggestions(reply.once(turns.lines(plan, budget.automatic)), picture.element_id if picture else None)
                 plan = words.lines(motion.lines(brief.jottings.lines(plan), history))
                 held = []                           # (a line read ahead, the screen read it was checked on)
@@ -361,8 +360,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
                         rep.not_run(action.line(), SUPERSEDED_LINE, _elapsed_ms(t0))
                         rep.stopped = True              # nothing more is done for words that are not the request
                         break
-                    if not got_any and early_done is not None and early_done.is_finished():
-                        rep.finished, rep.early_done = True, True
+                    if not got_any and early_done is not None and early_done.ends_before(action):
                         break
                     if not got_any:
                         motion.reply_begins()
@@ -438,6 +436,8 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
                         if single_action:
                             replan = progress.request_finish() if progress else False
                             rep.finished = not replan and not rep.error
+                            break
+                        if early_done is not None and early_done.ends_with_the_answer():
                             break
                         if cloud and not picture_available and not reads.has_evidence and not asked_to_see:
                             asked_to_see = replan = True

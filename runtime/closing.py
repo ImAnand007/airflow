@@ -1,14 +1,13 @@
 from __future__ import annotations
 
 import inspect
-import re
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
-from . import quoted
 from .actions import VERBS
 from .actiontiming import extract_verb
+from .asking import asks_to_be_told, wants_words
 from .errors import OverBudget
 from .longtask import NOTHING_CAME
 from .progress.messages import CHANGES_SCREEN
@@ -25,7 +24,6 @@ if TYPE_CHECKING:
     from .snapshot import Snapshot
     from .stopflag import StopFlag
 
-ASK_INTENT = "ask"
 CLOSE = ("The task has ended. Reply with one answer line only: what was done and what was not, in the "
          "user's language. No other line is accepted.")
 MOST_PLAIN_CHARACTERS = 600
@@ -84,12 +82,21 @@ def close_report(closing: Closing, write: Callable[[Report], None]) -> None:
 def closing_answer(closing: Closing) -> None:
     """Give the user the planner's own closing words, or the local reason when it may not ask."""
     report = closing.report
-    if report.is_answer_unchecked and not report.finished:
+    tells_an_older_state = _tells_an_older_state(report)
+    is_refuted = tells_an_older_state and report.is_answer_sent_back
+    if is_refuted or report.is_answer_unchecked and not report.finished:
         report.tell("")
-    if report.answer or report.refused:
+    if report.refused:
         return
-    if _needs_words(closing):
-        report.answer = _reason_or_closing(closing)
+    if tells_an_older_state and _can_ask(closing):
+        report.answer = _closing_words(closing) or report.answer
+    elif not report.answer and _needs_words(closing):
+        report.answer = _closing_words(closing) or _local_reason(closing)
+
+
+def _tells_an_older_state(report: Report) -> bool:
+    """Whether the task did more after its answer and ended well, and the answer was not what was asked for."""
+    return report.finished and report.is_answer_outrun and not wants_words(report.transcript, report.lang)
 
 
 def is_written_ahead(report: Report, ran: int) -> bool:
@@ -114,16 +121,14 @@ def _needs_words(closing: Closing) -> bool:
     return bool(closing.brain.cloud and not report.stopped)
 
 
-def _reason_or_closing(closing: Closing) -> str:
-    """The planner's own closing words for a task that ended without one, or the localized reason."""
+def _closing_words(closing: Closing) -> str:
+    """The planner's own words for the end of a task, or "" when it may not be asked or gives none."""
     if not _can_ask(closing) or not _may_ask(closing):
-        return _local_reason(closing)
+        return ""
 
     answer = _planned_answer(closing)
-    if not _still_current(closing):
-        return _local_reason(closing)
 
-    return answer or _local_reason(closing)
+    return answer if _still_current(closing) else ""
 
 
 def _local_reason(closing: Closing) -> str:
@@ -143,57 +148,6 @@ def _can_ask(closing: Closing) -> bool:
     is_long = closing.budget.long or closing.budget.automatic
 
     return bool(closing.brain.cloud and is_long and not closing.report.is_unanswered)
-
-
-def asks_to_be_told(transcript: str, lang: str) -> bool:
-    """Whether the request asks for something to be said back, outside any dictated text."""
-    from .lang import fold
-    said = " ".join(fold(_without_quotations(transcript)).split())
-    if not said:
-        return False
-
-    return any(_says(said, fold(phrase)) for phrase in _ask_phrases(lang))
-
-
-def _without_quotations(transcript: str) -> str:
-    """The request with every quoted span blanked, so dictated words are never read as intent."""
-    spans = quoted.find_spans(transcript)
-    if not spans:
-        return transcript
-
-    characters = list(transcript)
-    for start, end in spans:
-        characters[start:end] = " " * (end - start)
-
-    return "".join(characters)
-
-
-def _ask_phrases(lang: str) -> tuple[str, ...]:
-    """The language's ask phrases, or its task markers when it lists none (data/lang/<code>.yaml)."""
-    from .lang import load
-    try:
-        fast = load(lang).fast
-    except (KeyError, OSError, ValueError):
-        return ()
-    if not isinstance(fast, dict):
-        return ()
-    verbs = fast.get("verbs")
-    listed = verbs.get(ASK_INTENT) if isinstance(verbs, dict) else None
-    if not isinstance(listed, list) or not listed:
-        listed = fast.get("task_markers")
-    if not isinstance(listed, list):
-        return ()
-
-    return tuple(str(phrase) for phrase in listed)
-
-
-def _says(said: str, phrase: str) -> bool:
-    """Whether the folded request contains the folded phrase as whole words."""
-    phrase = phrase.strip()
-    if not phrase:
-        return False
-
-    return re.search(rf"(?<!\w){re.escape(phrase)}(?!\w)", said) is not None
 
 
 def _may_ask(closing: Closing) -> bool:

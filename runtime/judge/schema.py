@@ -32,6 +32,7 @@ class Answer:
     probability: float | None = None
     choice: str | None = None
     score: float | None = None
+    missing: str = ""       # what a predicate that does not hold still lacks, in the judge's few words
     latency_ms: float = 0.0
     backend: str = ""
 

@@ -80,6 +80,18 @@ How long a step takes:
 - The used letters of a word game, or of any keypad whose keys go off, no longer hold the next letter for up to 3 seconds.
 - From about half a second after a start, the first command and the first click on a point no longer wait for what they
   need to load.
+What you are told at the end:
+
+- The answer the planner has ready is told when the quick check ends the task before the planner says done. It was left
+  out, and then nothing was said, or a second request that could not see the screen said it could not confirm it.
+- The quick check does not end a question, or a request to be told something, before there is an answer, as it did when
+  the page opened. Only the planner can end it with none.
+- An answer that came with a "done" the check sent back, such as "I do not see it", is not what you are told once more
+  work was done. An answer given before the last step ("read the last email and archive it") is told at the end, and a
+  long task that went on after one ends with words of its own when the planner gives them.
+- The check of the end is told what each step changed and what went away, also when a menu or a question asked first, so
+  what was deleted or closed can be told from what was never done. When it sends a task back it says which part it did
+  not see.
 
 Listening and speaking:
 
