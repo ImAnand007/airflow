@@ -34,7 +34,8 @@ def test_a_part_shows_what_one_pixel_a_point_loses() -> None:
         image.paste(BLACK, (column, 0, column + 1, image.height))
 
     plain = part_of_image(image, WINDOW, SHOWN).convert("L").crop((210, 110, 240, 140)).getextrema()
-    larger = cut(image, WINDOW, SHOWN, (300.0, 200.0, 100.0, 80.0)).image.convert("L").crop((60, 60, 90, 90)).getextrema()
+    piece = cut(image, WINDOW, SHOWN, (300.0, 200.0, 100.0, 80.0))
+    larger = piece.image.convert("L").crop((60, 60, 90, 90)).getextrema()
 
     assert plain[1] - plain[0] < 40
     assert larger[1] - larger[0] > 150
@@ -81,8 +82,9 @@ def test_a_native_capture_is_cut_at_the_same_place() -> None:
     dotted(image, 247, 133)
     raw = image.convert("RGBA").tobytes()
     provider = quartz.CGDataProviderCreateWithData(None, raw, len(raw), None)
-    native = quartz.CGImageCreate(image.width, image.height, 8, 32, image.width * 4, quartz.CGColorSpaceCreateDeviceRGB(),
-                                  quartz.kCGImageAlphaNoneSkipLast, provider, None, False, quartz.kCGRenderingIntentDefault)
+    native = quartz.CGImageCreate(image.width, image.height, 8, 32, image.width * 4,
+                                  quartz.CGColorSpaceCreateDeviceRGB(), quartz.kCGImageAlphaNoneSkipLast, provider,
+                                  None, False, quartz.kCGRenderingIntentDefault)
 
     piece = cut(native, WINDOW, SHOWN, (300.0, 200.0, 100.0, 80.0))
 

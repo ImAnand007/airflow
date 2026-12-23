@@ -1,20 +1,23 @@
 from __future__ import annotations
 
+import re
 from collections.abc import Sequence
 from typing import TYPE_CHECKING
 
-from .. import clicktrail, vision
+from .. import clicktrail
 from ..moving import telling as moving
+from ..progress.messages import NO_EFFECT
 
 if TYPE_CHECKING:
-    from ..snapshot import Snapshot
     from .piece import Piece
 
-ENLARGED = ("Right under the window is its part from {left} {top} to {right} {bottom}, {times} times larger. The red numbers "
-            "on it count the same points as those of the window, so act on a place in it with the numbers there.")
+ENLARGED = ("Right under the window is its part from {left} {top} to {right} {bottom}, {times} times larger. The red "
+            "numbers on it count the same points as those of the window, so act on a place in it with them.")
 NOT_SHOWN = "The part you asked to look at closer is not in this picture, or shows no more when it is larger."
-HOW = ("When small or drawn detail decides the next step and cannot be read in the picture, send look #N x1 y1 x2 y2 with "
-       "the two corners of that part: the next picture has it larger too. Else do not look again.")
+HOW = ("The last click on a point changed nothing. If what is there is too small to tell, look closer before you click "
+       "again: look #N x1 y1 x2 y2, with two corners around it, has that part larger in the next picture, with its red "
+       "numbers.")
+POINT_CLICK = re.compile(r"^(?:press|open|menu) #\d+ \d+ \d+")
 
 
 def note(piece: Piece | None) -> str:
@@ -27,15 +30,14 @@ def note(piece: Piece | None) -> str:
     return ENLARGED.format(left=left, top=top, right=left + width, bottom=top + height, times=f"{piece.scale:.1f}")
 
 
-def hint(snapshot: Snapshot | None, notes: Sequence[str] | None, *, is_drawn: bool) -> str:
-    """How to look closer, on a turn whose picture says what no list does; an empty text for any other.
+def hint(notes: Sequence[str] | None, history: Sequence[str]) -> str:
+    """How to look closer, on the turn after a click on a point that came to nothing; an empty text for any other.
 
     Args:
-        snapshot: The screen of the turn.
         notes: The notes of the turn, the one of its picture last.
-        is_drawn: Whether the picture is of a drawn surface.
+        history: What was done and what came of it, one line each.
     """
-    if snapshot is None or not clicktrail.has_picture(notes) or moving.is_told(notes):
+    if not clicktrail.has_picture(notes) or moving.is_told(notes) or not history or history[-1] != NO_EFFECT:
         return ""
 
-    return HOW if is_drawn or vision.needed(snapshot) else ""
+    return HOW if any(POINT_CLICK.match(line) for line in history[-2:-1]) else ""

@@ -20,7 +20,8 @@ def test_a_look_is_written_back_as_it_was_read(line: str) -> None:
     assert parse_line(line).line() == line
 
 
-@pytest.mark.parametrize("line", ["look 20 30 120 90", "look #1 20", "look #1 20 30 120", 'look "the icon"', "look closer"])
+@pytest.mark.parametrize("line", ["look 20 30 120 90", "look #1 20", "look #1 20 30 120", 'look "the icon"',
+                                  "look closer"])
 def test_a_look_that_names_no_whole_part_is_refused(line: str) -> None:
     with pytest.raises(ParseError):
         parse_line(line)

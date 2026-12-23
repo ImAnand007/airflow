@@ -155,7 +155,7 @@ def user_message(lang: str, transcript: str, snap: Snapshot | None, history: lis
         parts.append(plan_ahead)
     if to_aim:
         parts.append(to_aim)
-    if look_closer := closer.hint(snap, notes, is_drawn=pictured is not None) if cloud and not is_activity else "":
+    if look_closer := closer.hint(notes, history) if cloud and not is_activity else "":
         parts.append(look_closer)
     if cell_box := cellbox.hint(snap, keys.decimal_separator(),
                                 has_just_chosen=effectmark.has_just_chosen(history)):

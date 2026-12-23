@@ -56,7 +56,7 @@ def _of_size(region: Region) -> Region:
 
 
 def within(region: Region, shown: Region) -> tuple[int, int, int, int] | None:
-    """The part of a region that a picture shows, in whole points from the corner of the picture; None for none of it."""
+    """The part of a region that a picture shows, in whole points from its corner; None for none of it."""
     left, top = max(region[0] - shown[0], 0), max(region[1] - shown[1], 0)
     right = min(region[0] + region[2] - shown[0], shown[2])
     bottom = min(region[1] + region[3] - shown[1], shown[3])
