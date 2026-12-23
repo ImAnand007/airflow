@@ -99,6 +99,11 @@ Acting on the screen:
 
 Tasks:
 
+- A fault inside Airflow no longer ends a task or the command. It costs the line it happened in, the planner is told and goes
+  on; a turn that breaks is started again once from what was done. What broke is kept in the private `errors.jsonl` log, as
+  places in the code and with nothing of the screen.
+- What steers, places or aims by itself and breaks is not used again in that task, and the planner sends the keys instead.
+- "Stop" ends a line that steers, places or aims at once, also while the app in front is slow to answer.
 - The planner writes down on one screen what it needs on the next (`remember "..."`), and what a section said is kept when
   the task comes back to it: it no longer goes back and forth to look again.
 - A request that has to act in time, such as "if Ana declines, call Luis", is decided by the account's precise model on its

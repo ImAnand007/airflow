@@ -677,6 +677,28 @@ README carries the measured table and its conditions.
   `runtime/wire.py` validates and encodes JSON lines per `protocol/airflow-protocol.v1.json`.
 - `runtime/privatelog.py` appends a JSON payload as one JSONL row per path under owner-only modes
   and rotation (`LOG_MAX_BYTES`, `LOG_BACKUPS`), rejecting unsafe paths, links and owners.
+- `runtime/errorlog.py` keeps what broke in `errors.jsonl` of the same folder: when, what was being done, the kind of the
+  error and the files, lines and functions it came through. Its message may quote the screen, so it is kept only with
+  `AIRFLOW_LOG=full`.
+
+## When something on this Mac breaks
+
+A fault costs the smallest part it can, is written down and the task goes on:
+
+- A line: whatever breaks around an action fails that action alone (`runtime/attempt.py`), and the planner reads that part of
+  it may have happened.
+- What this Mac does by itself in a window that moves (`runtime/sturdy.py`): a line that steers, places or aims and breaks is
+  told once, that kind of line is not taken or offered again in the task, and the planner is told to plan the keys itself.
+  What breaks on the thread that goes on between two lines counts the same. A wait that breaks runs nothing under it, and a
+  window that cannot be followed is an ordinary one.
+- A reply whose lines cannot be read ends there (`runtime/mishaps.py`), and the planner is asked again. Three in a row with no
+  line in between are a fault of the turn.
+- A turn (`runtime/goingon.py`): the request starts again once, on a fresh read, with all that was done and told in its
+  history. What it spent before counts against its cost limit, and both parts are one report. A second fault ends it with a
+  sentence for the person.
+- A command (`runtime/lastword.py`): it is let go of, the person is told and the next one runs.
+
+A stop is a stop in all of them, and what the planner's service fails at is not a fault of this Mac: it keeps its own message.
 
 ## Cloud consent, history and local secrets
 

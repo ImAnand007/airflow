@@ -23,6 +23,9 @@ files on every tick. Existing installations work read-only with the logs they al
 Deeper per-command runtime events are optional and appear only when the runtime writes
 `debug.jsonl`; older installations only have logs completed by their version.
 
+What broke inside Airflow and was gone on from is in `errors.jsonl` of the same folder, one row each, which this reader does
+not show: open it to see the kind of the error and the lines of code it came through.
+
 `--live` implies `--follow` and also owns an empty, owner-only `debug.active` marker (`0600`)
 in the logs directory. Its modification time is refreshed about every 3 seconds and expires
 after 10 seconds without a heartbeat. A fresh marker refuses a concurrent live session; a
