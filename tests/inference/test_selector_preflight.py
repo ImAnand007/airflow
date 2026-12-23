@@ -6,6 +6,7 @@ from contextlib import contextmanager
 import pytest
 
 import action as selector
+from action.ruled import RulesOnly
 from runtime import capacity
 from runtime.planner import BrainError
 from runtime.service import Service
@@ -60,15 +61,12 @@ class PreflightService(Service):
 @pytest.mark.parametrize(
     "brain_name, environment_name",
     [
-        (None, None),
-        ("auto", None),
         ("mlx", None),
-        (None, "auto"),
         (None, "mlx"),
-        ("auto", "openrouter"),
+        ("mlx", "openrouter"),
     ],
 )
-def test_required_missing_selector_fails_before_loaders_start(
+def test_a_named_selector_that_is_missing_fails_before_loaders_start(
     brain_name: str | None,
     environment_name: str | None,
     monkeypatch: pytest.MonkeyPatch,
@@ -110,6 +108,24 @@ def test_explicit_brain_skips_selector_preflight(
     assert service.loaded == ["selector", "trigger", "speech"]
 
 
+@pytest.mark.parametrize("brain_name, environment_name", [(None, None), ("auto", None), (None, "auto")])
+def test_the_default_start_goes_on_without_the_selector(
+    brain_name: str | None,
+    environment_name: str | None,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    clear_brain_environment(monkeypatch)
+    if environment_name is not None:
+        monkeypatch.setenv("AIRFLOW_BRAIN", environment_name)
+    service = PreflightService(brain_name, is_selector_trained=False)
+
+    with capacity_policy(8):
+        service._load_models()
+
+    assert service.loaded == ["selector", "trigger", "speech"]
+    assert isinstance(selector.make(brain_name, is_trained=lambda: False), RulesOnly)
+
+
 def test_a_trained_default_selector_loads_every_model(monkeypatch: pytest.MonkeyPatch) -> None:
     clear_brain_environment(monkeypatch)
     service = PreflightService(is_selector_trained=True)
@@ -122,8 +138,8 @@ def test_a_trained_default_selector_loads_every_model(monkeypatch: pytest.Monkey
 
 def test_preflight_raises_the_same_error_as_make() -> None:
     with pytest.raises(BrainError) as from_make:
-        selector.make("auto", is_trained=lambda: False)
+        selector.make("mlx", is_trained=lambda: False)
     with pytest.raises(BrainError) as from_preflight:
-        selector.require_selector("auto", is_trained=lambda: False)
+        selector.require_selector("mlx", is_trained=lambda: False)
 
     assert str(from_preflight.value) == str(from_make.value)

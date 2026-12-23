@@ -5,7 +5,7 @@ import threading
 import time
 from typing import TYPE_CHECKING
 
-from . import environment, lang
+from . import environment, lang, speechmodel, unaided
 from .audio import MicrophoneUnavailable
 from .conversationrun import run_conversation
 from .languageapply import apply_language, request_language
@@ -60,7 +60,7 @@ class Service:
         self.overlay = None
         self.default_lang = "es"
         self.connection = None
-        self.live = None
+        self.live = self.backend = None
         self.lessons = None                # runtime.lessonsstore.LessonStore, or None: where a failure's lesson is kept
         self.warnings: list[str] = []
         self.capture = None                # runtime.captureprobe.Watch: the capture self-test, when looking is on
@@ -210,6 +210,7 @@ class Service:
 
     def _load_speech(self, language: str | None = None) -> object:
         import transcription as stt
+        speechmodel.tell_download(self)
         return stt.load(language or self.lang, self.stt)
 
     def request_language(self, language: str) -> None:
@@ -221,22 +222,23 @@ class Service:
         return selector.trained()
 
     def _require_selector(self) -> None:
-        """Fail before starting any loader when the local selector is required and missing."""
+        """Fail before starting any loader when the local selector was named and is missing."""
         import action as selector
         selector.require_selector(self.brain_name, self._selector_is_trained)
 
     def _load_models(self) -> None:
-        """Load the local models after checking the required selector."""
+        """Load the local models that are here, after checking a selector that was named."""
         self._require_selector()
         loaded = _load_models_together([
             ("selector", self._load_selector),
             ("trigger", self._load_trigger),
-            ("speech", self._load_speech),
+            ("speech", lambda: speechmodel.load(self)),
         ])
         self.brain = loaded["selector"]
         self.trigger = loaded["trigger"]
         self.backend = loaded["speech"]
-        if not getattr(self.brain, "cloud", False) and not self._selector_is_trained():
+        is_replaced = getattr(self.brain, "cloud", False) or unaided.is_rules_only(self.brain)
+        if not is_replaced and not self._selector_is_trained():
             self._warn("the trained selector is not installed (models/selector): the untrained base model is in use")
 
     def _install_guards(self) -> tuple[StopFlag, TakeoverWatcher | None]:
@@ -333,7 +335,8 @@ class Service:
                 self._check_open()
                 automatic = self.brain_name in (None, "auto") and not environment.variable("BRAIN")
                 if not self.dry_run:
-                    self.connection = self._connect_planner(automatic and self._selector_is_trained())
+                    self.connection = self._connect_planner(automatic)
+                    self._warn(unaided.start_warning(self.brain, lang.told_in(self.lang), self.live.cloud is not None))
                     self.live.addressing.set_judge(
                         addressing.connected_judge(self.connection) if self.connection else None, addressing.limits())
                 from transcription import second as second_hearing
@@ -397,6 +400,7 @@ class Service:
     def _listen(self, source, once) -> None:
         from .live import listen
 
+        was_built = self._built
         self.build()
         if self.is_set() or self._closed:
             return
@@ -404,6 +408,8 @@ class Service:
         if self.is_set() or self._closed:
             return
         if self._built and not once and source is None and run_conversation(self):
+            return
+        if not speechmodel.can_listen(self, should_retry=was_built):
             return
 
         activation = None

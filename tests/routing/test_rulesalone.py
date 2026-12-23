@@ -1,0 +1,78 @@
+from __future__ import annotations
+
+from collections.abc import Iterator
+from contextlib import contextmanager
+
+import pytest
+
+from action.ruled import RulesOnly
+from runtime import lang, live as live_module, me
+from runtime.live import LiveCommand
+from runtime.unaided import NEEDS_A_MODEL_KEY
+from tests.support.live_fakes import FakeExecutor, FakeReader, FakeRouter
+from tests.support.live_fakes import screen as screen
+from tests.support.longtask_fakes import BoardSession, Planner
+
+OPEN = "open notes"
+PRESS = "press the second one"
+RULES = {
+    OPEN: [(0, "open", "ready", 'open_app "Notes"', OPEN)],
+    PRESS: [(0, "press", "brain", None, PRESS)],
+    "hum": [(0, "none", "brain", None, "hum")],
+}
+
+
+def session_of(brain: RulesOnly | Planner, executor: FakeExecutor) -> BoardSession:
+    session = BoardSession(brain, rounds=4)
+    session.ex, session.reader = executor, FakeReader()
+
+    return session
+
+
+@contextmanager
+def live_of(executor: FakeExecutor, planner: Planner | None) -> Iterator[LiveCommand]:
+    cloud = session_of(planner, executor) if planner is not None else None
+    live = LiveCommand(session_of(RulesOnly(), executor), executor, cloud=cloud, router=FakeRouter(RULES),
+                       log=lambda *_: None, decide=lambda note: None, forget=lambda: 0,
+                       vault_factory=lambda: me.Vault({}))
+    try:
+        yield live
+    finally:
+        live.close()
+
+
+@pytest.fixture(autouse=True)
+def pages_to_search(screen: object, monkeypatch: pytest.MonkeyPatch) -> None:
+    settings = {**live_module.config(), "scroll_search_pages": 3}
+    monkeypatch.setattr(live_module, "config", lambda: settings)
+
+
+def test_what_a_rule_resolves_runs_with_no_model_and_no_account() -> None:
+    executor = FakeExecutor()
+
+    with live_of(executor, None) as live:
+        report = live.finish(OPEN, "en")
+
+    assert executor.ran == ['open_app "Notes"'] and report.error == "" and not report.used_brain
+
+
+@pytest.mark.parametrize("language", ["es", "en"])
+@pytest.mark.parametrize("request_text", [PRESS, "hum"])
+def test_what_no_rule_resolves_says_that_it_needs_a_model_and_touches_nothing(language: str, request_text: str) -> None:
+    executor = FakeExecutor()
+
+    with live_of(executor, None) as live:
+        report = live.finish(request_text, language)
+
+    assert executor.ran == []
+    assert report.error == lang.warning_words(language, NEEDS_A_MODEL_KEY)
+
+
+def test_what_no_rule_resolves_goes_to_the_planner_of_the_account() -> None:
+    executor, planner = FakeExecutor(), Planner(["press #2\ndone"])
+
+    with live_of(executor, planner) as live:
+        report = live.finish(PRESS, "en")
+
+    assert [turn["transcript"] for turn in planner.turns][:1] == [PRESS]
+    assert executor.ran == ["press #2"] and report.error == ""

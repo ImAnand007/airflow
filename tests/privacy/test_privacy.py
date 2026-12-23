@@ -35,10 +35,8 @@ def test_missing_local_model_and_no_config_does_no_http(monkeypatch):
             raise AssertionError("httpx.Client must not be constructed")
 
     monkeypatch.setattr(planner.httpx, "Client", NoClient)
-    with pytest.raises(BrainError):
-        selector.make()
-    with pytest.raises(BrainError):
-        selector.make("auto")
+    for brain in (selector.make(), selector.make("auto")):
+        assert not brain.cloud and list(brain.plan("en", "press save", None, [])) == []
     with pytest.raises(BrainError):
         selector.make("mlx")
     with pytest.raises(BrainError):

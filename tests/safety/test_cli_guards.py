@@ -66,6 +66,7 @@ class FakeCommandLine(cli.CommandLine):
         self.executors: list[FakeExecutor] = []
         self.lives: list[FakeLive] = []
         self.reports: list[object] = []
+        self.connected: list[str] = []
         self.preferences_loaded = 0
         self.doctor_calls = 0
         self.service_runs = 0
@@ -103,6 +104,9 @@ class FakeCommandLine(cli.CommandLine):
         live = FakeLive(executor, trigger, object())
         self.lives.append(live)
         return live
+
+    def _connect_planner(self, live: object, language: str) -> None:
+        self.connected.append(language)
 
     def _show_report(self, report: object) -> None:
         self.reports.append(report)
@@ -217,3 +221,18 @@ def test_audio_command_leaves_execution_to_the_service() -> None:
     assert command.service_runs == 1
     assert command.install_calls == 0
     assert command.executors == [] and command.lives == []
+
+
+def test_a_typed_command_may_use_the_account_unless_it_is_a_dry_run_or_names_its_brain(
+        monkeypatch: pytest.MonkeyPatch) -> None:
+    from runtime.intelligence import connection
+
+    connected: list[str] = []
+    monkeypatch.delenv("AIRFLOW_BRAIN", raising=False)
+    monkeypatch.delenv("CHE_BRAIN", raising=False)
+    monkeypatch.setattr(connection, "configure", lambda live, automatic, warn, language: connected.append(language()))
+
+    for extra in ([], ["--dry-run"], ["--brain", "local"], ["--brain", "mlx"]):
+        cli.CommandLine(["--text", "open notes", *extra])._connect_planner(object(), "en")
+
+    assert connected == ["en"]
