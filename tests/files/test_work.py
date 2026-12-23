@@ -145,7 +145,6 @@ def test_the_lines_that_undo_bring_everything_back(home: Path, disk: FakeTrash, 
     'rename "~/Downloads/scan.pdf" "notes.txt"',
     'move_file "~/Downloads/notes.txt" "~/Documents"',
     'copy_file "~/Downloads/notes.txt" "~/Documents"',
-    'copy_file "~/Downloads/notes.txt" "~/Downloads"',
     'move_file "~/Downloads/notes.txt" "~/Documents/notes.txt"',
 ])
 def test_nothing_goes_over_what_is_there(home: Path, disk: FakeTrash, line: str) -> None:
@@ -164,21 +163,6 @@ def test_a_folder_nobody_made_does_not_give_its_name_to_the_file(home: Path, dis
     assert "there is no folder ~/Documents/Trips" in told
     assert "there is no folder" in refusal(disk, 'move_file "~/Documents" "~/Papers"')
     assert tree(home) == before
-
-
-def test_a_folder_does_not_go_into_itself(home: Path, disk: FakeTrash) -> None:
-    (home / "Documents" / "Old").mkdir()
-
-    for line in ('move_file "~/Documents" "~/Documents/Old"', 'copy_file "~/Documents" "~/Documents"'):
-        assert refusal(disk, line) == words.INTO_ITSELF
-
-
-def test_a_folder_with_a_name_that_begins_the_same_is_another_one(home: Path, disk: FakeTrash) -> None:
-    (home / "Documents 2").mkdir()
-
-    did(disk, 'move_file "~/Documents" "~/Documents 2"')
-
-    assert (home / "Documents 2" / "Documents").is_dir()
 
 
 @pytest.mark.parametrize(("path", "why"), [

@@ -64,10 +64,10 @@ def _rename(files: Files, path: str, name: str) -> Done:
 def _move(files: Files, path: str, destination: str) -> Done:
     source = _source(files, path)
     target = _target(files, source, destination)
-    if target == source:
+    if target.name == source.name and _is_itself(files, source, target):
         return Done(words.ALREADY_THERE, has_changed=False)
 
-    _check_is_free(files, target)
+    _check_is_free(files, target, source)
     files.move(source.path, target.path)
     _check_is_done(files, source, target)
 
@@ -77,6 +77,9 @@ def _move(files: Files, path: str, destination: str) -> Done:
 def _copy(files: Files, path: str, destination: str) -> Done:
     source = _source(files, path)
     target = _target(files, source, destination)
+    if _is_itself(files, source, target):
+        raise WorkRefused(words.ITSELF.format(path=source.shown))
+
     _check_is_free(files, target)
     files.copy(source.path, target.path)
     if files.kind_of(target.path) is None:
@@ -161,10 +164,15 @@ def _target(files: Files, source: Place, destination: str) -> Place:
 
 def _check_is_free(files: Files, target: Place, source: Place | None = None) -> None:
     """Refuse to go over anything, except the file itself, whose name may only change its capital letters."""
-    if files.kind_of(target.path) is None or (source is not None and files.is_same(source.path, target.path)):
+    if files.kind_of(target.path) is None or (source is not None and _is_itself(files, source, target)):
         return
 
     raise WorkRefused(words.IN_THE_WAY.format(path=target.shown))
+
+
+def _is_itself(files: Files, source: Place, target: Place) -> bool:
+    """Whether what is in a place is the very file that goes there, whatever the capital letters of both paths."""
+    return files.kind_of(target.path) is not None and files.is_same(source.path, target.path)
 
 
 def _check_is_done(files: Files, source: Place, target: Place) -> None:

@@ -20,6 +20,8 @@ ALREADY_THERE = "it is already in that folder"
 MISSING = "there is nothing at {path}: list its folder for the real name"
 IN_THE_WAY = ("{path} is already there, and nothing was changed. If it has to be replaced, put that one in the trash "
               "first; else use another name")
+ITSELF = ("{path} is the very one to copy, and nothing was changed: leave it there. For a second file beside it, give the "
+          "whole path of the new one with another name")
 NO_FOLDER = "there is no folder {path}: make it first"
 NOT_A_FOLDER = "{path} is not a folder"
 NOT_A_NAME = "the new name is only a name, with no folder in it"
