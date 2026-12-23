@@ -93,6 +93,9 @@ What moves by itself (a video, a live map, a game):
   around and the point to aim at. After that the planner is told the best ways for what it holds and for what comes next, and
   sends both shots in one reply; the Mac looks again before each and takes a better way if that one is no longer open. Two
   clicks on a drawing that get nowhere are followed by the advice to try the keys.
+- "Click the targets as they appear" and "when it turns green, click" are done by the Mac itself: the planner names one
+  example, or the surface and its color, and the Mac clicks each one as soon as a look at the window shows it, and tells how
+  many it clicked and how fast. Something that looks the same and stays after a click may be clicked once more.
 - A reply can wait for a place: "when the light turns on, press the space bar" is prepared ahead, and the key goes out as
   soon as that point of the window changes.
 - A reply can wait for words: "as soon as the parcel is delivered, press sign" is prepared ahead, and the button is
@@ -172,7 +175,8 @@ Tasks:
 - A fault inside Airflow no longer ends a task or the command. It costs the line it happened in, the planner is told and goes
   on; a request whose turn breaks goes on once from what was done, told and spent. What broke is kept in the private
   `failures.jsonl` log, as places in the code and with nothing of the screen, and `--doctor` tells the last one.
-- What steers, places or aims by itself and breaks is not used again in that task, and the planner sends the keys instead.
+- What steers, places, aims or clicks by itself and breaks is not used again in that task, and the planner sends the keys
+  and clicks instead.
 - "Stop" ends a line that steers, places or aims at once, also while the app in front is slow to answer.
 - The planner writes down on one screen what it needs on the next (`remember "..."`), and what a section said is kept when
   the task comes back to it: it no longer goes back and forth to look again.

@@ -5,7 +5,7 @@ from functools import wraps
 from typing import TYPE_CHECKING, Concatenate, Protocol
 
 from .failuretrace import record
-from .moving.rules import KEYS_SENT_HERE
+from .moving.rules import SENT_HERE
 from .result import FAILED, STOPPED, Result
 
 if TYPE_CHECKING:
@@ -29,7 +29,7 @@ def costs_one_line[Host: Doer, **Given](
 
     @wraps(run)
     def attempted(host: Host, action: Action, *given: Given.args, **named: Given.kwargs) -> Result:
-        if action.verb in KEYS_SENT_HERE and named.get("moment") is None and not host.dry_run:
+        if action.verb in SENT_HERE and named.get("moment") is None and not host.dry_run:
             return Result(FAILED, action.line(), KEYS_GO_ELSEWHERE)
 
         try:

@@ -52,7 +52,7 @@ def test_a_stop_while_an_action_breaks_is_a_stop(executor: Executor) -> None:
     assert executor.run(parse_line("key down"), page(), "en").status == STOPPED
 
 
-@pytest.mark.parametrize("line", ["steer #1 350 480", "place #1 350 1", "aim #1 660 630 500 200"])
+@pytest.mark.parametrize("line", ["steer #1 350 480", "place #1 350 1", "aim #1 660 630 500 200", "hit #1 350 480"])
 def test_a_line_that_moves_what_goes_by_itself_says_what_it_needs_when_its_window_cannot_take_it(
         executor: Executor, line: str) -> None:
     refused = executor.run(parse_line(line), page(), "en")

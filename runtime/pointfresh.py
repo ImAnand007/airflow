@@ -21,7 +21,8 @@ from .surface import SURFACE_KIND, pictured_frame
 if TYPE_CHECKING:
     from PIL import Image
 
-POINT_LINE_VERBS = ("press", "open", "menu", "drag")
+WAITS_FOR_A_CHANGE = "hit"           # what it names is about to be drawn anew, so that is no reason to drop it
+POINT_LINE_VERBS = ("press", "open", "menu", "drag", WAITS_FOR_A_CHANGE)
 SURFACE_FRAME_TOLERANCE_IN_POINTS = 2.0
 THUMBNAIL_CAPTURED_AT = 0.0
 # How far around a line's points the picture is compared: a change elsewhere does not drop the line.
@@ -67,7 +68,7 @@ def revive_point_line(line: PointLine) -> Action | None:
     # The capture goes first: a picture of a whole window adds its element to the read it is taken on.
     taken = _compared(line.pictures, line.fresh) if line.pictures is not None else None
     after = _same_surface_in(before, line.fresh)
-    if after is None or not _pixels_unchanged(line, taken):
+    if after is None or line.action.verb != WAITS_FOR_A_CHANGE and not _pixels_unchanged(line, taken):
         return None
 
     return replace(line.action, target=after.id)

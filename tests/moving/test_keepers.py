@@ -6,6 +6,7 @@ from pathlib import Path
 
 import pytest
 
+from runtime.moving.limits import PlaceLimits
 from runtime.moving.pace import Pace
 from runtime.placing.keeper import Keeper as PlacingKeeper
 from runtime.placing.placer import Placer
@@ -53,7 +54,7 @@ def test_a_line_whose_keeper_broke_is_not_taken_again(verb: str, loop: str, tmp_
                                                        monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("AIRFLOW_LOGS", str(tmp_path))
     clock = Clock()
-    surface = SturdySurface(Pace(clock, clock, lambda: False), None)
+    surface = SturdySurface(Pace(clock, clock, lambda: False), None, PlaceLimits())
     getattr(surface, loop).fault = ZeroDivisionError()
 
     surface.begin(page(), None)

@@ -11,6 +11,7 @@ from .files import telling as files
 from .pagetext import MAX_CHARS as NOTE_CHARS   # a note is at most a whole page's text; it was cut at 4000, a third of one
 from .moving import telling
 from .progress import answered, effectmark, roundtrip
+from .reacting import telling as reacting
 from .routing import activity_like
 from .snapshot import Projection, quote_field
 from .standing import standing_notes, turn_notes
@@ -175,12 +176,15 @@ def user_message(lang: str, transcript: str, snap: Snapshot | None, history: lis
     if clicktrail.is_shown(notes):
         parts.append(clicktrail.UNCOVER_TOGETHER)
     is_activity = cloud and activity_like(transcript, lang)
-    to_aim = aiming.advice(history, notes, is_activity=is_activity) if cloud else ""
-    if plan_ahead := "" if aiming.keeps_to_aiming(history, notes) else telling.hint(notes):
+    to_hit = reacting.advice(transcript, lang, notes) if cloud else ""
+    to_aim = aiming.advice(history, notes, is_activity=is_activity) if cloud and not to_hit else ""
+    if plan_ahead := "" if to_hit or aiming.keeps_to_aiming(history, notes) else telling.hint(notes):
         parts.append(plan_ahead)
     if to_aim:
         parts.append(to_aim)
-    if look_closer := closer.hint(notes, history) if cloud and not is_activity else "":
+    if to_hit:
+        parts.append(to_hit)
+    if look_closer := closer.hint(notes, history) if cloud and not (is_activity or to_hit) else "":
         parts.append(look_closer)
     if by_path := files.hint(snap, transcript, lang, history, is_private=private) if cloud else "":
         parts.append(by_path)

@@ -55,6 +55,7 @@ def test_every_verb_has_a_sentence_in_both_languages(code):
             "steer": "steer #1 40 50",
             "place": "place #1 40 2",
             "aim": "aim #1 40 50 60 10",
+            "hit": "hit #1 40 50 green times 3",
             "remember": 'remember "left is open"',
         }[verb]
         action = parse_line(line)

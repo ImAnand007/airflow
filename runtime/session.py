@@ -13,7 +13,6 @@ from .perception.inplace import live_repaint
 from .perception.turn import VisualTurn
 from .privatelog import MAX_LOG_BYTES as MAX_LOG_BYTES, append_jsonl as append_jsonl
 from .actions import TREE_CHANGING
-from .aiming.surface import A_PLACE
 from .answerrequest import AnswerRequest
 from .chain import already_held, ends_for_closed_window, repeat_key
 from .closing import Closing, close_report, is_written_ahead, nothing_came
@@ -40,6 +39,7 @@ from .progress.messages import ANSWER_SIGHT_HINT
 from .progress.reading import Recognizer, read_goal_text
 from .progress.tracker import Progress, STUCK, UNVERIFIED
 from .progress.traversal import Traversal
+from .reacting.surface import A_PLACE
 from .recall.delivery import RecallDelivery, RecallTurn
 from .revision import STALE_READ, SUPERSEDED, Revision, followed, is_stale, located, next_reply, why_stale
 from .rows import is_forward_scroll

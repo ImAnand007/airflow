@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 from PIL import Image
 
-from runtime import request
+from runtime import clicktrail, request
 from runtime.actions import Action
 from runtime.aiming import telling as aiming
 from runtime.closing import CLOSE
@@ -15,12 +15,14 @@ from runtime.errors import BrainError
 from runtime.longtask import AutomaticTurns
 from runtime.mishaps import MOST_REPLIES_CUT, REPLY_CUT
 from runtime.moving import telling
+from runtime.reacting import telling as reacting
 from runtime.snapshot import Snapshot
 from tests.moving.worlds import Hands, LivePixels, LiveSession, Planner, crawling, page
 from tests.support.waiting import wait_until
 from tests.wordwait.test_session import HOLD, PREPARED, Page, cued
 
-LINES = {"steer": "steer #1 900 300", "place": "place #1 600 0", "aim": "aim #1 660 500 900 200"}
+LINES = {"steer": "steer #1 900 300", "place": "place #1 600 0", "aim": "aim #1 660 500 900 200",
+         "hit": "hit #1 660 500"}
 PRESS = "press #1 100 100"
 BROKE = "Something in Airflow failed, so I could not finish."
 
@@ -105,11 +107,18 @@ def test_a_loop_that_broke_is_not_offered_again() -> None:
 
 
 def test_aiming_is_not_offered_again_once_it_broke() -> None:
-    notes = [f"{aiming.clicktrail.PICTURE_NOTE} #1. {telling.CANNOT.format(verb='aim')}"]
+    notes = [f"{clicktrail.PICTURE_NOTE} #1. {telling.CANNOT.format(verb='aim')}"]
     history = [f"{LINES['aim']}   -> failed"]
 
     assert aiming.advice(history, notes, is_activity=True) == ""
     assert "aim #N" not in request.user_message("en", "play the game", page(), history, notes=notes, cloud=True)
+
+
+def test_clicking_what_shows_up_is_not_offered_again_once_it_broke() -> None:
+    note, asked = f"{clicktrail.PICTURE_NOTE} #1.", "click the targets as they appear"
+
+    assert reacting.advice(asked, "en", [note])
+    assert reacting.advice(asked, "en", [f"{note} {telling.CANNOT.format(verb='hit')}"]) == ""
 
 
 def test_a_stop_while_a_loop_breaks_is_a_stop() -> None:

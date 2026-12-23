@@ -181,6 +181,7 @@ fast:
     steer: "Steering with the arrow keys"
     place: "Putting it in its place with the arrow keys"
     aim: "Aiming with the arrow keys"
+    hit: "Clicking them as they appear"
     rename: "Renaming {name}"
     move_file: "Moving {name}"
     copy_file: "Copying {name}"
@@ -1000,6 +1001,20 @@ awaited:
   # The simple endings that two forms of one word may differ in, when the words of a wait are looked for on the screen
   # ("opens", "opened"; runtime/wordwait/words.py).
   endings: [s, es, d, ed, ing]
+
+# A request to click faster than a model answers (runtime/reacting/): "click the targets as they appear", "when it turns
+# green, click". `coming` counts with a word of `clicks`, and so do a color and a turn after a condition. What only
+# describes what is on the screen already ("the results that appear", "the targets") must not be listed.
+reacting:
+  clicks: [click, clicking, tap, hit, press, shoot, catch, pop, whack]
+  coming: ["as they appear", "as they come", "as they show", "as they pop", "as each one appears", "as each one shows",
+           "as soon as they appear", "as soon as they show", "as soon as one appears", "when they appear", "when they show up",
+           "every time one appears", "each time one appears", "every time one shows", "each time one shows", "whenever one appears",
+           "whenever one shows"]
+  turns: [turns, turn, goes, gets, becomes, changes, change, is]
+  colors: [red, orange, yellow, green, blue, purple, pink, white, gray, grey, black, color, colour]
+  reactions: ["my reaction time", "my reaction times", "my reaction speed", "my reflexes", "your reaction time",
+              "your reaction speed", "your reflexes", "reaction test", "reaction time test", "reaction speed test"]
 
 # A request that asks for nothing but to wait ("wait until the download finishes"), which is done with no action once
 # the wait is over (runtime/progress/waiting.py). It has to be made of these words alone, in this order: what opens

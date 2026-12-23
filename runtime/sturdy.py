@@ -5,12 +5,13 @@ from dataclasses import replace
 from typing import TYPE_CHECKING
 
 from .aiming.aiming import Aiming
-from .aiming.surface import AimingSurface
 from .errors import BrainError
 from .failuretrace import record
 from .moving import rules, telling
 from .moving.surface import MovingSurface
 from .placing.placing import Placing
+from .reacting.reacting import Reacting
+from .reacting.surface import ReactingSurface
 from .result import FAILED, STOPPED, Result
 from .steering.steering import Steering, Surface
 from .wordwait.hold import WordWaits
@@ -33,7 +34,7 @@ WAIT_FAILED = "{line}   -> not waited: this Mac failed to watch for it, so the l
 NO_MOMENT = "this Mac failed to tell when to send it"
 
 
-class SturdySurface(AimingSurface):
+class SturdySurface(ReactingSurface):
     """What a window that moves by itself allows, where a fault costs one line and what broke is not used again."""
 
     _broken: frozenset[str] = frozenset()        # the lines this Mac no longer takes in this request
@@ -156,6 +157,8 @@ class SturdySurface(AimingSurface):
             self._steering = Steering(stopped, rest)
         elif verb == "place":
             self._placing = Placing(stopped, rest)
+        elif verb == "hit":
+            self._reacting = Reacting(stopped, rest)
         else:
             self._aiming, self._aimed_with = Aiming(stopped, rest), (None, None)
 

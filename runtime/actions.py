@@ -30,7 +30,7 @@ class Action:
     dy: int | None = None          # drag only: signed vertical offset, when there is no #B
     start: tuple[int, int] | None = None   # the point inside A a drag begins at, a click is made on, a wait or a look is of
     end: tuple[int, int] | None = None     # the point inside A a drag ends at, and the other corner of a look
-    points: tuple[tuple[int, int], ...] = ()   # steer, aim: the points inside A, the first in `start` too; place: x, turns
+    points: tuple[tuple[int, int], ...] = ()   # steer, aim, hit: inside A, the first in `start` too; place: x, turns
     opens_in_new_tab: bool = False         # open_url only: a new tab instead of the tab in front
     kind: str = ""                         # with `label`: a control named by kind and label, found when the line runs
     label: str = ""
@@ -96,7 +96,7 @@ class Action:
         for x, y in self.points or filter(None, (self.start, self.end)):
             parts.append(f"{x} {y}")
         if self.text is not None:
-            is_bare = self.verb in ("key", "scroll", "select", "tab", "window") or self.seconds is not None
+            is_bare = self.verb in ("key", "scroll", "select", "tab", "window", "hit") or self.seconds is not None
             parts.append(escape_line_breaks(self.text) if is_bare else f'"{escape(self.text)}"')
         if self.opens_in_new_tab:
             parts.append(NEW_TAB_WORD)
@@ -159,7 +159,7 @@ def parse_line(line: str) -> Action | None:
                       dy=parse_number(m["dy"], shown, True), raw=raw)
     if (m := PAIRS.match(s)) is not None:
         points = parse_points(m["points"], shown)
-        moves = Action(m["verb"], target=parse_number(m["target"], shown), points=points, raw=raw)
+        moves = Action(m["verb"], target=parse_number(m["target"], shown), points=points, text=m["how"], raw=raw)
         return moves if moves.verb == "place" else replace(moves, start=points[0])
     if (m := CLOSER.match(s)) is not None:
         corners = [(parse_number(m[x], shown), parse_number(m[y], shown)) for x, y in (("x1", "y1"), ("x2", "y2")) if m[x]]
