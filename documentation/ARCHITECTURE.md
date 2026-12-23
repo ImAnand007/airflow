@@ -535,7 +535,9 @@ README carries the measured table and its conditions.
   result is not there fails. What it says goes whole into the history (`runtime/resultline.py`): the path it has now and
   the lines that undo it. A path has no wildcard, and a new name with no extension keeps the one of the file. A list ends
   its reply and comes as a note of the next turn, as the text of a page does (`listing.py`). The lines do not ask about the window in
-  front nor wait for it (`running.py`); `trash` is classified as a deletion (`runtime/safety.py`). They are not learned as
+  front nor wait for it (`running.py`). An undo (`key cmd+z`, which "undo that" is) takes back all that the last command did
+  with files when nothing was done in an app since and it is less than 3 minutes old, and goes to the app in front otherwise
+  (`undoing.py`); `trash` is classified as a deletion (`runtime/safety.py`). They are not learned as
   skills nor replayed. The planner is told of them only when the app that shows files is in front (`data/fast.yaml:
   file_browser_bundles`), the request says a word for files (`file_words` of the language packs) or the task already used one
   (`telling.py`). The folder a window shows is known by the files in it when its title names it (`runtime/openfile.py`).

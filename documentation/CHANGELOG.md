@@ -103,7 +103,7 @@ Files:
 
 - Files and folders are renamed, moved, copied, made and put in the trash by their path, without driving the window of
   the file browser: a reply does many at once. Nothing is ever replaced or erased for good, each result is read back from the
-  disk, and the history says how to undo it. Only what is in your own folder can be touched, and not what is hidden or
+  disk, and "undo that" takes back all that the last request did with files. Only what is in your own folder can be touched, and not what is hidden or
   what the system and the apps keep in Library.
 - The planner can see what is in a folder, with sizes and dates, without opening it.
 
