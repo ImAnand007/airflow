@@ -37,9 +37,15 @@ def test_the_packs_are_enough_to_start_without_an_account() -> None:
 
 @pytest.mark.parametrize(("name", "pane"), [("input_monitoring", "Input Monitoring"), ("accessibility", "Accessibility")])
 def test_a_permission_that_was_refused_comes_before_anything_else(name: str, pane: str) -> None:
-    refused = replace(NEWCOMER, permissions={**GRANTED, name: False})
+    refused = replace(NEWCOMER, permissions={**GRANTED, name: False}, release="26.0")
 
     assert pane in doctor.next_step(refused)
+
+
+def test_the_next_step_names_the_pane_this_macos_has() -> None:
+    refused = replace(NEWCOMER, permissions={**GRANTED, "accessibility": False}, release="27.3")
+
+    assert "> System & App Protection Override," in doctor.next_step(refused)
 
 
 def test_a_permission_macos_does_not_tell_is_not_reported_as_refused() -> None:

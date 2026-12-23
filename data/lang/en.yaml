@@ -1140,6 +1140,7 @@ warnings:
   no_planner: "Cloud planner unavailable. Check Intelligence settings."
   rules_and_planner: "Without the local model that picks controls, everyday commands run by rules on this Mac and the rest goes to the account you chose."
   rules_only: "The local model that picks controls is missing and no account is ready: everyday commands run by rules on this Mac, and the rest needs an account (Settings)."
+  guiding: "I am in Guide mode, so I show things and do not do them. You can change the mode in Settings > Behavior."
   needs_a_model: "This needs a model. Set up an account in Settings."
   needs_a_model_dry_run: "This needs a model, and a dry run asks no account."
   speech_download: "Downloading the public speech model (about 2.5 GB). This happens once and takes a few minutes."

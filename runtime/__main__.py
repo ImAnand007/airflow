@@ -70,7 +70,12 @@ def parse_arguments(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--hold-key",
                         help="the key to hold in hold mode (see data/activation.yaml; default right_option)")
     parser.add_argument("--doctor", action="store_true", help="check the setup and exit")
-    return parser.parse_args(argv)
+    arguments = parser.parse_args(argv)
+
+    from . import options
+    options.check(parser, arguments)
+
+    return arguments
 
 
 class CommandLine:
@@ -172,8 +177,9 @@ class CommandLine:
         reader = self._make_reader()
         if not reader.trusted():
             reader.prompt_trust()
-            print("Accessibility permission is missing for this terminal; grant it and run again.",
-                  file=sys.stderr)
+            from .panes import PRIVACY_PANE, accessibility_pane
+            print(f"Accessibility permission is missing for this terminal: allow it in {PRIVACY_PANE} > "
+                  f"{accessibility_pane()}, open it again and repeat.", file=sys.stderr)
             return 2
         try:
             brain = self._make_brain()
@@ -192,7 +198,9 @@ class CommandLine:
         trigger = None if arguments.no_trigger else self._make_trigger()
         live = self._make_live(session, executor, trigger)
         self._connect_planner(live, language)
+        live.deliberate = True
         live.start()
+        live.speech_started()
         self._show_report(live.finish(arguments.text, language))
         return 0
 
@@ -211,6 +219,7 @@ class CommandLine:
     def _run_service(self) -> int:
         arguments = self.arguments
         from .audio import FileSource, MicrophoneUnavailable
+        from .errors import BrainError
         emitted_errors: list[str] = []
         shown_warnings: set[str] = set()
 
@@ -251,7 +260,7 @@ class CommandLine:
             if MICROPHONE_ERROR_MESSAGE not in emitted_errors:
                 print(MICROPHONE_ERROR_MESSAGE, file=sys.stderr)
             return 2
-        except PermissionError as error:
+        except (PermissionError, BrainError) as error:
             shown = _display_text(error)
             if shown not in emitted_errors:
                 print(shown, file=sys.stderr)
@@ -272,6 +281,10 @@ class CommandLine:
               + (f" | cloud ${report.cost_usd:.5f}" if report.cloud_calls else "")
               + (f" | misfires {misfires}" if misfires else "")
               + (f" | error: {error}" if report.error else ""))
+
+        from .terminal import closing_lines
+        for line in closing_lines(report, is_typed=bool(self.arguments.text)):
+            print(line)
 
     def _doctor(self) -> int:
         from . import doctor

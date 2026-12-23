@@ -18,6 +18,9 @@ Airflow is an open-source, multilingual voice agent that drives a Mac. It can st
 you speak. Most everyday commands run on your Mac with no model. For longer tasks you can connect a
 planner: a cloud account or a server of your own.
 
+It needs macOS 14 or later on Apple Silicon, and today it runs from this folder: there is no app to
+download yet.
+
 <!-- LAUNCH VIDEO: put the link or the picture of the video on the next line. -->
 
 <br>
@@ -26,7 +29,8 @@ planner: a cloud account or a server of your own.
 
 Say **“Open Notes and type hello.”** Airflow can open Notes while you’re still speaking.
 It waits for the app to appear, finds the text field, then types “hello.” If Notes fails to
-open, Airflow stops.
+open, Airflow stops. Opening Notes takes no model. Typing in the app that was just opened takes one:
+today, that is the planner you connect.
 
 <br>
 
@@ -97,7 +101,8 @@ Live desktop control currently requires macOS 14 or later on Apple Silicon.
 
 ### Try it without touching your computer
 
-For the offline demo, use Python 3.12 or 3.13 and [uv](https://docs.astral.sh/uv/).
+For the offline demo, use Python 3.12 or 3.13 and [uv](https://docs.astral.sh/uv/). The packages it
+installs take about 1.3 GB of disk.
 
 ```sh
 git clone https://github.com/galfrevn/airflow.git
@@ -111,9 +116,8 @@ without a microphone, model downloads or control of your computer.
 
 ### Talk to your Mac
 
-There is no signed app to download yet: today Airflow runs from this folder. The two small models
-trained for it, which pick a control on the Mac, are not published yet either. Without them, what
-the rules don’t know goes to the account you choose.
+The two small models trained for Airflow, which pick a control on the Mac, are not published yet.
+Without them, what the rules don’t know goes to the account you choose.
 
 ```sh
 printf '%s\n' "your-openrouter-key" | .venv/bin/python -m runtime.secrets OPENROUTER_API_KEY
@@ -123,9 +127,10 @@ printf '%s\n' "your-openrouter-key" | .venv/bin/python -m runtime.secrets OPENRO
 
 The first line is optional and turns [cloud planning](#optional-cloud-planning) on. The first start
 downloads a public speech model, about 2.5 GB. macOS asks you to allow the microphone, Accessibility
-and Input Monitoring for your terminal. Screen Recording is optional: without it the planner gets no
-picture. The [setup guide](documentation/SETUP.md) covers the permissions, other providers, servers
-on your own Mac and the menu bar app.
+and Input Monitoring for your terminal. macOS 27.3 calls the second one System & App Protection
+Override. Screen Recording is optional: without it the planner gets no picture. The
+[setup guide](documentation/SETUP.md) covers the permissions, other providers, servers on your own
+Mac and the menu bar app.
 
 <br>
 

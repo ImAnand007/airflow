@@ -29,6 +29,9 @@ class FakeLive:
     def start(self) -> None:
         pass
 
+    def speech_started(self) -> None:
+        pass
+
     def finish(self, text: str, language: str) -> object:
         return LiveReport(lang=language, transcript=text)
 

@@ -37,7 +37,7 @@ on simulated screens. The [benchmark pages](BENCHMARK_PAGES.md) are games and so
 desktop agent the same way. [Vision checks](VISION.md) measure local image processing. See
 [background testing](BACKGROUND_TESTING.md) for commands that must preserve foreground focus. The
 [speed benchmark](../benchmark/speed/README.md) times the loop's own cost offline, and
-`python3 tools/checks/frames.py` prints the picture pipeline timings.
+`.venv/bin/python tools/checks/frames.py` prints the picture pipeline timings.
 
 For comparisons, use the [evaluation method](COMPARISON.md) and
 [validation checklist](VALIDATION.md). Keep synthetic and live results separate.

@@ -46,7 +46,7 @@ from .repetition import HALTED, TOLD_TO_STOP, Repetition, pacing_from, repeat_un
 from .revision import DRAFT_CLAUSE, SUPERSEDED, Revision, Ticket
 from .routing import Target, activity_like
 from .sightclaim import Ahead, SightClaim
-from .guide import gate
+from .guide import gate, telling
 from .historyclear import clear_learnt
 from . import addressing, announcing, canvasedit, contextanswer, longtask, orientation
 from . import browserread, localdraft, look, marks, me, negation, outcome, plancontext, proper, recent, surface, surfacewords
@@ -1980,8 +1980,8 @@ class LiveCommand(LiveMemory, RecipeRunner, ResultNavigation, ScreenNavigation, 
             rep.cost_usd = round(rep.cost_usd + r.cost_usd, 6)
             rep.error = rep.error or r.error
         rep.error = _safe_error_message(rep.error or self.halted or unaided.undone_reason(self, lang))
-        rep.answer = " ".join(self.answers)
-        rep.finished = True
+        rep.error = telling.undone_reason(self, rep, lang) or rep.error
+        rep.answer, rep.finished = " ".join(self.answers), True
         rep.local_drafted = self.local_drafted
         rep.refused = bool(self.refused or any(getattr(r, "refused", False) for r in self.brain_reports))
         if not rep.used_brain:

@@ -118,7 +118,7 @@ Two more offline measurements need no models, microphone or network:
 
 ```sh
 .venv/bin/python -m benchmark.speed
-python3 tools/checks/frames.py
+.venv/bin/python tools/checks/frames.py
 ```
 
 `benchmark/speed` runs the real loop, action parser and safety rules against a simulated planner,
@@ -206,7 +206,8 @@ so once. It never downloads a base model, and nothing goes to a provider without
 The typed dry run still reads the front window through Accessibility, so it needs that permission. A
 typed command follows the same path as a spoken one: rules, the local selector when it is
 installed, then the account you chose; a dry run asks no provider. `--dry-run` shows the plan and acts on nothing, but it is not
-a clean-clone check; use the offline demo above for that. A typed `--text` without `--dry-run` also
+a clean-clone check; use the offline demo above for that. What the terminal prints hides names and typed text
+(`open_app "…"`); `AIRFLOW_LOG=full` before the command shows them, and keeps them in the logs of that run too. A typed `--text` without `--dry-run` also
 installs and requires the Input Monitoring guards (double Escape and stop-on-input), like the live
 agent. With speech, hold right Option while speaking by default. Releasing the activation key
 finishes dictation. Double Escape stops the current command; Ctrl+C quits the terminal core.

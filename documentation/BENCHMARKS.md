@@ -475,7 +475,7 @@ median and p95 milliseconds for a 1512x982 and a 3024x1964 window. It reads no s
 model and uses the shipped `frames` policy.
 
 ```sh
-python3 tools/checks/frames.py
+.venv/bin/python tools/checks/frames.py
 ```
 
 Before a live capture, `python -m runtime --doctor` checks the setup and exits: Accessibility,
