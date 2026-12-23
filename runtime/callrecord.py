@@ -5,6 +5,8 @@ from typing import TYPE_CHECKING
 
 from .actiontiming import is_effective_action
 from .intelligence.catalog import FAST, THINKING
+from .progress.messages import CHANGES_SCREEN
+from .result import DONE
 
 if TYPE_CHECKING:
     from .actions import Action
@@ -82,5 +84,7 @@ def record_action(report: Report, ran: Ran) -> None:
                            "fallback": result.fallback, "risk": result.risk, "ms": result.ms,
                            "label": result.label, "app": result.app, "drafted": ran.is_drafted,
                            "t": round(started_at_ms, 1)})
+    if result.status == DONE and ran.action.verb in CHANGES_SCREEN:
+        report.goes_on_after_its_answer()
     if report.ms_to_first_action is None and is_effective_action(result.status, ran.action.verb):
         report.ms_to_first_action = round(started_at_ms, 1)

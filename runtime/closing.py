@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 
 from .actions import VERBS
 from .actiontiming import extract_verb
-from .asking import asks_to_be_told
+from .asking import wants_words
 from .errors import OverBudget
 from .longtask import NOTHING_CAME
 from .progress.messages import CHANGES_SCREEN
@@ -82,12 +82,18 @@ def close_report(closing: Closing, write: Callable[[Report], None]) -> None:
 def closing_answer(closing: Closing) -> None:
     """Give the user the planner's own closing words, or the local reason when it may not ask."""
     report = closing.report
-    if report.is_answer_unchecked and not report.finished:
+    tells_an_older_state = _tells_an_older_state(report)
+    if tells_an_older_state or report.is_answer_unchecked and not report.finished:
         report.tell("")
     if report.answer or report.refused:
         return
-    if _needs_words(closing):
+    if _needs_words(closing) or tells_an_older_state and _can_ask(closing):
         report.answer = _reason_or_closing(closing)
+
+
+def _tells_an_older_state(report: Report) -> bool:
+    """Whether the task did more after its answer and ended well, and the answer was not what was asked for."""
+    return report.finished and report.is_answer_outrun and not wants_words(report.transcript, report.lang)
 
 
 def is_written_ahead(report: Report, ran: int) -> bool:
@@ -107,7 +113,7 @@ def _needs_words(closing: Closing) -> bool:
     if report.error:
         return True
     if report.finished:
-        return asks_to_be_told(report.transcript, report.lang)
+        return wants_words(report.transcript, report.lang)
 
     return bool(closing.brain.cloud and not report.stopped)
 
@@ -133,7 +139,10 @@ def _local_reason(closing: Closing) -> str:
     if report.is_unanswered:
         return report.error
 
-    return untold_reason(report.lang) if report.finished else unfinished_reason(report.lang)
+    if not report.finished:
+        return unfinished_reason(report.lang)
+
+    return untold_reason(report.lang) if wants_words(report.transcript, report.lang) else ""
 
 
 def _can_ask(closing: Closing) -> bool:
