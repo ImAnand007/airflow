@@ -64,7 +64,7 @@ class Report:
         self.is_answer_outrun = self.is_answer_sent_back = False
 
     def goes_on_after_its_answer(self) -> None:
-        """Note a step that changed the screen: one of a later reply than the answer leaves that answer behind."""
+        """Note a step that changed the screen or a file: one of a later reply than the answer leaves that answer behind."""
         self.is_answer_outrun = self.is_answer_outrun or bool(self.answer) and len(self.brain_calls) > self.calls_when_told
 
     def send_back(self) -> None:
