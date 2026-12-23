@@ -5,6 +5,7 @@ from dataclasses import replace
 from typing import TYPE_CHECKING
 
 from .. import clicktrail, pictureencoding
+from ..placing import telling as placed
 from . import words
 from .earlier import Shown, strip_of
 
@@ -64,6 +65,11 @@ def is_told(notes: Sequence[str] | None) -> bool:
     return clicktrail.has_picture(notes) and MOVES in notes[-1]
 
 
+def is_placed(notes: Sequence[str] | None) -> bool:
+    """Whether the note also has the places where what comes down in the picture fits, worked out on this Mac."""
+    return is_told(notes) and placed.is_told(notes[-1])
+
+
 def hint(notes: Sequence[str] | None) -> str:
     """How to answer a picture of what moves by itself; an empty text for any other.
 
@@ -73,5 +79,8 @@ def hint(notes: Sequence[str] | None) -> str:
     """
     if not is_told(notes):
         return ""
+
+    if placed.is_told(notes[-1]):
+        return placed.hint(notes[-1])
 
     return PLAN_AHEAD if STEPPED in notes[-1] or words.tells_only_steps(notes[-1]) else STEER

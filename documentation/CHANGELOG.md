@@ -51,6 +51,9 @@ What moves by itself (a video, a live map, a game):
 - Something that goes along by itself and turns with the arrow keys is steered by the Mac: the planner only names the
   points to take it to, and the turns, the way around walls and the time each key needs are worked out on the Mac many
   times a second. Between two answers of the planner it is kept off what is in its way.
+- Things that come down in steps onto a pile are turned, brought to their place and let go by the Mac. It reads the columns,
+  the pile and the shapes off the drawing, tells the planner where they fit, and the planner names the place for this one
+  and the next. What would land before an answer comes is placed where it leaves the pile lowest and most level.
 - A reply can wait for a place: "when the light turns on, press the space bar" is prepared ahead, and the key goes out as
   soon as that point of the window changes.
 - A reply can wait for words: "as soon as the parcel is delivered, press sign" is prepared ahead, and the button is

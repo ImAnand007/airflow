@@ -15,7 +15,7 @@ from ..picturebudget import PictureContext, take_context
 from ..progress.messages import CHANGES_SCREEN
 from ..snapshot import Snapshot
 from ..steering import line
-from ..steering.steering import Steering
+from ..steering.steering import Steering, Surface
 from . import placeless, rules, telling, words
 from .between import BetweenTurns
 from .drift import Drift
@@ -53,7 +53,7 @@ class MovingSurface:
         self._between = BetweenTurns(pace.clock, pace.stopped)
         self._places = PlaceWaits(pace, limits)
         self._steering = Steering(pace.stopped, lambda seconds: pace.reader.pump(seconds))
-        self._astray = ""                                 # why what a line steered did not get to its points
+        self._astray = ""                                 # why what a line moved did not get where it was asked
         self._in_front: InFront | None = None             # the window this turn's picture is of, while it is watched
         self._is_series = self._has_sent = False          # whether this reply waits for a place; whether a line went out
         self._shown: tuple[int, Binding] | None = None    # the process and the document the earlier pictures are of
@@ -143,11 +143,11 @@ class MovingSurface:
         Its names may be some seconds old by then, so the tree is walked again on the turn after, and a line that names
         a control is checked on a fresh read as ever.
         """
-        is_steered = self._steering.is_steered
+        is_steered = self.is_followed
         if self.is_moving and not is_steered:
             self._between.begin()
         if self._in_front is not None and self.is_moving and (is_steered or self._is_open_ended):
-            self._steering.watch_over(self._in_front.surface(self.pace.clock, self._in_front.view.frame))
+            self._keep_safe(self._in_front.surface(self.pace.clock, self._in_front.view.frame))
         read, self._read = self._read, None
         is_kept = (read is not None and self.is_moving
                    and self._turns_on_one_read < (MOST_TURNS_STEERED_ON_ONE_READ if is_steered else MOST_TURNS_ON_ONE_READ)
@@ -162,7 +162,7 @@ class MovingSurface:
         """Whether a line goes out at its time with nothing read before or after it."""
         if action.verb != "steer":
             self._steering.let_go()
-        is_timed = (self.is_moving or self._is_series or action.verb == "steer") and self._in_front is not None
+        is_timed = (self.is_moving or self._is_series or action.verb in rules.KEYS_SENT_HERE) and self._in_front is not None
         is_taken = is_timed and rules.goes_at_once(action, snapshot, hands)
         self._read = self._read if is_taken else None
         if is_taken and action.verb == "key":
@@ -208,7 +208,7 @@ class MovingSurface:
     def steer(self, host: Host, action: Action, snapshot: Snapshot) -> Result:
         """Take what moves by itself to the points of a line with the arrow keys, and keep it safe after it."""
         surface = self._in_front.surface(self.pace.clock, tuple(snapshot.get(action.target).frame))
-        result = line.run(self._steering, host, line.Course(action, snapshot, surface))
+        result = self._run_here(host, line.Course(action, snapshot, surface))
         self._astray = "" if result.ok else result.detail
         self.is_moving = self.is_moving or self._steering.has_mover
 
@@ -249,6 +249,17 @@ class MovingSurface:
         """Stop what goes on between two turns."""
         self._between.close()
         self._steering.let_go()
+
+    @property
+    def is_followed(self) -> bool:
+        """Whether this Mac moves something in the window, whose picture has no time to wait for a walk of the tree."""
+        return self._steering.is_steered
+
+    def _keep_safe(self, surface: Surface) -> None:
+        self._steering.watch_over(surface)
+
+    def _run_here(self, host: Host, course: line.Course) -> Result:
+        return line.run(self._steering, host, course)
 
     def _place_of(self, action: Action) -> Point | None:
         element = self._planned_on.get(action.target) if self._planned_on is not None else None

@@ -66,15 +66,18 @@ class Drift:
 
             return self._is_restless() and _goes_far(self._drawn, self._last.view) and self._gets_somewhere()
 
+    @property
+    def has_stepped(self) -> bool:
+        """Whether anything at all was drawn anew since it began."""
+        with self._lock:
+            return any(step for _, step in self._steps)
+
     def is_seen(self, watch_for: Callable[[Callable[[], bool | None], float], bool]) -> bool:
         """Watch for a moment whether the window moves by itself, and longer when anything at all was drawn in it."""
         if watch_for(self.moves, FIRST_LOOK_IN_SECONDS):
             return True
 
-        with self._lock:
-            has_moved = any(step for _, step in self._steps)
-
-        return has_moved and watch_for(self.moves, SECOND_LOOK_IN_SECONDS)
+        return self.has_stepped and watch_for(self.moves, SECOND_LOOK_IN_SECONDS)
 
     def moves_after_a_turn(self, was_moving: bool) -> bool:
         """Whether the window counts as one that moves from here on.

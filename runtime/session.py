@@ -26,10 +26,10 @@ from .judging.hooks import JudgedSession, early_for
 from .judging.progress import JudgingProgress
 from .moving.limits import PlaceLimits
 from .moving.pace import Pace
-from .moving.surface import MovingSurface
 from .notebook import PageReads
 from .picturebudget import PictureBudget
 from .picturescreen import PictureScreen
+from .placing.surface import PlacingSurface
 from .planner import BrainError, ChatBrain
 from .pointfresh import PointLine, revive_point_line
 from .progress.described import visible_goal
@@ -173,7 +173,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
         turns, wants_early = TurnWaits.for_request(transcript, lang), False
         is_over = lambda: self.ex.stop.is_set() or self._was_superseded(ticket)
         may_run = lambda action: action.verb not in forbid or (permit is not None and permit(action))
-        motion = MovingSurface(Pace(self.monotonic, self.reader, is_over), self.watches, self.place_limits)
+        motion = PlacingSurface(Pace(self.monotonic, self.reader, is_over), self.watches, self.place_limits)
         words = WordWaits(motion.pace, self._window_only, watch, budget, history, lang)
         visual = first_observation or VisualTurn(is_over, motion.watch, repaint=Repaint(
             hitcheck.center_check(self.reader), hitcheck.point_check(self.reader, getattr(self.ex, "read_point", None)),

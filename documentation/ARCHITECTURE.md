@@ -968,6 +968,26 @@ front is asked on a thread of its own (`guard.py`), as an app that draws all the
 turn may be late. A key due within 0.2 s is waited for with no other look, and one that is late is not sent. The line takes the path of a timed
 key and needs what it needs (`moving/rules.py`): no text field with the keyboard, no dialog, no risk, no strict guards.
 
+`place #N x t` turns what comes down in steps, brings it over a place and lets it go: its middle over x, after t quarter
+turns to the right, with a second pair for the one after it, `place #N x t x t` (`runtime/placing/`). Two looks in which
+something came down tell the space it does that in, its grid and what is on the pile, all as geometry of a drawing: the
+open space around what changed, and the largest cells that nearly all the edges fall on (`grid.py`). From there on one
+look tells the pile, the shape and the place of what comes down and, once one was seen to come from there, the shape of
+the next one (`reader.py`, `cells.py`, `ahead.py`). The shadow that some surfaces draw where a thing will land is told
+from the pile by its color and its place. The keys of a turn go out together, then the ones that bring it aside, and each
+step is seen to be done, or corrected, before the next one (`placer.py`). The space bar lets it go, or steps down where
+that key does not. The planner is told how many landed where asked, why not the others, the full rows that went and the
+height of each column.
+
+Each turn on such a window tells the planner the space, the heights and up to five lines ready to send, for this one and
+the next, that leave the pile lowest and most level, each with the rows it fills and the gaps it makes (`fits.py`,
+`plan.py`, `words.py`). They count with how far things come down until the first line of a reply runs. What would get to the
+pile before that is placed on this Mac by the same measure when the turn begins, and from then on, on a thread, until the
+next line comes or for 10 s at most (`keeper.py`): only after a line of the planner placed something in the request, never
+with a text field, a dialog or another window in front, and it is told. When a line comes too late for what it was planned
+on, what comes down then is placed by that measure too, and that is told as well. Such a turn asks the model that answers
+first (`runtime/intelligence/routing.py`), and is not told how to stay on watch.
+
 A point line planned on a picture survives a re-read when the surface is the same element in the same
 frame and the pictured region around its points did not change, so a page that renumbers its elements
 does not force the point to be planned again (`runtime/pointfresh.py`). A click on the page behind a dialog, in the

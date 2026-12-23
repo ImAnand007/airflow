@@ -135,7 +135,7 @@ def user_message(lang: str, transcript: str, snap: Snapshot | None, history: lis
     if line:
         parts.append(ORIGIN_LEAD + "\n<origin_data>\n" + untrusted_text(line) + "\n</origin_data>")
     parts += [f"Language: {lang}", f"Command (the only user request): {transcript}"]
-    stay_on_watch = awaited.hint(transcript, lang) if cloud else ""
+    stay_on_watch = awaited.hint(transcript, lang) if cloud and not telling.is_placed(notes) else ""
     if stay_on_watch:
         parts.append(stay_on_watch)
     if cloud and (write_down := jottings.hint(history, may_wait=bool(stay_on_watch))):

@@ -12,6 +12,7 @@ from ..surface import SURFACE_KIND
 
 CLICKS = frozenset({"press", "open"})
 STEERING_KEYS = ("up", "down", "left", "right")
+KEYS_SENT_HERE = {"steer": STEERING_KEYS, "place": (*STEERING_KEYS, "space")}      # what this Mac moves with bare keys
 PLAIN_MODIFIERS = frozenset({"shift"})
 
 
@@ -28,13 +29,14 @@ class Hands(Protocol):
 
 def goes_at_once(action: Action, snapshot: Snapshot, hands: Hands) -> bool:
     """Whether a line may run with nothing read before it: a bare key for a page, a click on what is only drawn,
-    or a line that steers with bare keys.
+    or a line whose thing this Mac moves with bare keys.
 
     A line with a risk, a name or a text field in its way takes the ordinary path, with every check.
     """
-    if action.verb == "steer":
-        is_inside = place_of(action, snapshot.get(action.target), getattr(hands, "point_origin", None)) is not None
-        return is_inside and all(goes_at_once(Action("key", text=way), snapshot, hands) for way in STEERING_KEYS)
+    if action.verb in KEYS_SENT_HERE:
+        element, origin = snapshot.get(action.target), getattr(hands, "point_origin", None)
+        place = place_of(action, element, origin) if action.start else place_across(action.points[0][0], element, origin)
+        return place is not None and all(goes_at_once(Action("key", text=key), snapshot, hands) for key in KEYS_SENT_HERE[action.verb])
     if strictness.is_strict():
         return False
     if snapshot.binding is None or snapshot.dialog or snapshot.scope or snapshot.context_menu:
@@ -57,6 +59,17 @@ def place_of(action: Action, element: Element | None, origin: list[float] | None
     is_on_it = place.is_grounded and ground.inside(element.frame, place.point)
 
     return place.point if is_on_it else None
+
+
+def place_across(x: float, element: Element | None, origin: list[float] | None) -> ground.Point | None:
+    """The point of the screen half way down a surface that a line names only the x of, None when it is beside it."""
+    if element is None or not ground.is_frame(element.frame):
+        return None
+
+    left, top, _, height = element.frame
+    place = (origin[0] if ground.is_frame(origin) else left) + x, top + height / 2
+
+    return place if ground.inside(element.frame, place) else None
 
 
 def _is_plain_key(action: Action, snapshot: Snapshot) -> bool:

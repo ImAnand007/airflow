@@ -38,7 +38,8 @@ POINT = re.compile(rf'^(?:(?P<verb>press|open|menu|wait)|draw\s+(?P<shape>{"|".j
                     r'\s+\#(?P<target>\d+)\s+(?P<x>\d+)\s+(?P<y>\d+)(?:\s+"(?P<label>(?:[^"\\]|\\.)*)")?$')
 
 # The places of an element that what moves by itself in it is taken to, in their order: `steer #3 350 729 512 400`.
-STEER = re.compile(r"^steer\s+#(?P<target>\d+)(?P<points>(?:[\s,;]+\d+[\s,]+\d+)+)\s*$")
+# And where what comes down in it is let go, each an x and some quarter turns: `place #3 452 1 610 0`.
+PAIRS = re.compile(r"^(?P<verb>steer|place)\s+#(?P<target>\d+)(?P<points>(?:[\s,;]+\d+[\s,]+\d+)+)\s*$")
 
 # A control by its kind and label instead of an id of the current screen (`press button "Save"`): it is
 # found when the line runs, so it may be on a screen that is not open yet (runtime/world/).
