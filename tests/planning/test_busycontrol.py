@@ -13,7 +13,10 @@ LETTERS = CONTROLS | {"C": ("button", KEY), "D": ("button", KEY)}
 
 
 class Keypad(ReplanSession):
-    """A page where a pressed control is shown disabled until `returns_at`, when it has one."""
+    """A page where a pressed control is shown disabled until `returns_at`, when it has one.
+
+    A control is named by the first word of its key, so that several can have one name.
+    """
 
     def __init__(self, controls: dict[str, tuple[str, list[float]]] = CONTROLS) -> None:
         reader = Reader()
@@ -26,7 +29,7 @@ class Keypad(ReplanSession):
     def _read_front(self, heard: object) -> Snapshot:
         now = self.reader.seconds
         texts = [f"working {now}"] if now < self.says_until else []
-        elements = [Element(index + 1, "AXButton", kind, label, handle=label, frame=frame,
+        elements = [Element(index + 1, "AXButton", kind, label.split()[0], handle=label, frame=frame,
                             enabled=label not in self.disabled or now >= self.returns_at.get(label, float("inf")))
                     for index, (label, (kind, frame)) in enumerate(self.controls.items())]
 
@@ -57,6 +60,26 @@ def test_a_used_key_does_not_hold_the_next_key_of_its_keypad() -> None:
 
     assert page.press("A", then="B")[0] == 0.0
     assert page.press("B")[0] == POLL
+
+
+@pytest.mark.parametrize("names", [("7", "8", "9", "0"), ("12A", "12B", "13A", "13B"), ("ñ", "ß", "я", "あ")])
+def test_digits_seats_and_letters_of_any_alphabet_are_keys(names: tuple[str, ...]) -> None:
+    page = Keypad({name: ("button", KEY) for name in names})
+
+    assert page.press(names[0], then=names[1])[0] == 0.0
+
+
+@pytest.mark.parametrize("names", [
+    ("Save", "Close", "Share", "Print", "Undo"), ("Apply", "Next", "Back", "Cancel"), ("OK", "No", "Yes", "Add"),
+    ("保存", "关闭", "分享", "打印"), ("Add 1", "Add 2", "Add 3", "Add 4"), ("+ 1", "+ 2", "+ 3", "+ 4"),
+    ("x 1", "x 2", "x 3", "x 4")])
+def test_buttons_of_one_size_that_work_for_a_moment_are_waited_for(names: tuple[str, ...]) -> None:
+    page = Keypad({name: ("button", WIDE_BUTTON) for name in names})
+    page.returns_at[names[0]] = 1.0
+
+    waited, seen = page.press(names[0], then=names[1])
+
+    assert waited == pytest.approx(1.0) and seen.elements[0].enabled
 
 
 @pytest.mark.parametrize(("controls", "then"), [(CONTROLS, "B"), (LETTERS, "Send"), (LETTERS, "Terms"), (LETTERS, None)])

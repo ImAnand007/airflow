@@ -9,6 +9,7 @@ from .snapshot import Element, Snapshot
 
 POLL_SECONDS = 0.25
 LEAST_OF_A_SET = 4       # a keypad or a row of letters, not the two or three buttons that answer a form
+LONGEST_KEY_NAME = 3     # a seat such as 12A
 Handles = tuple[object, ...]
 
 
@@ -67,10 +68,21 @@ def _is_one_more(busy: Element, snapshot: Snapshot, stayed_disabled: Handles) ->
 
 def _is_next_of_a_set(busy: Element, snapshot: Snapshot, next_one: object) -> bool:
     """Whether the next line presses another key of the same keypad, which takes it: this one is used, not busy."""
-    alike = [element for element in snapshot.elements if _is_alike(element, busy) and element.frame[2] == busy.frame[2]]
+    if next_one is None or not _is_named_as_a_key(busy):
+        return False
 
-    return len(alike) >= LEAST_OF_A_SET and any(
-        element.enabled and next_one is not None and element.handle == next_one for element in alike)
+    keys = [element for element in snapshot.elements
+            if _is_named_as_a_key(element) and _is_alike(element, busy) and element.frame[2] == busy.frame[2]]
+    names = {element.label.strip() for element in keys}
+
+    return len(names) >= LEAST_OF_A_SET and any(element.enabled and element.handle == next_one for element in keys)
+
+
+def _is_named_as_a_key(element: Element) -> bool:
+    """Whether a name is a letter, or a number with or without letters: a word says that a button does some work."""
+    name = element.label.strip()
+
+    return name.isalnum() and (len(name) == 1 or len(name) <= LONGEST_KEY_NAME and any(map(str.isdigit, name)))
 
 
 def _is_alike(one: Element, other: Element) -> bool:
