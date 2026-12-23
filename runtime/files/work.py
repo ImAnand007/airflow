@@ -38,10 +38,15 @@ def work(files: Files, verb: str, texts: tuple[str, ...], *, is_exact: bool = Fa
         return _rename(files, *texts, is_exact) if verb == words.RENAME else _WORK[verb](files, *texts)
     except PathRefused as refused:
         raise WorkRefused(str(refused)) from refused
-    except PermissionError as refused:
-        raise WorkRefused(words.TRASH_IS_CLOSED if is_in_a_trash(texts[0]) else words.NOT_ALLOWED) from refused
     except OSError as refused:
-        raise WorkRefused(words.FAILED.format(why=refused.strerror or refused)) from refused
+        raise WorkRefused(_reason(refused, texts[0])) from refused
+
+
+def _reason(refused: OSError, path: str) -> str:
+    if isinstance(refused, PermissionError):
+        return words.TRASH_IS_CLOSED if is_in_a_trash(path) else words.NOT_ALLOWED
+
+    return words.FAILED.format(why=refused.strerror or refused)
 
 
 def _rename(files: Files, path: str, name: str, is_exact: bool) -> Done:
@@ -83,7 +88,14 @@ def _copy(files: Files, path: str, destination: str) -> Done:
         raise WorkRefused(words.ITSELF.format(path=source.shown))
 
     _check_is_free(files, target)
-    files.copy(source.path, target.path)
+    try:
+        files.copy(source.path, target.path)
+    except OSError as refused:
+        if files.kind_of(target.path) is None:
+            raise
+
+        raise WorkRefused(_reason(refused, path) + words.CUT_SHORT.format(path=target.shown)) from refused
+
     if files.kind_of(target.path) is None:
         raise WorkRefused(words.NOT_DONE)
 

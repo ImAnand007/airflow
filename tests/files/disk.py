@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import errno
 import os
 from pathlib import Path
 
@@ -60,6 +61,15 @@ class DeafDisk(FakeTrash):
     def trash(self, path: str) -> str:
         """Do nothing."""
         return path
+
+
+class FullDisk(FakeTrash):
+    """A disk with no room left, that stops in the middle of a copy."""
+
+    def copy(self, path: str, destination: str) -> None:
+        """Write a part and refuse the rest as the system does."""
+        Path(destination).write_text("a")
+        raise OSError(errno.ENOSPC, os.strerror(errno.ENOSPC))
 
 
 class ClosedDisk(FakeTrash):

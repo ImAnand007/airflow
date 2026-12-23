@@ -32,3 +32,4 @@ NOT_ALLOWED = ("macOS did not let Airflow do that: the file or folder is locked 
 TRASH_IS_CLOSED = ("macOS did not let Airflow take it out of the Trash: the person takes it out by hand, or allows Airflow in "
                    "System Settings, Privacy & Security, Full Disk Access")
 FAILED = "the system refused: {why}"
+CUT_SHORT = "; {path} is there now and is not whole: put it in the trash before anything else is done with it"

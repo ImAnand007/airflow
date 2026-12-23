@@ -10,7 +10,7 @@ from runtime.actions import parse_line
 from runtime.files import words
 from runtime.files.places import NOT_THEIRS, NOT_WHOLE, OUTSIDE
 from runtime.files.work import Done, WorkRefused, work
-from tests.files.disk import ClosedDisk, DeafDisk, FakeTrash
+from tests.files.disk import ClosedDisk, DeafDisk, FakeTrash, FullDisk
 
 
 def did(disk: FakeTrash, line: str) -> Done:
@@ -269,3 +269,9 @@ def test_what_the_disk_does_not_show_is_not_said_to_be_done(home: Path, line: st
 
 def test_a_folder_that_is_closed_to_airflow_says_who_can_open_it(home: Path) -> None:
     assert refusal(ClosedDisk(home), 'rename "~/Downloads/scan.pdf" "Invoice"') == words.NOT_ALLOWED
+
+
+def test_a_copy_that_was_cut_short_tells_of_the_part_it_left(home: Path) -> None:
+    told = refusal(FullDisk(home), 'copy_file "~/Downloads/scan.pdf" "~/Documents"')
+
+    assert "No space left" in told and "~/Documents/scan.pdf is there now and is not whole" in told
