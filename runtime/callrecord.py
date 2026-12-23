@@ -1,9 +1,11 @@
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from .actiontiming import is_effective_action
+from .files.words import CHANGING_VERBS
 from .intelligence.catalog import FAST, THINKING
 from .intelligence.pricing import charge, is_cost_unknown
 from .progress.messages import CHANGES_SCREEN
@@ -17,6 +19,7 @@ if TYPE_CHECKING:
     from .snapshot import Element
 
 TIER_NAMES = frozenset({FAST, THINKING})
+CHANGES_SOMETHING = CHANGES_SCREEN | CHANGING_VERBS
 OMITTED_PICTURE = "omitted"
 
 
@@ -84,6 +87,13 @@ def count_cloud_call(report: Report, call: Call) -> None:
     report.brain_calls[-1].update(charge_usd=charged, is_cost_unknown=is_cost_unknown(call))
 
 
+def count_earlier_calls(report: Report, calls: Iterable[Call]) -> None:
+    """Add what a turn was charged for before the call that answered it, such as a reply that was cut and sent again."""
+    for call in calls:
+        report.brain_calls.append(call_record(call))
+        count_cloud_call(report, call)
+
+
 @dataclass(frozen=True)
 class Ran:
     action: Action
@@ -101,7 +111,7 @@ def record_action(report: Report, ran: Ran) -> None:
                            "fallback": result.fallback, "risk": result.risk, "ms": result.ms,
                            "label": result.label, "app": result.app, "drafted": ran.is_drafted,
                            "t": round(started_at_ms, 1)})
-    if result.status == DONE and ran.action.verb in CHANGES_SCREEN:
+    if result.status == DONE and ran.action.verb in CHANGES_SOMETHING:
         report.goes_on_after_its_answer()
     if report.ms_to_first_action is None and is_effective_action(result.status, ran.action.verb):
         report.ms_to_first_action = round(started_at_ms, 1)

@@ -176,6 +176,7 @@ class Course:
     def _report(self, line: Action, outcome: Outcome) -> None:
         for step in outcome.steps:
             self.report.actions.append(self._entry(step.action, Result(DONE, step.action.line(), app=step.app_name)))
+            self.report.goes_on_after_its_answer()
         if not outcome.result.ok:
             self.report.actions.append(self._entry(line, outcome.result))
             self.history.append(f"{line.line()}   -> {outcome.result.status}: {outcome.result.detail}")

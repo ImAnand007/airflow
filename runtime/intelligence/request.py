@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import inspect
 from collections.abc import Iterator
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
 from ..actions import Action
@@ -10,10 +10,11 @@ from ..snapshot import Snapshot
 from ..metrics import Event
 from ..planner import BrainError, Call
 from ..providers.base import Brain
-from .pricing import charge
+from .pricing import charge, is_cost_unknown
 
 if TYPE_CHECKING:
     from ..conversation import Conversation
+    from ..revision import Ticket
 
 
 @dataclass(frozen=True)
@@ -47,6 +48,17 @@ class Request:
                 continue
             raise BrainError("The selected subscription does not accept this request")
         return optional
+
+
+@dataclass
+class Turn:
+    ticket: Ticket | None
+    charged: list[Call] = field(default_factory=list)       # what was sent for it before the call that answers it
+
+    def ended(self, call: Call) -> None:
+        """Keep a call that may have been charged for, whether or not its reply was of use."""
+        if charge(call) is not None or is_cost_unknown(call):
+            self.charged.append(call)
 
 
 def takes_picture(brain: Brain) -> bool:

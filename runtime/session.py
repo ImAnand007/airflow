@@ -28,7 +28,6 @@ from .judging.progress import JudgingProgress
 from .mishaps import Mishaps, attempt
 from .moving.limits import PlaceLimits
 from .moving.pace import Pace
-from .notebook import PageReads
 from .picturebudget import PictureBudget
 from .picturescreen import PictureScreen
 from .planner import ChatBrain
@@ -131,7 +130,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession, Resu
         t0 = t_start if t0 is None else t0
         request, history = AnswerRequest(transcript, lang), list(history or [])
         previous = None                    # what the last action run here did on what it touched
-        reads, takes_notes = PageReads(), plandispatch.accepts_parameter(self.brain, "notes")
+        (reads, brief), takes_notes = self._begin_notes(transcript), plandispatch.accepts_parameter(self.brain, "notes")
         app_notes = load_app_notes() if takes_notes and not is_dry_run else []
         pending_plan = first_plan
         ticket = self.revision.ticket() if self.revision is not None else None
@@ -167,7 +166,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession, Resu
             Completion(progress, EvidenceRequest(rep, snap, picture), automatic, early))
         ends, rounds, reply = TaskEnds(declare_done, watch), 0, None
         replan_wait = replanwait.ReplanWait(self.settle_s, _waits() if cloud else {}, clock=self.monotonic)
-        conversation, brief = self._conversation(cloud), briefing.Briefing(transcript)
+        conversation = self._conversation(cloud)
         turns, wants_early = TurnWaits.for_request(transcript, lang), False
         is_over = lambda: self.ex.stop.is_set() or self._was_superseded(ticket)
         may_run = lambda action: action.verb not in forbid or (permit is not None and permit(action))
@@ -186,7 +185,8 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession, Resu
             while not (rep.finished or rep.stopped) and (rounds < budget.rounds or (progress and progress.awaiting_effect)):
                 rounds += 1
                 acted, round_wait = False, replanwait.RoundState(clock=self.monotonic)
-                if self._stop_if_requested(rep):
+                if is_over():
+                    rep.stopped = True
                     break
                 elapsed = time.perf_counter() - t_start
                 if budget.is_spent(elapsed, rep.cost_usd):
@@ -587,7 +587,8 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession, Resu
                 self._settle_seconds.append(replan_wait.finish_round(
                     self.reader, round_wait, cloud=cloud, stopped=self.ex.stop.is_set, read_window=self._window_only))
         except Exception as error:  # noqa: BLE001 - a fault costs this part of the request, never the app
-            if not self._stop_if_requested(rep):
+            rep.stopped = rep.stopped or self.ex.stop.is_set() or self._was_superseded(ticket)
+            if not rep.stopped:
                 self._record_fault(rep, error, mishaps, budget)
             if self.brain.last is not last_call:
                 self._account(rep)
@@ -665,6 +666,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession, Resu
         c = self.brain.last
         if c is None or (rep.brain_calls and rep.brain_calls[-1].get("_id") == id(c)):
             return
+        callrecord.count_earlier_calls(rep, getattr(self.brain, "earlier", ()))
         callrecord.record_call(rep, c)
         if getattr(self.brain, "cloud", False):
             callrecord.count_cloud_call(rep, c)

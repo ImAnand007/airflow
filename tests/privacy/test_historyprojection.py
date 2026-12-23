@@ -5,6 +5,8 @@ from dataclasses import replace
 import pytest
 
 from runtime import historyprivacy, longtask, puthere
+from runtime.goingon import BROKE_OFF
+from runtime.mishaps import REPLY_CUT
 from runtime.progress.effectmark import NO_EFFECT_MARK
 from runtime.progress.tracker import NO_EFFECT
 from runtime.snapshot import Element
@@ -55,6 +57,13 @@ def test_the_corrective_line_passes_the_projection_in_controls_mode() -> None:
     projection = historyprivacy.PlannerHistory(entries, controls=True)
 
     assert projection.view() == ["press #1", puthere.CORRECTIVE]
+
+
+@pytest.mark.parametrize("note", [BROKE_OFF, REPLY_CUT])
+def test_a_planner_of_controls_is_told_that_this_mac_failed(note: str) -> None:
+    projection = historyprivacy.PlannerHistory(["press #1", note], controls=True)
+
+    assert projection.view() == ["press #1", note]
 
 
 def test_a_control_is_named_in_the_history_unless_it_is_secure() -> None:

@@ -217,3 +217,48 @@ def test_a_request_starts_again_only_once() -> None:
     report = session.handle("open the board", "en")
 
     assert report.error == BROKE and session.brain.turns == []
+
+
+def test_what_was_written_down_and_read_before_a_fault_is_told_after_it() -> None:
+    session = KeptSession("read", f'remember "store A asks for 40 euros"\n{PRESS}', "done")
+    session._read = lambda is_cloud: ("Page text", ["Store A", "Delivery on Monday"])
+    fails_at(session, "_observe", 3)
+
+    report = session.handle("open both stores and buy at the cheaper one", "en", max_rounds=TASK)
+
+    notes = "\n".join(session.brain.turns[2]["notes"])
+    assert "store A asks for 40 euros" in notes and "Delivery on Monday" in notes
+    assert report.finished
+
+
+def test_a_request_knows_nothing_of_what_the_one_before_wrote_down() -> None:
+    session = KeptSession(f'remember "store A asks for 40 euros"\n{PRESS}', "done", "done")
+    fails_at(session, "_observe", 2)
+
+    session.handle("open both stores", "en", max_rounds=TASK)
+    session.handle("open the board", "en", max_rounds=TASK)
+
+    assert "40 euros" not in "\n".join(session.brain.turns[2]["notes"])
+
+
+def test_a_task_that_waits_for_somebody_else_is_still_allowed_to_after_a_fault() -> None:
+    session = KeptSession(f"long\n{PRESS}", "done")
+    before, budgets = session._budget, []
+    session._budget = lambda rounds: budgets.append(before(rounds)) or budgets[-1]
+    fails_at(session, "_observe", 2)
+
+    session.handle("play a game against the other side", "en", max_rounds=TASK)
+
+    assert [budget.long for budget in budgets] == [True, True]
+    assert budgets[1].rounds >= budgets[0].rounds and budgets[1].limits == budgets[0].limits
+
+
+def test_what_ran_right_before_a_fault_is_given_time_to_show() -> None:
+    session = KeptSession(PRESS, "done")
+    session.settle_s, waited = 0.3, []
+    session.reader.pump = lambda seconds: waited.append((seconds, len(session.brain.turns)))
+    fails_at(session, "_keep_step", 1)
+
+    session.handle("open the board", "en", max_rounds=TASK)
+
+    assert (0.3, 1) in waited

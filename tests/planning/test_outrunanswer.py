@@ -80,3 +80,11 @@ def test_a_long_task_is_closed_with_words_of_its_end_and_not_of_one_of_its_parts
                     "book tables A and B", turns=AutomaticTurns(6))
 
     assert report.finished and report.answer == "Booked tables A and B."
+
+
+@pytest.mark.parametrize(("transcript", "language"), [("make the folders A and B", "en"), ("creá las carpetas A y B", "es")])
+def test_a_long_task_on_files_is_closed_with_words_of_its_end_too(transcript: str, language: str) -> None:
+    report = handle(['make_folder "~/A"\nanswer "A is there."', 'make_folder "~/B"\ndone', 'answer "A and B are there."'],
+                    transcript, turns=AutomaticTurns(6), language=language)
+
+    assert report.finished and report.answer == "A and B are there."

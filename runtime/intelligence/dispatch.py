@@ -21,7 +21,7 @@ from .feedback import verified_outcome
 from .interruptible import InterruptibleReply, left_call
 from .policy import Policy, account_for
 from .pricing import settled
-from .request import Request, event_for
+from .request import Request, Turn, event_for
 from .routing import Routing, is_lengthened
 
 if TYPE_CHECKING:
@@ -50,10 +50,10 @@ class Dispatch:
     tier: str | None = None      # the session sets it for a task; a command leaves it unset
 
     def __init__(self, primary: Brain, controls: Controls):
-        self.primary = primary
-        self.controls = controls
+        self.primary, self.controls = primary, controls
         self.sees_content = primary.sees_content
         self.last = Call()
+        self.earlier: tuple[Call, ...] = ()      # what the same turn was charged for before the last call
         self.vault: Vault | None = None
         self.origin: Snapshot | None = None
         self.resend_pauses = RESEND_PAUSES_IN_SECONDS
@@ -72,13 +72,12 @@ class Dispatch:
 
     def _run(self, request: Request) -> Iterator[Action]:
         revision = self.controls.revision
-        ticket = revision.ticket() if revision else None
+        turn = Turn(revision.ticket() if revision else None)
         yielded = needs_backup = False
-        pauses = iter(self.resend_pauses)
-        unreadable = 0
+        pauses, unreadable = iter(self.resend_pauses), 0
         while not needs_backup:
             try:
-                for action in self._watch_guard.plan(request, partial(self._attempt, self.primary, ticket=ticket),
+                for action in self._watch_guard.plan(request, partial(self._attempt, self.primary, turn=turn),
                                                      has_a_choice=not self.controls.policy.model):
                     yielded = True
                     yield action
@@ -92,14 +91,14 @@ class Dispatch:
                     raise
 
             self._pause(pause or 0.0)
-            if not self.controls.current() or (ticket and not revision.is_current(ticket)):
+            if not self.controls.current() or (turn.ticket and not revision.is_current(turn.ticket)):
                 raise BrainError("The request changed")
             request = replace(request, conversation=self._fresh_conversation(request))
 
         backup = self.controls.backup()
         if not self.sees_content and backup.sees_content:
             raise BrainError("The backup would receive additional window content")
-        yield from self._attempt(backup, self._for_backup(request, backup), ticket)
+        yield from self._attempt(backup, self._for_backup(request, backup), turn)
 
     def _pause(self, seconds: float) -> None:
         """Wait before a request is sent again, for as long as the person still wants it."""
@@ -160,7 +159,8 @@ class Dispatch:
         """The tier travels with the request; the shared attribute is only the default."""
         return self.tier if tier is None else tier
 
-    def _attempt(self, provider: Brain, request: Request, ticket: Ticket | None) -> Iterator[Action]:
+    def _attempt(self, provider: Brain, request: Request, turn: Turn) -> Iterator[Action]:
+        ticket = turn.ticket
         self._check_current(ticket)
         # Drafts can overlap. Each stream owns its own Call and vault reference.
         brain = copy(provider)
@@ -185,11 +185,10 @@ class Dispatch:
         self.controls.measurement.sent()
         sent_at = time.perf_counter()
         pending: list[Action] = []
-        outcome = "interrupted"
-        is_uncharged = False
+        outcome, is_uncharged = "interrupted", False
         try:
             for action in stream:
-                self.last = brain.last
+                self.last, self.earlier = brain.last, tuple(turn.charged)
                 if month or action.verb == "done" or pending:
                     pending.append(action)
                 else:
@@ -205,9 +204,12 @@ class Dispatch:
             raise
         finally:
             stream.close()
-            self.last = left_call(brain.last, sent_at) if stream.is_abandoned else brain.last
+            ended = left_call(brain.last, sent_at) if stream.is_abandoned else brain.last
+            self.last, self.earlier = ended, tuple(turn.charged)
             # A chat planner notes a request before it sends it, and sends none once it was left.
             is_uncharged |= stream.is_abandoned and isinstance(brain, ChatBrain) and not self.last.unsettled
+            if not is_uncharged:
+                turn.ended(self.last)
             event = event_for(self.last, outcome, request.picture is not None)
             self.controls.measurement.model(event)
             cost = event.cost_usd or 0.0 if is_uncharged else settled(self.last)

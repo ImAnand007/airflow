@@ -4,6 +4,7 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 
 from ..actions import Action, parse_line
+from ..failuretrace import record
 from ..longtask import signature
 from ..result import FAILED, REFUSED, STOPPED, Result
 from ..snapshot import Snapshot
@@ -12,6 +13,8 @@ from .fields import fill, split_state
 from .limits import MAX_LINE_CHARACTERS
 from .parameters import as_effect
 from .schema import App, Performed, Skill, World
+
+BROKE = "this Mac failed while it did this, so part of it may have happened: look before doing it again"
 
 
 class Halted(Exception):
@@ -154,6 +157,16 @@ def _control(described: str) -> Action:
 
 def _is_same_control(one: Action, other: Action) -> bool:
     return (one.kind, one.label) == (other.kind, other.label)
+
+
+def halted_by(error: Exception) -> Halted:
+    """Why a program ended: what halted it, or a fault of this Mac, which is written down."""
+    if isinstance(error, Halted):
+        return error
+
+    record("learned", error)
+
+    return Halted(BROKE)
 
 
 def require_success(result: Result) -> None:

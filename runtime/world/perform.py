@@ -12,7 +12,7 @@ from ..snapshot import Element, Snapshot
 from . import limits
 from .controls import holds, is_flip, is_shown, resolve, turns_off
 from .ports import Area, Runner
-from .program import Expected, Halted, Program, is_foreseen, program_of, require_success
+from .program import Expected, Halted, Program, halted_by, is_foreseen, program_of, require_success
 from .reasons import ALREADY_ON, ANOTHER_APP, find_obstacle
 from .schema import App, Outcome, Performed, World
 from .seek import Search, may_be_out_of_view
@@ -51,7 +51,8 @@ class Performer:
         try:
             is_verified = attempt.carry_out(program_of(action, world))
             result = replace(attempt.result, effect=Effect.VERIFIED if is_verified else None)
-        except Halted as halted:
+        except Exception as error:  # noqa: BLE001 - what ran before it has to be told, or it would be done again
+            halted = halted_by(error)
             is_at_fault = halted.is_at_fault
             account = attempt.program.account(halted.reason, len(attempt.steps))
             result = Result(halted.status, "", account, risk=halted.risk)

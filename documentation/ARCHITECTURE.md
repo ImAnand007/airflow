@@ -751,8 +751,10 @@ A fault costs the smallest part it can, is written down and the task goes on:
 - A turn (`runtime/goingon.py`): the request goes on once, on a fresh read, with all that was done and told in its history. A
   line whose fault came right after it ran is told as done with nothing seen of it. Both parts are one report, closed and
   written once: what was done, the answer that was told and what was spent stay, so the end is checked against all of it and
-  the cost and time limits go on from where they were. Only the turns are counted anew. A second fault ends it with a sentence
-  for the person, and a fault after its end changes nothing.
+  the cost and time limits go on from where they were, as do the waits that a task for somebody else was allowed. What was read
+  or written down for later (`remember "..."`) is told again. What ran last is given the time of one wait to show before that
+  read, so the planner does not send it twice. Only the turns are counted anew. A second fault ends it with a sentence for the
+  person, and a fault after its end changes nothing.
 - A command (`runtime/lastword.py`): it is let go of, the person is told and the next one runs. One that was stopped is let go
   of with nothing told.
 
