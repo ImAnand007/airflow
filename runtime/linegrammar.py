@@ -4,6 +4,7 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 
 from .actionpatterns import DRAW_SHAPES
+from .actionwords import COLORS
 from .actions import DIRECTIONS, NEW_TAB_WORD, SELECT_WORDS, TAB_WORDS, WINDOW_WORDS
 from .host.events import MEDIA, MODS
 from .layout import KEYCODES
@@ -51,6 +52,7 @@ ARGUMENTS: Mapping[str, tuple[str, ...]] = {
     "wait": ("", "text", "seconds", "target point", '("words" | "gone" | "enabled") (" " text)+'),
     **dict.fromkeys(("steer", "place"), ("target point+",)),
     "aim": ("target point point",),
+    "hit": (f'target point (point point)? (" " {_one_of(COLORS)})? (" times " [1-9] [0-9]?)?',),
     **dict.fromkeys(("back", "forward", "read", "look", "long", "done", "erase", "copy_page"), ("",)),
 }
 PARTS = (

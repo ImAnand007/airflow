@@ -14,6 +14,7 @@ CLICKS = frozenset({"press", "open"})
 STEERING_KEYS = ("up", "down", "left", "right")
 KEYS_SENT_HERE = {"steer": STEERING_KEYS, "place": (*STEERING_KEYS, "space"),      # what this Mac moves with bare keys
                   "aim": ("left", "right")}
+SENT_HERE = frozenset((*KEYS_SENT_HERE, "hit"))              # what is decided on this Mac from moment to moment
 PLAIN_MODIFIERS = frozenset({"shift"})
 
 
@@ -38,6 +39,8 @@ def goes_at_once(action: Action, snapshot: Snapshot, hands: Hands) -> bool:
         element, origin = snapshot.get(action.target), getattr(hands, "point_origin", None)
         place = place_of(action, element, origin) if action.start else place_across(action.points[0][0], element, origin)
         return place is not None and all(goes_at_once(Action("key", text=key), snapshot, hands) for key in KEYS_SENT_HERE[action.verb])
+    if action.verb == "hit":
+        return _may_hit(action, snapshot, hands)
     if strictness.is_strict():
         return False
     if snapshot.binding is None or snapshot.dialog or snapshot.scope or snapshot.context_menu:
@@ -49,6 +52,23 @@ def goes_at_once(action: Action, snapshot: Snapshot, hands: Hands) -> bool:
     review = getattr(hands, "review", None)
 
     return is_free and (review is None or review.allows(action, snapshot))
+
+
+def _may_hit(action: Action, snapshot: Snapshot, hands: Hands) -> bool:
+    """Whether what shows up in a surface may be clicked with nothing read before each click.
+
+    A control of the page may well be what shows up; one with a risk is left out by the line itself.
+    """
+    element = snapshot.get(action.target)
+    if element is None or element.kind != SURFACE_KIND or getattr(hands, "confirmer", None) != "direct":
+        return False
+    if strictness.is_strict() or snapshot.binding is None or snapshot.dialog or snapshot.scope or snapshot.context_menu:
+        return False
+
+    review, click = getattr(hands, "review", None), Action("press", target=action.target, start=action.start)
+    is_free = classify(click, snapshot) is None and not command_target.is_target_behind(hands.reader)
+
+    return is_free and (review is None or review.allows(click, snapshot))
 
 
 def place_of(action: Action, element: Element | None, origin: list[float] | None) -> ground.Point | None:

@@ -212,6 +212,7 @@ fast:
     steer: "Llevándolo con las flechas"
     place: "Poniéndolo en su lugar con las flechas"
     aim: "Apuntando con las flechas"
+    hit: "Haciendo clic a medida que aparecen"
     remember: "Anotándolo para después"
   # Lo que la acción de guardar le dice a la persona cuando no puede guardar el documento
   # (runtime/savepanel.py).
@@ -1117,6 +1118,27 @@ awaited:
   # palabras de una espera ("abre", "abrió", "abrir"; runtime/wordwait/words.py).
   endings: [s, es, n, a, e, o, as, os, an, en, ar, er, ir, ió, ado, ada, ados, adas, ido, ida, idos, idas, ando, iendo,
             aron, ieron]
+
+# Un pedido de hacer clic más rápido de lo que responde un modelo (runtime/reacting/): "clickeá los blancos a medida que
+# aparezcan", "cuando se ponga verde, hacé clic". `coming` y `things` cuentan junto a una palabra de `clicks`, y también un
+# color y un cambio después de una condición.
+reacting:
+  clicks: [clic, click, clics, clicks, clickeá, clickear, clickea, clickealos, clickearlos, cliqueá, cliquear, cliquea,
+           cliquealos, tocá, tocar, toca, tocalos, tocarlos, tócalos, tocalo, tócalo, apretá, apretar, aprieta, apretalos,
+           apretalo, presioná, presionar, presiona, pulsá, pulsar, pulsa, dale, dales, pegale, pegales, dispará, disparar,
+           dispara, disparales, atrapá, atrapar, atrapa, reventá, reventar, revienta]
+  coming: ["a medida que aparezcan", "a medida que aparecen", "a medida que salgan", "a medida que salen",
+           "a medida que vayan", "a medida que van", "cuando aparezcan", "cuando salgan", "apenas aparezcan",
+           "apenas salgan", "en cuanto aparezcan", "en cuanto salgan", "ni bien aparezcan", "ni bien salgan",
+           "según aparezcan", "según aparecen", "que aparezcan", "que aparecen", "que vayan apareciendo",
+           "que van apareciendo", "que vayan saliendo", "que van saliendo", "cada vez que aparezca", "cada vez que aparece",
+           "cada vez que salga", "cada vez que sale"]
+  things: [blancos, objetivos, dianas]
+  turns: [ponga, pongan, pone, vuelva, vuelve, cambie, cambia, pase, pasa, esté, sea, quede]
+  colors: [rojo, roja, naranja, amarillo, amarilla, verde, azul, celeste, violeta, morado, morada, lila, rosa, blanco,
+           blanca, gris, negro, negra, color]
+  reactions: ["tiempo de reacción", "tiempos de reacción", "velocidad de reacción", "prueba de reacción", "test de reacción",
+              reflejos]
 
 # Un pedido que solo pide esperar ("esperá hasta que termine la descarga"), que queda hecho sin ninguna acción cuando
 # termina la espera (runtime/progress/waiting.py). Tiene que estar hecho solo de estas palabras y en este orden: lo

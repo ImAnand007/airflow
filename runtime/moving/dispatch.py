@@ -7,7 +7,7 @@ from .. import keys
 from ..actions import Action
 from ..result import DONE, FAILED, STALE, STOPPED, TIMED, Result
 from ..snapshot import Snapshot
-from .rules import KEYS_SENT_HERE, place_of
+from .rules import SENT_HERE, place_of
 
 WINDOW_CHANGED = "the window changed since the picture was taken"
 
@@ -44,7 +44,7 @@ def send(host: Host, action: Action, snapshot: Snapshot, moment: Moment) -> Resu
         return Result(STALE, line, moment.unmet) if moment.unmet else Result(STOPPED, line)
 
     with host.focus_acting():
-        if action.verb in KEYS_SENT_HERE:
+        if action.verb in SENT_HERE:
             return moment.steer(host, action, snapshot)
 
         return _send_key(host, action) if action.verb == "key" else _send_click(host, action, snapshot)
