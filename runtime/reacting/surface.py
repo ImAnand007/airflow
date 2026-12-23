@@ -35,5 +35,6 @@ class ReactingSurface(AimingSurface):
             return super()._run_here(host, course)
 
         self._is_series = True                 # a click or another of these may come right under it
+        self._read = None                      # it goes on for up to a minute, so the next turn reads the page again
 
         return line.run(self._reacting, host, course)
