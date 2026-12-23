@@ -59,6 +59,7 @@ stuck-task recovery only (`runtime/intelligence/`).
 | `runtime/` | Core agent: live loop, rules, accessibility tree, executor, safety, memory, planner, permissions, vision, capture gating and overlay bridge | Main package. Platform protocols and the macOS adapter are in `runtime/host/`; macOS imports left outside it are listed under Platform boundary. |
 | `runtime/frames/` | The picture a turn carries: change gate, encoder, policy and frame cache | `tools/checks/frames.py` prints its offline timings; `runtime/realtime/pictures.py` uses it. |
 | `runtime/closer/` | The part of a picture that the planner asked to see larger | Cut from the same checked capture. |
+| `runtime/files/` | Work on the person's files by path: names, folders, copies, the trash and what is in a folder | Through the host's `Files` capability; nothing is replaced or erased. |
 | `runtime/judge/` | Typed questions to a fast model, the native Messages client and the deterministic local judge | Q&A in `data/prompts/judge.yaml`; a model that rejects a picture is asked without one. |
 | `runtime/judging/` | The session's one judge desk: completion and early completion, with the thresholds of `data/fast.yaml: judge` | Advisory; it never classifies risk. |
 | `runtime/providers/` | The vendors of `data/providers.yaml`: registry, `vendor:model` spec, discovery, the generic chat brain and the native Anthropic Messages brain | Request quirks are data; a vendor is one entry in the YAML. |
@@ -526,6 +527,18 @@ README carries the measured table and its conditions.
   words (`activity_like`) and routes it as a task with an automatic turn allowance
   (`runtime/live.py`, `runtime/longtask.py: AutomaticTurns`); without a planner it says what the
   activity needs (`activity_message`).
+- `runtime/files/` works on files by path, with no window: `rename "path" "new name"`, `move_file "path" "folder"`,
+  `copy_file "path" "folder"`, `make_folder "path"`, `trash "path"` and `list_folder "path"`. `places.py` takes only whole
+  paths inside the person's folder, after its links are followed, and never a hidden one or what the system and the apps
+  keep in `~/Library` (iCloud Drive and other cloud folders are the person's). `work.py` does each line through
+  `runtime/host/files.py: Files`, never over something that is there and never erasing it, and then reads the disk: a line whose
+  result is not there fails. What it says goes whole into the history (`runtime/resultline.py`): the path it has now and
+  the lines that undo it. A path has no wildcard, and a new name with no extension keeps the one of the file. A list ends
+  its reply and comes as a note of the next turn, as the text of a page does (`listing.py`). The lines do not ask about the window in
+  front nor wait for it (`running.py`); `trash` is classified as a deletion (`runtime/safety.py`). They are not learned as
+  skills nor replayed. The planner is told of them only when the app that shows files is in front (`data/fast.yaml:
+  file_browser_bundles`), the request says a word for files (`file_words` of the language packs) or the task already used one
+  (`telling.py`). The folder a window shows is known by the files in it when its title names it (`runtime/openfile.py`).
 - `runtime/routines/` handles "save this as <name>" and "run <name>" by voice: `voice.py` reads the
   phrases from the language pack, records the task that just finished, and replays a saved routine
   step by step against a fresh screen. It ships off (`data/fast.yaml: routines.voice`,
@@ -912,8 +925,8 @@ element (`runtime/closer/`). The next picture has that part under the window, cu
 checks, up to four times larger and never wider than the picture; it is sent once, and not at all when the window is
 another one or the part shows no more when it is larger (`region.py`, `piece.py`). Its red numbers count the points of the window, so a
 place read there is acted on as any other. A place given by where it is on the image instead, below the window, is taken as
-the one it shows (`points.py`). The planner is told of the line only on a turn whose picture is of a drawn surface or of
-a window with almost no names, never in an open-ended activity nor while the window moves by itself (`telling.py`).
+the one it shows (`points.py`). The planner is told of the line only on the turn after a click on a point that changed
+nothing, never in an open-ended activity nor while the window moves by itself (`telling.py`).
 
 A window may move by itself: a video, a live map, a simulation, a game (`runtime/moving/`). While the planner
 answers and nothing is done in the window, its small views are compared (`drift.py`): what goes on changing
