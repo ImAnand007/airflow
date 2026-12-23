@@ -158,7 +158,7 @@ def user_message(lang: str, transcript: str, snap: Snapshot | None, history: lis
         parts.append(to_aim)
     if look_closer := closer.hint(notes, history) if cloud and not is_activity else "":
         parts.append(look_closer)
-    if by_path := files.hint(snap, transcript, lang, history) if cloud else "":
+    if by_path := files.hint(snap, transcript, lang, history, is_private=private) if cloud else "":
         parts.append(by_path)
     if cell_box := cellbox.hint(snap, keys.decimal_separator(),
                                 has_just_chosen=effectmark.has_just_chosen(history)):

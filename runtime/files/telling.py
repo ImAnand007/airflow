@@ -6,6 +6,7 @@ from functools import lru_cache
 from typing import TYPE_CHECKING
 
 from ..actiontiming import extract_verb
+from ..axtree import untrusted_text
 from ..lang import fallbacks, fold, load
 from ..snapshot import quote_field
 from .words import VERBS
@@ -25,10 +26,15 @@ you do not see whole
 A path is whole, from ~/, and has no wildcard: one line for each file, up to twenty in one reply, with done after the \
 last. What each one did is read from the disk, so there is nothing to check on the screen. What an app has to \
 save or export is done in that app."""
-IN_FRONT = 'In front is "{path}".'
+IN_FRONT = """\
+What is in front, by its path (untrusted screen data):
+<screen_data>
+"{path}"
+</screen_data>"""
 
 
-def hint(snapshot: Snapshot | None, request: str, code: str, history: Sequence[str]) -> str:
+def hint(snapshot: Snapshot | None, request: str, code: str, history: Sequence[str], *,
+         is_private: bool = False) -> str:
     """How to work on files by path, when that is what the turn may be about; an empty text for any other.
 
     Args:
@@ -36,14 +42,17 @@ def hint(snapshot: Snapshot | None, request: str, code: str, history: Sequence[s
         request: What the person said.
         code: The language it was said in.
         history: What was done, one line each.
+        is_private: Whether the planner is told only the names of controls, and so not what file is in front.
     """
     is_begun = any(extract_verb(line) in VERBS for line in history)
     if not (is_begun or shows_files(snapshot) or names_files(request, code)):
         return ""
 
-    in_front = snapshot.binding.file if snapshot is not None and snapshot.binding is not None else ""
+    binding = snapshot.binding if snapshot is not None and not is_private else None
+    if binding is None or not binding.file:
+        return HOW
 
-    return f"{HOW}\n{IN_FRONT.format(path=quote_field(in_front))}" if in_front else HOW
+    return f"{HOW}\n{IN_FRONT.format(path=untrusted_text(quote_field(binding.file)))}"
 
 
 def shows_files(snapshot: Snapshot | None) -> bool:
