@@ -74,6 +74,11 @@ def revive_point_line(line: PointLine) -> Action | None:
     return replace(line.action, target=after.id)
 
 
+def keep_point_line(line: PointLine, last: Action | None) -> Action | None:
+    """A point line on a fresh read when its place looks the same, or the step before it is what redrew it."""
+    return revive_point_line(line) or (follow_own_step(line, last) if last is not None else None)
+
+
 def _compared(pictures: PictureRequest, fresh: Snapshot) -> Picture | None:
     pictures.budget.allow_local()
 

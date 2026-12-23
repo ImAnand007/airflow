@@ -7,6 +7,7 @@ from .risklabels import writes_a_document
 from .snapshot import Snapshot
 
 POINT_VERBS = frozenset({"press", "open", "menu", "drag"})
+CLICK_VERBS = frozenset({"press", "hit"})
 TEXT_VERBS = frozenset({"type", "paste"})
 STEADY_KEYS = frozenset({"escape", "enter", "tab", "delete"})     # the others may scroll the place of a point away
 LINE_KEYS = frozenset({"enter", "delete"})
@@ -14,7 +15,7 @@ LINE_KEYS = frozenset({"enter", "delete"})
 
 def are_clicks_on_points(*steps: Action | None) -> bool:
     """Whether every step is a click on a point of a picture."""
-    return all(step is not None and step.verb == "press" and step.start is not None for step in steps)
+    return all(step is not None and step.verb in CLICK_VERBS and step.start is not None for step in steps)
 
 
 def can_redraw_place(last: Action | None, action: Action) -> bool:

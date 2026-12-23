@@ -186,6 +186,12 @@ def test_a_kept_click_takes_the_number_the_window_has_now() -> None:
     assert kept is not None and kept.line() == "press #4 300 200"
 
 
+def test_a_click_follows_the_one_that_waited_for_a_color_there() -> None:
+    line = planned_line(page(SQUARE), page(SQUARE))
+
+    assert follow_own_step(line, parse_line("hit #1 300 200 green")) is not None
+
+
 @pytest.mark.parametrize("changes", [
     {"elements": [HOME, replace(SQUARE, label="Resign")]}, {"elements": [HOME, replace(SQUARE, selected=True)]},
     {"elements": [HOME]}, {"dialog": "sheet"}, {"binding": replace(BOARD, url="https://other.example.org/")},

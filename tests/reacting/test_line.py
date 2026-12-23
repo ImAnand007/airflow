@@ -133,6 +133,30 @@ def test_two_rounds_of_a_color_run_in_one_reply_and_none_is_clicked_too_soon() -
     assert max(lamp.delays) < 0.3
 
 
+class CountingLamp(Lamp):
+    """A lamp whose page looks another way after each round, as one that tells how many are done."""
+
+    def draw(self, moment: float) -> Image.Image:
+        drawn = super().draw(moment)
+        if self.green_at is None:
+            shade = 80 * len(self.delays)
+            drawn.paste((shade, shade, shade), (500, 200, 700, 400))
+
+        return drawn
+
+
+def test_the_next_round_runs_in_the_same_reply_when_the_last_one_changed_the_page() -> None:
+    lamp = CountingLamp(red_for=0.9)
+    session = LiveSession("press #1 600 300\nhit #1 600 300 green\n" * 3 + "look", "done", draw=lamp.draw, slow_turns=0)
+    session.ex._click = lamp.click
+    session.ex.on_line = lambda action: (
+        lamp.click(600, 300) if action.verb == "press" and not session.sent_at_once()[-1] else None)
+
+    session.handle("each time it turns green, click", "en")
+
+    assert (len(lamp.delays), lamp.too_soon) == (3, 0)
+
+
 def test_nothing_is_clicked_where_a_control_with_a_risk_is() -> None:
     world = Gallery(Kind(), 4, WallClock())
     x, y = world.place_of(world.targets[0], world.clock.now)

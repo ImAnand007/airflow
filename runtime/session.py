@@ -32,7 +32,7 @@ from .notebook import PageReads
 from .picturebudget import PictureBudget
 from .picturescreen import PictureScreen
 from .planner import ChatBrain
-from .pointfresh import PointLine, revive_point_line
+from .pointfresh import PointLine, keep_point_line
 from .progress.described import visible_goal
 from .progress.goals import Outcome
 from .progress.messages import ANSWER_SIGHT_HINT
@@ -240,7 +240,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession, Resu
                     break
 
                 watch.saw(snap)
-                replan, got_any, ran = False, False, 0
+                replan, got_any, ran, last_run = False, False, 0, None
                 front = self._front_context() if takes_notes else None
                 where = self._where(snap, cloud, front) if takes_notes else ""
                 page_notes = reads.turn_notes(controls=controls)
@@ -457,7 +457,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession, Resu
                         break
                     if is_stale(action, bound, self.generation):
                         revived = (followed(reply.planned(action), snap, action)
-                                   or revive_point_line(PointLine(action, reply.snapshot, snap, picture, pictures)))
+                                   or keep_point_line(PointLine(action, reply.snapshot, snap, picture, pictures), last_run))
                         if revived is None:
                             rep.drop_stale(action.line(), _elapsed_ms(t0), history, ("generation", STALE_READ))
                             debug.rejected(action.verb, STALE, "generation")
@@ -508,7 +508,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession, Resu
                             pictures.discard_reuse()
                         pressed = action if res.status == DONE and not is_dry_run and replay_picture is None else None
                         pictures.remember_click(snap, picture, pressed and clickmark.for_action(pressed), pressed)
-                    ran += 1
+                    ran, last_run = ran + 1, action
                     is_browser = self._is_browser((snap.app or {}).get("bundle_id"))
                     before = snap if res.status == DONE and not is_dry_run else None
                     if motion.has_to_settle(at_once):
