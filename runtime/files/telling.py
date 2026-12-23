@@ -57,9 +57,12 @@ def hint(snapshot: Snapshot | None, request: str, code: str, history: Sequence[s
 
 def shows_files(snapshot: Snapshot | None) -> bool:
     """Whether the app in front is the one the system shows files with."""
-    from ..fast import config
+    return snapshot is not None and is_file_browser((snapshot.app or {}).get("bundle_id"))
 
-    bundle_id = (snapshot.app or {}).get("bundle_id") if snapshot is not None else None
+
+def is_file_browser(bundle_id: str | None) -> bool:
+    """Whether an app is the one the system shows files with."""
+    from ..fast import config
 
     return bool(bundle_id) and bundle_id in (config().get("file_browser_bundles") or [])
 

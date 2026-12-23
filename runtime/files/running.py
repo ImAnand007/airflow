@@ -3,14 +3,17 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Protocol
 
 from .. import host
-from ..actions import Action, parse
+from ..actions import Action
 from ..effects import Effect
 from ..pagenote import page_note
 from ..result import DONE, DRY, FAILED, NOOP, REFUSED, STOPPED, Result
 from ..safety import Risk, classify
+from ..target import actual_front
 from . import words
 from .listing import listing
-from .undoing import FileUndo, is_undo
+from .restoring import restore
+from .telling import is_file_browser
+from .undoing import FileUndo, Step, is_undo
 from .work import Done, WorkRefused, work
 
 if TYPE_CHECKING:
@@ -20,6 +23,7 @@ if TYPE_CHECKING:
 class Worker(Protocol):
     dry_run: bool
     vault: object
+    reader: object
     file_undo: FileUndo
 
     def _is_stopped(self) -> bool: ...
@@ -39,12 +43,18 @@ def run(worker: Worker, action: Action, lang_code: str) -> Result | None:
     """
     if action.verb in words.VERBS:
         return _run(worker, action, lang_code)
-    if is_undo(action.verb, action.text or "") and not worker.dry_run and (lines := worker.file_undo.take()):
-        return _undone(worker, action.line(), lines)
+    if is_undo(action.verb, action.text or "") and not worker.dry_run and (steps := _steps_to_undo(worker)):
+        return _undone(worker, action.line(), steps)
 
-    worker.file_undo.saw(action.verb)
+    worker.file_undo.saw(action.verb, worker.vault)
 
     return None
+
+
+def _steps_to_undo(worker: Worker) -> list[Step]:
+    app = _app_in_front(worker)
+
+    return worker.file_undo.take(app, shows_files=is_file_browser(app))
 
 
 def _run(worker: Worker, action: Action, lang_code: str) -> Result:
@@ -69,7 +79,7 @@ def _run(worker: Worker, action: Action, lang_code: str) -> Result:
     if not done.undo:
         return Result(DONE if done.has_changed else NOOP, line, done.told, risk=kind)
 
-    worker.file_undo.did(done.undo, worker.vault)
+    worker.file_undo.did(done.undo, worker.vault, _app_in_front(worker))
 
     return Result(DONE, line, done.told + words.UNDO.format(lines=", then ".join(done.undo)), risk=kind,
                   effect=Effect.VERIFIED)
@@ -85,15 +95,20 @@ def _listed(files: Files, action: Action) -> Result:
     return Result(DONE, action.line(), title, note=(page_note(title, rows), [title, rows]))
 
 
-def _undone(worker: Worker, line: str, lines: list[str]) -> Result:
-    """Take back the last work on files, the last line first, and stop at the first that cannot be."""
-    files, told = host.current().files, []
-    for action in parse("\n".join(lines)):
-        if worker._is_stopped():
-            return Result(STOPPED, line, "; ".join(told))
-        try:
-            told.append(_work(files, action).told)
-        except WorkRefused as refused:
-            return Result(FAILED, line, "; ".join((*told, f"{action.line()}: {refused}")))
+def _undone(worker: Worker, line: str, steps: list[Step]) -> Result:
+    """Take back the last work on files, and keep what could not be for another undo."""
+    restored = restore(host.current().files, steps, worker._is_stopped)
+    worker.file_undo.keep(restored.left)
+    if restored.is_stopped:
+        return Result(STOPPED, line, "; ".join(restored.told))
+    if restored.refusals:
+        return Result(FAILED, line, "; ".join((*restored.told, *restored.refusals)))
 
-    return Result(DONE, line, "; ".join((words.UNDONE, *told)), effect=Effect.VERIFIED)
+    return Result(DONE, line, "; ".join((words.UNDONE, *restored.told)), effect=Effect.VERIFIED)
+
+
+def _app_in_front(worker: Worker) -> str | None:
+    """The app that an undo would go to."""
+    front = actual_front(worker.reader)
+
+    return str(front.get("bundle_id") or "") or None if isinstance(front, dict) else None
