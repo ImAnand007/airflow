@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from itertools import chain
 from typing import TYPE_CHECKING
 
-from .. import preferences
+from .. import menus, preferences
 from ..guide.gate import GUIDE_MODE
 from ..result import FAILED
 from ..scrollarea import areas_around
@@ -53,7 +53,8 @@ class LearnedSession:
         performer = Performer(self.ex, lambda: self._read_front(None), lambda seconds: self.reader.pump(seconds),
                               self.monotonic, opening.is_over, opening.may_run,
                               lambda line: self.planned_on is None or is_shown(line, self.planned_on),
-                              lambda handles: areas_around(self.reader.ax, handles))
+                              lambda handles: areas_around(self.reader.ax, handles),
+                              lambda item: menus.announces_a_menu(self.reader.ax, item.handle))
         try:
             world = layers.load() if store.is_enabled() else World()
         except (OSError, ValueError):        # a file that is not safe to read is no reason to fail the command
