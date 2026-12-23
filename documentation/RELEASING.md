@@ -157,8 +157,9 @@ Models come from `data/models.release.json` when it exists (see below). Without 
 archives found in `DIR` are listed, and a model the app cannot start without that has no archive
 fails the build. `--models FOLDER` archives every model folder under `FOLDER` into `DIR` first.
 
-**5. The disk image.** Builds the Swift app with `clients/macos/scripts/build-app.sh`, writes the
-release, the manifest address (`AirflowSetupURL`, the key the client reads) and the English and
+**5. The disk image.** Builds the Swift app with `clients/macos/scripts/build-app.sh`, which takes
+the list of source files out of the program (`stripping.py`: a program that still names the folder of
+the checkout stops the build), writes the release, the manifest address (`AirflowSetupURL`, the key the client reads) and the English and
 Spanish usage strings into the app bundle, signs it with a hardened runtime, timestamp and
 `app.entitlements`, draws the disk image window background with the cloud motif and makes
 `DIR/Airflow-X.dmg` with `dmgbuild`. With a signing identity and notary profile, the build
