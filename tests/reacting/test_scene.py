@@ -7,8 +7,10 @@ from PIL import Image
 from runtime.reacting.enums import Outcome
 from runtime.reacting.order import Order
 from runtime.reacting.reacting import Hand, Reacting, Task
+from runtime.reacting.scene import Scene
 from runtime.reacting.schema import Ended
 from runtime.steering.eyes import Eyes
+from runtime.steering.schema import Look
 from runtime.steering.steering import Surface
 from tests.moving.fakes import Clock
 
@@ -79,3 +81,16 @@ def test_it_goes_on_in_a_page_that_draws_itself_anew_when_its_app_says_it_is_the
     ended = hit_in(pages)
 
     assert (ended.outcome is Outcome.DONE, len(pages.clicks)) == ((True, 6) if fault is None else (False, 3))
+
+
+def test_a_page_that_never_rests_is_asked_about_once_for_each_click() -> None:
+    clock, asked = Clock(), []
+    looks = [Look(clock.now, numpy.full((20, 20, 3), 90 * (number % 2), numpy.int16)) for number in range(9)]
+    scene = Scene(iter(looks).__next__, lambda: asked.append(len(asked)))
+
+    for number in range(9):
+        scene.look()
+        if number in (2, 6):
+            scene.clicked()
+
+    assert len(asked) == 2 and scene.ended is None

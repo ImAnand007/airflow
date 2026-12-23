@@ -61,6 +61,7 @@ class Reacting:
 
         def click(pixel: Point) -> bool:
             place = task.place if task.order.color else eyes.place_of(pixel)
+            scene.clicked()
 
             return ground.inside(eyes.frame, place) and hand.click(place)     # what moves may be out of it by then
 
