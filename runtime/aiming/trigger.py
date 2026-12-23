@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from collections import Counter
 from dataclasses import dataclass, field
 
 KEYS_THAT_MAY_LET_GO = ("up", "space", "enter", "down")
@@ -8,18 +9,22 @@ KEYS_THAT_TURN = frozenset(("left", "right"))
 
 @dataclass
 class Trigger:
-    """Which key lets go what is held: the one that worked, or the next one worth a try."""
+    """Which key lets go what is held. It may also go by itself now and then, so one time that it went proves little."""
 
-    _worked: str = field(default="", init=False)
     _sent: str = field(default="", init=False)          # since it was last aimed
-    _failed: list[str] = field(default_factory=list, init=False)
+    _latest: str = field(default="", init=False)
+    _went: Counter[str] = field(default_factory=Counter, init=False)
+    _stayed: Counter[str] = field(default_factory=Counter, init=False)
 
     @property
     def key(self) -> str:
-        """The key to send next."""
-        untried = (key for key in KEYS_THAT_MAY_LET_GO if key not in self._failed)
+        """The key to send next: the last one until it does nothing, then one not tried yet, then the best of them."""
+        if self._latest and not self._stayed[self._latest]:
+            return self._latest
 
-        return self._worked or next(untried, KEYS_THAT_MAY_LET_GO[0])
+        untried = (key for key in KEYS_THAT_MAY_LET_GO if not (self._went[key] or self._stayed[key]))
+
+        return next(untried, None) or max(KEYS_THAT_MAY_LET_GO, key=self._share_that_went)
 
     def was_sent(self, combo: str) -> None:
         """Take in a key that went out after something was aimed."""
@@ -27,9 +32,11 @@ class Trigger:
             self._sent = combo
 
     def came_to(self, *, is_still_held: bool) -> None:
-        """Take in whether the last key let it go. One that worked before only came too soon."""
+        """Take in whether what was held went after the last key."""
         sent, self._sent = self._sent, ""
-        if sent and not is_still_held:
-            self._worked = sent
-        elif sent and sent != self._worked:
-            self._failed.append(sent)
+        if sent:
+            self._latest = sent
+            (self._stayed if is_still_held else self._went)[sent] += 1
+
+    def _share_that_went(self, key: str) -> float:
+        return self._went[key] / (self._went[key] + self._stayed[key])
