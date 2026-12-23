@@ -52,6 +52,12 @@ def test_discovery_returns_the_ids_of_a_fake_models_reply(tmp_path: Path) -> Non
     assert timeout == discovery.TIMEOUT_IN_SECONDS == 3.0
 
 
+def test_a_listing_that_comes_without_a_wrapper_is_read_too(tmp_path: Path) -> None:
+    client = FakeClient([{"id": "first-model", "type": "chat"}, {"id": "second/model"}])
+
+    assert discovery.discover(listing_for("together", client, tmp_path, api_key="fake")) == ("first-model", "second/model")
+
+
 def test_a_discovered_listing_is_remembered_in_memory(tmp_path: Path) -> None:
     client = FakeClient()
 
