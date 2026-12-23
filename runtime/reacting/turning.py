@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from typing import TYPE_CHECKING
 
 from ..steering.schema import Look
 from .colors import share_of
@@ -8,6 +9,9 @@ from .enums import Outcome
 from .limits import (LEAST_SHARE_OF_THE_SURFACE, LONGEST_HITTING_IN_SECONDS, LONGEST_UNTIL_THE_COLOR_IN_SECONDS,
                      MOST_LOOKS_MISSED, PAUSE_BETWEEN_LOOKS_IN_SECONDS, SECONDS_IT_STAYS)
 from .schema import Ended, Senses
+
+if TYPE_CHECKING:
+    from numpy import ndarray
 
 
 @dataclass
@@ -49,7 +53,10 @@ class Turning:
         return look.at if look is not None and self._has_it(look) else None
 
     def _has_it(self, look: Look) -> bool:
-        return share_of(self.color, look.colors) >= LEAST_SHARE_OF_THE_SURFACE
+        """Whether most of what is looked at has the color, or most of its middle, as a button is lower than all of it."""
+        shown = look.colors, _middle_of(look.colors)
+
+        return any(share_of(self.color, colors) >= LEAST_SHARE_OF_THE_SURFACE for colors in shown)
 
     def _click(self, look: Look, is_new: bool) -> bool:
         rows, columns = look.colors.shape[:2]
@@ -72,3 +79,10 @@ class Turning:
             return Outcome.QUIET if self._clicked else Outcome.NOTHING
 
         return Outcome.LATE if seconds > LONGEST_HITTING_IN_SECONDS else None
+
+
+def _middle_of(colors: ndarray) -> ndarray:
+    """What is around the middle of a look, half as wide and half as high."""
+    rows, columns = colors.shape[0] // 4, colors.shape[1] // 4
+
+    return colors[rows:colors.shape[0] - rows, columns:colors.shape[1] - columns]

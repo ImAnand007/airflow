@@ -72,6 +72,32 @@ def test_it_clicks_each_time_that_the_surface_turns_and_never_before() -> None:
     assert max(light.delays) <= 0.1 and ended.usual_delay_in_seconds <= 0.1
 
 
+class Button(Light):
+    """A button on a white page, which is lower than what is looked at around its middle."""
+
+    def __init__(self, height_in_points: int, turns: list[float]) -> None:
+        self.rows = height_in_points // 4               # above and below its middle, at two points a pixel
+        super().__init__(turns)
+
+    def look(self) -> Look:
+        look = super().look()
+        color = look.colors[0, 0].copy()
+        look.colors[:] = WHITE
+        look.colors[16 - self.rows:16 + self.rows] = color
+        look.colors[14:18, 10:22] = WHITE
+
+        return look
+
+
+@pytest.mark.parametrize("height_in_points", [24, 28, 32, 36, 44])
+def test_a_low_button_is_clicked_as_soon_as_it_turns_too(height_in_points: int) -> None:
+    button = Button(height_in_points, [1.2, 2.7])
+
+    ended = turning(button, 2).run()
+
+    assert (ended.outcome, button.good, button.bad) == (Outcome.DONE, 2, 0)
+
+
 def test_the_color_a_click_before_it_left_is_not_taken_for_a_turn() -> None:
     light = Light([1.5], left_for=0.2)
 
