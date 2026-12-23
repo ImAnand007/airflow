@@ -9,6 +9,10 @@ All notable changes to Airflow are documented in this file. The format is based 
 
 ### Launch fixes (2026-12-22)
 
+Starting on a new Mac:
+
+- The offline image no longer carries the names of the folders it was built in.
+
 Spreadsheets and documents:
 
 - Text, formulas and pastes go into the cells of a spreadsheet, in an app or in a page, and a whole table is typed in

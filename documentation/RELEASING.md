@@ -116,9 +116,10 @@ python tools/packaging/build_runtime.py --key
 It needs `packaging` and the standard library, not the project environment.
 
 **2. The runtime.** Copies the standalone CPython, installs `pyproject.toml`'s dependencies into it
-as hashed requirements, prunes what a user never runs, imports what the product needs, and writes
-`DIR/runtime-<key>-macos-arm64.tar.xz`. The project's code and data are not copied into it: they
-are the core.
+as hashed requirements, prunes what a user never runs, takes the folders of the building Mac out
+(`birthplace.py`: a file that still names one stops the build), imports what the product needs, and
+writes `DIR/runtime-<key>-macos-arm64.tar.xz`. The project's code and data are not copied into it:
+they are the core.
 
 ```sh
 nice -n 19 python tools/packaging/build_runtime.py --out DIR
