@@ -162,6 +162,13 @@ def test_nothing_is_clicked_after_a_stop() -> None:
     assert world.hits == 3
 
 
+ON_THE_SCREEN = [
+    ("click on Target", "en"), ("press the target button", "en"), ("click the links that appear", "en"),
+    ("open the reaction time page", "en"), ("hacé clic en objetivos", "es"), ("tocá la pestaña objetivos", "es"),
+    ("hacé clic en los resultados que aparecen", "es"), ("tocar los mensajes que aparecen", "es"),
+    ("mostrame fotos de reflejos", "es")]
+
+
 @pytest.mark.parametrize(("said", "language", "is_told"), [
     ("click the targets as they appear", "en", telling.THINGS), ("when it turns green, click", "en", telling.COLOR),
     ("clickeá los círculos a medida que aparezcan", "es", telling.THINGS),
@@ -178,7 +185,7 @@ def test_a_request_that_needs_it_is_told_how(said: str, language: str, is_told: 
     ("press the button when it appears", "en"),
     ("if the build turns red tell me", "en"), ("abrí la carpeta de objetivos", "es"),
     ("clic en el botón rojo cuando termine", "es"),
-    ("play the game until you win", "en")])
+    ("play the game until you win", "en"), *ON_THE_SCREEN])
 def test_any_other_request_is_told_nothing_of_it(said: str, language: str) -> None:
     message = request.user_message(language, said, page(), [], notes=[MOVES], cloud=True)
 
@@ -199,8 +206,16 @@ def test_what_came_to_nothing_is_told_with_its_point() -> None:
 
 @pytest.mark.parametrize(("said", "language"), [
     ("click the targets as they appear", "en"), ("clickeá los círculos a medida que aparezcan", "es"),
-    ("test my reaction time on this page", "en"), ("cuando se ponga verde, hacé clic", "es")])
-def test_a_request_of_what_comes_up_later_goes_to_the_planner_and_not_to_a_choice_among_names(said: str, language: str) -> None:
+    ("test my reaction time on this page", "en"), ("medí mis reflejos", "es"),
+    ("cuando se ponga verde, hacé clic", "es")])
+def test_what_comes_up_later_goes_to_the_planner_and_not_to_a_choice_among_names(said: str, language: str) -> None:
     router = Router(apps_index=lambda: {}, apps_resolve=lambda *_, **__: None)
 
     assert router.is_task(router.parse(said, language, final=True), said, language)
+
+
+@pytest.mark.parametrize(("said", "language"), ON_THE_SCREEN)
+def test_what_names_something_on_the_screen_stays_with_the_choice_among_names(said: str, language: str) -> None:
+    router = Router(apps_index=lambda: {}, apps_resolve=lambda *_, **__: None)
+
+    assert not router.is_task(router.parse(said, language, final=True), said, language)

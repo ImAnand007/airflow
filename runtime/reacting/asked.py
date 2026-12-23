@@ -42,7 +42,7 @@ def _asked_in(request: str, code: str) -> Asked | None:
         return Asked.EITHER
     if not says("clicks"):
         return None
-    if says("coming") or says("things"):
+    if says("coming"):
         return Asked.THINGS
 
     return Asked.COLOR if _names_a_turn(words, code) and awaited.depends_on_a_condition(request, code) else None

@@ -1120,8 +1120,9 @@ awaited:
             aron, ieron]
 
 # Un pedido de hacer clic más rápido de lo que responde un modelo (runtime/reacting/): "clickeá los blancos a medida que
-# aparezcan", "cuando se ponga verde, hacé clic". `coming` y `things` cuentan junto a una palabra de `clicks`, y también un
-# color y un cambio después de una condición.
+# aparezcan", "cuando se ponga verde, hacé clic". `coming` cuenta junto a una palabra de `clicks`, y también un color y un
+# cambio después de una condición. No va lo que solo describe lo que ya está en la pantalla ("los resultados que
+# aparecen", "los objetivos").
 reacting:
   clicks: [clic, click, clics, clicks, clickeá, clickear, clickea, clickealos, clickearlos, cliqueá, cliquear, cliquea,
            cliquealos, tocá, tocar, toca, tocalos, tocarlos, tócalos, tocalo, tócalo, apretá, apretar, aprieta, apretalos,
@@ -1130,15 +1131,16 @@ reacting:
   coming: ["a medida que aparezcan", "a medida que aparecen", "a medida que salgan", "a medida que salen",
            "a medida que vayan", "a medida que van", "cuando aparezcan", "cuando salgan", "apenas aparezcan",
            "apenas salgan", "en cuanto aparezcan", "en cuanto salgan", "ni bien aparezcan", "ni bien salgan",
-           "según aparezcan", "según aparecen", "que aparezcan", "que aparecen", "que vayan apareciendo",
+           "según aparezcan", "según aparecen", "que aparezcan", "que vayan apareciendo",
            "que van apareciendo", "que vayan saliendo", "que van saliendo", "cada vez que aparezca", "cada vez que aparece",
            "cada vez que salga", "cada vez que sale"]
-  things: [blancos, objetivos, dianas]
   turns: [ponga, pongan, pone, vuelva, vuelve, cambie, cambia, pase, pasa, esté, sea, quede]
   colors: [rojo, roja, naranja, amarillo, amarilla, verde, azul, celeste, violeta, morado, morada, lila, rosa, blanco,
            blanca, gris, negro, negra, color]
-  reactions: ["tiempo de reacción", "tiempos de reacción", "velocidad de reacción", "prueba de reacción", "test de reacción",
-              reflejos]
+  reactions: ["mi tiempo de reacción", "mis tiempos de reacción", "mi velocidad de reacción", "mis reflejos",
+              "tu tiempo de reacción", "tu velocidad de reacción", "tus reflejos", "prueba de reacción",
+              "prueba de tiempo de reacción", "prueba de velocidad de reacción", "test de reacción",
+              "test de tiempo de reacción", "test de velocidad de reacción"]
 
 # Un pedido que solo pide esperar ("esperá hasta que termine la descarga"), que queda hecho sin ninguna acción cuando
 # termina la espera (runtime/progress/waiting.py). Tiene que estar hecho solo de estas palabras y en este orden: lo
