@@ -141,9 +141,10 @@ draft:
   # the picture are the ones it was asked with. Two calls a sentence at most: the first once the voice
   # was quiet first_turn_quiet_ms, the second, for words that went on, after second_turn_quiet_ms, so
   # that a comma does not take the call the end of the sentence needs. A sentence ends after 400 ms of
-  # quiet. Its cost is in the report also when its answer is not used. Off as shipped: it was tried
-  # with recorded sentences only. It takes the place of `enabled` and needs planner_conversation off.
-  first_turn: false
+  # quiet. Its cost is in the report also when its answer is not used. On since 28 spoken
+  # requests with it and 28 without: the first action came 177 ms sooner, all were right and the cost was
+  # 4 % more. It takes the place of `enabled` and needs planner_conversation off.
+  first_turn: true
   first_turn_quiet_ms: 160
   second_turn_quiet_ms: 240
   # Deciding a clause the rules leave to the local selector while the person is still speaking

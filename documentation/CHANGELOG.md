@@ -21,6 +21,8 @@ All notable changes to Airflow are documented in this file. The format is based 
 
 ### Everyday speed (2026-12-23)
 
+- A spoken task that needs the cloud planner starts about 0.18 s sooner: the planner is asked in the short silence at the
+  end of the sentence, and nothing it says runs before the sentence has ended.
 - A scroll said by voice starts moving the page sooner: where to aim is found from the window's frame and the place
   of its page, without reading what the page holds. On one Mac the action went from 390 to 930 ms down to 32 to 200 ms.
 - While Airflow steers, places or waits for something that moves, each look compares two pictures about 8 times faster.
