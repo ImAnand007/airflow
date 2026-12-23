@@ -698,7 +698,8 @@ A fault costs the smallest part it can, is written down and the task goes on:
   written once: what was done, the answer that was told and what was spent stay, so the end is checked against all of it and
   the cost and time limits go on from where they were. Only the turns are counted anew. A second fault ends it with a sentence
   for the person, and a fault after its end changes nothing.
-- A command (`runtime/lastword.py`): it is let go of, the person is told and the next one runs.
+- A command (`runtime/lastword.py`): it is let go of, the person is told and the next one runs. One that was stopped is let go
+  of with nothing told.
 
 A stop is a stop in all of them, and what the planner's service fails at is not a fault of this Mac: it keeps its own message.
 
