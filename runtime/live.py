@@ -1586,7 +1586,7 @@ class LiveCommand(LiveMemory, RecipeRunner, ResultNavigation, ScreenNavigation, 
             self._fire(steps, lang, quiet_ms >= config().get("soft_close_ms", 160),
                        last_conf >= config().get("min_word_confidence", 0.85), fresh)
         self.local_drafts.consider(partial)
-        self._maybe_draft(text, lang, quiet_ms, fresh)
+        self._maybe_draft(text, lang, quiet_ms)
 
     def _note_memory_speech(self, text: str, lang: str) -> bool:
         """Remember whether the current speech is or may still become a local memory command."""
@@ -1623,15 +1623,14 @@ class LiveCommand(LiveMemory, RecipeRunner, ResultNavigation, ScreenNavigation, 
             return False
         return not (self.pre_snap is None or self.submitted or self.fired or self.brain_reports)
 
-    def _maybe_draft(self, text: str, lang: str, quiet_ms: float, fresh: bool = True) -> None:
+    def _maybe_draft(self, text: str, lang: str, quiet_ms: float) -> None:
         """Ask the planner ahead of the end of speech, once what is heard has settled."""
         if self._note_memory_speech(text, lang):
             return
         if self._cloud_is_single_action():
             return
         current = draft_key(text)
-        is_agreed = fresh and current == self._last_partial      # the same transcript is seen again with each sound
-        settled = quiet_ms >= float(self._draft_settings().get("quiet_ms", 120)) or is_agreed
+        settled = quiet_ms >= float(self._draft_settings().get("quiet_ms", 120)) or current == self._last_partial
         self._last_partial = current
         if not settled or not self._can_draft():
             return
