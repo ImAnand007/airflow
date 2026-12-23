@@ -9,9 +9,9 @@ from typing import TYPE_CHECKING
 from . import quoted
 from .actions import VERBS
 from .actiontiming import extract_verb
-from .errorlog import attempt
 from .errors import OverBudget
 from .longtask import NOTHING_CAME
+from .mishaps import attempt
 from .progress.messages import CHANGES_SCREEN
 from .session_policy import redact_line
 

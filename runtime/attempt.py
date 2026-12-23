@@ -4,7 +4,7 @@ from collections.abc import Callable
 from functools import wraps
 from typing import TYPE_CHECKING, Concatenate, Protocol
 
-from .errorlog import write_down
+from .failuretrace import record
 from .moving.rules import KEYS_SENT_HERE
 from .result import FAILED, STOPPED, Result
 
@@ -12,8 +12,8 @@ if TYPE_CHECKING:
     from .actions import Action
 
 BROKE = "this Mac failed while it did this ({kind}), so part of it may have happened: look before doing it again"
-KEYS_GO_ELSEWHERE = ("it needs the window of the picture in front, with the point inside it and no dialog, menu or text field "
-                     "that takes the keys")
+KEYS_GO_ELSEWHERE = ("it needs the window of the picture in front, with the point inside it and no dialog, menu or "
+                     "text field that takes the keys")
 
 
 class Doer(Protocol):
@@ -35,15 +35,16 @@ def costs_one_line[Host: Doer, **Given](
         try:
             return run(host, action, *given, **named)
         except Exception as error:  # noqa: BLE001 - one action that breaks must not end the task
-            write_down(action.verb, error)
+            record(action.verb, error)
+            status = STOPPED if host._is_stopped() else FAILED
 
-            return Result(STOPPED if host._is_stopped() else FAILED, action.line(), BROKE.format(kind=type(error).__name__))
+            return Result(status, action.line(), BROKE.format(kind=type(error).__name__))
 
     return attempted
 
 
 def failed(action: Action, error: Exception) -> Result:
     """The result of an action whose own steps broke, with what broke for the planner and where for the private log."""
-    write_down(action.verb, error)
+    record(action.verb, error)
 
     return Result(FAILED, action.line(), f"{type(error).__name__}: {error}")

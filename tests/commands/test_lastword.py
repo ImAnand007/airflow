@@ -51,7 +51,7 @@ def test_a_command_that_breaks_is_told_and_the_next_one_runs(lang: str, said: st
 
     assert broken.error == said and ending == [("error", {"message": said}), ("state", {"value": "idle"})]
     assert not after.error and live.held is False
-    assert json.loads((folder / "errors.jsonl").read_text().splitlines()[0])["part"] == "command"
+    assert json.loads((folder / "failures.jsonl").read_text().splitlines()[0])["guard"] == "command"
 
 
 def test_what_the_planner_says_it_cannot_do_is_left_to_whoever_asked() -> None:

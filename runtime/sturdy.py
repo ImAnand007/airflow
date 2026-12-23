@@ -6,8 +6,8 @@ from typing import TYPE_CHECKING
 
 from .aiming.aiming import Aiming
 from .aiming.surface import AimingSurface
-from .errorlog import write_down
 from .errors import BrainError
+from .failuretrace import record
 from .moving import rules, telling
 from .moving.surface import MovingSurface
 from .placing.placing import Placing
@@ -26,8 +26,8 @@ if TYPE_CHECKING:
     from .revision import Reply
     from .snapshot import Snapshot
 
-BROKE_OFF = ("this Mac failed in the middle of it, so part of it may have happened, and it can no longer {verb} in this task: "
-             "send keys, clicks and waits yourself")
+BROKE_OFF = ("this Mac failed in the middle of it, so part of it may have happened, and it can no longer {verb} in "
+             "this task: send keys, clicks and waits yourself")
 NO_LONGER = "this Mac failed at it before and can no longer {verb} in this task: send keys, clicks and waits yourself"
 WAIT_FAILED = "{line}   -> not waited: this Mac failed to watch for it, so the lines under it did not run"
 NO_MOMENT = "this Mac failed to tell when to send it"
@@ -44,7 +44,7 @@ class SturdySurface(AimingSurface):
         try:
             super().begin(snapshot, picture)
         except Exception as error:  # noqa: BLE001
-            write_down("moving", error)
+            record("moving", error)
             self._in_front = self._read = None
             self.pace.begin(self.pace.clock())
 
@@ -72,7 +72,7 @@ class SturdySurface(AimingSurface):
         try:
             return super().watch(screen, context, initial)
         except Exception as error:  # noqa: BLE001
-            write_down("moving", error)
+            record("moving", error)
             self._in_front = None
 
             return start_watch(screen, Source(context, initial), self.pace.stopped)
@@ -98,7 +98,7 @@ class SturdySurface(AimingSurface):
         try:
             return super().holds(action, history, is_on_watch=is_on_watch)
         except Exception as error:  # noqa: BLE001
-            write_down("wait", error)
+            record("wait", error)
             history.append(WAIT_FAILED.format(line=action.line()))
 
             return False
@@ -108,7 +108,7 @@ class SturdySurface(AimingSurface):
         try:
             return super().arrive()
         except Exception as error:  # noqa: BLE001
-            write_down("wait", error)
+            record("wait", error)
             self._astray = NO_MOMENT
 
             return False
@@ -148,7 +148,7 @@ class SturdySurface(AimingSurface):
 
     def _gives_up(self, verb: str, error: Exception) -> None:
         """Take no more lines of a kind in this request, and forget all that was known for them."""
-        write_down(verb, error)
+        record(verb, error)
         self._broken |= {verb}
         self._stop_moving()
         stopped, rest = self.pace.stopped, self.pace.reader.pump
@@ -171,7 +171,7 @@ class SturdySurface(AimingSurface):
             if verb:
                 self._gives_up(verb, error)
             else:
-                write_down("moving", error)
+                record("moving", error)
 
             return otherwise
 
@@ -187,7 +187,7 @@ class SturdyWords(WordWaits):
         except BrainError:
             raise
         except Exception as error:  # noqa: BLE001
-            write_down("wait words", error)
+            record("wait words", error)
             self.history.append(WAIT_FAILED.format(line=action.line()))
 
             return None

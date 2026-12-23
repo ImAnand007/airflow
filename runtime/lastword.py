@@ -4,10 +4,11 @@ from collections.abc import Callable
 from functools import wraps
 from typing import Protocol
 
-from .errorlog import attempt, write_down
 from .errors import BrainError
+from .failuretrace import record
 from .goingon import broke_reason
 from .live_types import LiveReport
+from .mishaps import attempt
 
 
 class Live(Protocol):
@@ -28,7 +29,7 @@ def ends_with_a_word[Command: Live](
         except BrainError:
             raise
         except Exception as error:  # noqa: BLE001 - a command that breaks must not take the next one with it
-            write_down("command", error)
+            record("command", error)
             reason = broke_reason(lang)
             live.notify("error", message=reason)
             attempt("command", live.cancel)

@@ -7,7 +7,7 @@ from dataclasses import replace
 
 from . import axtree, chainfollow, clickmark, dictated, historyprivacy, longtask, look as looking
 from . import briefing, onwatch, planhints, plandispatch, replanwait, roundpicture, settling, surface, vision
-from . import callrecord, diagnostics, environment, errorlog, fast, hitcheck, otherside, routing, target as command_target
+from . import callrecord, diagnostics, environment, fast, hitcheck, otherside, routing, target as command_target
 from .appnotes import select
 from .perception.repaint import Repaint
 from .perception.turn import VisualTurn
@@ -26,7 +26,7 @@ from .judging.completion import Completion, report_allows_success
 from .judging.evidence import EvidenceRequest
 from .judging.hooks import JudgedSession, early_for
 from .judging.progress import JudgingProgress
-from .mishaps import Mishaps
+from .mishaps import Mishaps, attempt
 from .moving.limits import PlaceLimits
 from .moving.pace import Pace
 from .notebook import PageReads
@@ -606,11 +606,11 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
                 conversation.reset()
         if rep.finished and self._was_superseded(ticket):
             rep.finished, rep.stopped, rep.answer = False, True, ""
-        errorlog.attempt("world", self._close_course)
+        attempt("world", self._close_course)
         rep.ms_total = _elapsed_ms(t_start)
         record_outcome = getattr(self.brain, "record_outcome", None)
         if progress and record_outcome:
-            errorlog.attempt("outcome", lambda: record_outcome(progress))
+            attempt("outcome", lambda: record_outcome(progress))
         rep.settle_ms, rep.picture_ms = list(self._settle_seconds), roundpicture.timing_ms(pictures)
         close_report(Closing(self.brain, rep, projection, shared, budget, self.ex.stop,
                              self.revision, ticket, self._account, notes), self._write)

@@ -33,7 +33,7 @@ def folder(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 
 def faults(folder: Path) -> list[dict[str, object]]:
     """What the private log says broke."""
-    log = folder / "errors.jsonl"
+    log = folder / "failures.jsonl"
 
     return [json.loads(line) for line in log.read_text().splitlines()] if log.exists() else []
 
@@ -80,7 +80,7 @@ def test_a_loop_that_breaks_costs_its_line_and_the_task_goes_on(verb: str, folde
     assert report.finished and not report.error
     assert len(told) == 2 and "failed in the middle of it" in told[0] and "can no longer" in told[1]
     assert any(line.startswith("press #1 100 100") for line in history)
-    assert [fault["part"] for fault in faults(folder)].count(verb) == 1
+    assert [fault["guard"] for fault in faults(folder)].count(verb) == 1
 
 
 def test_the_log_says_where_it_broke_and_not_what_the_screen_said(folder: Path) -> None:
@@ -88,7 +88,7 @@ def test_the_log_says_where_it_broke_and_not_what_the_screen_said(folder: Path) 
 
     [fault] = faults(folder)
     assert fault["error"] == "ZeroDivisionError" and "4 8 15" not in json.dumps(fault)
-    assert any(place.startswith("runtime/steering/pilot.py:") for place in fault["where"])
+    assert any(place.startswith("runtime.steering.pilot:") for place in fault["frames"])
 
 
 def test_a_loop_that_broke_is_not_offered_again() -> None:

@@ -677,9 +677,9 @@ README carries the measured table and its conditions.
   `runtime/wire.py` validates and encodes JSON lines per `protocol/airflow-protocol.v1.json`.
 - `runtime/privatelog.py` appends a JSON payload as one JSONL row per path under owner-only modes
   and rotation (`LOG_MAX_BYTES`, `LOG_BACKUPS`), rejecting unsafe paths, links and owners.
-- `runtime/errorlog.py` keeps what broke in `errors.jsonl` of the same folder: when, what was being done, the kind of the
-  error and the files, lines and functions it came through. Its message may quote the screen, so it is kept only with
-  `AIRFLOW_LOG=full`.
+- `runtime/failuretrace.py` keeps what broke and was got over in `failures.jsonl` of the same folder: when, what was being
+  done, the kind of the error and the lines of Airflow's own code it came through. Its message may quote the screen and is
+  never kept. `python -m runtime --doctor` tells the last one.
 
 ## When something on this Mac breaks
 

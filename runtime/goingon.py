@@ -5,8 +5,8 @@ from functools import wraps
 from typing import Concatenate, Protocol
 
 from .closing import answer_phrase, record_failure
-from .errorlog import write_down
 from .errors import BrainError
+from .failuretrace import record
 from .revision import Revision, Ticket
 from .session_types import Report
 from .stopflag import StopFlag
@@ -45,7 +45,7 @@ def record_fault(report: Report, error: Exception, history: list[str]) -> list[s
         record_failure(report, error)
         return None
 
-    write_down("task", error)
+    record("task", error)
     report.error, report.is_unanswered = broke_reason(report.lang), True
 
     return list(history)

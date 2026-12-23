@@ -59,4 +59,4 @@ def test_a_line_whose_keeper_broke_is_not_taken_again(verb: str, loop: str, tmp_
     surface.begin(page(), None)
 
     assert surface._broken == {verb} and getattr(surface, loop).fault is None
-    assert verb in (tmp_path / "errors.jsonl").read_text()
+    assert verb in (tmp_path / "failures.jsonl").read_text()

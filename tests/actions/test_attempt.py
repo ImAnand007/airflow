@@ -43,7 +43,7 @@ def test_what_breaks_before_an_action_fails_that_action_alone(executor: Executor
 
     assert broken.status == FAILED and "this Mac failed while it did this (KeyError)" in broken.detail
     assert after.detail == "the proposed action does not match the request or current screen"
-    assert "a word of the screen" not in (tmp_path / "errors.jsonl").read_text()
+    assert "a word of the screen" not in (tmp_path / "failures.jsonl").read_text()
 
 
 def test_a_stop_while_an_action_breaks_is_a_stop(executor: Executor) -> None:
