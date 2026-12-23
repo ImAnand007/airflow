@@ -76,6 +76,33 @@ def test_a_planner_that_sees_only_controls_is_not_told_the_words() -> None:
     assert "4 people" not in (safe_controls_line(entries(form)[0]) or "")
 
 
+class Basket(Form):
+    """A page where the button of a thing goes away with it, and the next one takes its number."""
+
+    def _read_front(self, heard: object) -> Snapshot:
+        names = ["Remove whisk", "Remove green mug"][self.times:]
+        elements = [Element(number, "AXButton", "button", name, handle=name, in_web=True)
+                    for number, name in enumerate(names, start=1)]
+
+        return Snapshot(app={"bundle_id": "test", "pid": 1}, binding=FORM, elements=elements, texts=names)
+
+
+def test_a_control_that_went_away_with_its_press_is_told_as_gone() -> None:
+    basket = Basket([f"{SEND}\nwait", "done"])
+
+    basket.handle("take out the whisk", "en")
+
+    assert basket.times == 1 and entries(basket)[0].count("it is not on the page any more") == 1
+
+
+def test_a_control_that_stays_is_not_told_as_gone() -> None:
+    form = Form([f"{SEND}\nwait", "done"])
+
+    form.handle("send the form", "en")
+
+    assert "any more" not in entries(form)[0]
+
+
 def text(words: str, **more: object) -> dict:
     return {"role": "AXStaticText", "value": words, "in_web": True, **more}
 

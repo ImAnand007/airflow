@@ -1,10 +1,11 @@
 from __future__ import annotations
 
 from ..actions import Action
-from ..snapshot import Snapshot
+from ..snapshot import Element, Snapshot
 from . import stagnation
 
 OUT_OF_VIEW = "   -> brought up elsewhere on this page, out of view: "
+GONE = "   -> it is not on the page any more"
 MOST_CHARACTERS = 200
 CAN_BRING_UP = frozenset(("press", "open", "key", "type"))
 
@@ -28,6 +29,26 @@ def tell(history: list[str], entry: int | None, action: Action | None, before: S
     history[entry] += f"{OUT_OF_VIEW}{news}"
     if record is not None:
         record["effect"] = "; ".join(part for part in (str(record.get("effect") or ""), f"brought up: {news}") if part)
+
+
+def tell_gone(history: list[str], entry: int | None, action: Action | None, before: Snapshot | None,
+              after: Snapshot) -> None:
+    """Say on the entry of a press that its control went away with it: pressed again, its number is another one."""
+    if entry is None or action is None or before is None or action.verb != "press" or GONE in history[entry]:
+        return
+
+    pressed = before.get(action.target) if action.target is not None and action.start is None else None
+    if pressed is None or not pressed.in_web or not pressed.label or not _is_same_page(before, after):
+        return
+    if after.context_menu or after.dialog or after.scope:
+        return
+
+    if not any(_name(element) == _name(pressed) for element in after.elements):
+        history[entry] += GONE
+
+
+def _name(element: Element) -> tuple[str, str]:
+    return element.kind, element.label
 
 
 def _news(before: Snapshot, after: Snapshot) -> list[str]:

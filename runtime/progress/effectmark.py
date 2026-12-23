@@ -72,6 +72,7 @@ def has_just_chosen(history: Sequence[str]) -> bool:
 def tell_late(history: list[str], ran: Ran, after: Snapshot) -> None:
     """Say on the entry of the last step what a page may show later than the rest of what the step did."""
     tell_switched(history, ran, after)
+    outofview.tell_gone(history, ran.entry, ran.action, ran.before, after)
     outofview.tell(history, ran.entry, ran.action, ran.before, after, ran.record)
 
 
