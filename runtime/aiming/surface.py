@@ -13,9 +13,11 @@ from . import line
 from .aiming import Aiming
 
 if TYPE_CHECKING:
+    from ..actions import Action
     from ..look import Picture
     from ..moving.dispatch import Host
     from ..result import Result
+    from ..snapshot import Snapshot
 
 
 class AimingSurface(PlacingSurface):
@@ -40,6 +42,14 @@ class AimingSurface(PlacingSurface):
         window = self._in_front.surface(self.pace.clock, self._in_front.view.frame)
 
         return line.noted(self._aiming, picture, window, fmean(self._replies_in_seconds or (FIRST_REPLY_IN_SECONDS,)))
+
+    def takes(self, action: Action, snapshot: Snapshot, hands: Hands) -> bool:
+        """Whether a line goes out at its time; the key after one that aims may be the one that lets go."""
+        is_taken = super().takes(action, snapshot, hands)
+        if is_taken and action.verb == "key":
+            self._aiming.was_sent(action.text or "")
+
+        return is_taken
 
     def _run_here(self, host: Host, course: Course) -> Result:
         if course.action.verb != "aim":

@@ -12,6 +12,7 @@ from .discs import Disc
 from .enums import Outcome
 from .limits import LEAST_DISCS, LONGEST_WAY_IN_SECONDS, PAUSE_BETWEEN_FIELDS_IN_SECONDS
 from .shots import Field, field_in, shots_in
+from .trigger import Trigger
 
 if TYPE_CHECKING:
     from ..steering.eyes import Eyes
@@ -30,6 +31,7 @@ class Aiming:
     _was_aimed: bool = field(default=False, init=False)           # since then
     _has_seen_some: bool = field(default=False, init=False)       # round things ahead of it: the last one counts too
     _seen_with: Eyes | None = field(default=None, init=False)
+    _trigger: Trigger = field(default_factory=Trigger, init=False)
 
     @property
     def is_known(self) -> bool:
@@ -50,6 +52,11 @@ class Aiming:
         self._was_aimed = aimed.outcome is Outcome.AIMED
 
         return aimed
+
+    def was_sent(self, combo: str) -> None:
+        """Take in a key of the planner, which may let go what was aimed."""
+        if self._was_aimed:
+            self._trigger.was_sent(combo)
 
     def _field_at_rest(self, eyes: Eyes, held: Disc) -> Field | None:
         """What is ahead of what is held, once nothing that was let go is on its way any more."""
@@ -86,5 +93,7 @@ class Aiming:
 
         is_still_held = self._was_aimed and self._ahead is not None and ahead.is_same(self._ahead)
         self._ahead, self._was_aimed = ahead, False
+        self._trigger.came_to(is_still_held=is_still_held)
 
-        return words.of(shots, lines, [named(shot.lands) for shot in shots], (middle, len(ahead.discs)), is_still_held)
+        return words.of(shots, lines, [named(shot.lands) for shot in shots], (middle, len(ahead.discs)),
+                        words.key_told(self._trigger.key, is_still_held=is_still_held))

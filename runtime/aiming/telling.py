@@ -17,7 +17,7 @@ key space
 look"""
 WAYS = """\
 What was asked depends on what turns with the left and right keys here, and this Mac turns it: never count those keys. \
-{lines}Under the line goes the key that lets go, as it worked before, and then look. aim #N X Y TX TY points what turns \
+{lines}Under the line goes {key}, and then look. aim #N X Y TX TY points what turns \
 around X Y to TX TY, for a way of your own."""
 LINES = """\
 Where what it holds can go was worked out from the drawing, the most of its color first, so a good reply begins with any one \
@@ -77,5 +77,7 @@ def clicks_got_nowhere(history: Sequence[str]) -> bool:
 
 def _ways(note: str) -> str:
     lines = [line.split(":")[0] for line in note.splitlines() if line.startswith("aim #")]
+    key = words.key_in(note)
 
-    return WAYS.format(lines=LINES.format(lines="\n".join(lines)) if lines else "")
+    return WAYS.format(lines=LINES.format(lines="\n".join(lines)) if lines else "",
+                       key=f"the line key {key}, which lets go here" if key else "the key that lets go, as it worked before")

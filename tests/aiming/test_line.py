@@ -80,6 +80,16 @@ def test_a_key_that_did_not_let_it_go_is_told() -> None:
     assert world.shots == 0 and any(aiming.words.STILL_HELD in turn["notes"][-1] for turn in session.brain.turns)
 
 
+def test_a_planner_that_sends_the_key_it_is_told_lets_go_after_one_that_does_nothing() -> None:
+    world = Hanging(Kind(is_textured=False), 12, WallClock())
+    session = ListedWays(world, 5, let_go="space")
+    session.brain.on_asked = lambda: session.answer(aiming.words.key_in(session.brain.turns[-1]["notes"][-1]) or "space")
+
+    session.handle(GAME, "en")
+
+    assert world.shots >= 2
+
+
 def test_nothing_is_aimed_while_a_text_field_has_the_keyboard() -> None:
     world = Hanging(Kind(), 13, WallClock())
     field = Element(2, "AXTextField", "textfield", "Name", frame=[900.0, 20.0, 80.0, 30.0], in_web=True, focused=True,
