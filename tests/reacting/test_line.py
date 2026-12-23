@@ -192,6 +192,14 @@ def test_any_other_request_is_told_nothing_of_it(said: str, language: str) -> No
     assert "hit #N" not in message
 
 
+def test_the_planner_is_told_how_to_keep_to_a_part_of_the_picture_in_a_line_that_is_read() -> None:
+    message = request.user_message("en", "click the targets as they appear", page(), [], notes=[f"{PICTURE_NOTE} #1."],
+                                   cloud=True)
+
+    assert "hit #N x y x1 y1 x2 y2" in message
+    assert parse_line("hit #1 350 480 0 100 900 700").points == ((350, 480), (0, 100), (900, 700))
+
+
 def test_what_moves_is_not_offered_to_be_steered_when_it_has_to_be_clicked() -> None:
     said = "click the targets as they appear"
     message = request.user_message("en", said, page(), [], notes=[MOVES], cloud=True)

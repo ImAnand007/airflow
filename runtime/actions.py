@@ -28,7 +28,7 @@ class Action:
     dy: int | None = None          # drag only: signed vertical offset, when there is no #B
     start: tuple[int, int] | None = None   # the point inside A a drag begins at, a click is made on or a wait looks at
     end: tuple[int, int] | None = None     # drag only: the point inside A it ends at
-    points: tuple[tuple[int, int], ...] = ()   # steer, aim, hit: the points inside A, the first in `start` too; place: x, turns
+    points: tuple[tuple[int, int], ...] = ()   # steer, aim, hit: inside A, the first in `start` too; place: x, turns
     opens_in_new_tab: bool = False         # open_url only: a new tab instead of the tab in front
     kind: str = ""                         # with `label`: a control named by kind and label, found when the line runs
     label: str = ""

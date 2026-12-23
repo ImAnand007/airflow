@@ -11,7 +11,9 @@ from .asked import Asked, asked_for
 THINGS = """\
 When what was asked is to click things that come up one after another, this Mac clicks them, far sooner than you could \
 answer. hit #N x y clicks each thing that looks like the one drawn at x y, at any place of the picture, the moment it \
-shows, until no more come. x y is the middle of one that shows now. hit #N x y times 30 ends after 30. When none shows \
+shows, until no more come. x y is the middle of one that shows now. hit #N x y times 30 ends after 30. \
+When they come in one part of the picture and others that look the same are around it, hit #N x y x1 y1 x2 y2 keeps to \
+the box between two of its corners. When none shows \
 yet, do first what makes one come, and look. For example:
 hit #N x y
 look"""
