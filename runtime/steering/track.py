@@ -15,6 +15,7 @@ LEAST_SAMPLES = 8
 LEAST_PIXELS = 2                     # that are new, for a step
 LEAST_SHARE_TO_THE_SIDE = 0.35       # of its width: less is its head, which may be a little wider
 MOST_STEP_IN_WIDTHS = 2.5
+LEAST_SPEED = 1.0                    # in pixels a second: what was measured as still may have just rested
 
 
 @dataclass
@@ -33,7 +34,7 @@ class Track:
     _is_seen: bool = field(default=False, init=False)
 
     def __post_init__(self) -> None:
-        self._stepped_at = self.at
+        self._stepped_at, self.speed = self.at, max(LEAST_SPEED, self.speed)
         self._offset = -self.speed * self.at
 
     @property
@@ -134,7 +135,7 @@ class Track:
         middle, center = moments.mean(), gone.mean()
         if len(moments) >= LEAST_SAMPLES and moments[-1] - moments[0] >= LEAST_SAMPLED_IN_SECONDS:
             spread = float(((moments - middle) ** 2).sum())
-            self.speed = max(1.0, float(((moments - middle) * (gone - center)).sum()) / spread)
+            self.speed = max(LEAST_SPEED, float(((moments - middle) * (gone - center)).sum()) / spread)
         self._offset = float(center - self.speed * middle)
 
 
