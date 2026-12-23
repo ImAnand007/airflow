@@ -1,0 +1,123 @@
+from __future__ import annotations
+
+import time
+from threading import Lock
+
+import pytest
+
+from runtime import request
+from runtime.actions import ParseError, parse_line
+from runtime.aiming import telling as aiming
+from runtime.clicktrail import PICTURE_NOTE
+from runtime.moving import telling
+from runtime.snapshot import Element
+from tests.aiming.worlds import MIDDLE, Hanging, Kind
+from tests.moving.worlds import LiveSession, page
+from tests.steering.test_line import WallClock
+
+TOP_OF_THE_SURFACE = 120
+FIRST = f"aim #1 {MIDDLE[0] + 6:.0f} {MIDDLE[1] - TOP_OF_THE_SURFACE - 4:.0f} 640 200"
+CLICKED = 'press #1 660 500 (canvas "drawing")   -> clicked on the point'
+GAME = "play the game until the board is clear"
+TOLD = f"{PICTURE_NOTE} #1. {telling.MOVES} {aiming.words.HOLDS.format(middle='660 630', number=9)}"
+
+
+class ListedWays(LiveSession):
+    """A planner that names a first point itself, and from then on takes the first way it is told."""
+
+    def __init__(self, world: Hanging, turns: int, let_go: str = "up", **made: object) -> None:
+        lock = Lock()
+
+        def draw(_: float) -> object:
+            with lock:
+                return world.capture()
+
+        def press(combo: str) -> bool:
+            with lock:
+                return world.press(combo)
+
+        super().__init__(*["look"] * turns, draw=draw, slow_turns=0, **made)
+        self.world, self.listed = world, []
+        self.ex._press = press
+        self.brain.on_asked = lambda: self.answer(let_go)
+
+    def answer(self, let_go: str) -> None:
+        note = self.brain.turns[-1]["notes"][-1]
+        lines = [line.split(":")[0] for line in note.splitlines() if line.startswith("aim #")]
+        self.listed += lines[:1]
+        time.sleep(0.4)
+        self.brain.replies[0:1] = [f"{(lines or [FIRST])[0]}\nkey {let_go}\nlook" if len(self.brain.replies) > 1 else "done"]
+
+
+@pytest.mark.parametrize("line", ["aim #1 660 630 500 200"])
+def test_a_line_that_aims_is_read_and_written_the_same_way(line: str) -> None:
+    assert parse_line(line).line() == line and parse_line(line).start == (660, 630)
+
+
+@pytest.mark.parametrize("line", ["aim #1", "aim #1 660 630", "aim 660 630 500 200", "aim #1 660 630 500", "aim #1 1 2 3 4 5 6"])
+def test_a_line_with_no_middle_or_no_point_is_refused(line: str) -> None:
+    with pytest.raises(ParseError):
+        parse_line(line)
+
+
+def test_after_the_first_aim_the_planner_is_told_the_ways_and_its_lines_let_go_there() -> None:
+    world = Hanging(Kind(is_textured=False), 11, WallClock())
+    session = ListedWays(world, 5)
+
+    session.handle(GAME, "en")
+
+    history = session.brain.turns[-1]["history"]
+    assert world.shots >= 3 and len(session.listed) >= 2
+    assert sum("it points to" in line for line in history if line.startswith("aim")) >= 3
+
+
+def test_a_key_that_did_not_let_it_go_is_told() -> None:
+    world = Hanging(Kind(is_textured=False), 12, WallClock())
+    session = ListedWays(world, 4, let_go="down")
+
+    session.handle(GAME, "en")
+
+    assert world.shots == 0 and any(aiming.words.STILL_HELD in turn["notes"][-1] for turn in session.brain.turns)
+
+
+def test_nothing_is_aimed_while_a_text_field_has_the_keyboard() -> None:
+    world = Hanging(Kind(), 13, WallClock())
+    field = Element(2, "AXTextField", "textfield", "Name", frame=[900.0, 20.0, 80.0, 30.0], in_web=True, focused=True,
+                    handle="name")
+
+    ListedWays(world, 3, shown=page(field)).handle(GAME, "en")
+
+    assert world.sent == []
+
+
+@pytest.mark.parametrize(("history", "is_told"), [
+    ([CLICKED, "look", CLICKED, "look"], True),
+    ([CLICKED, "look"], False),
+    ([CLICKED, "key up", CLICKED], False),
+    ([CLICKED, "press #1 200 300   -> clicked on the point"], False),
+    ([CLICKED, "Nothing changed at that point, but something else did.", "press #1 200 300", "Nothing changed at that point"], True),
+])
+def test_clicks_that_got_nowhere_are_told_until_a_key_was_tried(history: list[str], is_told: bool) -> None:
+    advice = aiming.advice(history, [f"{PICTURE_NOTE} #1."], is_activity=True)
+
+    assert (aiming.KEYS in advice) is is_told and aiming.AIM in advice
+
+
+@pytest.mark.parametrize(("text", "history", "note"), [
+    ("open the settings", [], f"{PICTURE_NOTE} #1."),
+    (GAME, ["steer #1 200 300   -> it got to 1 of 1 points"], f"{PICTURE_NOTE} #1."),
+    (GAME, [], f"{PICTURE_NOTE} #1. {telling.MOVES} {telling.STEERED}"),
+    (GAME, [], "a page that says something"),
+])
+def test_to_aim_is_offered_only_where_it_may_be_of_use(text: str, history: list[str], note: str) -> None:
+    message = request.user_message("en", text, page(), history, notes=[note], cloud=True)
+
+    assert "aim #N" not in message
+
+
+def test_the_ways_are_lines_to_choose_from_and_nothing_is_offered_to_be_steered() -> None:
+    note = f"{TOLD} {aiming.words.REACHED}\naim #1 660 630 500 200: comes to lie at 500 200, touches 2 of its color"
+
+    message = request.user_message("en", GAME, page(), [], notes=[note], cloud=True)
+
+    assert "aim #1 660 630 500 200\n" in message.split("Command")[1] and "steer #N" not in message

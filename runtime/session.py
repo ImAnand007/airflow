@@ -13,6 +13,7 @@ from .perception.repaint import Repaint
 from .perception.turn import VisualTurn
 from .privatelog import MAX_LOG_BYTES as MAX_LOG_BYTES, append_jsonl as append_jsonl
 from .actions import TREE_CHANGING
+from .aiming.surface import A_PLACE, AimingSurface
 from .answerrequest import AnswerRequest
 from .chain import already_held, ends_for_closed_window, repeat_key
 from .closing import Closing, close_report, is_written_ahead, nothing_came, record_failure
@@ -29,7 +30,6 @@ from .moving.pace import Pace
 from .notebook import PageReads
 from .picturebudget import PictureBudget
 from .picturescreen import PictureScreen
-from .placing.surface import A_PLACE, PlacingSurface
 from .planner import BrainError, ChatBrain
 from .pointfresh import PointLine, revive_point_line
 from .progress.described import visible_goal
@@ -172,8 +172,8 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
         turns, wants_early = TurnWaits.for_request(transcript, lang), False
         is_over = lambda: self.ex.stop.is_set() or self._was_superseded(ticket)
         may_run = lambda action: action.verb not in forbid or (permit is not None and permit(action))
-        motion = PlacingSurface(Pace(self.monotonic, self.reader, is_over), self.watches, self.place_limits,
-                                self.ex if not (is_dry_run or getattr(self.ex, "active", False)) and may_run(A_PLACE) else None)
+        motion = AimingSurface(Pace(self.monotonic, self.reader, is_over), self.watches, self.place_limits,
+                               self.ex if not (is_dry_run or getattr(self.ex, "active", False)) and may_run(A_PLACE) else None)
         words = WordWaits(motion.pace, self._window_only, watch, budget, history, lang)
         visual = first_observation or VisualTurn(is_over, motion.watch, repaint=Repaint(
             hitcheck.center_check(self.reader), hitcheck.point_check(self.reader, getattr(self.ex, "read_point", None)),

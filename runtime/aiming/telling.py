@@ -1,0 +1,81 @@
+from __future__ import annotations
+
+import re
+from collections.abc import Sequence
+
+from .. import clicktrail
+from ..moving import telling
+from . import words
+
+AIM = """\
+When what was asked depends on something that points somewhere and turns with the left and right keys, as a launcher or a \
+needle does, this Mac turns it: never count those keys. aim #N X Y TX TY turns what turns around the point X Y until it \
+points to TX TY. X Y is the middle it turns around, not its tip. For a way that goes by a side wall, TX TY is the point of \
+the wall to meet first. Under it goes the key that lets go, if there is one. For example:
+aim #N X Y TX TY
+key space
+look"""
+WAYS = """\
+What was asked depends on what turns with the left and right keys here, and this Mac turns it: never count those keys. \
+{lines}Under the line goes the key that lets go, as it worked before, and then look. aim #N X Y TX TY points what turns \
+around X Y to TX TY, for a way of your own."""
+LINES = """\
+Where what it holds can go was worked out from the drawing, the most of its color first, so a good reply begins with any one \
+of these lines:
+{lines}
+"""
+KEYS = """\
+Clicks on the drawing brought nothing that was asked, so do not click there again: a drawing like this answers to keys \
+instead. When something in it points somewhere, use the line that aims, below. When nothing does, send one key (left, right, \
+up, down, space or enter) and look at what it does."""
+SAME_PLACE_IN_POINTS = 25
+NOTHING_THERE = "Nothing changed at that point"
+CLICK = re.compile(r"^(?:press|open) #\d+ (?P<x>\d+) (?P<y>\d+)")
+KEY = re.compile(r"^(?:key|aim|steer|place) ")
+SOME_CLICKS = 2
+
+
+def is_told(note: str) -> bool:
+    """Whether the note of a picture says where what is held in it can go."""
+    return words.HOLDS.split("{")[0] in note
+
+
+def has_ways(notes: Sequence[str] | None) -> bool:
+    """Whether what turns in the window of a picture was aimed before, and the note says where what it holds can go."""
+    return clicktrail.has_picture(notes) and is_told(notes[-1])
+
+
+def advice(history: Sequence[str], notes: Sequence[str] | None, is_activity: bool) -> str:
+    """How to aim in the window of a request, or what else to try where clicks get nowhere; empty when neither is of use.
+
+    Args:
+        history: What was done, each line with what came of it.
+        notes: The notes of the turn, the one of the picture last.
+        is_activity: Whether the request is an open-ended one, whose window says little of what it takes.
+    """
+    if not clicktrail.has_picture(notes) or telling.is_placed(notes) or telling.STEERED in notes[-1]:
+        return ""
+    if has_ways(notes):
+        return _ways(notes[-1])
+    if not is_activity or any(line.startswith("steer #") for line in history):
+        return ""
+
+    return f"{KEYS}\n\n{AIM}" if clicks_got_nowhere(history) else AIM
+
+
+def clicks_got_nowhere(history: Sequence[str]) -> bool:
+    """Whether a drawing was clicked at one place again, or with nothing to show for it, and no key was ever sent."""
+    clicks = [(int(click["x"]), int(click["y"])) for line in history if (click := CLICK.match(line))]
+    if len(clicks) < SOME_CLICKS or any(KEY.match(line) for line in history):
+        return False
+
+    is_again = any(max(abs(x - other_x), abs(y - other_y)) <= SAME_PLACE_IN_POINTS
+                   for (x, y), (other_x, other_y) in zip(clicks, clicks[1:], strict=False))
+
+    return is_again or sum(NOTHING_THERE in line for line in history) >= SOME_CLICKS
+
+
+def _ways(note: str) -> str:
+    lines = [line.split(":")[0] for line in note.splitlines() if line.startswith("aim #")]
+
+    return WAYS.format(lines=LINES.format(lines="\n".join(lines)) if lines else "")

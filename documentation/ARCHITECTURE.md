@@ -991,6 +991,21 @@ itself, the place is given up at once and what comes down then is placed by that
 that is not as it was expected is read again from the drawing. Such a turn asks the model that answers first
 (`runtime/intelligence/routing.py`), is not told how to stay on watch and is never offered to steer.
 
+`aim #N X Y TX TY` turns what turns around the point X Y with the left and right keys until it points to TX TY
+(`runtime/aiming/`); the key that lets go, when there is one, is the next line of the reply and goes out at once. What turns
+is learned on the way to the first point: rows of keys towards it, a look at rest after each, and from a few poses that are
+clearly apart what is behind its tip, how far the tip reaches and which key turns it which way (`dial.py`, `aimer.py`). The
+exact middle is that of the round thing drawn there or, when the point was named beside it, of the one in the middle of what
+the first keys changed (`discs.py`). From there on one look tells the heading, and the number of keys comes from how far one
+turned it so far, corrected after each row. The planner is told whether it points there and how many degrees it is off.
+
+Once something was aimed, each turn also tells where what it holds can go, when that is round: the round things of its size
+ahead of it, the upright walls beside them, and up to four lines ready to send, on a straight way or off one wall, that end
+next to things of its color, with how many of those touch there and how many others touch the top only through them
+(`shots.py`, `words.py`). Nothing of this knows what happens when they touch. A key that let nothing go is told too. The
+line is offered in an open-ended activity, after two clicks that got nowhere with the advice that a drawing may answer to
+keys (`telling.py`), and a turn that has ways to choose from asks the model that answers first.
+
 A point line planned on a picture survives a re-read when the surface is the same element in the same
 frame and the pictured region around its points did not change, so a page that renumbers its elements
 does not force the point to be planned again (`runtime/pointfresh.py`). A click on the page behind a dialog, in the

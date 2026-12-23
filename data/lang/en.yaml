@@ -179,6 +179,7 @@ fast:
     again: "Doing the same with the next one"
     steer: "Steering with the arrow keys"
     place: "Putting it in its place with the arrow keys"
+    aim: "Aiming with the arrow keys"
     remember: "Writing it down for later"
   # What the save action tells the person when it cannot save the document (runtime/savepanel.py).
   save:

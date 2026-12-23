@@ -19,7 +19,7 @@ LINES = (
     "copy", "copy #4", 'copy "words"', "copy_page", "paste", "paste #4", 'save "~/Documents/a.txt"', "focus #8",
     'run "skill" "value" "other"', 'again "a" "b" "c" "d"', "read", "look", "wait", 'wait "it ends"', "wait 0.8", "wait 12",
     "wait #3 350 729", 'wait words "parcel" "is delivered"', 'wait gone "Loading"', 'wait enabled "Send"',
-    "steer #3 350 729", "steer #3 350 729 40 7", "place #3 350 1", "place #3 350 1 410 0",
+    "steer #3 350 729", "steer #3 350 729 40 7", "place #3 350 1", "aim #3 350 700 410 120", "place #3 350 1 410 0",
     'remember "left is open"', "long", "done", "erase",
     'answer "Listo."', 'draw circle #3 "1"', 'draw arrow #3 4 5 "aquí"', "draw box #3", 'note "x"', 'note #2 "x"',
 )

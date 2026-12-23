@@ -12,7 +12,8 @@ from ..surface import SURFACE_KIND
 
 CLICKS = frozenset({"press", "open"})
 STEERING_KEYS = ("up", "down", "left", "right")
-KEYS_SENT_HERE = {"steer": STEERING_KEYS, "place": (*STEERING_KEYS, "space")}      # what this Mac moves with bare keys
+KEYS_SENT_HERE = {"steer": STEERING_KEYS, "place": (*STEERING_KEYS, "space"),      # what this Mac moves with bare keys
+                  "aim": ("left", "right")}
 PLAIN_MODIFIERS = frozenset({"shift"})
 
 

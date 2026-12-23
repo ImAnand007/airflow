@@ -211,6 +211,7 @@ fast:
     again: "Haciendo lo mismo con el siguiente"
     steer: "Llevándolo con las flechas"
     place: "Poniéndolo en su lugar con las flechas"
+    aim: "Apuntando con las flechas"
     remember: "Anotándolo para después"
   # Lo que la acción de guardar le dice a la persona cuando no puede guardar el documento
   # (runtime/savepanel.py).

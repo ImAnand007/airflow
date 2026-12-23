@@ -28,7 +28,7 @@ class Action:
     dy: int | None = None          # drag only: signed vertical offset, when there is no #B
     start: tuple[int, int] | None = None   # the point inside A a drag begins at, a click is made on or a wait looks at
     end: tuple[int, int] | None = None     # drag only: the point inside A it ends at
-    points: tuple[tuple[int, int], ...] = ()   # steer: the points inside A to get to, the first in `start` too; place: x, turns
+    points: tuple[tuple[int, int], ...] = ()   # steer, aim: the points inside A, the first in `start` too; place: x, turns
     opens_in_new_tab: bool = False         # open_url only: a new tab instead of the tab in front
     kind: str = ""                         # with `label`: a control named by kind and label, found when the line runs
     label: str = ""
@@ -152,7 +152,7 @@ def parse_line(line: str) -> Action | None:
     if (m := PAIRS.match(s)) is not None:
         points = parse_points(m["points"], shown)
         moves = Action(m["verb"], target=parse_number(m["target"], shown), points=points, raw=raw)
-        return replace(moves, start=points[0]) if moves.verb == "steer" else moves
+        return moves if moves.verb == "place" else replace(moves, start=points[0])
     m = POINT.match(s)
     if m is not None and (m["shape"] or m["label"] is None):
         start = (parse_number(m["x"], shown), parse_number(m["y"], shown))
@@ -226,8 +226,8 @@ def parse_line(line: str) -> Action | None:
             raise ParseError(f"draw needs a shape and #N: {shown}")
     elif verb in ("run", "again"):
         raise ParseError(f"{verb} needs quoted values and nothing else: {shown}")
-    elif verb in ("drag", "steer", "place"):
-        raise ParseError(f"drag needs #A #B, #A dx dy or #A x1 y1 x2 y2, steer #A x y, and place #A x turns: {shown}")
+    elif verb in ("drag", "steer", "place", "aim"):
+        raise ParseError(f"drag needs #A #B, #A dx dy or #A x1 y1 x2 y2, steer #A x y, place #A x turns, aim #A x y x y: {shown}")
     elif verb in ("done", "wait", "back", "forward", "read", "erase", "look", "long"):
         if target is not None or (text is not None and verb != "wait"):      # `wait "what"`: stay until it happens
             raise ParseError(f"{verb} takes no arguments: {shown}")

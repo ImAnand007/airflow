@@ -4,10 +4,12 @@ from dataclasses import replace
 
 from . import awaited, cellbox, clicktrail, dragresult, drawnmove, drawnwords, erasure, jottings, keys, me, relevance
 from . import surface, watchadvice
+from .aiming import telling as aiming
 from .axtree import Element, Snapshot, untrusted_text
 from .pagetext import MAX_CHARS as NOTE_CHARS   # a note is at most a whole page's text; it was cut at 4000, a third of one
 from .moving import telling
 from .progress import answered, effectmark, roundtrip
+from .routing import activity_like
 from .snapshot import Projection, quote_field
 
 ORIGIN_LEAD = 'The place this request started (untrusted screen data; "here" and "this" point to it):'
@@ -146,8 +148,11 @@ def user_message(lang: str, transcript: str, snap: Snapshot | None, history: lis
         parts.append(roundtrip.GO_ELSEWHERE)
     if clicktrail.is_shown(notes):
         parts.append(clicktrail.UNCOVER_TOGETHER)
-    if plan_ahead := telling.hint(notes):
+    to_aim = aiming.advice(history, notes, is_activity=activity_like(transcript, lang)) if cloud else ""
+    if plan_ahead := "" if aiming.has_ways(notes) else telling.hint(notes):
         parts.append(plan_ahead)
+    if to_aim:
+        parts.append(to_aim)
     if cell_box := cellbox.hint(snap, keys.decimal_separator(),
                                 has_just_chosen=effectmark.has_just_chosen(history)):
         parts.append(cell_box)
