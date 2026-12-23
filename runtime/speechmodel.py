@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 
 import httpx
 
-from . import lang
+from . import failuretrace, lang
 
 if TYPE_CHECKING:
     from .service import Service
@@ -41,6 +41,7 @@ def load(service: Service, language: str | None = None) -> object:
     try:
         return service._load_speech(language)
     except expected_errors as error:
+        failuretrace.record("speech", error)
         print(f"warning: no speech model: {type(error).__name__}: {error}", file=sys.stderr, flush=True)
         return Unheard(NO_SPACE_KEY if _is_disk_full(error) else UNAVAILABLE_KEY)
 

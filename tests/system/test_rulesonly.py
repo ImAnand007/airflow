@@ -8,7 +8,7 @@ from types import SimpleNamespace
 import pytest
 
 import transcription
-from runtime import axtree, captureprobe, host, lang, speechmodel, unaided
+from runtime import axtree, captureprobe, failuretrace, host, lang, speechmodel, unaided
 from runtime.live import LiveCommand
 from runtime.safety import StopFlag
 from runtime.service import Service
@@ -59,6 +59,7 @@ def clean_mac(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[None]
         monkeypatch.delenv(f"CHE_{name}", raising=False)
     monkeypatch.setenv("HOME", str(tmp_path))
     monkeypatch.setenv("AIRFLOW_CLOUD", "0")
+    monkeypatch.setenv("AIRFLOW_LOGS", str(tmp_path / "logs"))
     monkeypatch.setenv("AIRFLOW_PLANS", str(tmp_path / "plans.json"))
     monkeypatch.setattr(axtree, "make_reader", TrustedReader)
     monkeypatch.setattr(captureprobe, "start_watch", lambda *_: None)
@@ -129,6 +130,7 @@ def test_a_download_that_fails_leaves_typed_commands_working_and_says_why(
         assert service._built and isinstance(service.live, LiveCommand)
         assert service.told("error") == [lang.warning_words("en", reason_key)]
         assert str(failure) in capsys.readouterr().err
+        assert type(failure).__name__ in failuretrace.last()
     finally:
         service.close()
 
