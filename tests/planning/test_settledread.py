@@ -99,6 +99,21 @@ def test_another_page_that_may_still_be_coming_in_is_read_again() -> None:
     assert wait.take_still(is_wanted=True) is None
 
 
+@pytest.mark.parametrize(("is_still", "page", "is_kept"), [(True, "page", True), (False, "page", False), (True, "another", False)])
+def test_the_look_that_ended_a_wait_is_kept_when_the_same_page_held_still(
+        is_still: bool, page: str, is_kept: bool) -> None:
+    reader, state, look = Reader(), RoundState(), screen("sent", page=page)
+    state.record_action(NAMED, None, is_browser=True, snapshot=screen())
+    state.begin_wait(screen("sent"), awaits_others=False)
+    state.rest(is_still, look)
+    wait = ReplanWait(SETTLE_S, {}, clock=lambda: reader.seconds)
+
+    spent = wait.finish_round(reader, state, cloud=True, stopped=lambda: False)
+
+    assert (wait.take_still(is_wanted=True) is look) is is_kept
+    assert (spent == 0.0) is is_still
+
+
 def test_a_screen_that_goes_on_moving_is_given_the_whole_wait() -> None:
     waits = settling.Waits(poll_s=0.01, quiet_s=0.03, watch_quiet_s=0.08, first_s=0.3, maximum_s=SETTLE_S, unchanged_s=0.0)
     reader, numbers = Reader(), iter(range(1000))

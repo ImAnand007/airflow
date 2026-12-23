@@ -199,14 +199,14 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
                 if first_snap is not None:
                     snap, rep.seen = first_snap, None     # read by someone else, some time ago: not vouched for
                 else:
-                    fresh_read = traversal or budget.waits or words.has_waited or (progress and progress.needs_fresh_read)
+                    must_read = traversal or words.has_waited or (progress and progress.needs_fresh_read)
+                    fresh_read = must_read or budget.waits
                     kept_read = None if fresh_read else motion.kept_read()
                     heard = None if fresh_read or kept_read else self._listen(None, front=True)
-                    still = replan_wait.take_still(is_wanted=not fresh_read)
+                    still = replan_wait.take_still(is_wanted=not must_read)
                     snap = kept_read or self._once_it_answers(self._read_after(still, traversal or heard), pressed)
-                    pressed = None
                     rep.seen = (snap, heard) if heard is not None else None
-                first_snap = None
+                first_snap = pressed = None
                 self.generation += 1
                 rep.actions_at_fresh_replan = len(rep.actions) if rounds > 1 else None
                 if ends_for_closed_window(rep):
@@ -417,7 +417,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
                             other_side.began(progress, picture, settled)
                             budget.advance(rounds + 1, progress.has_new_effect, elapsed=elapsed, actions=len(rep.actions))
                         longtask.waited(history, budget.waits)
-                        round_wait.is_still = other_side.hold(seconds, time.perf_counter() - t_start, history, settled)
+                        round_wait.rest(other_side.hold(seconds, elapsed, history, settled), other_side.last_read)
                         replan = round_wait.idle_wait = True
                         break
                     if action.finds_itself:

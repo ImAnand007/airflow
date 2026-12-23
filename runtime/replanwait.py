@@ -87,7 +87,7 @@ class RoundState:
     signature_before: int | None = None
     before: Snapshot | None = None
     saw_effect: bool = False
-    is_still: bool = False
+    still: Snapshot | None = None     # the look that found the screen as the wait after the effect began
     clock: Callable[[], float] | None = None
     acted_at: float | None = None     # when the last action ended, if all it does is drawn by then or never
 
@@ -119,6 +119,11 @@ class RoundState:
         self.saw_effect = self.before is not None and settling.shows_effect(self.before, now)
 
         return now if self.saw_effect and not awaits_others else None
+
+
+    def rest(self, is_still: bool, last_read: Snapshot | None) -> None:
+        """Keep the last look of a wait that found the screen as it was when the wait began."""
+        self.still = last_read if is_still else None
 
 
 class ReplanWait:
@@ -173,8 +178,9 @@ class ReplanWait:
             self.unsettled_effect = False
             return spent
 
-        if state.saw_effect and state.is_still:
+        if state.saw_effect and state.still is not None:
             self.unsettled_effect = True
+            self._keep(state, state.still)
             return 0.0
 
         if state.selection and stopped is not None and not state.read_back:
@@ -251,10 +257,14 @@ class ReplanWait:
 
         settled = settling.read_until_still(read_window, state.signature_before, waits,
                                             clock=self.clock, pump=reader.pump, stopped=stopped)
-        if settled.is_still and is_same_window(state.before, settled.last):     # another page may still be coming in
-            self._still = settled.last
+        if settled.is_still:
+            self._keep(state, settled.last)
 
         return settled.seconds
+
+    def _keep(self, state: RoundState, last: Snapshot) -> None:
+        """Keep a read for the next turn, unless it is of another page or window, which may still be coming in."""
+        self._still = last if is_same_window(state.before, last) else None
 
 
 def _notification(progress: Progress, snapshot: Snapshot) -> tuple[Notification, int] | None:
