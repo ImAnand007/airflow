@@ -64,6 +64,13 @@ def test_the_only_play_button_plays_it_with_nobody_asked(live: Commands, code: s
     assert live.ex.lines == ["press #5"] and not live.cloud.asked
 
 
+@pytest.mark.parametrize("text", ["start the recording", "start from scratch"])
+def test_what_starts_something_new_is_not_a_request_to_play_what_is_in_front(live: Commands, text: str) -> None:
+    step, = live.router.parse(text, "en", final=True)
+
+    assert step.control is None and not step.line
+
+
 def test_with_no_planner_the_play_button_still_plays_from_the_start_what_it_can(live: Commands) -> None:
     live.cloud = None
     live.snapshot.add([native_button("Play")])

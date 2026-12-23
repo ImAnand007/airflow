@@ -19,8 +19,9 @@ en:
   playback: [play, start, play back, resume playing]
   objects: [video, audio, clip]
   # What an app shows and plays by itself. Said with its article and no title ("the presentation"), it is the one in front.
-  shown: [movie, film, song, track, presentation, slideshow, slides, animation, recording, timeline]
-  from_start: [from the start, from the beginning, from the top, from the very beginning, from scratch]
+  # `start` is also said to make something new, so what is started and not played ("the recording") is not here.
+  shown: [movie, film, song, track, presentation, slideshow, slides, animation, timeline]
+  from_start: [from the start, from the beginning, from the top, from the very beginning]
   again: [again, over again, once more]
   connectors: ["on", about, for, of, with, named, called, titled]
   labels: [play, play video, play the video, play media, start playback, play movie, play button]
