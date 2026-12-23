@@ -70,11 +70,33 @@ import SwiftUI
             startIfRequested()
         }
         guide.quit = { [weak self] in self?.quit() }
+        guide.accessibilityPane = Self.accessibilityPane
+        guide.reopen = Self.relaunch.map { relaunch in
+            { [weak self] in
+                guard (try? relaunch.start()) != nil else { return }
+                self?.quit()
+            }
+        }
         guide.setup.changed = { [weak self] in self?.progress() }
         welcome.open(for: guide) { showSetup() }
         guide.setup.chooseExtrasIndividually()
         guide.setup.start()
         progress()
+    }
+
+    private static var accessibilityPane: AccessibilityPane {
+        let system = ProcessInfo.processInfo.operatingSystemVersion
+
+        return AccessibilityPane(major: system.majorVersion, minor: system.minorVersion)
+    }
+
+    /// A development copy depends on the environment it was launched with, so it is not opened again.
+    private static var relaunch: Relaunch? {
+        #if AIRFLOW_DEVELOPMENT
+        nil
+        #else
+        Relaunch(bundle: Bundle.main.bundleURL, processIdentifier: ProcessInfo.processInfo.processIdentifier)
+        #endif
     }
 
     private func configureMenu() {

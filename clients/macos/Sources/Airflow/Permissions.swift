@@ -11,6 +11,7 @@ private let accessibilityPromptKey = "AXTrustedCheckOptionPrompt"
     var microphoneState: MicrophoneState { get }
     var accessibility: Bool { get }
     var inputMonitoring: Bool { get }
+    var screenRecording: Bool { get }
     func requestMicrophone()
     func requestAccessibility()
     func requestInputMonitoring()
@@ -23,6 +24,7 @@ struct SystemAccess: Access {
     var microphoneState: MicrophoneState { Self.state(of: AVCaptureDevice.authorizationStatus(for: .audio)) }
     var accessibility: Bool { AXIsProcessTrusted() }
     var inputMonitoring: Bool { CGPreflightListenEventAccess() }
+    var screenRecording: Bool { CGPreflightScreenCaptureAccess() }
 
     func requestMicrophone() {
         switch microphoneAction(for: microphoneState) {
@@ -83,7 +85,7 @@ struct SystemAccess: Access {
         startPolling()
     }
 
-    /// Keep the three permission states fresh for as long as the app runs.
+    /// Keep the four permission states fresh for as long as the app runs.
     func observe() async {
         startPolling()
     }
@@ -102,14 +104,16 @@ struct SystemAccess: Access {
         let state = access.microphoneState
         let trusted = access.accessibility
         let listening = access.inputMonitoring
+        let recording = access.screenRecording
         let needsSettings = state == .refused
         let changed = guide.microphone != (state == .granted) || guide.accessibility != trusted
-            || guide.inputMonitoring != listening || guide.microphoneNeedsSettings != needsSettings
+            || guide.inputMonitoring != listening || guide.screenRecording != recording || guide.microphoneNeedsSettings != needsSettings
         guard changed else { return }
 
         guide.microphone = state == .granted
         guide.accessibility = trusted
         guide.inputMonitoring = listening
+        guide.screenRecording = recording
         guide.microphoneNeedsSettings = needsSettings
         Task { [weak guide] in await guide?.refreshPermissions() }
     }

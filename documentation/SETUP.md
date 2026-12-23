@@ -50,6 +50,17 @@ you start from a terminal, macOS asks for the terminal; when you start from the 
 "Airflow". If "Airflow" does not appear on its own in System Settings, add it with the plus
 button from `~/Applications/Airflow.app`.
 
+The Accessibility permission has another name in System Settings > Privacy & Security since macOS 27:
+**Device Control and Data Access** in 27.0 to 27.2, and **System & App Protection Override** since
+[27.3](https://developer.apple.com/news/?id=oqng0zjk). There macOS shows a list to add the app to and a
+strong warning, because the permission lets an app read and use the others; Airflow needs it to read
+the window and click for you. It can also be given for some apps only: allow all, or Airflow works in
+those alone. The guide and the settings name the pane of your macOS. A permission given on an earlier
+macOS stays. These steps come from Apple's notes and were not tried on a new installation of 27.3.
+
+macOS applies Screen Recording, and sometimes Input Monitoring, only when the app opens again. The guide
+and **Settings > General** offer **Reopen Airflow** once you went to allow one and it still reads as missing.
+
 If the hold key does not start listening, grant
 [Input Monitoring](https://support.apple.com/guide/mac-help/mchl4cedafb6/mac) to the app or
 terminal you launch from and restart. A missing hold hotkey prevents listening instead of reverting

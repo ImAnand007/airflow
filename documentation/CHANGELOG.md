@@ -166,6 +166,10 @@ Another agent over MCP:
 
 Mac app and settings:
 
+- The guide and the settings name the Accessibility permission as each macOS does ("System & App Protection Override"
+  since 27.3), and say how to add Airflow and why macOS warns.
+- Screen Recording is read by the app itself, so its row no longer waits for the core, and **Reopen Airflow** is offered
+  when macOS will apply a permission only then.
 - "Verify and use" does both for every provider with a key: it checks the key with a free request, puts the account to use
   or asks for its model right away, and says first what is sent to that provider. It did so for three of fifteen.
 - A key saved in the app is read by the core without macOS asking for the login password.

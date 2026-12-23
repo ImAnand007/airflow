@@ -3,6 +3,7 @@ import SwiftUI
 
 struct OnboardingPermissions: View {
     let guide: Guide
+    @Environment(\.colorScheme) private var scheme
     private var strings: Strings { guide.strings }
 
     var body: some View {
@@ -11,6 +12,12 @@ struct OnboardingPermissions: View {
             StagePermissionRow(accessibility, strings: strings)
             StagePermissionRow(inputMonitoring, strings: strings)
             StagePermissionRow(screenRecording, strings: strings)
+            if let hint = guide.accessibilityHint {
+                FlowText(hint, size: Design.TypeSize.detail)
+                    .foregroundStyle(Palette(scheme).muted)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            ReopenNote(guide: guide)
         }.frame(width: Design.stageCardWidth)
     }
 
@@ -58,7 +65,7 @@ struct OnboardingPermissions: View {
     }
 
     private var screenRecording: PermissionCard {
-        let granted = guide.status.permissions?.screenRecording == .granted
+        let granted = guide.isScreenRecordingGranted
         return PermissionCard(
             icon: .display,
             title: strings.text(.recording),

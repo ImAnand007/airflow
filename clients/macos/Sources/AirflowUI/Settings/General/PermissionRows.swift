@@ -18,7 +18,7 @@ struct PermissionRows: View {
 
         return PermissionSummary(
             title: strings.text(name(kind)),
-            hint: "",
+            hint: kind == .accessibility ? guide.accessibilityHint ?? "" : "",
             granted: guide.isPermissionGranted(kind),
             actionTitle: needsSettings ? strings.copy(.openSettings) : strings.text(.allow),
             action: { guide.request(kind) }
@@ -31,7 +31,7 @@ struct PermissionRows: View {
         return PermissionSummary(
             title: strings.text(.recording),
             hint: strings(Words.screenRecordingHint),
-            granted: guide.status.permissions?.screenRecording == .granted,
+            granted: guide.isScreenRecordingGranted,
             actionTitle: strings.copy(.openSettings),
             action: { guide.openScreenRecordingSettings() }
         )

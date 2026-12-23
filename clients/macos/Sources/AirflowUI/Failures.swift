@@ -8,9 +8,11 @@ enum CoreFailures {
         "ListenerStopping": Phrase("I am still stopping. Try again in a moment.",
                                    "Todavía estoy frenando. Probá de nuevo en un momento."),
         "PermissionError": Phrase(
-            "Airflow is missing a permission. Check Accessibility and Input Monitoring in "
+            "Airflow is missing a permission. Check Accessibility (System & App Protection Override since macOS "
+                + "27.3) and Input Monitoring in "
                 + "System Settings > Privacy & Security, then start again.",
-            "An Airflow le falta un permiso. Revisá Accesibilidad y Monitorización de entrada en "
+            "An Airflow le falta un permiso. Revisá Accesibilidad (System & App Protection Override desde macOS "
+                + "27.3) y Monitorización de entrada en "
                 + "Ajustes del Sistema > Privacidad y seguridad, y volvé a empezar."),
     ]
 
