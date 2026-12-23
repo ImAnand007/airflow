@@ -8,7 +8,7 @@ from contextvars import copy_context
 from dataclasses import replace
 
 from .limits import LONGEST_KEPT_IN_SECONDS
-from .placer import Placer
+from .standin import StandIn
 
 
 class Keeper:
@@ -22,10 +22,10 @@ class Keeper:
         self._is_over = threading.Event()
         self._thread: threading.Thread | None = None
 
-    def start(self, placer: Placer) -> None:
-        """Go on with a placer from where it is; it is this one's alone until `stop` returns."""
-        placer.senses = replace(placer.senses, rest=time.sleep)
-        self._thread = threading.Thread(target=copy_context().run, args=(self._keep, placer), daemon=True)
+    def start(self, stand_in: StandIn) -> None:
+        """Go on from where it is; its placer is this one's alone until `stop` returns."""
+        stand_in.placer.senses = replace(stand_in.placer.senses, rest=time.sleep)
+        self._thread = threading.Thread(target=copy_context().run, args=(self._keep, stand_in), daemon=True)
         self._thread.start()
 
     def stop(self) -> None:
@@ -34,6 +34,6 @@ class Keeper:
         if self._thread is not None:
             self._thread.join()
 
-    def _keep(self, placer: Placer) -> None:
+    def _keep(self, stand_in: StandIn) -> None:
         with self._acting():
-            placer.keep(LONGEST_KEPT_IN_SECONDS, self._is_over.is_set)
+            stand_in.keep(LONGEST_KEPT_IN_SECONDS, self._is_over.is_set)

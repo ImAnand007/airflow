@@ -49,6 +49,7 @@ class Scene:
     at: float
     pile: ndarray                    # which cells are taken by what came down before, row by row from the top
     piece: Piece | None              # what comes down now
+    has_landed: bool = False         # whether what came down before is a part of the pile by now
 
 
 @dataclass(frozen=True)

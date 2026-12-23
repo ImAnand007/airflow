@@ -11,20 +11,17 @@ from ..steering.schema import Look
 from .ahead import Ahead
 from .enums import Outcome
 from .fall import Fall
-from .fits import fits
-from .limits import (DOWN, FIRST_LAG_IN_SECONDS, LAGS_OF_AN_ANSWER, LAGS_TO_PLACE, LEAST_ANSWER_IN_SECONDS, LEFT, LET_GO,
+from .limits import (DOWN, FIRST_LAG_IN_SECONDS, LAGS_OF_AN_ANSWER, LEAST_ANSWER_IN_SECONDS, LEFT, LET_GO,
                      LONGEST_BETWEEN_TWO_IN_SECONDS, LONGEST_FIND_IN_SECONDS, LONGEST_HIDDEN_IN_SECONDS,
                      LONGEST_LANDING_IN_SECONDS, MOST_LOOKS_MISSED, MOST_ROWS_HIDDEN,
                      MOST_LOOKS_UNLIKE, MOST_TRIES, MOST_TRIES_WITH_NO_ANSWER, PAUSE_BETWEEN_FIRST_LOOKS_IN_SECONDS,
-                     PAUSE_BETWEEN_LOOKS_IN_SECONDS, PAUSE_WHEN_KEEPING_IN_SECONDS, RIGHT, SECONDS_TO_PLACE, SHARE_OF_A_NEW_LAG, TURN)
+                     PAUSE_BETWEEN_LOOKS_IN_SECONDS, RIGHT, SHARE_OF_A_NEW_LAG, TURN)
 from .pile import lands_at, with_shape, without_full_rows
-from .plan import Plan, rows_left
 from .reader import Reader
 from .schema import Ended, Piece, Place, Scene, Shape, turned, turns_between
 
 HALTS = {Halt.STOPPED: Outcome.STOPPED, Halt.LOST: Outcome.LOST, Halt.UNSEEN: Outcome.UNSEEN}
 MOST_STEPS_DOWN_AT_ONCE = 3
-ENDS_KEEPING = frozenset({Outcome.STOPPED, Outcome.LOST, Outcome.UNSEEN, Outcome.DEAF, Outcome.NOTHING})
 
 
 class Halted(Exception):
@@ -54,11 +51,11 @@ class Placer:
     lets_go: bool = field(default=True, init=False)          # whether the key for it lets it go
     has_answered: bool = field(default=False, init=False)
     scene: Scene | None = field(default=None, init=False)    # the last one that was read
-    kept: int = field(default=0, init=False)                 # placed with no line for them, since the last note
     fall: Fall = field(default_factory=Fall, init=False)
     ahead: Ahead = field(default_factory=Ahead, init=False)  # what comes after it, where the window shows it
     next_shape: Shape | None = field(default=None, init=False)
     _before: Look | None = field(default=None, init=False)   # the last look before what comes down now came
+    _with_piece: Look | None = field(default=None, init=False)     # the last one with something coming down
     _seen: Look | None = field(default=None, init=False)
     _missed: int = field(default=0, init=False)
 
@@ -69,44 +66,12 @@ class Placer:
         except Halted as halted:
             return Ended(halted.outcome)
 
-    def place_best(self) -> Ended:
-        """Bring what comes down now to where it leaves the lowest and most level pile."""
-        piece = self.scene.piece if self.scene is not None else None
-        best = next(iter(fits(self.scene.pile, piece.shape, piece.column, int(piece.row) + 1)), None) if piece else None
-        if best is None:
-            return Ended(Outcome.BLOCKED)
-
-        return self.place(Place(self.reader.grid.middle_of(best.column, len(best.shape[0])), best.turns, piece.shape))
-
     def look_for(self, seconds: float) -> Scene | None:
         """What the window shows, looked at for this long at most: with something coming down when anything does."""
         try:
             return self._next_piece(seconds)
         except Halted:
             return None
-
-    def is_as_planned(self, plan: Plan) -> bool:
-        """Whether what comes down now does it onto the pile that a line was planned on."""
-        scene = self.look_for(LONGEST_BETWEEN_TWO_IN_SECONDS)
-
-        return scene is None or numpy.array_equal(scene.pile, plan.pile)
-
-    def keep(self, seconds: float, is_over: Callable[[], bool]) -> None:
-        """For some time, place what would come down where it is by itself, each at the last moment."""
-        until = self.senses.clock() + seconds
-        while not is_over() and self.senses.clock() < until:
-            scene = self.look_for(PAUSE_WHEN_KEEPING_IN_SECONDS)
-            if scene is not None and rows_left(scene.pile, scene.piece) <= self.fall.rows_a_second * self.seconds_to_place:
-                ended = self.place_best().outcome
-                self.kept += ended is Outcome.LANDED
-                if ended in ENDS_KEEPING:
-                    return
-            self.senses.rest(PAUSE_WHEN_KEEPING_IN_SECONDS)
-
-    @property
-    def seconds_to_place(self) -> float:
-        """How long it takes at most to bring something to its place, with one try more than needed."""
-        return SECONDS_TO_PLACE + LAGS_TO_PLACE * self.lag
 
     def _place(self, place: Place) -> Ended:
         scene = self._next_piece(LONGEST_BETWEEN_TWO_IN_SECONDS if self.reader.is_known else LONGEST_FIND_IN_SECONDS)
@@ -122,6 +87,8 @@ class Placer:
         for _ in range(MOST_TRIES):
             before = scene.piece
             scene = self._brought(self._as_turned(scene, shape), column, shape)
+            if scene.has_landed:
+                return Ended(Outcome.TOO_LATE)
             if scene.piece is None:
                 return Ended(Outcome.ELSEWHERE)
             if (scene.piece.shape, scene.piece.column) == (shape, column):
@@ -166,12 +133,15 @@ class Placer:
             scene = self._look()
             piece = scene.piece if scene is not None else None
             now = self.senses.clock()
+            if scene is not None and scene.has_landed:         # what comes down now is the next one
+                return scene
             if piece is not None and is_there(piece) and not piece.is_between:
                 self._learn(sent_at, now)
                 return scene
             if piece is not None and (piece.shape, piece.column) != (last.shape, last.column):
                 self.has_answered = True
                 changed_at, last = now, piece
+                self._expect(scene)
             answer = max(LEAST_ANSWER_IN_SECONDS, LAGS_OF_AN_ANSWER * self.lag) + (self.lag if last is first else 0.0)
             hidden = max(LONGEST_HIDDEN_IN_SECONDS, MOST_ROWS_HIDDEN / self.fall.rows_a_second)
             if now - changed_at > (answer if piece is not None else hidden):
@@ -191,8 +161,7 @@ class Placer:
 
         landed = with_shape(pile, piece.shape, piece.column, row)
         after, rows_gone = without_full_rows(landed)
-        self.reader.piles = [pile, landed, after]
-        self._before = self._seen
+        self._expect(scene)
         self.fall.begin()
         if self.lets_go:
             self._press(LET_GO)
@@ -207,9 +176,19 @@ class Placer:
                 self._step_down()
             self.senses.rest(PAUSE_BETWEEN_LOOKS_IN_SECONDS)
         self.reader.piles = [landed, after]
+        self._before = self._before or self._with_piece
         self.scene = Scene(self.scene.at, after, self.scene.piece)
 
         return Ended(Outcome.LANDED, rows_gone)
+
+    def _expect(self, scene: Scene) -> None:
+        """Have the reader know the pile as it is, and as it will be once what comes down has landed where it is now."""
+        piece, piles = scene.piece, [scene.pile]
+        row = lands_at(scene.pile, piece.shape, piece.column, int(piece.row))
+        if row is not None:
+            landed = with_shape(scene.pile, piece.shape, piece.column, row)
+            piles += [landed, without_full_rows(landed)[0]]
+        self.reader.piles = piles
 
     def _longest_way_down(self, rows: int) -> float:
         return LONGEST_LANDING_IN_SECONDS + rows * (self.lag + LEAST_ANSWER_IN_SECONDS) / MOST_STEPS_DOWN_AT_ONCE
@@ -236,7 +215,7 @@ class Placer:
         while self.senses.clock() < until and self.reader.unlike < MOST_LOOKS_UNLIKE:
             scene = self._look()
             if scene is not None and scene.piece is not None and not scene.piece.is_between:
-                self.reader.piles = [scene.pile]
+                self._expect(scene)
                 self._look_ahead(scene.piece)
                 return scene
             self.senses.rest(PAUSE_BETWEEN_LOOKS_IN_SECONDS if self.reader.is_known else PAUSE_BETWEEN_FIRST_LOOKS_IN_SECONDS)
@@ -261,9 +240,14 @@ class Placer:
 
         self._missed, self._seen = 0, look
         scene = self.reader.read(look) if self.reader.is_known else self.reader.find(look, self.senses.bounds)
-        if scene is not None:
-            self.scene = scene
-            self.fall.saw(scene)
+        if scene is None:
+            return None
+
+        if scene.piece is not None and scene.has_landed:
+            self._before = self._before or self._with_piece
+        self._with_piece = look if scene.piece is not None else self._with_piece
+        self.scene = scene
+        self.fall.saw(scene)
 
         return scene
 

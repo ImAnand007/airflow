@@ -16,6 +16,7 @@ WHY_NOT = {
     Outcome.BLOCKED: "the one for {x} did not get there: something, or the side, is in its way",
     Outcome.DEAF: "it does not answer to the arrow keys",
     Outcome.OTHER: "what came down for {x} was of another shape than the one it was named for",
+    Outcome.TOO_LATE: "the one for {x} had landed by itself before it got there",
     Outcome.NOTHING: "nothing was seen to come down for {x}, so no key was sent for it",
     Outcome.UNSEEN: "the window cannot be looked at",
     Outcome.LOST: "the window changed",
@@ -31,6 +32,7 @@ STANDS = "The pile by column, left to right, is {heights} rows high, with {gaps}
 KEPT = "Since your last line this Mac placed {kept} that would have landed before your answer, for the lowest and most level pile."
 SHAPES = "Now comes {now}{then}."
 THEN = ", and after it {then}"
+NOTHING_NOW = "Nothing was seen to come down just now."
 PLACES = "Where {what} be let go, the lowest and most level pile first:"
 ONE, BOTH = "it can", "both can"
 EFFECT = "{rows}, {gaps}, the pile {height} rows high"
@@ -75,6 +77,18 @@ def of(plan: Plan, sides: tuple[int, int], lines: Sequence[str], kept: int = 0) 
 
     return "\n".join((" ".join(filter(None, (COMES_DOWN.format(columns=columns, rows=rows, left=sides[0], right=sides[1]),
                                              KEPT.format(kept=kept) if kept else "", stands, comes, places))), *told_places))
+
+
+def of_nothing(pile: numpy.ndarray | None, sides: tuple[int, int], placed: int) -> str:
+    """What is told of such a space while nothing comes down in it that can be placed."""
+    if pile is None:
+        return ""
+
+    rows, columns = pile.shape
+    space = COMES_DOWN.format(columns=columns, rows=rows, left=sides[0], right=sides[1])
+    stands = STANDS.format(heights=" ".join(map(str, heights(pile))), gaps=gaps(pile))
+
+    return " ".join(filter(None, (space, KEPT.format(kept=placed) if placed else "", stands, NOTHING_NOW)))
 
 
 def drawn(shape: Shape) -> str:

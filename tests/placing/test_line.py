@@ -3,6 +3,7 @@ from __future__ import annotations
 import time
 from threading import Lock
 
+import numpy
 import pytest
 
 from runtime import awaited, request
@@ -71,6 +72,34 @@ def test_the_planner_is_told_where_it_fits_and_its_lines_land_there() -> None:
     assert len(session.lines) >= 2 and "1 of 1 landed where asked" in told[0] and "the pile by column now" in told[0]
     assert "Now comes" in turns[0]["notes"][-1] and ", and after it" in turns[1]["notes"][-1]
     assert session.lines[1] in hint and len(world.landed) >= 3
+
+
+def test_an_activity_is_placed_for_from_the_start_when_the_first_answer_would_come_too_late() -> None:
+    world = Stack(Kind(rows_a_second=6.0), 4, WallClock())
+    session = ListedPlaces(world, 2)
+    landed: list[int] = []
+    session.brain.on_asked = lambda: (landed.append(len(world.landed)), session.answer())[1]
+
+    session.handle("play the game", "en")
+
+    assert landed[0] >= 1 and world.sent
+
+
+def test_nothing_is_placed_with_no_line_for_it_where_the_request_asks_for_no_activity() -> None:
+    world = Stack(Kind(rows_a_second=6.0), 4, WallClock())
+    session = ListedPlaces(world, 2)
+    session.brain.on_asked = lambda: time.sleep(THINKING_IN_SECONDS)
+
+    session.handle("tell me what this shows", "en")
+
+    assert world.sent == []
+
+
+def test_a_window_where_things_came_down_is_never_offered_to_be_steered() -> None:
+    read = words.of_nothing(numpy.zeros((20, 10), dtype=bool), (0, 320), 0)
+    hint = telling.hint([f"{PICTURE_NOTE} #1. {telling.MOVES} {read}"])
+
+    assert "place #N x t" in hint and "steer" not in hint and "Nothing was seen to come down" in read
 
 
 def test_no_key_is_sent_after_the_request_is_over() -> None:

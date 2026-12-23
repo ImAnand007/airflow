@@ -8,9 +8,10 @@ import pytest
 
 from runtime.placing.enums import Outcome
 from runtime.placing.pile import lands_at
+from runtime.placing.placing import MOVED_ON
 from runtime.placing.schema import turned
 from runtime.steering.enums import Outcome as Halt
-from tests.placing.worlds import FRAME, SHAPES, Kind, Stack, place_in, placed_on
+from tests.placing.worlds import SHAPES, Kind, Stack, place_in, placed_on
 
 STEADY = Kind()
 KINDS = {
@@ -135,22 +136,24 @@ def test_nothing_is_sent_where_nothing_comes_down() -> None:
     assert placer.place(place_in(world, eyes, 0, 0)).outcome is Outcome.NOTHING and world.sent == []
 
 
-def test_what_no_line_comes_in_time_for_is_placed_at_the_last_moment_and_leaves_the_pile_low() -> None:
-    world = Stack(replace(STEADY, rows_a_second=6.0), 11)
-    placer, _ = placed_on(world)
+def test_what_lands_by_itself_before_it_is_moved_is_told_at_once_and_the_next_one_is_left_alone() -> None:
+    world = Stack(replace(STEADY, key_lag=0.12), 11)
+    placer, eyes = placed_on(world)
     placer.look_for(3.0)
+    while lands_at(world.pile, world.shape, world.column, world.row) != world.row:
+        world.clock.pump(0.02)
+        world.go_on(world.clock.now)
 
-    placer.keep(20.0, lambda: False)
+    ended = placer.place(place_in(world, eyes, 0, 1))
 
-    assert not world.is_over and placer.kept >= 5 and world.rows_gone >= 1
-    assert world.clock.now >= 100.0 + 20.0
+    assert ended.outcome in MOVED_ON and world.came == 2 and "space" not in world.sent
 
 
-def test_the_window_is_not_kept_once_the_next_line_came() -> None:
+def test_a_pile_that_is_not_as_it_was_expected_is_read_again_once_something_comes_down() -> None:
     world = Stack(STEADY, 12)
     placer, _ = placed_on(world)
     placer.look_for(3.0)
+    world.pile[-6, :4] = True
+    world.pile[-1, :4] = False
 
-    placer.keep(20.0, lambda: True)
-
-    assert world.sent == [] and FRAME[0] == 0.0
+    assert placer.look_for(2.0) is not None and numpy.array_equal(placer.scene.pile, world.pile)

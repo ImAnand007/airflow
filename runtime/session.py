@@ -29,7 +29,7 @@ from .moving.pace import Pace
 from .notebook import PageReads
 from .picturebudget import PictureBudget
 from .picturescreen import PictureScreen
-from .placing.surface import PlacingSurface
+from .placing.surface import A_PLACE, PlacingSurface
 from .planner import BrainError, ChatBrain
 from .pointfresh import PointLine, revive_point_line
 from .progress.described import visible_goal
@@ -162,8 +162,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
         goal = traversal.goal if traversal else visible_goal(transcript, lang) if tracks_progress else None
         progress = Progress(rep, history, goal) if tracks_progress else None
         watch = onwatch.Watch(budget, progress if budget.automatic or max_rounds is None else None)
-        other_side = otherside.OtherSide(self.reader, self.ex.stop.is_set, budget, pictures, self._window_only,
-                                         watch=watch)
+        other_side = otherside.OtherSide(self.reader, self.ex.stop.is_set, budget, pictures, self._window_only, watch=watch)
         escalation = Escalation.for_request(self.brain, transcript, lang) if progress is not None else None
         declare_done = lambda early=None: self.judging.complete(
             Completion(progress, EvidenceRequest(rep, snap, picture), automatic, early))
@@ -173,7 +172,8 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
         turns, wants_early = TurnWaits.for_request(transcript, lang), False
         is_over = lambda: self.ex.stop.is_set() or self._was_superseded(ticket)
         may_run = lambda action: action.verb not in forbid or (permit is not None and permit(action))
-        motion = PlacingSurface(Pace(self.monotonic, self.reader, is_over), self.watches, self.place_limits)
+        motion = PlacingSurface(Pace(self.monotonic, self.reader, is_over), self.watches, self.place_limits,
+                                self.ex if not (is_dry_run or getattr(self.ex, "active", False)) and may_run(A_PLACE) else None)
         words = WordWaits(motion.pace, self._window_only, watch, budget, history, lang)
         visual = first_observation or VisualTurn(is_over, motion.watch, repaint=Repaint(
             hitcheck.center_check(self.reader), hitcheck.point_check(self.reader, getattr(self.ex, "read_point", None)),

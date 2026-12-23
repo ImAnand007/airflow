@@ -3,6 +3,7 @@ from __future__ import annotations
 from statistics import fmean
 from typing import TYPE_CHECKING
 
+from ..actions import Action
 from ..desktopstate.guard import StructuralReads
 from ..moving.limits import FIRST_REPLY_IN_SECONDS, PlaceLimits
 from ..moving.pace import Pace
@@ -15,17 +16,28 @@ from . import line
 from .placing import Placing
 
 if TYPE_CHECKING:
-    from ..actions import Action
     from ..look import Picture
     from ..moving.dispatch import Host
     from ..result import Result
 
 
+A_PLACE = Action("place", target=0, points=((0, 0),))        # to ask whether a request may place at all
+
+
 class PlacingSurface(MovingSurface):
-    def __init__(self, pace: Pace, reads: StructuralReads | None, limits: PlaceLimits = PlaceLimits()) -> None:
-        """Keep what a window that moves by itself allows, and place what comes down in one."""
+    def __init__(self, pace: Pace, reads: StructuralReads | None, limits: PlaceLimits = PlaceLimits(),
+                 hands: Hands | None = None) -> None:
+        """Keep what a window that moves by itself allows, and place what comes down in one.
+
+        Args:
+            pace: The clock and the stop of the request.
+            reads: What the watch of its window reads.
+            limits: How long a wait for a place takes.
+            hands: What may place with no line for it in an open-ended activity; None when the request may not act freely.
+        """
         super().__init__(pace, reads, limits)
         self._placing = Placing(pace.stopped, lambda seconds: pace.reader.pump(seconds))
+        self._hands = hands
         self._has_stepped = False                         # whether anything at all changed while a reply was planned
 
     @property
@@ -41,6 +53,8 @@ class PlacingSurface(MovingSurface):
         if told is None or self._in_front is None or super().is_followed or not may_come_down:
             return told
 
+        if is_open_ended and self._placing.hands is None:
+            self._placing.hands = self._hands
         window = self._in_front.surface(self.pace.clock, self._in_front.view.frame)
         seconds = fmean(self._replies_in_seconds or (FIRST_REPLY_IN_SECONDS,))
         noted = line.noted(self._placing, told, line.Turn(window, self._planned_on, self._movers, seconds))

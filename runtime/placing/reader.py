@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from collections import deque
 from collections.abc import Collection
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 import numpy
 
@@ -11,7 +11,7 @@ from ..steering.schema import Look
 from .cells import (Cells, cells_at, columns_of, comes_down, count, highest, is_thick, middles, piece_of,
                     rows_of)
 from .grid import grids_in
-from .limits import LARGEST_SHIFT_IN_CELLS, LOOKS_FOR_A_GRID, MOST_CELLS
+from .limits import LARGEST_SHIFT_IN_CELLS, LOOKS_BEFORE_READ_ANEW, LOOKS_FOR_A_GRID, LOOKS_KEPT_UNREAD, MOST_CELLS
 from .pile import has_room, lands_at
 from .schema import Grid, Piece, Scene
 
@@ -37,6 +37,7 @@ class Reader:
     cells: int = field(default=0, init=False)                              # of the last thing that was seen whole
     tint: numpy.ndarray | None = field(default=None, init=False)          # the color of the last thing that came down
     unlike: int = field(default=0, init=False)     # looks in which something changed and nothing was seen to come down
+    _unread: deque[Look] = field(default_factory=lambda: deque(maxlen=LOOKS_KEPT_UNREAD), init=False)
     _looks: deque[Look] = field(default_factory=lambda: deque(maxlen=LOOKS_FOR_A_GRID), init=False)
 
     @property
@@ -71,9 +72,28 @@ class Reader:
         missing, _, number = min((int((pile & ~filled).sum()) + self._not_yet(look, pile), int((filled & ~pile).sum()), number)
                                  for number, pile in enumerate(self.piles))
         if missing > MOST_MISSING:
+            return self._found_again(look)
+
+        self._unread.clear()
+
+        return replace(self._scene(look, covered, shares, self.piles[number]), has_landed=number > 0)
+
+    def _found_again(self, look: Look) -> Scene | None:
+        """What a look shows when the pile is not as it was thought to be: read anew once something comes down in it."""
+        self._unread.append(look)
+        if len(self._unread) < LOOKS_BEFORE_READ_ANEW:
             return None
 
-        return self._scene(look, covered, shares, self.piles[number])
+        now = self._first(look)
+        is_seen = now is not None and any((first := self._first(each)) is not None and comes_down(first.piece, now.piece)
+                                          for each in self._unread)
+        if not is_seen or self.cells and count(now.piece.shape) != self.cells:
+            return None
+
+        self.piles = [now.pile]
+        self._unread.clear()
+
+        return replace(now, has_landed=True)
 
     def _not_yet(self, look: Look, pile: numpy.ndarray) -> int:
         """How many cells of a pile that would be there by now show only the shadow of what comes down."""
@@ -82,10 +102,6 @@ class Reader:
             return 0
 
         return sum(self._is_dimmed(look, self.tint, [cell]) for cell in added)
-
-    def read_anew(self, look: Look) -> Scene | None:
-        """What a look shows with nothing known of the pile: the highest thing that is loose is what comes down."""
-        return self._first(look)
 
     def _first(self, look: Look) -> Scene | None:
         covered = self._space_of(look)
@@ -109,7 +125,7 @@ class Reader:
 
         rest[rows_of(cells), columns_of(cells)] = False
         if self.cells and count(piece.shape) != self.cells and piece.row < 1:
-            return Scene(look.at, rest, None)                      # it still comes in at the top
+            return Scene(look.at, pile, None)                      # it still comes in at the top
         self.tint = numpy.median(self._colors(look, cells_at(piece, piece.row)), axis=0)
         ghost = self._ghost(look, piece, cells, Drawn(rest, rest & ~pile))
         rest[rows_of(ghost), columns_of(ghost)] = False

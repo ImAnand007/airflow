@@ -9,6 +9,8 @@ LEAST_OPEN_SHARE = 0.03              # of a line across the space: less is its s
 LEAST_SHARE_ON_THE_GRID = 0.9        # of the edges that are drawn
 MOST_CHANGES_TRIED = 5
 LOOKS_FOR_A_GRID = 4
+LOOKS_BEFORE_READ_ANEW = 5           # in a row that fit no pile that was expected: a row that goes takes some
+LOOKS_KEPT_UNREAD = 8
 
 # What comes down.
 MOST_CELLS = 8
@@ -45,6 +47,10 @@ MOST_PLACES_TOLD = 5
 MOST_PLACES_TRIED = 12               # of the first one, each with the best of the second
 LONGEST_LOOK_FOR_A_TURN_IN_SECONDS = 0.6   # for the note of a turn, with the space known from before
 LONGEST_FIRST_LOOK_IN_SECONDS = 1.6        # to find the space
-MOST_KEPT_A_TURN = 2                 # that would land before an answer and are placed with none, when a turn begins
+MOST_KEPT_A_TURN = 1                 # that would land before an answer and are placed with none, when a turn begins
+FIRST_OPENING_IN_SECONDS = 2.0       # from a line that ended to the note of the next turn, until one was timed
+FIRST_ANSWER_IN_SECONDS = 1.2        # and from the note to the line
+SHARE_OF_A_NEW_TIME = 0.5
 MOST_FIRST_LOOKS = 2                 # turns of a request that search for one where none was found
+ROWS_TO_BEGIN = 2                    # it comes down while its place is worked out and its first keys go out
 SPARE_ROWS = 2                       # lower than it should be when the line runs

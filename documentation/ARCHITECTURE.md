@@ -981,12 +981,15 @@ height of each column.
 
 Each turn on such a window tells the planner the space, the heights and up to five lines ready to send, for this one and
 the next, that leave the pile lowest and most level, each with the rows it fills and the gaps it makes (`fits.py`,
-`plan.py`, `words.py`). They count with how far things come down until the first line of a reply runs. What would get to the
-pile before that is placed on this Mac by the same measure when the turn begins, and from then on, on a thread, until the
-next line comes or for 10 s at most (`keeper.py`): only after a line of the planner placed something in the request, never
-with a text field, a dialog or another window in front, and it is told. When a line comes too late for what it was planned
-on, what comes down then is placed by that measure too, and that is told as well. Such a turn asks the model that answers
-first (`runtime/intelligence/routing.py`), and is not told how to stay on watch.
+`plan.py`, `words.py`). They count with how far things come down until the line runs, timed from turn to turn. What would
+get to the pile before the next line can run is placed on this Mac at once by the same measure, with the one after it in
+mind (`standin.py`), when a turn begins and, on a thread, between two lines, for 10 s at most (`keeper.py`). That starts
+with the first line that places, or in an open-ended activity as soon as the grid is known, where nothing is let go before a
+key was seen to move it. It never runs in a rehearsal, for a request that may not place, or with a text field, a dialog or
+another window in front, and the planner is told how many were placed. When what a line was planned for has landed by
+itself, the place is given up at once and what comes down then is placed by that measure, which is told as well. A pile
+that is not as it was expected is read again from the drawing. Such a turn asks the model that answers first
+(`runtime/intelligence/routing.py`), is not told how to stay on watch and is never offered to steer.
 
 A point line planned on a picture survives a re-read when the surface is the same element in the same
 frame and the pictured region around its points did not change, so a page that renumbers its elements

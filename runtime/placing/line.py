@@ -69,7 +69,7 @@ def noted(placing: Placing, picture: Picture, turn: Turn) -> Picture:
     def line_of(places: Sequence[tuple[int, int]]) -> str:
         return Action("place", target=picture.element_id, points=tuple(places)).line()
 
-    note = placing.note(turn.surface, picture.geometry.frame[0], line_of, turn.seconds)
+    note = placing.note(turn.surface, picture.geometry.frame[0], line_of)
     if not note:
         return picture
     if not picture.motion_note:
