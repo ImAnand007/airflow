@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import Iterator
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -8,14 +9,20 @@ import pytest
 from runtime.actions import Action, parse_line
 from runtime.aiming import words as aimed
 from runtime.clicktrail import PICTURE_NOTE
-from runtime.errors import BrainError
+from runtime.errors import BrainError, Interrupted, OverBudget
 from runtime.intelligence import sentinel
+from runtime.intelligence.budget import Allowance
 from runtime.intelligence.catalog import FAST, THINKING
+from runtime.intelligence.dispatch import Controls, VisualDispatch
 from runtime.intelligence.policy import Policy, recommended, tier_model
 from runtime.intelligence.request import Request
 from runtime.intelligence.routing import Routing
+from runtime.measurement import Measurement
+from runtime.metrics import Store
 from runtime.moving import telling
 from runtime.placing import words
+from runtime.planner import ChatBrain
+from runtime.progress.messages import NO_EFFECT
 from runtime.watchadvice import WatchNote, is_quiet
 
 LIVE, PLAIN = "if Ana declines, call Luis", "open the settings"
@@ -45,7 +52,7 @@ class Models:
 
 
 def lines(models: Models, asked: Request, has_a_choice: bool = True) -> list[str]:
-    return [action.line() for action in sentinel.plan(asked, models.attempt, has_a_choice=has_a_choice)]
+    return [action.line() for action in sentinel.Guard().plan(asked, models.attempt, has_a_choice=has_a_choice)]
 
 
 def test_a_quiet_turn_of_a_watch_stays_with_the_quick_model_while_it_waits() -> None:
@@ -115,12 +122,49 @@ def test_a_rescue_does_not_put_a_weaker_model_on_a_request_that_has_to_act_in_ti
     assert routing.choose(request(), balanced, THINKING).model == precise
 
 
-def test_a_quick_model_that_gives_no_line_leaves_the_turn_to_the_one_of_the_task() -> None:
-    models = Models("wait")
+def _lines_of_turns(guard: sentinel.Guard, quick: list[str | None]) -> list[str]:
+    """What each quiet turn runs, with a quick model that says each of `quick` in turn, None for a broken reply."""
+    replies = iter(quick)
 
     def attempt(asked: Request) -> Iterator[Action]:
-        if is_quiet(asked.notes):
+        said = next(replies) if is_quiet(asked.notes) else "press #1"
+        if said is None:
             raise BrainError("the reply was cut at its limit")
-        yield from models.attempt(asked)
+        yield from filter(None, (parse_line(said),))
 
-    assert [action.line() for action in sentinel.plan(request(notes=[QUIET]), attempt, has_a_choice=True)] == ["press #1"]
+    turns = [guard.plan(request(notes=[QUIET]), attempt, has_a_choice=True) for _ in quick]
+
+    return [" ".join(action.line() for action in turn) for turn in turns]
+
+
+def test_a_quick_model_that_gives_no_line_once_waits_on_and_is_replaced_by_the_one_of_the_task_when_it_goes_on() -> None:
+    assert _lines_of_turns(sentinel.Guard(), [None, None, None]) == ["wait", "press #1", "wait"]
+    assert _lines_of_turns(sentinel.Guard(), ["", ""]) == ["wait", "press #1"]
+
+
+def test_a_reply_of_the_quick_model_makes_up_for_an_earlier_one_that_broke() -> None:
+    assert _lines_of_turns(sentinel.Guard(), [None, "wait", None, "wait"]) == ["wait"] * 4
+
+
+@pytest.mark.parametrize("error", [Interrupted("stopped"), OverBudget("the month is spent")])
+def test_a_stop_or_a_spent_budget_ends_a_quiet_turn_too(error: BrainError) -> None:
+    def attempt(asked: Request) -> Iterator[Action]:
+        raise error
+        yield
+
+    with pytest.raises(type(error)):
+        list(sentinel.Guard().plan(request(notes=[QUIET]), attempt, has_a_choice=True))
+
+
+@pytest.mark.parametrize(("notes", "thinks"), [([NEWS], True), ([QUIET], False)])
+def test_the_model_that_keeps_watch_never_thinks(tmp_path: Path, notes: list[str], thinks: bool) -> None:
+    primary = ChatBrain("openrouter", api_key="fake")
+    controls = Controls(Policy(primary="key"), Allowance(tmp_path / "usage"), Measurement(Store(tmp_path / "usage")),
+                        lambda: True)
+    dispatch = VisualDispatch(primary, controls)
+
+    dispatch._route(primary, replace(request(notes=notes), history=["press #1", NO_EFFECT]))
+    controls.measurement.close()
+    primary.http.close()
+
+    assert primary.limited_reasoning is thinks

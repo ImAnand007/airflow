@@ -7,7 +7,7 @@ from dataclasses import dataclass, replace
 from functools import partial
 from typing import TYPE_CHECKING
 
-from .. import afterthought, local_endpoint, model_options
+from .. import afterthought, local_endpoint, model_options, watchadvice
 from ..actions import Action
 from ..errors import Interrupted, Unreadable
 from ..snapshot import Snapshot
@@ -56,6 +56,7 @@ class Dispatch:
         self.vault: Vault | None = None
         self.origin: Snapshot | None = None
         self.resend_pauses = RESEND_PAUSES_IN_SECONDS
+        self._watch_guard = sentinel.Guard()
 
     def warm(self) -> None:
         """Never contact a retired account or start the fallback speculatively."""
@@ -76,8 +77,8 @@ class Dispatch:
         unreadable = 0
         while not needs_backup:
             try:
-                for action in sentinel.plan(request, partial(self._attempt, self.primary, ticket=ticket),
-                                            has_a_choice=not self.controls.policy.model):
+                for action in self._watch_guard.plan(request, partial(self._attempt, self.primary, ticket=ticket),
+                                                     has_a_choice=not self.controls.policy.model):
                     yielded = True
                     yield action
                 return
@@ -140,7 +141,8 @@ class Dispatch:
         brain.route = route.category or route.tier
         if self.controls.policy.model or route.category or route.model != brain.model:
             brain.selected_model = route.model
-        brain.limited_reasoning = _has_something_to_work_out(request, route.reasoning)
+        is_guard = not self.controls.policy.model and watchadvice.is_quiet(request.notes)
+        brain.limited_reasoning = not is_guard and _has_something_to_work_out(request, route.reasoning)
 
         if request.conversation:
             request.conversation.select_model(brain.selected_model or brain.escalated or brain.model)

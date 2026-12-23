@@ -159,7 +159,10 @@ tasks too.
 A request that has to act in time ("if Ana declines, call Luis", "before 9:00") is the other exception:
 its turns take the balanced recommendation, or the precise one with **Precision**, and with **Speed** the
 fast one like every other request. So the dearest model of an account is only used by the person who asked
-for it. While such a task waits and nothing new shows, its turns stay with the fast model.
+for it. While such a task waits and nothing new shows, its turns stay with the fast model
+(`runtime/intelligence/sentinel.py`), which is never asked to think. What it would do instead of waiting is
+worked out by the model of the task. When it gives no line at all the task waits on, and the model of the task
+takes the next such turn.
 
 ## Route difficult OpenRouter tasks
 
