@@ -116,9 +116,10 @@ python tools/packaging/build_runtime.py --key
 It needs `packaging` and the standard library, not the project environment.
 
 **2. The runtime.** Copies the standalone CPython, installs `pyproject.toml`'s dependencies into it
-as hashed requirements, prunes what a user never runs, imports what the product needs, and writes
-`DIR/runtime-<key>-macos-arm64.tar.xz`. The project's code and data are not copied into it: they
-are the core.
+as hashed requirements, prunes what a user never runs, takes the folders of the building Mac out
+(`birthplace.py`: a file that still names one stops the build), imports what the product needs, and
+writes `DIR/runtime-<key>-macos-arm64.tar.xz`. The project's code and data are not copied into it:
+they are the core.
 
 ```sh
 nice -n 19 python tools/packaging/build_runtime.py --out DIR
@@ -156,8 +157,9 @@ Models come from `data/models.release.json` when it exists (see below). Without 
 archives found in `DIR` are listed, and a model the app cannot start without that has no archive
 fails the build. `--models FOLDER` archives every model folder under `FOLDER` into `DIR` first.
 
-**5. The disk image.** Builds the Swift app with `clients/macos/scripts/build-app.sh`, writes the
-release, the manifest address (`AirflowSetupURL`, the key the client reads) and the English and
+**5. The disk image.** Builds the Swift app with `clients/macos/scripts/build-app.sh`, which takes
+the list of source files out of the program (`stripping.py`: a program that still names the folder of
+the checkout stops the build), writes the release, the manifest address (`AirflowSetupURL`, the key the client reads) and the English and
 Spanish usage strings into the app bundle, signs it with a hardened runtime, timestamp and
 `app.entitlements`, draws the disk image window background with the cloud motif and makes
 `DIR/Airflow-X.dmg` with `dmgbuild`. With a signing identity and notary profile, the build

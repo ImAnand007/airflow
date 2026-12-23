@@ -7,7 +7,7 @@ from dataclasses import dataclass, replace
 from functools import partial
 from typing import TYPE_CHECKING
 
-from .. import afterthought, local_endpoint, model_options
+from .. import afterthought, local_endpoint, model_options, watchadvice
 from ..actions import Action
 from ..errors import Interrupted, Unreadable
 from ..snapshot import Snapshot
@@ -18,6 +18,7 @@ from . import sentinel
 from .budget import Allowance
 from .catalog import FAST, THINKING
 from .feedback import verified_outcome
+from .interruptible import InterruptibleReply, left_call
 from .policy import Policy, account_for
 from .pricing import settled
 from .request import Request, event_for
@@ -56,6 +57,7 @@ class Dispatch:
         self.vault: Vault | None = None
         self.origin: Snapshot | None = None
         self.resend_pauses = RESEND_PAUSES_IN_SECONDS
+        self._watch_guard = sentinel.Guard()
 
     def warm(self) -> None:
         """Never contact a retired account or start the fallback speculatively."""
@@ -76,8 +78,8 @@ class Dispatch:
         unreadable = 0
         while not needs_backup:
             try:
-                for action in sentinel.plan(request, partial(self._attempt, self.primary, ticket=ticket),
-                                            has_a_choice=not self.controls.policy.model):
+                for action in self._watch_guard.plan(request, partial(self._attempt, self.primary, ticket=ticket),
+                                                     has_a_choice=not self.controls.policy.model):
                     yielded = True
                     yield action
                 return
@@ -140,7 +142,8 @@ class Dispatch:
         brain.route = route.category or route.tier
         if self.controls.policy.model or route.category or route.model != brain.model:
             brain.selected_model = route.model
-        brain.limited_reasoning = _has_something_to_work_out(request, route.reasoning)
+        is_guard = not self.controls.policy.model and watchadvice.is_quiet(request.notes)
+        brain.limited_reasoning = not is_guard and _has_something_to_work_out(request, route.reasoning)
 
         if request.conversation:
             request.conversation.select_model(brain.selected_model or brain.escalated or brain.model)
@@ -168,8 +171,9 @@ class Dispatch:
             brain.log_usage = False
         self._prepare(brain, request, provider is self.primary)
         if has_guard:
-            brain.guard = lambda: self._check_current(ticket)
-        stream = request.stream(brain)
+            brain.guard = lambda: stream.check_awaited()
+        stream = InterruptibleReply(request.stream(brain), lambda: self._check_current(ticket),
+                                    getattr(brain, "leave", None))
         reserves_allowance = has_guard and not is_local
         month = self.controls.allowance.reserve(self.controls.policy) if reserves_allowance else None
         try:
@@ -179,6 +183,7 @@ class Dispatch:
                 self.controls.allowance.settle(month, 0.0)
             raise
         self.controls.measurement.sent()
+        sent_at = time.perf_counter()
         pending: list[Action] = []
         outcome = "interrupted"
         is_uncharged = False
@@ -199,13 +204,13 @@ class Dispatch:
             is_uncharged = outcome in ("auth", "quota") or error.is_uncharged and not brain.last.cut
             raise
         finally:
-            close = getattr(stream, "close", None)
-            if close:
-                close()
-            self.last = brain.last
-            event = event_for(brain.last, outcome, request.picture is not None)
+            stream.close()
+            self.last = left_call(brain.last, sent_at) if stream.is_abandoned else brain.last
+            # A chat planner notes a request before it sends it, and sends none once it was left.
+            is_uncharged |= stream.is_abandoned and isinstance(brain, ChatBrain) and not self.last.unsettled
+            event = event_for(self.last, outcome, request.picture is not None)
             self.controls.measurement.model(event)
-            cost = event.cost_usd or 0.0 if is_uncharged else settled(brain.last)
+            cost = event.cost_usd or 0.0 if is_uncharged else settled(self.last)
             if not is_local:
                 self.controls.allowance.settle(month, cost)
 

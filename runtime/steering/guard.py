@@ -6,7 +6,10 @@ from contextvars import copy_context
 from threading import Thread
 
 from .enums import Outcome
-from .limits import LONGEST_ASKING_IN_SECONDS, STOP_ASKED_EVERY_IN_SECONDS, WINDOW_ASKED_EVERY_IN_SECONDS
+from .limits import (LONGEST_ASKING_IN_SECONDS, LONGEST_WITH_NO_ANSWER_IN_SECONDS, STOP_ASKED_EVERY_IN_SECONDS,
+                     WINDOW_ASKED_EVERY_IN_SECONDS)
+
+MOST_WAITS = round((LONGEST_WITH_NO_ANSWER_IN_SECONDS - LONGEST_ASKING_IN_SECONDS) / STOP_ASKED_EVERY_IN_SECONDS)
 
 
 class Guard:
@@ -15,32 +18,44 @@ class Guard:
         """Tell whether steering has to end: the stop is asked every time, the window a few times a second.
 
         An app that is busy drawing may take longer to say which window it has in front than a turn may be late, so the
-        window is asked on a thread. An answer that does not come is waited for before anything else is sent.
+        window is asked on a thread. An answer that does not come is waited for before anything else is sent, and the
+        stop is asked meanwhile. An app that gives none for too long, or an error, is taken for another window.
         """
         self._stopped, self._is_same_window, self._clock = stopped, is_same_window, clock
         self._answer: Future[bool] | None = None
         self._asked_at = 0.0
+        self._is_lost = False
 
     def __call__(self) -> Outcome | None:
         """Why it has to end now, None while it may go on."""
         if self._stopped():
             return Outcome.STOPPED
+        if self._is_lost:
+            return Outcome.LOST
         if self._answer is None:
             self._ask()
 
         waited = self._clock() - self._asked_at
         if not self._answer.done() and waited < LONGEST_ASKING_IN_SECONDS:
             return None
-        while not self._answer.done():
-            if self._stopped():
-                return Outcome.STOPPED
-            wait((self._answer,), STOP_ASKED_EVERY_IN_SECONDS)
-        if self._answer.exception() is not None or not self._answer.result():
+        if not self._is_answered():
+            return Outcome.STOPPED
+        self._is_lost = not (self._answer.done() and self._answer.exception() is None and self._answer.result())
+        if self._is_lost:
             return Outcome.LOST
         if waited >= WINDOW_ASKED_EVERY_IN_SECONDS:
             self._ask()
 
         return None
+
+    def _is_answered(self) -> bool:
+        """Wait for the answer, for as long as an app may take; False when the stop came first."""
+        for _ in range(MOST_WAITS):
+            if self._answer.done() or self._stopped():
+                break
+            wait((self._answer,), STOP_ASKED_EVERY_IN_SECONDS)
+
+        return not self._stopped()
 
     def _ask(self) -> None:
         self._answer, self._asked_at = Future(), self._clock()
@@ -49,5 +64,5 @@ class Guard:
     def _find_out(self, answer: Future[bool]) -> None:
         try:
             answer.set_result(self._is_same_window())
-        except Exception as error:  # noqa: BLE001 - a window that cannot be asked about counts as lost
+        except Exception as error:  # noqa: BLE001 - it is looked at where the answer is taken
             answer.set_exception(error)

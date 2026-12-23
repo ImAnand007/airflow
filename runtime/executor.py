@@ -23,6 +23,7 @@ from .consent import focus_matches, has_same_title, selection_matches
 from .controls import reports_enabled, reports_focused
 from .cursor import Cursor, CursorActions
 from .droprisk import grip, offset_matches
+from .files import running as file_work
 from .focus import integration as focus_integration
 from .focus.schema import FocusDependencies
 from .focus.timer import ThreadingScheduler
@@ -36,7 +37,7 @@ from .safety import ActionPolicy, Consent, DenyAll, Risk, StopFlag, action_finge
 from .safety import question as risk_question
 from .pageedge import FrontPage, scroll_page
 from .scroll import Scroller
-from .scroll_target import compute_scroll_zone
+from .scroll_target import compute_scroll_zone, scroll_zone_in_front
 from .selectitem import is_list_item, select_icon
 from .window_action import move_window
 
@@ -143,6 +144,7 @@ class Executor(CursorActions):
         self._agent_cursor = Cursor(self.reader, self.overlay, self._pointer_input, self._is_stopped)
         self.browser: str | None = None  # the browser this command opened: open_url goes there
         self.last_opened: str | None = None
+        self.file_undo = file_work.FileUndo()
         self.vault = None                # the user's own data and this utterance's secrets, when there are any
 
     def _pointer_input(self) -> host.Input:
@@ -320,6 +322,8 @@ class Executor(CursorActions):
                 return Result(FAILED, line, "the proposed action does not match the request or current screen")
             if self._is_stopped():
                 return Result(STOPPED, line)
+        if (worked := file_work.run(self, a, lang_code)) is not None:
+            return worked
         if not self.dry_run and snap is not None and snap.binding and not self._front_reaches(a, snap):
             return Result(STALE, line, "the window or tab changed since the screen was read")
         el = None
@@ -412,11 +416,7 @@ class Executor(CursorActions):
         if self._is_stopped():
             return Result(STOPPED, line)
 
-        if a.verb in ("done", "wait"):
-            return Result(NOOP, line)
-        if a.verb in ("read", "look"):
-            # The text or the picture of what is in front is taken by the runtime, not executed: it
-            # answers in the next turn, so this line only ends the plan here.
+        if a.verb in ("done", "wait", "read", "look"):     # the session does what a read or a look asks
             return Result(NOOP, line)
         if a.verb == "answer":
             return Result(NOOP, line, a.text or "")
@@ -2004,13 +2004,11 @@ class Executor(CursorActions):
         of the window in front: the page when there is one, else the middle of the window."""
         if self.dry_run:
             return
-        if snap is None:
-            try:
-                snap = axtree.capture(self.reader, menus=False, max_nodes=300, budget_s=0.3)
-            except Exception:  # noqa: BLE001
-                return
-        area = self._window_frame(snap)
-        zone = compute_scroll_zone(area, snap.elements)
+        try:
+            zone = (scroll_zone_in_front(self.reader) if snap is None
+                    else compute_scroll_zone(self._window_frame(snap), snap.elements))
+        except Exception:  # noqa: BLE001
+            return
         if zone is None:
             return
         x, y = self._pointer_input().pointer_position()

@@ -30,7 +30,10 @@ enum SpendingLimitChoices {
 
 private enum SpendingLimitCopy {
     static let title = Phrase("Spending limit per request", "Límite de gasto por pedido")
-    static let hint = Phrase("If a single request reaches this amount in model calls, I stop.",
-                             "Si un solo pedido llega a este monto en llamadas al modelo, paro.")
+    static let hint = Phrase(
+        "If a single request reaches this amount in model calls, I stop. I count what the provider tells me, or an "
+            + "estimate from its prices. If I do not know what a model costs, this limit cannot stop it.",
+        "Si un solo pedido llega a este monto en llamadas al modelo, paro. Cuento lo que me informa el proveedor, o "
+            + "una estimación con sus precios. Si no sé cuánto cuesta un modelo, este límite no puede frenarlo.")
     static let none = Phrase("No limit", "Sin límite")
 }

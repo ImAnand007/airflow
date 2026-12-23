@@ -184,6 +184,8 @@ package final class AccountConnections {
             return .connected
         case .quota:
             return .quota
+        case .unchecked:
+            return .unverified
         case .invalid:
             throw ConnectionError.invalidKey
         case .failed:

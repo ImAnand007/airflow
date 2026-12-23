@@ -212,7 +212,7 @@ def test_the_guard_stops_the_native_brain_before_it_keeps_a_partial_reply(tmp_pa
     assert [message["role"] for message in conversation.messages] == ["system", "user"]
 
 
-def test_a_native_call_reserves_the_monthly_limit(tmp_path: Path) -> None:
+def test_a_native_call_counts_its_tokens_against_the_monthly_limit(tmp_path: Path) -> None:
     policy = Policy(limit_cents=100)
     harness = Harness(tmp_path, messages_stream("done\n"), policy=policy)
     try:
@@ -221,7 +221,6 @@ def test_a_native_call_reserves_the_monthly_limit(tmp_path: Path) -> None:
         harness.close()
 
     with sqlite3.connect(harness.allowance.path) as database:
-        row = database.execute("SELECT usd, pending, incomplete FROM allowance").fetchone()
-    assert row == (0.0, 0, 1)
-    with pytest.raises(BrainError):
-        harness.allowance.reserve(policy)
+        spent, pending, incomplete = database.execute("SELECT usd, pending, incomplete FROM allowance").fetchone()
+    assert 0.0 < spent < 0.01 and (pending, incomplete) == (0, 0)
+    assert harness.allowance.reserve(policy)

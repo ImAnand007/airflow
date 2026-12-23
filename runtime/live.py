@@ -51,7 +51,7 @@ from .historyclear import clear_learnt
 from . import addressing, announcing, canvasedit, contextanswer, longtask, orientation
 from . import browserread, localdraft, look, marks, me, negation, outcome, plancontext, proper, recent, surface, surfacewords
 from . import frontsearch, ownlink, ownplanner, quantity, references, screenwords, writtenhere
-from . import routines, statusflags, target as command_target, targetwindow
+from . import routines, spentnote, statusflags, target as command_target, targetwindow, unaided
 from .voice_preparation import VoicePreparation
 from .world import voice as world_voice
 
@@ -1120,7 +1120,7 @@ class LiveCommand(LiveMemory, RecipeRunner, ResultNavigation, ScreenNavigation, 
         self._button_document = None
         self._release()
         self._drop_drafts()
-        self.notify("state", value="idle")
+        self.notify("state", value="idle", **spentnote.ending_fields(rep))
         return rep
 
     def _button_clause(self, step: Step, lang: str, snapshot: Snapshot) -> bool:
@@ -1265,7 +1265,7 @@ class LiveCommand(LiveMemory, RecipeRunner, ResultNavigation, ScreenNavigation, 
         """What was asked for is not on screen and nobody else can be asked (no cloud model):
         scroll down a page at a time and ask the local brain again, a few times.
         When it is not found the page is put back where it was."""
-        pages = int(config().get("scroll_search_pages", 3))
+        pages = 0 if unaided.is_rules_only(getattr(self.session, "brain", None)) else int(config().get("scroll_search_pages", 3))
         r, moved = first, 0
         for _ in range(pages):
             if self.ex.stop.is_set() or self.ex.run(parse_line("scroll down"), None, lang).status != DONE:
@@ -1897,7 +1897,7 @@ class LiveCommand(LiveMemory, RecipeRunner, ResultNavigation, ScreenNavigation, 
         if self._reply(text, lang, rep):
             self.activity.clear()
             self._button_document = None
-            self.notify("state", value="idle")
+            self.notify("state", value="idle", **spentnote.ending_fields(rep))
             self._drop_drafts()
             return rep
         if self._standing_rule(text, lang, rep) or self._recollection(text, lang, rep):
@@ -1979,7 +1979,7 @@ class LiveCommand(LiveMemory, RecipeRunner, ResultNavigation, ScreenNavigation, 
             rep.cloud_calls += r.cloud_calls
             rep.cost_usd = round(rep.cost_usd + r.cost_usd, 6)
             rep.error = rep.error or r.error
-        rep.error = _safe_error_message(rep.error or self.halted)
+        rep.error = _safe_error_message(rep.error or self.halted or unaided.undone_reason(self, lang))
         rep.answer = " ".join(self.answers)
         rep.finished = True
         rep.local_drafted = self.local_drafted
@@ -1994,8 +1994,8 @@ class LiveCommand(LiveMemory, RecipeRunner, ResultNavigation, ScreenNavigation, 
                 self.notify("action", line=public_action_line(a["line"]), status=a["status"],
                             description=a.get("description"), app=a.get("app"), step=a.get("step"), of=a.get("of"))
         if rep.error:
-            self.notify("error", message=rep.error)
-        self.notify("state", value="idle")
+            self.notify("error", message=rep.error, **ownplanner.reason_fields(rep.error, rep.lang))
+        self.notify("state", value="idle", **spentnote.ending_fields(rep))
         from .actiontiming import first_effective_start
         ran = [a for a in rep.actions if a["status"] == DONE and a["source"] != "memory"]
         if ran:
@@ -2079,7 +2079,7 @@ class LiveCommand(LiveMemory, RecipeRunner, ResultNavigation, ScreenNavigation, 
         self.activity.clear()
         self._release()
         self._drop_drafts()
-        self.notify("state", value="idle")
+        self.notify("state", value="idle", **spentnote.ending_fields(rep))
 
         return True
 

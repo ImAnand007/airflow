@@ -22,7 +22,7 @@ struct ConnectionSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Design.Space.group) {
             HStack {
-                ProviderLogo(account: account)
+                if account.logoName != nil { ProviderLogo(account: account) }
                 Text(strings.name(account)).figtree(Design.TypeSize.tab, .semibold)
                 Spacer()
                 Button(action: close) { Image(systemName: "xmark.circle.fill").font(.title2) }
@@ -31,8 +31,11 @@ struct ConnectionSheet: View {
             }
             ScrollView {
                 VStack(alignment: .leading, spacing: Design.Space.group) {
-                    Text(strings.intelligence(.consent))
+                    Text(strings.intelligence(account.requiresKey ? .consent : .textConsent))
                     Text(strings.intelligence(account.requiresKey ? .credits : .loginNote)).foregroundStyle(.secondary)
+                    if account.requiresKey && !account.canCheckKey {
+                        Text(strings.intelligence(.uncheckedNote)).foregroundStyle(.secondary)
+                    }
                     Divider()
                     if operation != nil {
                         ProgressView(strings.intelligence(.checking)).controlSize(.small)
@@ -107,7 +110,7 @@ struct ConnectionSheet: View {
                 Link(strings.intelligence(.getKey), destination: resource)
             }
             Spacer()
-            Button(strings.intelligence(.verify)) { run { try await store() } }
+            Button(strings.intelligence(account.canCheckKey ? .verify : .saveAndUse)) { run { try await store() } }
                 .buttonStyle(Press(primary: true, height: Design.compactButton))
                 .disabled(!canUse || key.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
         }
@@ -157,16 +160,21 @@ struct ConnectionSheet: View {
     private func finish(_ result: ConnectionState) throws {
         try Task.checkCancellation()
         state = result
-        if result == .connected { complete(result, true) }
+        if account.isReady(result) { complete(result, true) }
     }
 
     private func store() async throws {
-        defer { resetEntry() }
         let credential: String
-        if let grant { credential = try await grant.redeem(key) }
-        else { credential = key }
+        if let grant {
+            defer { resetEntry() }
+            credential = try await grant.redeem(key)
+        } else {
+            credential = key
+        }
         try Task.checkCancellation()
-        try finish(try await connections.save(credential, for: id))
+        let result = try await connections.save(credential, for: id)
+        resetEntry()
+        try finish(result)
     }
 
     private func run(_ action: @escaping @MainActor () async throws -> Void) {
@@ -180,7 +188,10 @@ struct ConnectionSheet: View {
             }
             catch is CancellationError { message = nil }
             catch is RouterAuthorizationError { message = .codeError }
-            catch ConnectionError.invalidKey { message = .invalid }
+            catch ConnectionError.invalidKey {
+                resetEntry()
+                message = .invalid
+            }
             catch ConnectionError.keychainFailure { message = .keychainError }
             catch { message = .failed }
         }

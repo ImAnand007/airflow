@@ -40,10 +40,13 @@ def ends_with_a_word[Command: Live](
             raise
         except Exception as error:  # noqa: BLE001 - a command that breaks must not take the next one with it
             record("command", error)
-            reason = "" if live.ex.stop.is_set() else broke_reason(lang)
-            if reason:
+            is_stopped = live.ex.stop.is_set()
+            reason = "" if is_stopped else broke_reason(lang)
+            if not is_stopped:
                 live.notify("error", message=reason)
             attempt("command", live.cancel)
+            if not is_stopped:
+                live.notify("state", value="idle", failed=True)
 
             return LiveReport(lang=lang, error=reason)
 

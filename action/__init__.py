@@ -1,16 +1,16 @@
 """Brains: whatever turns a command and a screen into action lines.
 
-    make("auto")         the default: the local selector; missing local weights fail closed
+    make("auto")         the default: the local selector, or the rules alone when it is not installed
     make("openrouter")   the cloud planner alone (DeepSeek through OpenRouter), explicit opt-in
     make("local")        a llama.cpp server on this Mac, explicit
     make("mlx")          the local selector on MLX (action/mlx_selector.py): the trained
-                         model in models/selector
+                         model in models/selector; missing local weights fail closed
 
 Privacy does not depend on an accidental default: when the trained local selector is missing,
-make() raises BrainError instead of loading a remote base model or falling back to OpenRouter.
-The cloud planner is constructed only when its provider is named explicitly (argument or
-AIRFLOW_BRAIN). The service decides separately whether automatic escalation to the cloud was
-explicitly opted in and the local selector is installed.
+the default brain decides nothing (action/ruled.py). It never loads a remote base model or falls
+back to OpenRouter. The cloud planner is constructed here only when its provider is named explicitly
+(argument or AIRFLOW_BRAIN). The service decides separately whether what the rules leave may go to the
+cloud account the person chose.
 """
 from __future__ import annotations
 
@@ -36,7 +36,11 @@ def _chosen_name(name: str | None) -> str:
 
 
 def _requires_local(explicit: str) -> bool:
-    return explicit in ("", "auto", "mlx")
+    return explicit == "mlx"
+
+
+def _is_automatic(explicit: str) -> bool:
+    return explicit in ("", "auto")
 
 
 def _require_local(explicit: str, is_trained: Callable[[], bool] | None = None) -> None:
@@ -62,12 +66,15 @@ def require_selector(name: str | None = None, is_trained: Callable[[], bool] | N
 
 
 def make(name: str | None = None, is_trained: Callable[[], bool] | None = None) -> object:
-    """Build the brain named by `name` or AIRFLOW_BRAIN, failing closed when its weights are missing."""
+    """Build the brain named by `name` or AIRFLOW_BRAIN. Named by itself, the local selector needs its weights."""
     # The local selector always decides first. What reaches the cloud, and when, is decided in
     # one place: runtime/live.py (escalation), from the service's explicit setting.
     explicit = _chosen_name(name)
     _require_local(explicit, is_trained)
-    if _requires_local(explicit):
+    if _is_automatic(explicit) and not (trained if is_trained is None else is_trained)():
+        from .ruled import RulesOnly
+        return RulesOnly()
+    if _is_automatic(explicit) or _requires_local(explicit):
         from .mlx_selector import MLXSelector
         return MLXSelector()          # models/selector when it exists (the trained one)
 

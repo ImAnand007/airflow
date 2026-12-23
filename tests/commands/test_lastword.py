@@ -45,11 +45,11 @@ def test_a_command_that_breaks_is_told_and_the_next_one_runs(lang: str, said: st
     live.cloud, live.on_event = cloud, lambda kind, given: told.append((kind, given))
 
     broken = live.finish(SAID, lang)
-    ending = told[-2:]
+    ending = [told[-3], told[-1]]
     live.start()
     after = live.finish(SAID, lang)
 
-    assert broken.error == said and ending == [("error", {"message": said}), ("state", {"value": "idle"})]
+    assert broken.error == said and ending == [("error", {"message": said}), ("state", {"value": "idle", "failed": True})]
     assert not after.error and live.held is False
     assert json.loads((folder / "failures.jsonl").read_text().splitlines()[0])["guard"] == "command"
 

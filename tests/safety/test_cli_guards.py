@@ -66,6 +66,7 @@ class FakeCommandLine(cli.CommandLine):
         self.executors: list[FakeExecutor] = []
         self.lives: list[FakeLive] = []
         self.reports: list[object] = []
+        self.connected: list[str] = []
         self.preferences_loaded = 0
         self.doctor_calls = 0
         self.service_runs = 0
@@ -103,6 +104,9 @@ class FakeCommandLine(cli.CommandLine):
         live = FakeLive(executor, trigger, object())
         self.lives.append(live)
         return live
+
+    def _connect_planner(self, live: object, language: str) -> None:
+        self.connected.append(language)
 
     def _show_report(self, report: object) -> None:
         self.reports.append(report)
@@ -166,6 +170,7 @@ def test_text_command_passes_both_guards_into_the_executor() -> None:
     assert len(command.lives) == 1
     assert command.lives[0].started
     assert command.lives[0].finished == ("open notes", "en")
+    assert command.connected == ["en"]
 
 
 def test_dry_run_text_command_never_installs_event_taps() -> None:
@@ -217,3 +222,54 @@ def test_audio_command_leaves_execution_to_the_service() -> None:
     assert command.service_runs == 1
     assert command.install_calls == 0
     assert command.executors == [] and command.lives == []
+
+
+def test_a_typed_command_may_use_the_account_unless_it_is_a_dry_run_or_names_its_brain(
+        monkeypatch: pytest.MonkeyPatch) -> None:
+    from runtime.intelligence import connection
+
+    connected: list[str] = []
+    monkeypatch.delenv("AIRFLOW_BRAIN", raising=False)
+    monkeypatch.delenv("CHE_BRAIN", raising=False)
+    monkeypatch.setattr(connection, "configure", lambda live, automatic, warn, language: connected.append(language()))
+
+    for extra in ([], ["--dry-run"], ["--brain", "local"], ["--brain", "mlx"]):
+        cli.CommandLine(["--text", "open notes", *extra])._connect_planner(object(), "en")
+
+    assert connected == ["en"]
+
+
+class WarnedService:
+    warnings = ["what is missing"]
+
+    def __init__(self) -> None:
+        self.runs = 0
+
+    def build(self) -> None:
+        return None
+
+    def run(self, source: object, once: bool) -> None:
+        self.runs += 1
+
+    def close(self) -> None:
+        return None
+
+
+class ServiceCommandLine(cli.CommandLine):
+    def __init__(self, service: WarnedService) -> None:
+        super().__init__([])
+        self.service = service
+
+    def _make_service(self, on_event: Callable[[str, dict[str, object]], None]) -> WarnedService:
+        on_event("warning", {"message": "told while it loads"})
+        return self.service
+
+
+def test_what_a_start_lacks_is_printed_in_the_terminal(capsys: pytest.CaptureFixture[str]) -> None:
+    service = WarnedService()
+
+    assert ServiceCommandLine(service)._run_service() == 0
+
+    printed = capsys.readouterr().err
+    assert "warning: what is missing" in printed and "warning: told while it loads" in printed
+    assert service.runs == 1

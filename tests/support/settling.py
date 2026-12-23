@@ -55,6 +55,9 @@ class Reader:
     def advance(self, seconds: float) -> None:
         self.seconds += seconds
 
+    def menu_tree(self, pid: int, limits: object) -> tuple[dict, dict]:
+        return {}, {}
+
     def front(self) -> dict[str, object]:
         return self.front_app
 

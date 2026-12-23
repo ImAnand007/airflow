@@ -83,7 +83,7 @@ activity:
   lookups: [find, finds, finding, search, searches, searching, look, looking, read, reads, reading,
             copy, copies, copying, google]
   puts: [write, type, paste, put, save, add, enter, note]
-  needs_planner: "This needs the cloud planner: it is a task of several steps."
+  needs_planner: "This task takes several steps and needs a model. Connect one in Settings > Providers."
 # Fast path without a model (runtime/fast.py): verbs, connectors and closed-set targets.
 fast:
   topic_modifiers: ["that", "this"]
@@ -95,6 +95,7 @@ fast:
     slider, dropdown, drop down, context menu, table, rich text, font size, drag, replace,
     until
   ]
+  reload_controls: [reload, refresh]
   conjunctions: ["and", "and then", "then"]
   # Polite, discourse or ordering words before the request: they carry no action of their own.
   fillers: [just, alright, "okay so", "ok so", oops, hey, please, uh, um, ok, okay, "come on", "go ahead",
@@ -180,6 +181,12 @@ fast:
     steer: "Steering with the arrow keys"
     place: "Putting it in its place with the arrow keys"
     aim: "Aiming with the arrow keys"
+    rename: "Renaming {name}"
+    move_file: "Moving {name}"
+    copy_file: "Copying {name}"
+    make_folder: "Making the folder {name}"
+    trash: "Putting {name} in the trash"
+    list_folder: "Looking at what is in {name}"
     remember: "Writing it down for later"
   # What the save action tells the person when it cannot save the document (runtime/savepanel.py).
   save:
@@ -848,6 +855,9 @@ fast:
   # Plain "log in" / "sign in" is a task; as a control's label it is not confirmed.
   account_words: [log in, log me in, sign in, sign me in, create an account, sign up, sign me up, register]
   folder_words: [folder, directory]
+  # A request with one of these may be about files of this Mac: the planner is told how to work on them by path.
+  file_words: [file, files, folder, folders, subfolder, subfolders, directory, pdf, pdfs, zip, downloads, desktop, trash,
+               rename]
   # What goes to an app or a site only when its name follows ("switch to Notes", "put on Netflix"), and never on a
   # guess: with any other words after it the verb means something else ("switch to the next tab").
   switch_verbs: ["(switch|switch over|switch back|swap|swap over|go back|get back) to",
@@ -1083,6 +1093,13 @@ warnings:
   capture: "I cannot see the screen: check the Screen Recording permission in System Settings. macOS ties the permission to this app, so a rebuilt app needs it again."
   no_judge: "I have no model to tell whether you are talking to me, so only the commands the rules recognize will run."
   no_planner: "Cloud planner unavailable. Check Intelligence settings."
+  rules_and_planner: "Without the local model that picks controls, everyday commands run by rules on this Mac and the rest goes to the account you chose."
+  rules_only: "The local model that picks controls is missing and no account is ready: everyday commands run by rules on this Mac, and the rest needs an account (Settings)."
+  needs_a_model: "This needs a model. Set up an account in Settings."
+  needs_a_model_dry_run: "This needs a model, and a dry run asks no account."
+  speech_download: "Downloading the public speech model (about 2.5 GB). This happens once and takes a few minutes."
+  speech_unavailable: "The speech model could not be downloaded, so I cannot hear you. Check the connection and start again. What you type does work."
+  speech_no_space: "There is no room on the disk for the speech model (about 2.5 GB), so I cannot hear you. Free some space and start again. What you type does work."
 
 # Named routines (runtime/routines/request.py): the words that save the task just finished under a
 # name ("save this as buy coffee") and the words that run a saved routine again ("run buy coffee").

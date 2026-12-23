@@ -21,6 +21,10 @@ LEFT_LABEL_Y_OFFSET_IN_POINTS = 6
 RULER_GEOMETRY_CACHE_SIZE = 8
 RULER_LABEL_CACHE_SIZE = 128
 
+# What the numbers of an enlarged part may count by: the first that leaves them this far apart.
+PART_STEPS_IN_POINTS = (5, 10, 20, 50, 100)
+PART_STEP_AT_LEAST_IN_PIXELS = 48
+
 _RulerColor = tuple[int, int, int]
 _RulerFill = tuple[int, int, int] | tuple[int, int, int, int]
 
@@ -60,6 +64,37 @@ def draw_rulers(part: Image.Image) -> None:
     pen = ImageDraw.Draw(part, "RGBA")
     for command in _geometry(part.width, part.height):
         _draw_command(part, pen, command)
+
+
+def draw_part_rulers(part: Image.Image, corner: tuple[int, int], scale: float) -> None:
+    """Draw on an enlarged part of a picture the numbers its places have in the whole one, and a faint line at each.
+
+    Args:
+        part: The enlarged part.
+        corner: Its top-left corner, in points of the whole picture.
+        scale: Its pixels a point.
+    """
+    from PIL import ImageDraw
+
+    step = next((each for each in PART_STEPS_IN_POINTS if each * scale >= PART_STEP_AT_LEAST_IN_PIXELS),
+                PART_STEPS_IN_POINTS[-1])
+    pen = ImageDraw.Draw(part, "RGBA")
+    for value, across in _marks(corner[0], part.width, step, scale):
+        pen.line([(across, 0), (across, part.height)], fill=FAINT_COLOR, width=GRID_LINE_WIDTH_IN_PIXELS)
+        _draw_command(part, pen, _Label((across + TOP_LABEL_X_OFFSET_IN_POINTS, TOP_LABEL_Y_IN_POINTS), value, RULER_COLOR))
+    pen.line([(0, 0), (part.width, 0)], fill=RULER_COLOR, width=RULER_LINE_WIDTH_IN_PIXELS)     # where the window above ends
+    for value, down in _marks(corner[1], part.height, step, scale):
+        if down < RULER_MARK_LENGTH_IN_POINTS:     # its number would be cut, and over the ones along the top
+            continue
+        pen.line([(0, down), (part.width, down)], fill=FAINT_COLOR, width=GRID_LINE_WIDTH_IN_PIXELS)
+        _draw_command(part, pen, _Label((LEFT_LABEL_X_IN_POINTS, down - LEFT_LABEL_Y_OFFSET_IN_POINTS), value, RULER_COLOR))
+
+
+def _marks(first: int, length: int, step: int, scale: float) -> list[tuple[str, int]]:
+    """The multiples of a step along a side of an enlarged part, and the pixel of each."""
+    last = first + int((length - 1) / scale)
+
+    return [(str(value), round((value - first) * scale)) for value in range(-(-first // step) * step, last + 1, step)]
 
 
 def _draw_command(part: Image.Image, pen: ImageDraw.ImageDraw, command: _RulerCommand) -> None:

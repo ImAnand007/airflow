@@ -60,8 +60,8 @@ class Planner:
 
 
 class Reader:
-    def pump(self, seconds):
-        pass
+    pump = staticmethod(lambda seconds: None)
+    menu_tree = staticmethod(lambda pid, limits: ({}, {}))
 
 
 @pytest.fixture

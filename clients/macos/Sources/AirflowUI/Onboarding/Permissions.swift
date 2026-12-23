@@ -3,6 +3,7 @@ import SwiftUI
 
 struct OnboardingPermissions: View {
     let guide: Guide
+    @Environment(\.colorScheme) private var scheme
     private var strings: Strings { guide.strings }
 
     var body: some View {
@@ -11,6 +12,12 @@ struct OnboardingPermissions: View {
             StagePermissionRow(accessibility, strings: strings)
             StagePermissionRow(inputMonitoring, strings: strings)
             StagePermissionRow(screenRecording, strings: strings)
+            if let hint = guide.accessibilityHint {
+                FlowText(hint, size: Design.TypeSize.detail)
+                    .foregroundStyle(Palette(scheme).muted)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            ReopenNote(guide: guide)
         }.frame(width: Design.stageCardWidth)
     }
 
@@ -58,7 +65,7 @@ struct OnboardingPermissions: View {
     }
 
     private var screenRecording: PermissionCard {
-        let granted = guide.status.permissions?.screenRecording == .granted
+        let granted = guide.isScreenRecordingGranted
         return PermissionCard(
             icon: .display,
             title: strings.text(.recording),
@@ -97,31 +104,11 @@ private struct StagePermissionRow: View {
     }
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: Design.cardRadius)
-        return HStack(spacing: Design.Space.section) {
+        StageRow(title: card.title, purpose: card.purpose, hint: card.hint) {
             IconView(card.icon, size: Design.iconSize, weight: Metrics.iconWeight, color: palette.muted)
-            VStack(alignment: .leading, spacing: Design.Space.caption) {
-                FlowText(card.title, size: Design.TypeSize.permission, weight: .semibold,
-                         lineHeight: Metrics.titleLine)
-                    .foregroundStyle(palette.ink)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                FlowText(card.purpose, size: Design.TypeSize.detail, weight: .regular,
-                         lineHeight: Metrics.purposeLine)
-                    .foregroundStyle(palette.muted)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                if let hint = card.hint {
-                    FlowText(hint, size: Design.TypeSize.caption, weight: .regular,
-                             lineHeight: Metrics.hintLine)
-                        .foregroundStyle(palette.muted)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                }
-            }.frame(maxWidth: .infinity, alignment: .leading)
+        } trailing: {
             trailing
         }
-        .padding(.horizontal, Design.Space.control).padding(.vertical, Design.Space.inline)
-        .padding(Metrics.border)
-        .background(palette.paper.opacity(Design.Alpha.field), in: shape)
-        .overlay(shape.strokeBorder(palette.shade.opacity(Design.Alpha.hairline)))
     }
 
     @ViewBuilder private var trailing: some View {
@@ -137,33 +124,6 @@ private struct StagePermissionRow: View {
     }
 }
 
-private struct StageButton: ButtonStyle {
-    @Environment(\.colorScheme) private var scheme
-
-    func makeBody(configuration: Configuration) -> some View {
-        let palette = Palette(scheme)
-        let shape = RoundedRectangle(cornerRadius: Design.buttonRadius)
-        return configuration.label
-            .figtree(Design.TypeSize.body, .medium)
-            .padding(.horizontal, Metrics.buttonInset)
-            .frame(height: Design.control)
-            .foregroundStyle(palette.ink)
-            .background(palette.paper.opacity(Design.Alpha.button), in: shape)
-            .overlay(shape.strokeBorder(palette.shade.opacity(Design.Alpha.border)))
-            .opacity(configuration.isPressed ? 0.7 : 1)
-    }
-}
-
 private enum Metrics {
     static let iconWeight: CGFloat = 1.9
-    static let border: CGFloat = 1
-    static let buttonInset: CGFloat = 17
-    static let titleLine = normalLine(Design.TypeSize.permission)
-    static let purposeLine = normalLine(Design.TypeSize.detail)
-    static let hintLine = normalLine(Design.TypeSize.caption)
-
-    /// The browser rounds a `normal` line box up to the device pixel grid.
-    static func normalLine(_ size: CGFloat) -> Double {
-        Double((size * 2.4).rounded(.up) / 2) / Double(size)
-    }
 }

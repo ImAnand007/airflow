@@ -4,9 +4,11 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from ..judge.questions import task_done
+from ..judge.schema import Answer
 from ..progress import waiting
 from ..progress.tracker import UNVERIFIED, Progress
 from ..result import DONE, DRY, NOOP, STALE
+from ..snapshot import quote_field
 from ..textformat import missed_its_text
 from . import restated
 from .core import Judging
@@ -17,6 +19,7 @@ if TYPE_CHECKING:
     from .early import EarlyDone
 
 NOT_DONE = "The check could not see the request completed. Look once more and reply done again if it is complete."
+NOT_SEEN = 'What it did not see done: "{missing}".'
 NOTHING_DONE = "nothing was done: the planner declared the request finished before any action"
 ACT_FIRST = "Nothing has been done yet. Run the action the request needs, or answer why it cannot be done."
 SELECT_FIRST = ("The format was pressed, but no step of this task selected the text it is for. If the picture does not show "
@@ -102,10 +105,10 @@ def should_replan(completion: Completion, judging: Judging | None) -> bool:
             judging.record_overrule()
         return False
 
-    probability = _done_probability(completion, judging)
-    if probability is None:
+    answer = _answer_to_done(completion, judging)
+    if answer is None:
         return progress.request_finish()
-    if probability <= judging.not_done_threshold:
+    if answer.probability <= judging.not_done_threshold:
         progress.judge_objection_standing = True
         judging.record_objection()
         if completion.is_automatic and report.answer:
@@ -113,19 +116,24 @@ def should_replan(completion: Completion, judging: Judging | None) -> bool:
             report.answer = ""
             progress.history.append("Recheck the requested outcome. Continue if there is a clear next step. "
                                     "If blocked, give the specific reason in a new answer.")
-        progress.history.append(NOT_DONE)
+        progress.history.append(_objection(answer.missing))
         return True
 
     return _accept_done(progress)
 
 
-def _done_probability(completion: Completion, judging: Judging) -> float | None:
+def _objection(missing: str) -> str:
+    """What the planner is told when its done is sent back, with the part that the judge did not see."""
+    return f'{NOT_DONE} {NOT_SEEN.format(missing=quote_field(missing))}' if missing else NOT_DONE
+
+
+def _answer_to_done(completion: Completion, judging: Judging) -> Answer | None:
     """The early check's answer when it saw this same evidence, or else a new one."""
     answer = completion.early.answer_for(completion.evidence) if completion.early is not None else None
     if answer is not None:
         return answer
 
-    return judging.probability(task_done(), evidence_for(completion.evidence), judging.done_timeout_in_seconds)
+    return judging.answer(task_done(), evidence_for(completion.evidence), judging.done_timeout_in_seconds)
 
 
 def _accept_done(progress: Progress) -> bool:

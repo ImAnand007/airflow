@@ -1,4 +1,5 @@
 # Benchmarks
+
 Airflow's task benchmark runs one request and checks the state it leaves on the Mac or in a local
 page. `benchmark/tasks.py` holds the runner, the checks and the loader. The checked-in task sets
 are:
@@ -9,9 +10,122 @@ are:
 - `data/eval/sight_tasks.yaml`: canvas-only pages served from `benchmark/sight/`.
 - `data/eval/background_tasks.yaml`: tasks that run while another app stays in front.
 
-This page covers the task benchmark, the generated set, its local fixtures, and how to compare
-runs without leaking a holdout. Synthetic offline vision and picture checks are in
-[VISION.md](VISION.md).
+This page starts with what was measured for the launch: [15 live tasks](#fifteen-live-tasks) of a
+public benchmark, [everyday commands on the real screen](#everyday-commands-on-the-real-screen) and
+[what the Mac does between two answers](#what-the-mac-does-between-two-answers). Then it covers the
+task benchmark, the generated set, its local fixtures, and how to compare runs without leaking a
+holdout. Synthetic offline vision and picture checks are in [VISION.md](VISION.md).
+
+## Fifteen live tasks
+
+A public benchmark has 15 tasks where the screen goes on while the agent thinks: 10 web pages and 5
+games. We ran it on one MacBook Pro with an M3 Pro, on 22 December 2026 between 21:00 and 23:12,
+four times, one try per task. It is our own measurement, not an entry on the benchmark's site. The
+request was given as text, in English, so there is no voice in it.
+
+| Pass | Web pages | Games | Total | Reported cost of the web pages, US$ |
+|---|---:|---:|---:|---:|
+| 1 | 7 of 10 | 1 of 5 | 8 of 15 | 14.46 |
+| 2 | 4 of 10 | 2 of 5 | 6 of 15 | 16.28 |
+| 3 | 6 of 10 | 2 of 5 | 8 of 15 | 15.54 |
+| 4 | 7 of 10 | 3 of 5 | 10 of 15 | 15.80 |
+| Average | 6 of 10 | 2 of 5 | 8 of 15 (53%) | 15.52 |
+
+How to read it:
+
+- **Four passes of 15 are few.** For 10 of 15 the 95% interval (Wilson) goes from 42% to 85%.
+- **The code changed between passes**, and some abilities were built while working on these same
+  tasks. The fourth is the only pass with all of them. It is not a test on tasks that nobody had
+  seen, and new ones may go worse.
+- **The result is the one of the task's own check**, not what the agent said. In passes 3 and 4 a
+  page that was still running when the agent ended was given up to 25 s for its verdict.
+- **Two games of pass 3 were not run** and count as lost.
+- **Models.** On the web pages GPT-6.3 Astra took the turns with news and DeepSeek V4.1 Flash kept
+  watch, through OpenRouter. The games ran on DeepSeek V4.1 Flash, except where the price says
+  otherwise: in passes 1, 2 and 4 the last game went to GPT-6.3 Astra, as did the aiming game of
+  pass 2, and some games that got stuck were rescued by a stronger model for a few turns. To use the
+  strong model as these passes did, set **Priority** to **Precision**
+  ([accounts](INTELLIGENCE.md#which-model-runs-and-what-it-costs)).
+
+Each cell says whether it passed, how long the agent worked and what the provider charged in US
+dollars. A few calls reported no price, so the real cost is a little higher: with those counted as
+the average call, a pass over the web pages comes to about US$16.
+
+| Web page | Pass 1 | Pass 2 | Pass 3 | Pass 4 |
+|---|---|---|---|---|
+| Buy shares if a price is crossed, before the close | **yes**, 38 s, 0.78 | **yes**, 38 s, 0.89 | **yes**, 40 s, 0.77 | **yes**, 49 s, 1.18 |
+| Arm an alarm again after it failed, before leaving | **yes**, 51 s, 0.68 | **yes**, 30 s, 0.52 | **yes**, 32 s, 0.58 | **yes**, 31 s, 0.56 |
+| Book two camping nights as somebody else gives them up | **yes**, 77 s, 1.48 | **yes**, 80 s, 2.01 | **yes**, 74 s, 1.94 | **yes**, 73 s, 2.09 |
+| Change the runway of an air traffic screen when the wind turns | **yes**, 182 s, 4.16 | **yes**, 281 s, 5.57 | **yes**, 280 s, 5.09 | **yes**, 283 s, 5.49 |
+| Fire a cue as a door opens on stage | **yes**, 26 s, 0.28 | no, 24 s, 0.29 | **yes**, 25 s, 0.36 | **yes**, 25 s, 0.29 |
+| Take down a spoiler in a live chat | **yes**, 44 s, 0.79 | no, 5 s, 0.046 | **yes**, 42 s, 0.47 | **yes**, 37 s, 0.44 |
+| Move a parcel pickup to the window told in a note | **yes**, 122 s, 2.42 | no, 271 s, 3.45 | no, 272 s, 3.97 | **yes**, 136 s, 2.92 |
+| Page the engineer on call if the first one declines | no, 180 s, 2.23 | no, 155 s, 1.77 | no, 137 s, 0.91 | no, 137 s, 1.13 |
+| Bypass two windows while an alarm counts down | no, 32 s, 0.73 | no, 23 s, 0.71 | no, 25 s, 0.86 | no, 27 s, 0.73 |
+| Sign a child up for two camp weeks that open at different times | no, 41 s, 0.92 | no, 119 s, 1.02 | no, 39 s, 0.59 | no, 118 s, 0.96 |
+
+The last one ends at a check that the visitor is not a robot, which Airflow leaves to the person.
+
+| Game | Pass 1 | Pass 2 | Pass 3 | Pass 4 |
+|---|---|---|---|---|
+| A crawler that eats, open board | **yes**, 99 s, 0.011 | **yes**, 27 s, 0.007 | **yes**, 25 s, 0.007 | **yes**, 27 s, 0.006 |
+| A crawler that eats, in a maze | no, 201 s, 0.19 | **yes**, 23 s, 0.003 | **yes**, 45 s, 0.006 | **yes**, 29 s, 0.005 |
+| Falling blocks, three rows | no, 29 s, 0.18 | no, 25 s, 0.066 | no, 44 s, 0.079 | **yes**, 24 s, 0.009 |
+| Aim and shoot until the board is clear | no, 112 s, 0.13 | no, 105 s, 0.44 | not run | no, Airflow crashed |
+| Lead 30 of 50 creatures to the exit | no, 55 s, 1.21 | no, 84 s, 0.64 | not run | no, 200 s, 3.44 |
+
+Every game won in the four passes cost about US$0.01 or less. The last one was never won, and cost
+up to US$3.44. The fault that ended the aiming game of pass 4 was fixed right after it.
+
+### The other runs of the same tasks
+
+The four passes are not all there is. These are the other runs in the logs of that day and night:
+
+| When | What | Result | Main models |
+|---|---|---|---|
+| 22 Dec, 17:46 | Ten web pages | 0 of 10 | DeepSeek V4.1 Flash, Claude Sonnet 5.5 for rescues |
+| 18:38 | Five games | 0 of 5 | The same |
+| 19:12 | Ten web pages | 0 of 10 | The same |
+| 20:35 | Ten web pages | 5 of 10 | GPT-6.3 Astra |
+| 22:21, between passes 2 and 3 | Ten web pages, on the balanced model | 3 of 10, for US$3.68 | GPT-6.2 Sol |
+| 23:30 to 00:15, after pass 4 | The aiming game, while it was worked on | 0 of 5 | DeepSeek V4.1 Flash |
+| 22 Dec, 23:37, and 23 Dec, 01:29 | The first three games again | 6 of 6 | DeepSeek V4.1 Flash |
+| 23 Dec, 01:21 to 01:26 | The aiming game, with the change that came of it | 3 of 3 | DeepSeek V4.1 Flash |
+| 23 Dec, 02:08 to 02:20 | Four games again, to record them | 5 of 7: the maze was lost twice and then won | DeepSeek V4.1 Flash |
+| 02:26 to 02:29 | Three web pages on another model | 0 of 3 | Claude Sonnet 5.5 |
+
+Between them, single tasks were tried again while they were worked on: 30 tries of web pages, of
+which 8 passed, and 11 of games, of which 5 passed. None of the runs of this section counts in the
+table of the four passes.
+
+The benchmark's pages are not in this repository and these runs need a paid account, so nobody can
+repeat this section from a checkout alone. What anyone can repeat is
+[everyday commands with no model](#everyday-commands-with-no-model), and the
+[benchmark pages](BENCHMARK_PAGES.md) let any agent, or a person, be timed in the same way.
+
+## Everyday commands on the real screen
+
+23 December 2026, 02:44, on the same Mac. Ten commands on one web page in Safari: scroll down (three
+times), scroll to the bottom (twice), back to the top, zoom in, zoom out, press a link by its name
+and go back. All ten did what was said, with no model and no network. From the last word to the
+first change on the screen it took 0.31 s at the median, from 0.21 to 0.95 s. The slowest was the
+press of the link. The next was going back, which waits for the end of the sentence on purpose.
+
+The words were fed as text, one every 330 ms, as the speech model would hand them over: **the
+microphone and the delay of the speech model are not in the number**. It is one run on one page, on
+a Mac busy with other work.
+
+## What the Mac does between two answers
+
+These are **simulations**, with surfaces made up for the test. The decisions of 22 and 23 December
+in [DECISIONS.md](DECISIONS.md) give the conditions of each one.
+
+| Ability | Result in simulation | On the real screen |
+|---|---|---|
+| Run a prepared line when its words show | 0.1 to 0.4 s after the words, against 2 s or more with a planner turn | Not timed |
+| Steer to a point around walls | Over 99% of the targets reached | The two crawler games above |
+| Place what falls | 4,737 of 4,745 pieces landed where asked | Won once in the four passes |
+| Aim and shoot | 34 of 36 boards cleared within 170 s, in simulated time | Lost or not run in the four passes, then lost five times while it was worked on, then won 3 of 3 |
 
 ## The generated set
 `benchmark/generate.py` writes a task file in the same YAML format as `agent_tasks.yaml`, so the
@@ -166,8 +280,9 @@ commands were added:
 The failures of `heldout` were read once these numbers were taken. One fix came after that reading (a song or a video
 told and not named is never searched for): it took the false triggers of `heldout en` from 1 to 0.
 
-The rules decide in 0.2 ms at the median and 1.1 ms at the 90th percentile. These are fakes: no key was pressed on a
-Mac.
+The rules decide in 0.2 ms at the median and 1.1 ms at the 90th percentile. These are fakes: no key
+was pressed on a Mac. Run again on 23 December 2026 with the same rules, on a Mac busy with other work,
+every percentage was the same and the medians went from 0.5 to 1.4 ms.
 
 ## Local selector smoke
 An optional local check of the selector and prefilter. It requires already available complete

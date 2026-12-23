@@ -28,9 +28,19 @@ Before opening a pull request, read [AGENTS.md](../AGENTS.md),
    (`@francogalfre`, `@galfrevn`) appear as authors. Pull request titles follow the same
    conventional format and are checked by the `title` workflow.
 
+## Where to start
+
+You don't need a Mac for routing rules, language packs, offline benchmarks or documentation: they
+run on Linux and Windows too. Three good first changes:
+
+- a wording that `.venv/bin/python -m benchmark.instant --failures` lists as missed;
+- a correction to one of the 23 experimental [language packs](ADDING_A_LANGUAGE.md);
+- a sentence in the documentation that was not clear to you.
+
 ## Workflow
 
-- Pick an open issue from the active milestone in [ROADMAP.md](ROADMAP.md), starting with `p0`.
+- Pick an open issue, or open one that says what you want to change. Small fixes can go straight to
+  a pull request. [ROADMAP.md](ROADMAP.md) lists what comes first.
 - Create a branch named `feat/<issue>-<slug>` or `fix/<issue>-<slug>`.
 - Run only the affected cases with `.venv/bin/python -m pytest -q <test paths>`.
   See [the test guide](TESTING.md) for coverage, selection and integration runs.

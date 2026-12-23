@@ -6,6 +6,7 @@ import re
 from . import hosts
 from . import lang as L
 from .actions import Action, parse_line
+from .files.words import VERBS as FILE_VERBS
 from .safety import Risk
 
 _PLACEHOLDER = re.compile(r"\{(\w+)\}")
@@ -55,7 +56,7 @@ def _confirm(lang: str) -> dict:
 
 def _name(action: Action) -> str:
     text = (action.text or "").strip()
-    if action.verb == "open_path":
+    if action.verb == "open_path" or action.verb in FILE_VERBS:
         return os.path.basename(text.rstrip("/"))
     return text
 

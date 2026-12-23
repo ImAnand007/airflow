@@ -31,6 +31,7 @@ LONGEST_FIND_IN_SECONDS = 2.5
 LONGEST_BETWEEN_TWO_IN_SECONDS = 2.5   # from one that lands to the next one, with what is drawn when a row goes
 SECONDS_TO_PLACE, LAGS_TO_PLACE = 0.35, 5.0
 LONGEST_KEPT_IN_SECONDS = 10.0       # with no new line; the end of a request ends it too
+LONGEST_LETTING_GO_IN_SECONDS = 5.0  # of what was kept when the next line comes, with one on its way down
 PAUSE_WHEN_KEEPING_IN_SECONDS = 0.06    # leaves the Mac to the picture of the next turn
 MOST_TRIES = 6
 MOST_TRIES_WITH_NO_ANSWER = 2

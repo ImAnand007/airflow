@@ -16,7 +16,9 @@ one of 25 languages. English and Spanish have the broadest command coverage. The
   trained-pack download path in `tools/scripts/setup_models.sh` / `install_models.py --download`;
   `llama.cpp` for the local llama.cpp planner; and the `release` dependency group for disk images.
 
-A signed public release is still pending. The current path is to run from a checkout.
+A signed public release is still pending. The current path is to run from a checkout, and it works
+without the model packs trained for Airflow, which are not published yet: see
+[Start today](#start-today).
 
 ## Install from a checkout
 
@@ -33,10 +35,34 @@ demo, also available as `make demo`, is the first clean-clone check: it runs the
 browser and desktop routes, with no real OS actions, models, microphone or network. The full test
 suite uses fakes only as well.
 
-For the live agent, `.venv/bin/python -m runtime --doctor` checks Accessibility permission, the
-screen capture self-test (it names the Screen Recording pane when the front window cannot be
-captured), available language packs, provider environment variables and the default microphone. It
-does not check trained model packs.
+## Start today
+
+After the steps above, on a Mac with nothing else installed:
+
+```sh
+printf '%s\n' "your-openrouter-key" | .venv/bin/python -m runtime.secrets OPENROUTER_API_KEY
+.venv/bin/python -m runtime --doctor
+.venv/bin/python -m runtime
+```
+
+- **Everyday commands** (open an app or a site, tabs, windows, playback, volume, dictated text) run
+  by local rules, with no model.
+- **The rest goes to the account you chose**, if you chose one. The first line stores an OpenRouter
+  key, which in the terminal counts as that choice; [another provider](#cloud-planning-and-account-consent)
+  works too, also a local server. A provider in the cloud gets the text of the window in front and,
+  by default, a picture of it, and charges your account: read [PRIVACY.md](PRIVACY.md) first.
+  Without an account, a request the rules do not know ends with "This needs a model".
+- **Speech** uses the public Parakeet model. The first start downloads it, about 2.5 GB, once. If
+  that fails, or the disk is full, Airflow says so. In the terminal the program then ends: run it
+  again to retry, or give it a typed command, which needs no speech model:
+  `.venv/bin/python -m runtime --text "open Notes"`.
+- **The local selector** (`models/selector`) is used only when it is there. With it, more commands
+  are resolved on the Mac without a provider.
+
+`.venv/bin/python -m runtime --doctor` (add `--lang es` for Spanish) checks the permissions, the
+screen capture (it names the Screen Recording pane when the front window cannot be captured), the
+language packs, the microphone, the local selector, the speech model and the account, and ends
+with the next step. It loads and downloads nothing.
 
 Onboarding requires three permissions: Microphone, Accessibility and Input Monitoring (mandatory
 for the safety shortcuts, the hold-to-talk key and double Escape). The first-run guide lists them
@@ -49,6 +75,19 @@ Screen Recording button. Browser automation is requested on demand, when the cor
 you start from a terminal, macOS asks for the terminal; when you start from the app, it asks for
 "Airflow". If "Airflow" does not appear on its own in System Settings, add it with the plus
 button from `~/Applications/Airflow.app`.
+
+Since macOS 27 the permission to read and use other apps is not under Accessibility in System Settings > Privacy &
+Security. In 27.0 to 27.2 it is **Device Control and Data Access**.
+[macOS 27.3](https://developer.apple.com/news/?id=oqng0zjk) split that one in two: Airflow needs **System & App
+Protection Override**, and the other, called **Accessibility**, is not the one. There you choose the app from a list and
+macOS warns strongly, because the permission lets an app read and use the others; Airflow needs it to read the window and
+click for you. Allow all apps, or Airflow works only in those you choose, and do not choose to be asked every time. The
+guide and the settings say this on your macOS, and a permission given before 27.3 stays. This comes from Apple's notice,
+except the + button to add an app that is not in the list, which comes from a report in a developer forum. None of it was
+tried on a new installation of 27.3.
+
+macOS applies Screen Recording, and sometimes Input Monitoring, only when the app opens again. The guide
+and **Settings > General** offer **Reopen Airflow** once you went to allow one and it still reads as missing.
 
 If the hold key does not start listening, grant
 [Input Monitoring](https://support.apple.com/guide/mac-help/mchl4cedafb6/mac) to the app or
@@ -90,9 +129,9 @@ sizes.
 
 ## Model packs and install paths
 
-The trained packs needed for the live local agent are not in the repository: the selector
-(`models/selector`), packed prefilter (`models/prefilter`) and 8-bit speech pack (`models/stt`).
-Provide existing local packs or install packs from a verified release index when one is present.
+The trained packs are optional and not in the repository: the selector (`models/selector`), packed
+prefilter (`models/prefilter`) and 8-bit speech pack (`models/stt`). [Start today](#start-today)
+says what works without them. Provide existing local packs or install packs from a verified release index when one is present.
 The first offline check is `make demo` above; it needs no models. The model paths are distinct:
 
 - **Pre-existing local packs:** a non-empty `models/<name>` folder is used directly by the runtime
@@ -116,8 +155,8 @@ The first offline check is `make demo` above; it needs no models. The model path
   FOLDER` uses the same index and archive verification from a folder of downloaded `.tar.xz`
   archives, with no `gh` or network call. One of `--archives` or `--download` is required.
 - **Missing release index:** without `data/models.release.json`, `tools/scripts/setup_models.sh`
-  stops at the trained-pack step with the missing-index error from `install_models.py` before
-  reaching its public Hugging Face step, and `--download` fails before invoking `gh`. A draft app
+  says that the packs are not published and goes on to the public models, and
+  `install_models.py --download` fails before invoking `gh`. A draft app
   release or local `make dmg` build does not publish the packs or an index.
 - **Runtime light-build fetch:** `runtime/models.py` fetches missing lock-listed files (`selector`,
   `prefilter` and `stt` from `data/models.lock.json`) from `data/models.yaml` `base_url` or
@@ -127,8 +166,8 @@ The first offline check is `make demo` above; it needs no models. The model path
   and a light app build (`build_app.py --light`) is refused unless `AIRFLOW_MODELS_URL` is set.
   Existing local packs take precedence.
 - **Public Hugging Face models:** these are separate optional downloads, not part of the release
-  index, release assets or shipped weights. If `setup_models.sh` reaches its second step, it
-  downloads with `huggingface_hub.snapshot_download` the configured multilingual speech model
+  index, release assets or shipped weights. The second step of `setup_models.sh`
+  (`tools/packaging/publicmodels.py`) downloads with `huggingface_hub.snapshot_download` the configured multilingual speech model
   (`mlx-community/parakeet-tdt-0.6b-v3`), the per-language speech models from the language packs
   (`sahilmahendrakar/Earlybird-29M`, `moonshine-ai/moonshine-streaming-tiny-es`) and the configured
   pointer model (`inclusionAI/UI-Venus-1.5-2B`). That step uses the normal Hugging Face cache
@@ -141,9 +180,10 @@ The first offline check is `make demo` above; it needs no models. The model path
   the existing local Hugging Face cache only (`local_files_only=True`). No backend or weight is
   installed automatically; provide a complete folder or a populated cache.
 
-Without the trained selector, the default path and `--brain mlx` fail closed with a `BrainError`
-instead of downloading a base model or silently calling the cloud. The offline demo and rehearsal
-commands above still work. Alternative explicit brains:
+Without the trained selector the default start runs on the rules and the account you chose, and says
+so once. It never downloads a base model, and nothing goes to a provider without
+[consent](#cloud-planning-and-account-consent). `--brain mlx` names the selector, so it fails with a
+`BrainError` when the selector is missing. Alternative explicit brains:
 
 - `--brain local` talks to a llama.cpp server on `127.0.0.1:8177`. `tools/scripts/local_brain.sh`
   needs `brew install llama.cpp`, explicitly downloads the public Qwen3.5-2B GGUF model into
@@ -163,9 +203,9 @@ commands above still work. Alternative explicit brains:
 .venv/bin/python -m runtime
 ```
 
-The typed dry run still reads the front window through Accessibility and constructs a brain, so it
-needs Accessibility permission and an available selector or an explicit working `--brain`; without
-the trained selector it fails closed. `--dry-run` shows the plan and acts on nothing, but it is not
+The typed dry run still reads the front window through Accessibility, so it needs that permission. A
+typed command follows the same path as a spoken one: rules, the local selector when it is
+installed, then the account you chose; a dry run asks no provider. `--dry-run` shows the plan and acts on nothing, but it is not
 a clean-clone check; use the offline demo above for that. A typed `--text` without `--dry-run` also
 installs and requires the Input Monitoring guards (double Escape and stop-on-input), like the live
 agent. With speech, hold right Option while speaking by default. Releasing the activation key
@@ -256,7 +296,7 @@ development only. The menu shows permissions still missing.
 
 ### Swift menu bar client against a checkout
 
-From the repository root, once model packs are present:
+From the repository root, with or without the model packs:
 
 ```sh
 make app-plan
@@ -268,8 +308,8 @@ builds and launches the development app under `clients/macos/build/development/A
 against the checkout core. See [LOCAL_APP.md](LOCAL_APP.md) for prerequisites, first launch,
 limits and offline mode. For an offline launch, pass `--offline` to the launcher:
 `python3 tools/checks/dev_launch.py --offline` sets the Hugging Face offline variables,
-`AIRFLOW_MODELS_OFFLINE=1` and `AIRFLOW_CLOUD=0` in the launched app, so missing packs fail
-closed and cloud planning stays off; it is not process network isolation.
+`AIRFLOW_MODELS_OFFLINE=1` and `AIRFLOW_CLOUD=0` in the launched app, so missing packs are not
+fetched and cloud planning stays off; it is not process network isolation.
 
 Production builds prefer an installed core under `~/Library/Application Support/Airflow` over
 `AIRFLOW_CORE_DIR` and `AIRFLOW_CORE_PYTHON`; the overrides apply only when no installed core is

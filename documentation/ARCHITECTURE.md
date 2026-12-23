@@ -58,6 +58,8 @@ stuck-task recovery only (`runtime/intelligence/`).
 |---|---|---|
 | `runtime/` | Core agent: live loop, rules, accessibility tree, executor, safety, memory, planner, permissions, vision, capture gating and overlay bridge | Main package. Platform protocols and the macOS adapter are in `runtime/host/`; macOS imports left outside it are listed under Platform boundary. |
 | `runtime/frames/` | The picture a turn carries: change gate, encoder, policy and frame cache | `tools/checks/frames.py` prints its offline timings; `runtime/realtime/pictures.py` uses it. |
+| `runtime/closer/` | The part of a picture that the planner asked to see larger | Cut from the same checked capture. |
+| `runtime/files/` | Work on the person's files by path: names, folders, copies, the trash and what is in a folder | Through the host's `Files` capability; nothing is replaced or erased. |
 | `runtime/judge/` | Typed questions to a fast model, the native Messages client and the deterministic local judge | Q&A in `data/prompts/judge.yaml`; a model that rejects a picture is asked without one. |
 | `runtime/judging/` | The session's one judge desk: completion and early completion, with the thresholds of `data/fast.yaml: judge` | Advisory; it never classifies risk. |
 | `runtime/providers/` | The vendors of `data/providers.yaml`: registry, `vendor:model` spec, discovery, the generic chat brain and the native Anthropic Messages brain | Request quirks are data; a vendor is one entry in the YAML. |
@@ -230,6 +232,11 @@ when both site entries have the same address.
   resolved target with a fresh accessibility read, stop the batch on failure and expire references.
   When pictures are disabled, live resolution still checks accessibility identity. Sampling can
   miss changes between frames and cannot guarantee that the screen stays still during execution.
+- When the window changed since a line was planned, `runtime/perception/meaning.py` reads it again and
+  runs the line where it still means the same. A window that also changes during that read is not read
+  a second time when `runtime/perception/inplace.py` finds, with a few questions to the app, the same
+  control in the same window and document, with the same name, state and frame and nothing over it. A
+  line with a risk, an erase or a doubt takes the second read.
 - `runtime/localcapture.py` binds a local capture to a snapshot's process and bundle id, requires
   the verified window number through `PictureScreen`, and lets `runtime/vision.py` recheck
   `is_current` after OCR or pointing. A changed focus, binding, window number or frame rejects
@@ -372,7 +379,10 @@ delivery attempt, even if the app has yet to report its effect.
 For a verified change in the same window, the next compatible action can skip the settle delay.
 It still needs a fresh target check. The fallback waits for a change and confirms it after a quiet
 interval, checking for stop between reads. Navigation, switches and dialogs require conservative
-checks. The planner still verifies completion.
+checks. The planner still verifies completion. After the last action of a reply, the read that saw the
+same window come to rest is the one the next turn is planned on, and after nothing but plain
+keys and clicks on a drawn surface the wait counts from the end of the last one, not of the reply
+(`runtime/replanwait.py`). Enter and space are not plain keys here: they press a control.
 
 `runtime/focus/` lets compatible actions in one local batch borrow the front for a pinned
 process and exact window. A borrow ends at batch exit, after 250 ms idle or after two seconds
@@ -525,6 +535,31 @@ README carries the measured table and its conditions.
   words (`activity_like`) and routes it as a task with an automatic turn allowance
   (`runtime/live.py`, `runtime/longtask.py: AutomaticTurns`); without a planner it says what the
   activity needs (`activity_message`).
+- `runtime/files/` works on files by path, with no window: `rename "path" "new name"`,
+  `move_file "path" "folder"`, `copy_file "path" "folder"`, `make_folder "path"`, `trash "path"` and
+  `list_folder "path"`. `places.py` takes only whole paths inside the person's folder, after its
+  links are followed and whatever the capital letters, and never a hidden one, what the system and
+  the apps keep in `~/Library` (iCloud Drive and other cloud folders are the person's), nor the
+  trash or the root of a cloud account themselves; a home folder named in the person's language is
+  the one on the disk (`spoken.py`). `work.py` does each line through `runtime/host/files.py:
+  Files`, never over something that is there and never erasing it, and then reads the disk: a line
+  whose result is not there fails. What the system does not let be renamed stays as it was: it is
+  copied and taken away only to go to another disk. What a line says goes whole into the history
+  (`runtime/resultline.py`): the path it has now and the lines that undo it. A path has no wildcard,
+  and a new name keeps the extension of the file unless it ends in a known one (`data/fast.yaml:
+  file_endings`). A list ends its reply and comes as a note of the next turn, as the text of a page
+  does (`listing.py`). The lines do not ask about the window in front nor wait for it
+  (`running.py`). `trash` is classified as a deletion (`runtime/safety.py`). They are not learned as
+  skills nor replayed. The planner is told of them only when the app that shows files is in front
+  (`data/fast.yaml: file_browser_bundles`), the request says a word for files (`file_words` of the
+  language packs) or the task already used one (`telling.py`). The folder a window shows is known by
+  the files in it when its title names it (`runtime/openfile.py`); a planner that sees only controls
+  is not told the path in front.
+- An undo (`key cmd+z`, which "undo that" is) takes back what the last command did with files
+  (`undoing.py`), while it is less than 3 minutes old, the app in front is the same one or the one
+  that shows files, Airflow typed or pressed nothing since and no later command did anything;
+  otherwise it goes to the app in front. A file that cannot go back is left with the steps that
+  count on it for another undo, and the others are taken back (`restoring.py`).
 - `runtime/routines/` handles "save this as <name>" and "run <name>" by voice: `voice.py` reads the
   phrases from the language pack, records the task that just finished, and replays a saved routine
   step by step against a fresh screen. It ships off (`data/fast.yaml: routines.voice`,
@@ -713,8 +748,13 @@ with a named account or a stored key. The account is `auto` (the first available
 `claude` and `chatgpt`), any vendor of `data/providers.yaml` (`key`, `gemini`, `groq`, `ollama`,
 and so on), a vendor with its model (`groq:some-model`), `claude`, `chatgpt` or `none`. The
 terminal `auto` account needs `OPENROUTER_API_KEY` in Airflow's keychain entry, the Mac app
-requires an explicit account choice, and automatic escalation also requires the trained local
-selector.
+requires an explicit account choice.
+
+Without the trained selector the same cascade starts one step shorter: `action/ruled.py` stands in
+its place and decides nothing, so what the rules leave goes to the chosen account, or ends with the
+language pack's `warnings.needs_a_model` when there is none (`runtime/unaided.py`). A speech model
+that cannot be downloaded leaves typed commands working (`runtime/speechmodel.py`), and
+`python -m runtime --doctor` (`runtime/doctor.py`) says what is present and the next step.
 
 For multi-step requests routed as tasks, `runtime/live.py` passes an automatic turn allowance
 to the session. With `long_task.continue_on_progress` enabled, a verified new effect after an
@@ -748,7 +788,10 @@ selector nor a learned step can check the condition. While the task is on watch:
   an hour was named, because the time of day that ticks counts as no change.
 - What came and went is kept with its second, twelve texts at most (`runtime/sightings.py`), and told
   to the planner as a note, unless it sees only the names of controls. A text that only went for a moment
-  is no news, and what went is dropped before what appeared. Under it go the last values of the named
+  is no news. One that did so before and comes and goes again only flickers, as a read of a busy page misses some texts:
+  the model of the task looks at four such turns in a row and the fast one at the rest, until something new shows, the
+  task acts, it is told again what to do in the wait or 30 seconds pass with no look. A page that flickers all the time
+  so gets about four looks every half minute. What went is dropped before what appeared. Under it go the last values of the named
   figures that changed (`runtime/figures.py`), so a price that rose between two turns is told, and the
   seconds to the hour that the request names, by a clock that the screen itself shows
   (`runtime/deadline.py`). Nothing is read during the planner's own reply.
@@ -795,7 +838,10 @@ action line is told to the planner once, a run of `idle_rounds` rounds with no a
 request (a continuing task gets one fresh planning window after a stale target), and a line that fails or goes stale three times in a row counts as repetition. A task
 that ended without an answer is closed by one planner `answer` line saying what was done and what
 was not, with the language pack's unfinished wording as the fallback
-(`runtime/closing.py: close_report`).
+(`runtime/closing.py: close_report`). An answer whose own `done` was sent back is
+dropped when a later reply did more and the task ended well, unless the request asked to be told
+(`runtime/asking.py`). One from before the last step is kept, and the closing words of a long task
+take its place when the planner gives them.
 Planner turns with notes also get a bounded summary after two action receipts. It names
 the verbs and outcomes without arguments, paths or ids. A long task near its turn limit also
 gets a closing hint. Neither hint can authorize an action or prove completion. A task the
@@ -852,7 +898,11 @@ shorter than half the selected full screen, and controls projections still withh
 content. With a page open, or in a browser with none, only menu items with a shortcut are sent
 (`runtime/snapshot.py: Projection`), plus those the command names
 (`runtime/relevance/tokens.py: is_named`), which also stay listed once `runtime/briefing.py` leaves
-the menu bar out. Sent and dropped element counts use the selected view.
+the menu bar out; coming back to an app from another one or from a page lists it again. In a browser it leaves out the menus
+and the buttons and fields of its bar after the first two turns with a page in the whole request, since the planner has lines
+of its own to go to an address, back or to a tab. The button that loads the page again (`data/lang/*.yaml:
+fast.reload_controls`), a control that was not there at first, one with the keyboard and the open tabs stay, and everything is listed after a step that came to nothing, with a dialog or menu open, or on a turn that is told
+what to do in a wait. Sent and dropped element counts use the selected view.
 
 In `cloud_sees: content` (the default), a request carries the transcript, app and
 address, window title, elements, visible text, non-secret field values and prior action lines with
@@ -929,6 +979,17 @@ leaves none when controls came up away from the places it clicked, as those of a
 kept but not sent while a page or a panel is in front that is not the one they were clicked on. At most 32 are kept, and one is dropped
 when the window or the document is another one, or the window moved or changed size. The picture kept
 on this Mac is not changed (`runtime/look.py: PictureRequest.for_planner`).
+
+The picture has one pixel a point, so on a Retina screen half of the detail in each direction is
+gone. The planner asks for a part of it larger with `look #N x1 y1 x2 y2`, `look #N x y` for what is
+around a point or `look #N` for an element (`runtime/closer/`). The next picture has that part under
+the window, cut from the same capture after the same checks, up to four times larger and never wider
+than the picture; it is sent once, and not at all when the window is another one or the part shows
+no more when it is larger (`region.py`, `piece.py`). Its red numbers count the points of the window,
+so a place read there is acted on as any other. A place given by where it is on the image instead,
+below the window, is taken as the one it shows (`points.py`). The planner is told of the line only
+on the turn after a click on a point that changed nothing, never in an open-ended activity nor while
+the window moves by itself (`telling.py`).
 
 A window may move by itself: a video, a live map, a simulation, a game (`runtime/moving/`). While the planner
 answers and nothing is done in the window, its small views are compared (`drift.py`): what goes on changing

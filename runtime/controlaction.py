@@ -231,6 +231,20 @@ def mark_focused(elements: Iterable[View], accessibility: FocusAccessibility, pi
     return None if live_handle in by_handle else live_handle
 
 
+def is_focused_as_read(elements: Iterable[View], accessibility: FocusAccessibility, pid: int) -> bool:
+    """Whether the keyboard is, right now, on the element a read marked, or on none when it marked none."""
+    from .livecontrol import focused_element
+
+    live_handle = focused_element(accessibility, pid)
+    if live_handle is None:
+        return False
+
+    by_handle = {element.handle: element for element in elements if element.handle is not None}
+    held = _nearest_held_ancestor(accessibility, live_handle, by_handle)
+
+    return [element.handle for element in elements if element.focused] == ([held] if held is not None else [])
+
+
 def _nearest_held_ancestor(accessibility: FocusAccessibility, handle: object,
                            by_handle: Mapping[object, object]) -> object | None:
     """Walk up from a handle to the nearest one the read holds, stopping at the walk limit."""

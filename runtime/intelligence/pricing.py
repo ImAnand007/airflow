@@ -1,10 +1,14 @@
 from __future__ import annotations
 
 from datetime import date
+from typing import TYPE_CHECKING
 
-from ..model_options import NITRO_SUFFIX
-from ..planner import Call
+from ..model_options import LATENCY_SORT, NITRO_SUFFIX
+from .makerrates import rates_for
 from .policy import FLASH, GEMINI_3_5_FLASH_LITE, GEMINI_3_8_FLASH, LITE
+
+if TYPE_CHECKING:
+    from ..planner import Call
 
 # Standard text and image rates in USD per million tokens, 2026-12-22.
 _GEMINI_3_6_FLASH = "gemini-3.6-flash"
@@ -26,6 +30,8 @@ _RATES = {
 _GATEWAYS = ("vercel", "openrouter")
 _GATEWAY_RATES = {
     "gpt-6.2-sol": (2.00, 10.00),
+    "gpt-6.3-astra": (8.00, 40.00),
+    "deepseek-v4.1-flash-1214": (0.90, 3.60),       # no lower than any of 4,379 charges: its hosts ask for different prices
     "claude-sonnet-5.6": (2.00, 10.00),
     "qwen4-max": (1.50, 4.50),
     "qwen4-35b-a3b": (0.06, 0.36),
@@ -34,6 +40,8 @@ _GATEWAY_RATES = {
     "hy4-flash": (0.07, 0.281),
     "muse-ember-1.1": (0.07, 0.35),
 }
+SUBSCRIPTIONS = ("chatgpt", "claude")
+_FAST_TIER_FACTOR = 2.0      # measured on the OpenAI models
 _GEMINI_FLASH_LAUNCH_RATES = (0.75, 3.75)
 _GEMINI_FLASH_STANDARD_RATES = (1.50, 7.50)
 _GEMINI_FLASH_PRICE_CHANGE_DATE = date(2027, 1, 1)
@@ -57,18 +65,25 @@ def _is_supported_provider(model: str, provider: str) -> bool:
 
 
 def charge(call: Call, today: date | None = None) -> float | None:
-    """Prefer reported charges. Estimates exclude discounts and free allowances.
+    """Prefer reported charges. Estimates exclude discounts and free allowances, except what a maker asks
+    for the tokens it had cached.
 
     Args:
         call: Completed planner call with model and reported usage.
         today: Billing date for time-limited rates; defaults to the local date.
     """
-    if call.provider in ("chatgpt", "claude"):
+    if call.provider in SUBSCRIPTIONS:
         return None
     if call.cost_usd is not None:
         return call.cost_usd
     if not call.usage_reported:
         return None
+
+    direct = rates_for(call.provider, call.model)
+    if direct is not None:
+        fresh = call.prompt_tokens - call.cached_tokens
+        return (fresh * direct.input + call.cached_tokens * direct.cached
+                + call.completion_tokens * direct.output) / 1_000_000
 
     prices = _prices_of(call, today)
     if prices is None:
@@ -94,10 +109,24 @@ def settled(call: Call, today: date | None = None) -> float | None:
 
     most = sum(request.prompt_tokens * prices[0] + request.completion_tokens * prices[1] for request in call.unsettled)
 
-    return (charged or 0.0) + most / 1_000_000
+    factor = _FAST_TIER_FACTOR if call.effective_route == LATENCY_SORT else 1.0
+
+    return (charged or 0.0) + factor * most / 1_000_000
+
+
+def is_cost_unknown(call: Call) -> bool:
+    """Whether a metered call was charged for something and nothing tells how much."""
+    if call.provider in SUBSCRIPTIONS:
+        return False
+
+    return bool(call.unsettled) or (call.usage_reported and charge(call) is None)
 
 
 def _prices_of(call: Call, today: date | None) -> tuple[float, float] | None:
+    direct = rates_for(call.provider, call.model)
+    if direct is not None:
+        return direct.input, direct.output
+
     name = call.model.removesuffix(NITRO_SUFFIX).rpartition("/")[2]
     if call.provider in _GATEWAYS and name in _GATEWAY_RATES:
         return _GATEWAY_RATES[name]

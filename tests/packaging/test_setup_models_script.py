@@ -11,11 +11,15 @@ from pathlib import Path
 
 import pytest
 
+import transcription
+from tools.packaging import publicmodels
+
 REPOSITORY = Path(__file__).resolve().parents[2]
 SETUP_SCRIPT = REPOSITORY / "tools" / "scripts" / "setup_models.sh"
 INSTALLER = REPOSITORY / "tools" / "packaging" / "install_models.py"
 PACKS = ("selector", "prefilter", "stt")
 TAG = "models-v1"
+PUBLIC_MODELS = "tools/packaging/publicmodels.py"
 BASE = f"https://github.com/owner/repo/releases/download/{TAG}"
 PYTHON_WRAPPER = """#!/bin/sh
 printf '%s\\n' "$*" >> "$FAKE_CALL_LOG"
@@ -144,9 +148,9 @@ def test_setup_models_keeps_complete_local_packs_without_downloading(
         assert (setup.root / "models" / name / filename).read_bytes() == f"local {name}".encode()
     if with_index:
         assert "present   models/selector" in result.stdout and "no model packs to install" in result.stdout
-        assert _lines(setup.call_log) == ["tools/packaging/install_models.py --download", "-"]
+        assert _lines(setup.call_log) == ["tools/packaging/install_models.py --download", PUBLIC_MODELS]
     else:
-        assert _lines(setup.call_log) == ["-"]
+        assert _lines(setup.call_log) == [PUBLIC_MODELS]
 
 
 def test_setup_models_downloads_packs_when_model_folders_are_empty(tmp_path: Path) -> None:
@@ -164,7 +168,7 @@ def test_setup_models_downloads_packs_when_model_folders_are_empty(tmp_path: Pat
     assert (setup.root / "models" / "stt" / "weights.bin").read_bytes() == b"weights of stt"
     patterns = _lines(setup.gh_log)
     assert len(patterns) == 2 and sorted(p.split("-", 1)[0] for p in patterns) == ["prefilter", "stt"]
-    assert _lines(setup.call_log) == ["tools/packaging/install_models.py --download", "-"]
+    assert _lines(setup.call_log) == ["tools/packaging/install_models.py --download", PUBLIC_MODELS]
 
 
 @pytest.mark.parametrize("link_target", ["pack", "models"])
@@ -237,13 +241,20 @@ def test_setup_models_errors_on_metadata_only_or_partial_packs(
     assert _lines(setup.gh_log) == [] and _lines(setup.call_log) == []
 
 
-def test_setup_models_reports_a_missing_release_index_without_downloading(tmp_path: Path) -> None:
+def test_setup_models_says_the_packs_are_not_published_and_goes_on_to_the_public_ones(tmp_path: Path) -> None:
     setup = _make_setup(tmp_path, None)
 
     result = _run_setup(setup)
 
-    assert result.returncode != 0 and "missing" in result.stderr
+    assert result.returncode == 0 and "not published yet" in result.stderr
     assert "data/models.release.json" in result.stderr and "documentation/SETUP.md" in result.stderr
     assert not (setup.root / "models").exists()
     assert _lines(setup.gh_log) == []
-    assert _lines(setup.call_log) == ["tools/packaging/install_models.py --download"]
+    assert _lines(setup.call_log) == [PUBLIC_MODELS]
+
+
+def test_the_public_models_start_with_speech_and_skip_the_languages_without_one_of_their_own() -> None:
+    names = publicmodels.names()
+
+    assert names[0] == transcription.config()["multilingual"]["model"]
+    assert len(names) == len(set(names)) and all("/" in name for name in names)

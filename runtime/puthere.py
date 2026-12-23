@@ -2,13 +2,14 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from .files.words import CHANGING_VERBS
 from .pastecontrols import is_paste_key, is_paste_label
 from .result import DONE
 
 if TYPE_CHECKING:
     from .session_types import Report
 
-WRITE_VERBS = frozenset(("type", "paste", "save"))
+WRITE_VERBS = frozenset(("type", "paste", "save", *CHANGING_VERBS))
 CORRECTIVE = ("The request asked to put the result in the place it names, and nothing was written there "
               "yet: go there and write it before answering.")
 

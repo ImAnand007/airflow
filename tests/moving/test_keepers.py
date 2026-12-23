@@ -26,14 +26,14 @@ def broken() -> None:
 
 
 def steering_keeper() -> SteeringKeeper:
-    clock, keeper = Clock(), SteeringKeeper(nullcontext)
+    clock, keeper = Clock(), SteeringKeeper(nullcontext, lambda: False)
     keeper.start(Pilot(Senses(broken, lambda key: True, clock, clock.pump, lambda: None, BOUNDS)))
 
     return keeper
 
 
 def placing_keeper() -> PlacingKeeper:
-    clock, keeper = Clock(), PlacingKeeper(nullcontext)
+    clock, keeper = Clock(), PlacingKeeper(nullcontext, lambda: False)
     keeper.start(StandIn(Placer(PlacingSenses(broken, lambda key: True, clock, clock.pump, lambda: None, BOUNDS))))
 
     return keeper

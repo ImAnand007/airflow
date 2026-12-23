@@ -144,3 +144,28 @@ def test_a_text_that_is_back_after_a_while_is_news() -> None:
 
     assert '100 s appeared: "Online"' in sightings.note()
     assert sightings.quiet_seconds() == 0.0
+
+
+def test_a_text_that_was_gone_for_a_moment_is_news_the_first_time_and_a_flicker_after_that() -> None:
+    seconds = [0.0]
+    sightings = Sightings(lambda: seconds[0])
+    counts = []
+    for second, texts in enumerate((["Taxi", "Wind"], ["Wind"], ["Taxi", "Wind"], ["Wind"], ["Taxi", "Wind"])):
+        seconds[0] = float(second)
+        sightings.see("one", _shows(*texts))
+        counts.append((sightings.news_count, sightings.flicker_count))
+
+    assert counts == [(0, 0), (1, 0), (1, 0), (1, 1), (1, 1)]
+
+
+def test_a_text_that_flickers_does_not_count_as_new_when_it_is_back_after_a_while() -> None:
+    seconds = [0.0]
+    sightings = Sightings(lambda: seconds[0])
+    sightings.begin()
+    for second, texts in ((0.0, ["Taxi", "Wind"]), (1.0, ["Wind"]), (2.0, ["Taxi", "Wind"]), (3.0, ["Wind"]),
+                          (40.0, ["Taxi", "Wind"])):
+        seconds[0] = second
+        sightings.see("one", _shows(*texts))
+
+    assert (sightings.news_count, sightings.flicker_count) == (1, 2)
+    assert '40 s appeared: "Taxi"' in sightings.note()
