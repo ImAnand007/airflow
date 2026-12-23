@@ -1143,7 +1143,8 @@ went away at once, is taken for the next one at that place and clicked once more
 is left alone. So something that looks the same and never answers is clicked twice at most, and is not counted as gone.
 What moves is seen twice first, for the click to land where it will be, and is left alone where that is outside of the
 surface or of the box. It ends after the count, 4 s with nothing new, 8
-s with nothing at all, 60 s, three that stay, a stop or another window (`hitter.py`). The click is the one of a timed
+s with nothing at all, 60 s, three that stay, a stop or another window (`hitter.py`), which the app is asked about before
+the next click when more than a seventh of what is looked at was drawn anew (`scene.py`). The click is the one of a timed
 line: no glide, nothing waited for after it. Where the last read has a control with a risk nothing is clicked.
 
 `hit #N x y green` looks at 64 points around one place and clicks it when most of it, or of the 32 points in its middle,
