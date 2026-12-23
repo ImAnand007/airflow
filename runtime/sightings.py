@@ -33,11 +33,12 @@ class Sighting:
 class Sightings:
     def __init__(self, clock: Callable[[], float]) -> None:
         """Remember which texts came and went, so that one that is gone by the planner's next turn is still told."""
-        self._clock, self._news_count = clock, 0
+        self._clock, self._news_count, self._flicker_count = clock, 0, 0
         self._began_at_s = self._news_at_s = 0.0
         self._reads: dict[str, tuple[frozenset[str], frozenset[str]]] = {}
         self._kept: list[Sighting] = []
         self._went_at_s: dict[str, float] = {}
+        self._flickering: set[str] = set()        # what was gone for only a moment once: a read that misses some texts
         self._figures = Figures()
 
     def begin(self) -> None:
@@ -74,8 +75,13 @@ class Sightings:
 
     @property
     def news_count(self) -> int:
-        """How many times words came or went, and not only figures or the picture."""
+        """How many times words came or went, and not only figures, the picture or a text that flickers."""
         return self._news_count
+
+    @property
+    def flicker_count(self) -> int:
+        """How many times a text came or went that was gone for only a moment before."""
+        return self._flicker_count
 
     def note(self) -> str:
         """What came and went, for the planner."""
@@ -93,20 +99,28 @@ class Sightings:
         name = _name(text)
         latest = next((sighting for sighting in reversed(self._kept) if _name(sighting.text) == name), None)
         if change == APPEARED and self._clock() - self._went_at_s.get(name, -inf) <= MOMENT_SECONDS:
+            self._flickering.add(name)
             if latest is not None and latest.change == WENT:
                 self._kept.remove(latest)        # it is back as it was: a page draws again, or a read missed it
             return
         if latest is not None and latest.change == change:
             return
 
-        if change == APPEARED:
-            self._news_at_s = self._clock()
-        else:
-            self._went_at_s[name] = self._clock()
-        self._news_count += 1
+        self._count(change, name)
         self._kept.append(Sighting(self._seconds(), change, text))
         if len(self._kept) > MOST_SIGHTINGS:
             del self._kept[_least_telling(self._kept)]
+
+    def _count(self, change: str, name: str) -> None:
+        if change == WENT:
+            self._went_at_s[name] = self._clock()
+        if name in self._flickering:
+            self._flicker_count += 1
+            return
+
+        self._news_count += 1
+        if change == APPEARED:
+            self._news_at_s = self._clock()
 
     def _seconds(self) -> int:
         return int(self._clock() - self._began_at_s)

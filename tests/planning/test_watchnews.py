@@ -3,7 +3,7 @@ from __future__ import annotations
 from runtime import watchadvice
 from runtime.actions import Action
 from runtime.longtask import Budget
-from runtime.onwatch import Watch
+from runtime.onwatch import LOOKS_AT_FLICKERS, Watch
 from runtime.progress.tracker import Progress
 from runtime.session_types import Report
 from runtime.sightings import Sightings
@@ -82,3 +82,33 @@ def test_a_turn_that_has_to_say_whether_the_task_is_over_is_not_a_quiet_one() ->
 
     watch.waits(AWAITED, _shows("Pending"), has_acted=False)
     assert watchadvice.is_quiet(watch.notes())
+
+
+def _quiet_turns(watch: Watch, screens: list[Snapshot]) -> list[bool]:
+    turns = []
+    for screen in screens:
+        watch.saw(screen)
+        turns.append(watchadvice.is_quiet(watch.notes()))
+        watch.round_goes_on(ran_an_action=False, has_only_told=False)
+
+    return turns
+
+
+def test_texts_that_only_flicker_are_decided_on_a_few_times_and_then_only_watched() -> None:
+    watch = _watch_that_told_its_first_turn()
+    whole, partial = _shows("Pending", "Taxiing"), _shows("Pending")
+
+    turns = _quiet_turns(watch, [whole, partial, *[whole, partial] * 6])
+
+    assert turns[1] is False
+    assert turns.count(False) <= 1 + LOOKS_AT_FLICKERS
+    assert all(turns[-4:])
+
+
+def test_a_new_text_among_texts_that_flicker_is_decided_on_at_once() -> None:
+    watch = _watch_that_told_its_first_turn()
+    _quiet_turns(watch, [_shows("Pending", "Taxiing"), _shows("Pending")] * 8)
+
+    turns = _quiet_turns(watch, [_shows("Pending", "Taxiing", "Ana declined"), _shows("Pending", "Ana declined")])
+
+    assert turns == [False, False]
