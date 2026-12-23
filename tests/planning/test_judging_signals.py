@@ -147,10 +147,9 @@ def test_an_early_check_stops_being_told_before_its_round_closes() -> None:
 def test_a_check_that_raises_still_clears_the_signal() -> None:
     session = SignalledSession(Planner(["done"]), FailingJudge({"task_done": 0.9}))
 
-    with pytest.raises(RuntimeError):
-        session.handle(NO_VISIBLE_GOAL, "en")
+    session.handle(NO_VISIBLE_GOAL, "en")
 
-    assert session.checking == [True, False]
+    assert session.checking[:2] == [True, False] and session.checking[-1] is False
 
 
 def test_a_check_with_no_listener_changes_nothing() -> None:

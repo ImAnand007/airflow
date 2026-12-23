@@ -67,6 +67,22 @@ def test_a_line_goes_out_when_a_quiet_window_changes_at_its_place_with_no_turn_i
     assert 0 <= sent_at - light.on_at <= REACTION_IN_SECONDS
 
 
+def test_a_capture_that_fails_while_a_line_waits_is_a_look_that_was_missed() -> None:
+    light, session = lit(1.6, f"{AT_THE_LIGHT}\nkey space\nlook", "done")
+    capture, looks = session.picture_request.screen.capture_part, []
+
+    def fails_every_other_time(number: int, part: tuple[float, float, float, float]) -> object:
+        looks.append(part)
+        if len(looks) % 2 == 0:
+            raise OSError("the window server did not answer")
+        return capture(number, part)
+
+    session.picture_request.screen.capture_part = fails_every_other_time
+    session.handle(REQUEST, "en")
+
+    assert len(looks) > 2 and [line for line, *_ in session.ex.ran] == ["key space"]
+
+
 def test_what_changed_while_the_planner_was_answering_is_not_waited_for_again() -> None:
     light, session = lit(0.3, f"{AT_THE_LIGHT}\nkey space\nlook", "done")
     began = time.monotonic()

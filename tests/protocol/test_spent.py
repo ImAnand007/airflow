@@ -174,8 +174,7 @@ def test_a_typed_command_that_breaks_ends_as_failed() -> None:
     queue = CommandQueue()
     callbacks = TypedCommandCallbacks(lambda _: None, lambda *_: None, lambda _: None)
 
-    with pytest.raises(RuntimeError):
-        TypedCommandRunner(queue, command, callbacks).run(Command(said, "en", queue.generation()), None)
+    TypedCommandRunner(queue, command, callbacks).run(Command(said, "en", queue.generation()), None)
 
     assert events[-1] == ("state", {"value": "idle", "failed": True})
 

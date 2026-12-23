@@ -3,12 +3,11 @@ from __future__ import annotations
 import threading
 from typing import Protocol
 
-import pytest
 
 from runtime import keys
 from runtime.actions import Action, parse_line
 from runtime.axtree import Snapshot
-from runtime.executor import DRY, Executor
+from runtime.executor import DRY, FAILED, Executor
 from runtime.host import events
 from runtime.result import Result
 
@@ -117,9 +116,9 @@ def test_executor_restores_previous_mode_after_an_exception(keyboard_guard: Keyb
 
     try:
         keys.acting_on(HARDWARE_BUNDLE_ID)
-        with pytest.raises(RuntimeError, match="input mode probe"):
-            executor.run(parse_line("wait"), _snapshot_for(ORDINARY_BUNDLE_ID), "en")
+        result = executor.run(parse_line("wait"), _snapshot_for(ORDINARY_BUNDLE_ID), "en")
 
+        assert result.status == FAILED
         assert executor.observed_modes == [False]
         assert keys.is_hardware_app() is True
     finally:

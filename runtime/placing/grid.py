@@ -8,7 +8,7 @@ from ..moving.blobs import blobs_of
 from ..steering.field import Box, Ground, commonest, cut, differs
 from ..steering.schema import Look
 from .limits import (FEWEST_COLUMNS, FEWEST_ROWS, LEAST_OPEN_SHARE, LEAST_SHARE_ON_THE_GRID, MOST_CHANGES_TRIED,
-                     MOST_COLUMNS, SMALLEST_CELL_IN_PIXELS)
+                     MOST_COLUMNS, MOST_SHARE_CHANGED, SMALLEST_CELL_IN_PIXELS)
 from .schema import Grid
 
 WHOLE_LEVEL = 255
@@ -32,6 +32,9 @@ def grids_in(looks: Sequence[Look], bounds: Box) -> list[tuple[Grid, Ground]]:
     """
     before, now = looks[-2:]
     changed = differs(cut(before.colors, bounds), cut(now.colors, bounds))
+    if not changed.size or changed.mean() > MOST_SHARE_CHANGED:          # another scene, which takes long to search for nothing
+        return []
+
     left, top = max(0, round(bounds[0])), max(0, round(bounds[1]))
     blobs = sorted(blobs_of(changed.astype(numpy.int16) * WHOLE_LEVEL, WHOLE_LEVEL), key=lambda blob: -blob.area)
     spaces: dict[tuple[bytes, Sides], tuple[Ground, list[numpy.ndarray]]] = {}

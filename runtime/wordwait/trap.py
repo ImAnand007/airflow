@@ -14,7 +14,7 @@ if TYPE_CHECKING:
     from ..snapshot import Snapshot
     from .words import AwaitedWords
 
-READ_ERRORS = (AttributeError, OSError, RuntimeError, TypeError, ValueError)
+READ_ERRORS = (AttributeError, LookupError, OSError, RuntimeError, TypeError, ValueError)
 
 
 @dataclass(frozen=True)

@@ -15,21 +15,23 @@ from .privatelog import MAX_LOG_BYTES as MAX_LOG_BYTES, append_jsonl as append_j
 from .actions import TREE_CHANGING
 from .answerrequest import AnswerRequest
 from .chain import already_held, ends_for_closed_window, repeat_key
-from .closing import Closing, close_report, is_written_ahead, nothing_came, record_failure
+from .closing import Closing, close_report, is_written_ahead, nothing_came
 from .escalation import Escalation
 from .executor import DONE, REFUSED, STALE, STOPPED, Executor
+from .goingon import ResumedSession, goes_on
 from .incremental.adapter import NativeOcrCache
 from .intelligence.catalog import FAST, THINKING
 from .judging.completion import Completion, report_allows_success
 from .judging.evidence import EvidenceRequest
 from .judging.hooks import JudgedSession, early_for
 from .judging.progress import JudgingProgress
+from .mishaps import Mishaps, attempt
 from .moving.limits import PlaceLimits
 from .moving.pace import Pace
 from .notebook import PageReads
 from .picturebudget import PictureBudget
 from .picturescreen import PictureScreen
-from .planner import BrainError, ChatBrain
+from .planner import ChatBrain
 from .pointfresh import PointLine, revive_point_line
 from .progress.described import visible_goal
 from .progress.goals import Outcome
@@ -37,7 +39,7 @@ from .progress.messages import ANSWER_SIGHT_HINT
 from .progress.reading import Recognizer, read_goal_text
 from .progress.tracker import Progress, STUCK, UNVERIFIED
 from .progress.traversal import Traversal
-from .reacting.surface import A_PLACE, ReactingSurface
+from .reacting.surface import A_PLACE
 from .recall.delivery import RecallDelivery, RecallTurn
 from .revision import STALE_READ, SUPERSEDED, Revision, followed, is_stale, located, next_reply, why_stale
 from .rows import is_forward_scroll
@@ -48,7 +50,7 @@ from .session_types import FrontContext as FrontContext, Report
 from .sessionfront import SessionFront, not_answering
 from .taskends import Ending, TaskEnds
 from .turnwaits import TurnWaits
-from .wordwait.hold import WordWaits
+from .sturdy import SturdySurface, SturdyWords
 from .world.hooks import LearnedSession, Opening
 
 LOG = os.path.join(environment.variable("LOGS") or os.path.join(axtree.ROOT, "logs"), "session.jsonl")
@@ -76,7 +78,7 @@ def _elapsed_ms(start: float) -> float:
     return round((time.perf_counter() - start) * 1e3, 1)
 
 
-class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
+class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession, ResumedSession):
     recognize: Recognizer = staticmethod(recognize_lines)
     debug_trace: Callable[[str], diagnostics.DebugTrace] = staticmethod(diagnostics.trace_for)
     monotonic = staticmethod(time.monotonic)
@@ -102,19 +104,19 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
         make_watches = watches if watch_factory is None else watch_factory
         self.watches = None if getattr(executor, "dry_run", False) else make_watches()
 
+    @goes_on
     def handle(self, transcript: str, lang: str, t0: float | None = None, history: list[str] | None = None,
                first_snap=None, forbid: tuple = (), look: bool = False, permit=None,
                max_rounds: int | longtask.AutomaticTurns | None = None,
                first_plan=None, sight: bool = False, first_picture=None,
                traversal: Traversal | None = None, first_observation: VisualTurn | None = None) -> Report:
         """Run with a fixed planner limit or an adaptive allowance for progress."""
-        t_start = time.perf_counter()
+        t_start, last_call = time.perf_counter() - self._spent_seconds(), self.brain.last
         cloud = bool(getattr(self.brain, "cloud", False))
         if traversal and (cloud or self.ex.dry_run or first_snap is not None or first_plan is not None):
             raise ValueError("local traversal requires a fresh local session")
-        rep = Report(lang=lang, transcript=transcript, is_cloud_plan=cloud)
-        self._settle_seconds = []
-        debug = self.debug_trace(LOG)
+        rep, debug = self._begin_report(lang, transcript, cloud), self.debug_trace(LOG)
+        self._settle_seconds = list(rep.settle_ms)
         is_dry_run = bool(getattr(self.ex, "dry_run", False))
         if cloud and refuses_unmasked(rep):
             rep.ms_total = _elapsed_ms(t_start)
@@ -127,11 +129,9 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
         if first_plan is not None and first_snap is None:
             raise ValueError("first_plan needs the snapshot it was planned for")
         t0 = t_start if t0 is None else t0
-        request = AnswerRequest(transcript, lang)
-        history = list(history or [])
+        request, history = AnswerRequest(transcript, lang), list(history or [])
         previous = None                    # what the last action run here did on what it touched
-        reads = PageReads()
-        takes_notes = plandispatch.accepts_parameter(self.brain, "notes")
+        reads, takes_notes = PageReads(), plandispatch.accepts_parameter(self.brain, "notes")
         app_notes = load_app_notes() if takes_notes and not is_dry_run else []
         pending_plan = first_plan
         ticket = self.revision.ticket() if self.revision is not None else None
@@ -171,9 +171,9 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
         turns, wants_early = TurnWaits.for_request(transcript, lang), False
         is_over = lambda: self.ex.stop.is_set() or self._was_superseded(ticket)
         may_run = lambda action: action.verb not in forbid or (permit is not None and permit(action))
-        motion = ReactingSurface(Pace(self.monotonic, self.reader, is_over), self.watches, self.place_limits,
+        motion = SturdySurface(Pace(self.monotonic, self.reader, is_over), self.watches, self.place_limits,
                                self.ex if not (is_dry_run or getattr(self.ex, "active", False)) and may_run(A_PLACE) else None)
-        words = WordWaits(motion.pace, self._window_only, watch, budget, history, lang)
+        words, mishaps = SturdyWords(motion.pace, self._window_only, watch, budget, history, lang), Mishaps(history)
         visual = first_observation or VisualTurn(is_over, motion.watch, repaint=live_repaint(
             self.reader, getattr(self.ex, "read_point", None), motion.has_come))
         ocr_cache = self._ocr_cache()
@@ -207,7 +207,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
                     rep.seen = (snap, heard) if heard is not None else None
                 first_snap = pressed = None
                 self.generation += 1
-                rep.actions_at_fresh_replan = len(rep.actions) if rounds > 1 else None
+                rep.actions_at_fresh_replan = len(rep.actions) if rounds > 1 or self.goes_on_from else None
                 if ends_for_closed_window(rep):
                     break                            # what was read is the user's app, never the planner's to see
                 if not_answering(snap):
@@ -338,7 +338,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
                     conversation=conversation, traversal=traversal, pending_plan=pending_plan, takes_notes=takes_notes))
                 reply, picture_available = next_reply(reply, self.generation, snap), picture is not None
                 plan = request.suggestions(reply.once(turns.lines(plan, budget.automatic)), picture.element_id if picture else None)
-                plan = words.lines(motion.lines(brief.jottings.lines(plan), history))
+                plan = mishaps.lines(words.lines(motion.lines(brief.jottings.lines(plan), history)))
                 held = []                           # (a line read ahead, the screen read it was checked on)
                 while True:
                     action, bound = held.pop() if held else (next(plan, None), reply.generation)
@@ -499,7 +499,9 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
                     self.generation += int(checked is not snap)     # the rest of the reply names the older numbers
                     action, snap = located(action, snap, checked), checked
                     held_result = already_held(action, snap)
-                    res = held_result or self.ex.run(action, snap, lang, **motion.terms(at_once))
+                    res = mishaps.ran(held_result or self.ex.run(action, snap, lang, **motion.terms(at_once)))
+                    touched = snap.get(action.target) if action.target is not None and snap is not None else None
+                    callrecord.record_action(rep, callrecord.Ran(action, res, touched, drafted, time.perf_counter() - t0))
                     self._keep_step(action, snap, res)
                     if pictures is not None:
                         if surface.is_web_document(snap):     # a page draws without its browser reporting a change
@@ -513,10 +515,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
                         round_wait.record_action(action, heard if cloud else None, is_browser=is_browser,
                                                  snapshot=before, is_direct=not (res.fallback or res.risk),
                                                  read_back=settling.verified_success(res))
-                    now = time.perf_counter()
                     debug.result(action.verb, res.status)
-                    touched = snap.get(action.target) if action.target is not None and snap is not None else None
-                    callrecord.record_action(rep, callrecord.Ran(action, res, touched, drafted, now - t0))
                     acted = acted or not motion.unmet
                     logged = f"  {res.status:8s} {res.action}" + (f"   ({res.detail})" if res.detail else "")
                     self.log(logged if keep_words() else f"  {res.status:8s} {redact_line(res.action)}")
@@ -577,6 +576,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
                 if not traversal:
                     self._account(rep)
                 shared, wants_early = snap, acted
+                got_any, replan = got_any or mishaps.has_cut_the_reply, replan or mishaps.has_cut_the_reply
                 replan = ends.round_ended(Ending(rep, history, round_wait, cloud, got_any, acted, budget.continuing)) or replan
                 rescue_left = rep.error == STUCK and escalation is not None and escalation.may_continue()
                 if not rescue_left and (rep.finished or rep.stopped or rep.refused or rep.error or not replan):
@@ -586,11 +586,11 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
                     break
                 self._settle_seconds.append(replan_wait.finish_round(
                     self.reader, round_wait, cloud=cloud, stopped=self.ex.stop.is_set, read_window=self._window_only))
-        except BrainError as error:
+        except Exception as error:  # noqa: BLE001 - a fault costs this part of the request, never the app
             if not self._stop_if_requested(rep):
-                record_failure(rep, error)
-
-            self._account(rep)
+                self._record_fault(rep, error, mishaps, budget)
+            if self.brain.last is not last_call:
+                self._account(rep)
         finally:
             visual.close()
             motion.close()
@@ -605,15 +605,15 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
                 conversation.reset()
         if rep.finished and self._was_superseded(ticket):
             rep.finished, rep.stopped, rep.answer = False, True, ""
-        self._close_course()
+        attempt("world", self._close_course)
         rep.ms_total = _elapsed_ms(t_start)
         record_outcome = getattr(self.brain, "record_outcome", None)
         if progress and record_outcome:
-            record_outcome(progress)
-        rep.settle_ms = list(self._settle_seconds)
-        rep.picture_ms = roundpicture.timing_ms(pictures)
-        close_report(Closing(self.brain, rep, projection, shared, budget, self.ex.stop,
-                             self.revision, ticket, self._account, notes), self._write)
+            attempt("outcome", lambda: record_outcome(progress))
+        rep.settle_ms, rep.picture_ms = list(self._settle_seconds), roundpicture.timing_ms(pictures)
+        if not self._starts_again(ticket):
+            close_report(Closing(self.brain, rep, projection, shared, budget, self.ex.stop,
+                                 self.revision, ticket, self._account, notes), self._write)
         debug.end(diagnostics.outcome_status(rep))
         return rep
 
@@ -628,7 +628,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
         return vision.augment(snapshot, reader=self.reader, allowed=self.screen_available, incremental=incremental)
 
     def _budget(self, rounds: int) -> longtask.Budget:
-        return longtask.Budget(rounds, self.max_pictures)
+        return self._with_its_time(longtask.Budget(rounds, self.max_pictures))
 
     def _observe(self, progress: Progress, snapshot: axtree.Snapshot, picture: looking.Picture | None) -> bool:
         goal = progress.goal

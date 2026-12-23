@@ -309,8 +309,8 @@ withdrawn, any rolling conversation that received it is reset. The full memory a
 
 ## Logs and local data
 
-Runtime JSONL logs (`session.jsonl`, `decisions.jsonl` and `usage.jsonl`) are written by
-`runtime/privatelog.py` with owner-only file mode `0600`. New directories created by that writer
+Runtime JSONL logs (`session.jsonl`, `decisions.jsonl`, `usage.jsonl` and `failures.jsonl`) are written
+by `runtime/privatelog.py` with owner-only file mode `0600`. New directories created by that writer
 have mode `0700`; existing directory modes are left as they are. Existing log files are tightened
 to `0600`, and the writer refuses a symlink, hard link, FIFO or file owned by another user. Write
 failures are ignored without printing or writing the payload. `usage.sqlite3` and its directory
@@ -332,6 +332,10 @@ transcripts, generated text, action details, target labels or quoted action argu
   timings, tokens and cost; no prompts or output. It is written only while usage recording is on,
   and clearing recorded metrics removes it and its rotations. The app records its own metadata in
   `usage.sqlite3` (below). `AIRFLOW_LOGS` changes the folder for these runtime JSONL logs.
+- `logs/failures.jsonl` keeps one row for each fault inside Airflow that it went on after: the time, what
+  was being done (an action verb or a fixed name), the kind of the error and the module and line of
+  Airflow's own code it came through. The message of the error may quote the screen, so it is never kept,
+  also not with `AIRFLOW_LOG=full` (`runtime/failuretrace.py`).
 - `AIRFLOW_LOG=full` is the only way to keep the words and target labels (transcript, quoted
   arguments, details, generated text and element labels) in session logs; it is off by default and
   writes to the same owner-only log files.
@@ -341,8 +345,8 @@ transcripts, generated text, action details, target labels or quoted action argu
   `[a picture is attached]`. The request text can contain the transcript, screen text, action
   history and notes, and the response is the planner's full text, so treat the folder as sensitive.
   Trace files are not rotated automatically.
-- Retention is bounded by size: `session.jsonl`, `decisions.jsonl` and `usage.jsonl` rotate to
-  `.1`, `.2`, ... when a file exceeds `AIRFLOW_LOG_MAX_BYTES` (default 2,000,000 bytes), keeping
+- Retention is bounded by size: `session.jsonl`, `decisions.jsonl`, `usage.jsonl` and `failures.jsonl`
+  rotate to `.1`, `.2`, ... when a file exceeds `AIRFLOW_LOG_MAX_BYTES` (default 2,000,000 bytes), keeping
   `AIRFLOW_LOG_BACKUPS` backups (default 3). Cloud call records in session logs add
   provider/model, route, tier, timings, tokens (cached tokens included), cost, elements sent and
   dropped, whether the picture was left out and whether the reply was cut, and no words

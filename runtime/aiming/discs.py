@@ -54,6 +54,9 @@ def disc_at(look: Look, point: Point, within: float = MIDDLE_WITHIN_IN_PIXELS) -
     reach = LARGEST_RADIUS_IN_PIXELS + within + 2
     left, top = max(0, int(point[0] - reach)), max(0, int(point[1] - reach))
     part = cut(look.colors, (left, top, point[0] + reach, point[1] + reach))
+    if not part.size:
+        return None
+
     across, down = _edges(part)
     best = (0.0, 0.0, (0.0, 0.0))
     rows, columns = numpy.ogrid[:part.shape[0], :part.shape[1]]

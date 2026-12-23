@@ -58,6 +58,8 @@ def keeps_to_aiming(history: Sequence[str], notes: Sequence[str] | None) -> bool
     """
     if has_ways(notes):
         return True
+    if notes and telling.CANNOT.format(verb="aim") in notes[-1]:
+        return False
 
     has_mover = notes is not None and bool(notes) and any(mark in notes[-1] for mark in (telling.STEERED, MEASURED))
 
@@ -80,7 +82,7 @@ def advice(history: Sequence[str], notes: Sequence[str] | None, is_activity: boo
         notes: The notes of the turn, the one of the picture last.
         is_activity: Whether the request is an open-ended one, whose window says little of what it takes.
     """
-    if not clicktrail.has_picture(notes) or telling.is_placed(notes):
+    if not clicktrail.has_picture(notes) or telling.is_placed(notes) or telling.CANNOT.format(verb="aim") in notes[-1]:
         return ""
     if has_ways(notes):
         return _ways(notes[-1])

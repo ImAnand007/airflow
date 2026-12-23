@@ -22,6 +22,7 @@ from .describe import line_description
 from .executor import DONE, FAILED, NOOP, PLAYER_WANTS, REFUSED, Result
 from .fast import BRAIN, READY, Router, Step, config, player_key
 from .lang import fold
+from .lastword import ends_with_a_word
 from .listening import _level_meter as _level_meter, listen as listen
 from .live_results import (REPEAT_MAX_AGE_S as REPEAT_MAX_AGE_S, _action_verb, _failure_summary,
                            _first_failed_result, _is_repeatable as _is_repeatable, _last_carried_out,
@@ -257,9 +258,8 @@ class LiveCommand(LiveMemory, RecipeRunner, ResultNavigation, ScreenNavigation, 
         self.courses = []
         self._start_pictures()
         self.hearing_question = ""
-        self._heard_request = self._final_request = False
+        self._heard_request = self._final_request = self._memory_turn = self._memory_speech = False
         self.draft_used, self.draft_calls, self._last_partial, self.routine_notes = False, 0, "", ()
-        self._memory_turn = self._memory_speech = False
         self.draft_ticket: Ticket | None = None
         self.local_drafts.reset()
         self.local_drafted = False
@@ -283,8 +283,7 @@ class LiveCommand(LiveMemory, RecipeRunner, ResultNavigation, ScreenNavigation, 
         self.answers: list[str] = []          # what the planner had to tell the user
         self.risky = False                    # the gate asked about one of this command's actions
         self.sent_bundle_id: str | None = None  # the app in front when the first action ran
-        self.ex.browser = None
-        self.ex.last_opened = None
+        self.ex.browser = self.ex.last_opened = None
         self.vault = self._vault_factory()
         self._hand_vault()
         reader = getattr(self.session, "reader", None)
@@ -1864,6 +1863,7 @@ class LiveCommand(LiveMemory, RecipeRunner, ResultNavigation, ScreenNavigation, 
             self.revision.change()
         return list(decision.misfires)
 
+    @ends_with_a_word
     def finish(self, text: str, lang: str, t_end: float | None = None) -> LiveReport:
         """Run a completed command and count its outcome once across all return paths."""
         with self._context_lock:

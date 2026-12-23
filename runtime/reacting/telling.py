@@ -35,6 +35,8 @@ def advice(request: str, language: str, notes: Sequence[str] | None) -> str:
     """How to click what shows up faster than an answer comes; empty when the request asks for nothing like it."""
     if not clicktrail.has_picture(notes) or moving.is_placed(notes) or aiming.has_ways(notes):
         return ""
+    if moving.CANNOT.format(verb="hit") in notes[-1]:
+        return ""
 
     asked = asked_for(request, language)
 
