@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import time
+from collections.abc import Callable
 from pathlib import Path
 
 import httpx
@@ -56,6 +57,14 @@ def test_a_listing_that_comes_without_a_wrapper_is_read_too(tmp_path: Path) -> N
     client = FakeClient([{"id": "first-model", "type": "chat"}, {"id": "second/model"}])
 
     assert discovery.discover(listing_for("together", client, tmp_path, api_key="fake")) == ("first-model", "second/model")
+
+
+@pytest.mark.parametrize("wrap", [lambda entries: entries, lambda entries: {"data": entries}])
+def test_an_entry_that_is_not_a_model_does_not_lose_the_rest_of_the_listing(
+        tmp_path: Path, wrap: Callable[[list[object]], object]) -> None:
+    client = FakeClient(wrap([{"id": "first-model"}, None]))
+
+    assert discovery.discover(listing_for("together", client, tmp_path, api_key="fake")) == ("first-model",)
 
 
 def test_a_discovered_listing_is_remembered_in_memory(tmp_path: Path) -> None:

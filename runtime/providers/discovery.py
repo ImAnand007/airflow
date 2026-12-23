@@ -186,12 +186,12 @@ def _mark_stale(account: str, folder: Path) -> None:
 
 def _parse(payload: object) -> tuple[str, ...]:
     entries = payload.get("data") if isinstance(payload, dict) else payload
-    if not isinstance(entries, list) or not all(isinstance(entry, dict) for entry in entries):
+    if not isinstance(entries, list) or (entries and not any(isinstance(entry, dict) for entry in entries)):
         raise ValueError("the model listing is not a list of models")
 
     models = [
         entry["id"] for entry in entries
-        if is_valid_model_id(entry.get("id"))
+        if isinstance(entry, dict) and is_valid_model_id(entry.get("id"))
     ]
 
     return tuple(dict.fromkeys(models))
