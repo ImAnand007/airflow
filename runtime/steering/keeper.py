@@ -22,6 +22,7 @@ class Keeper:
         self._acting = acting
         self._is_over = threading.Event()
         self._thread: threading.Thread | None = None
+        self.fault: Exception | None = None      # what ended it by itself, which nobody else would hear of
 
     @property
     def is_running(self) -> bool:
@@ -46,5 +47,8 @@ class Keeper:
             self._thread.join()
 
     def _keep(self, pilot: Pilot) -> None:
-        with self._acting():
-            pilot.keep(LONGEST_KEPT_IN_SECONDS)
+        try:
+            with self._acting():
+                pilot.keep(LONGEST_KEPT_IN_SECONDS)
+        except Exception as error:  # noqa: BLE001 - whoever stops it is told
+            self.fault = error

@@ -941,6 +941,7 @@ refusals: ["could not", "couldn't", "cannot", "can not", "can't", "unable to", "
 answers:
   no_evidence: "the screen does not show what was claimed: it may need to be read or looked at first"
   unfinished: "I could not finish the task."
+  broke: "Something in Airflow failed, so I could not finish."
   unanswered: "The model did not answer. Check the connection and try again."
   account_refused: "The provider rejected the account. Check the key or sign in again in Providers."
   no_credit: "The account has no credit left. Add credit or choose another account in Providers."

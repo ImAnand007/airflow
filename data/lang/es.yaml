@@ -1062,6 +1062,7 @@ refusals: ["no se pudo", "no se pudieron", "no se puede", "no se pueden", "no pu
 answers:
   no_evidence: "la pantalla no muestra lo que se dijo: quizás haya que leerla o mirarla primero"
   unfinished: "No pude terminar la tarea."
+  broke: "Algo falló en Airflow y no pude terminar."
   unanswered: "El modelo no respondió. Revisá la conexión y probá de nuevo."
   account_refused: "El proveedor rechazó la cuenta. Revisá la clave o volvé a iniciar sesión en Proveedores."
   no_credit: "La cuenta se quedó sin crédito. Cargá crédito o elegí otra cuenta en Proveedores."

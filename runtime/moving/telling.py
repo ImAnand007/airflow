@@ -25,6 +25,7 @@ PLAN_AHEAD = (
     "step once for each step. Answer fast, with action lines only: one short series, at most six, and end it with look. "
     "If nothing that was asked depends on what moves, act as always.")
 STEERED = "What moves in it turns with the arrow keys, and this Mac steers it."
+CANNOT = "This Mac can no longer {verb} here."
 STEPPED = "What moves in it goes in steps, with a rest between them."
 STEER = """\
 What the picture shows goes on moving while you answer. When what was asked is to take something that goes along by itself \
@@ -75,7 +76,7 @@ def hint(notes: Sequence[str] | None) -> str:
 
     What goes along is steered by this Mac to the points the planner names, also while it could not be measured or is
     about to leave the picture. What goes in steps leaves time: there a planner that is told of points forgets what it
-    was to do with the thing.
+    was to do with the thing. Where steering failed in this request, the planner plans ahead by itself.
     """
     if not is_told(notes):
         return ""
@@ -83,4 +84,6 @@ def hint(notes: Sequence[str] | None) -> str:
     if placed.is_told(notes[-1]):
         return placed.hint(notes[-1])
 
-    return PLAN_AHEAD if STEPPED in notes[-1] or words.tells_only_steps(notes[-1]) else STEER
+    is_for_keys = STEPPED in notes[-1] or words.tells_only_steps(notes[-1]) or CANNOT.format(verb="steer") in notes[-1]
+
+    return PLAN_AHEAD if is_for_keys else STEER

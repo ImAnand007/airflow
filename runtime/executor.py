@@ -15,10 +15,10 @@ from . import fileguard, linebreaks, livefield, menushortcut, savepanel, strictn
 from . import clickmark, clipboard_shortcuts, handback, hitcheck, host, keys, liveapps, point, pointchange
 from .background import Events, Ports, Request, as_result, deliver, key_request, press_request, scroll_request, typing_request, verify
 from . import lang as L, livecontrol, me, pasteguard, pointfresh, pointrules, seencheck, selection as text_selection, surface
-from . import target as command_target, targetwindow, valuecontrol, vision
+from . import axtree, canvasedit, drawing, menus, target as command_target, targetwindow, valuecontrol, vision
 from .actions import Action
+from .attempt import costs_one_line, failed
 from .axtree import Element, Snapshot, safety_rules
-from . import axtree, canvasedit, drawing, menus
 from .consent import focus_matches, has_same_title, selection_matches
 from .controls import reports_enabled, reports_focused
 from .cursor import Cursor, CursorActions
@@ -161,6 +161,7 @@ class Executor(CursorActions):
 
         return bundle_id if isinstance(bundle_id, str) and bundle_id else None
 
+    @costs_one_line
     def run(self, action: Action, snap: Snapshot | None, lang_code: str, wait: bool = True, *,
             drawing_edit: drawing.Destination | None = None, moment: Moment | None = None) -> Result:
         """wait=False returns once the launch is requested; wait_front then runs from the main thread.
@@ -186,8 +187,7 @@ class Executor(CursorActions):
         menushortcut.note_disabled(r, action, snap)
         if snap is not None and (snap.app or {}).get("name"):
             r.app = str((snap.app or {}).get("name"))
-        if r.ok:
-            r.target_app = getattr(command_target.current(), "path", "")
+        r.target_app = getattr(command_target.current(), "path", "") if r.ok else r.target_app
         if r.ok and getattr(self._ctx, "brought_forward", False):
             r.detail = (r.detail + "; " if r.detail else "") + "brought to the front for this"
         r.ms = round((time.perf_counter() - t0) * 1e3, 1)
@@ -461,7 +461,7 @@ class Executor(CursorActions):
                 with focus_integration.dispatch(self, a, line) as refused:
                     return refused if refused is not None else getattr(self, "_do_" + a.verb)(a, el, destination, risk)
         except Exception as e:  # noqa: BLE001  one failing action must not kill the session
-            return Result(FAILED, line, f"{type(e).__name__}: {e}")
+            return failed(a, e)
 
     @staticmethod
     def _secure() -> bool:

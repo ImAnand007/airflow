@@ -41,6 +41,7 @@ class Placing:
     _answer: float = field(default=FIRST_ANSWER_IN_SECONDS, init=False)       # and from that note to the next line
     _line_ended_at: float | None = field(default=None, init=False)
     _noted_at: float | None = field(default=None, init=False)
+    fault: Exception | None = field(default=None, init=False)     # what broke while it placed with no line for it
 
     @property
     def is_known(self) -> bool:
@@ -138,6 +139,7 @@ class Placing:
         keeper, self._keeper = self._keeper, None
         if keeper is not None:
             keeper.stop()
+            self.fault = self.fault or keeper.fault
 
     def _scene_to_plan_on(self, stand_in: StandIn, is_known: bool) -> Scene | None:
         """What the window shows, after what an answer would come too late for was placed."""

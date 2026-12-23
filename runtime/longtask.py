@@ -61,6 +61,7 @@ class Budget:
     limits: dict[str, float] = field(default_factory=settings, kw_only=True)
     clock: Callable[[], float] = field(default=monotonic, kw_only=True, repr=False)
     automatic: bool = field(default=False, kw_only=True)
+    used_usd: float = field(default=0.0, kw_only=True)      # by an earlier part of the same request
     actions_at_progress: int = field(default=0, init=False)
     longest_s: float = field(init=False)
     most_usd: float = field(init=False)
@@ -130,7 +131,7 @@ class Budget:
 
     def is_spent(self, seconds: float, usd: float) -> bool:
         """Check both ceilings before another round or action."""
-        return not (seconds < self.longest_s and usd < self.most_usd)
+        return not (seconds < self.longest_s and self.used_usd + usd < self.most_usd)
 
     def spent_note(self, seconds: float, usd: float) -> str:
         """Name the ceiling that ended the request and its amount, for the report's note."""
@@ -156,8 +157,7 @@ class Budget:
             return self._task_wait()
 
         allowed = self.can_wait()
-        self.waits += 1
-        self.wait_deadline_s = 0.0
+        self.waits, self.wait_deadline_s = self.waits + 1, 0.0
         return float(self.limits.get("wait_s", WAIT_SECONDS)) if allowed else None
 
     def begin_wait(self, *, after_action: bool = False) -> float | None:

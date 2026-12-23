@@ -21,6 +21,7 @@ class Keeper:
         self._acting = acting
         self._is_over = threading.Event()
         self._thread: threading.Thread | None = None
+        self.fault: Exception | None = None      # what ended it by itself, which nobody else would hear of
 
     def start(self, stand_in: StandIn) -> None:
         """Go on from where it is; its placer is this one's alone until `stop` returns."""
@@ -35,5 +36,8 @@ class Keeper:
             self._thread.join()
 
     def _keep(self, stand_in: StandIn) -> None:
-        with self._acting():
-            stand_in.keep(LONGEST_KEPT_IN_SECONDS, self._is_over.is_set)
+        try:
+            with self._acting():
+                stand_in.keep(LONGEST_KEPT_IN_SECONDS, self._is_over.is_set)
+        except Exception as error:  # noqa: BLE001 - whoever stops it is told
+            self.fault = error

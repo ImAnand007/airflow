@@ -44,6 +44,7 @@ class Steering:
     _keeper: Keeper | None = field(default=None, init=False)
     _hands: Hands | None = field(default=None, init=False)
     _sent_way: Way | None = field(default=None, init=False)     # of the last arrow key the planner sent itself
+    fault: Exception | None = field(default=None, init=False)   # what broke while it was kept safe, once something did
 
     @property
     def has_mover(self) -> bool:
@@ -91,6 +92,7 @@ class Steering:
         keeper, self._keeper = self._keeper, None
         if keeper is not None:
             keeper.stop()
+            self.fault = self.fault or keeper.fault
 
     def _keep(self, hands: Hands, pilot: Pilot) -> None:
         self._keeper = Keeper(hands.focus_acting)

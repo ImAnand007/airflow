@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING
 from . import quoted
 from .actions import VERBS
 from .actiontiming import extract_verb
+from .errorlog import attempt
 from .errors import OverBudget
 from .longtask import NOTHING_CAME
 from .progress.messages import CHANGES_SCREEN
@@ -65,7 +66,7 @@ def record_failure(report: Report, error: BrainError) -> None:
         return
 
     report.note, report.is_unanswered = redact_line(str(error)), True
-    report.error = _answer_phrase(report.lang, *phrase)
+    report.error = answer_phrase(report.lang, *phrase)
 
 
 def _failure_phrase(error: BrainError) -> tuple[str, str] | None:
@@ -77,7 +78,7 @@ def _failure_phrase(error: BrainError) -> tuple[str, str] | None:
 
 def close_report(closing: Closing, write: Callable[[Report], None]) -> None:
     """Let the planner close a task that ended without an answer, then write the report out."""
-    closing_answer(closing)
+    attempt("closing", lambda: closing_answer(closing))
     write(closing.report)
 
 
@@ -271,25 +272,25 @@ def _count_call(closing: Closing, before: Call | None) -> None:
 
 def unfinished_reason(lang: str) -> str:
     """The localized reason a task could not be finished, from the language pack."""
-    return _answer_phrase(lang, "unfinished", DEFAULT_UNFINISHED)
+    return answer_phrase(lang, "unfinished", DEFAULT_UNFINISHED)
 
 
 def cost_limit_reason(lang: str, dollars: float) -> str:
     """The localized reason a request ended at its cost limit, with the amount and where to change it."""
-    return _answer_phrase(lang, "cost_limit", DEFAULT_COST_LIMIT).format(dollars=f"{dollars:g}")
+    return answer_phrase(lang, "cost_limit", DEFAULT_COST_LIMIT).format(dollars=f"{dollars:g}")
 
 
 def untold_reason(lang: str) -> str:
     """The localized reason a finished task could not say what it did, from the language pack."""
-    return _answer_phrase(lang, "untold", DEFAULT_UNTOLD)
+    return answer_phrase(lang, "untold", DEFAULT_UNTOLD)
 
 
 def nothing_came(lang: str) -> str:
     """The localized reason a task ended because a wait brought no change."""
-    return _answer_phrase(lang, "nothing_changed", NOTHING_CAME)
+    return answer_phrase(lang, "nothing_changed", NOTHING_CAME)
 
 
-def _answer_phrase(lang: str, key: str, fallback: str) -> str:
+def answer_phrase(lang: str, key: str, fallback: str) -> str:
     from .lang import document
     try:
         answers = document(lang).get("answers") or {}
