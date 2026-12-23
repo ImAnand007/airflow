@@ -85,8 +85,7 @@ def test_the_prompt_says_to_type_a_whole_value_in_one_line():
 
     text = system_prompt()
 
-    assert 'type the whole value in one type #N "text" line' in text
-    assert "not one press per character" in text
+    assert 'Type a whole value in one type #N "text" line, not key by key' in text
 
 
 def test_the_prompt_says_to_act_on_an_open_dialog_first():
@@ -124,7 +123,7 @@ def test_the_prompt_moves_something_by_drag_or_two_presses_and_never_repeats_the
 
     assert "To move something on a board or a canvas" in text
     assert "press it then the destination" in text
-    assert "never repeat the pair a third time" in text
+    assert "use the other way, never a third time" in text
 
 
 def test_the_prompt_picks_a_drawing_tool_before_a_stroke_on_a_canvas():
@@ -133,8 +132,8 @@ def test_the_prompt_picks_a_drawing_tool_before_a_stroke_on_a_canvas():
     text = system_prompt()
 
     assert "To draw or write on a canvas" in text
-    assert "press the drawing tool the read or the picture shows" in text
-    assert "a drag with no drawing tool chosen may only select, pan or move" in text
+    assert "first press the drawing tool shown" in text
+    assert "with none chosen a drag may only select, pan or move" in text
 
 
 def test_the_prompt_returns_to_the_origin_as_the_next_line_once_it_has_what_it_came_for():
