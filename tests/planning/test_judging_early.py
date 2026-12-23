@@ -108,4 +108,4 @@ def test_an_early_completion_never_ends_a_format_that_missed_the_text_it_is_for(
 
     early = start_early(judging_for(Judge({"task_done": 0.95})), evidence)
 
-    assert early.answer_for(evidence) == 0.95 and early.is_finished() is is_finished
+    assert early.answer_for(evidence).probability == 0.95 and early.is_finished() is is_finished

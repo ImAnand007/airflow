@@ -3,7 +3,7 @@ from __future__ import annotations
 from runtime.judge.questions import task_done
 from runtime.judge.schema import Answer, Evidence, JudgeError
 from runtime.judge.settings import JudgeSettings
-from runtime.judging.answer import model_probability
+from runtime.judging.answer import model_answer
 from runtime.judging.completion import NOT_DONE
 from runtime.judging.core import Judging, build
 from runtime.judging.desk import Desk
@@ -105,9 +105,12 @@ class FailingJudge(Judge):
 
 
 def test_a_local_answer_is_not_a_verdict() -> None:
-    assert model_probability([Answer("task_done", probability=0.5, backend="local")], "task_done") is None
-    assert model_probability([Answer("task_done", probability=0.5, backend="fake")], "task_done") == 0.5
-    assert model_probability([], "task_done") is None
+    told = Answer("task_done", probability=0.5, backend="fake")
+
+    assert model_answer([Answer("task_done", probability=0.5, backend="local")], "task_done") is None
+    assert model_answer([told], "task_done") is told
+    assert model_answer([Answer("task_done", backend="fake")], "task_done") is None
+    assert model_answer([], "task_done") is None
 
 
 def test_a_judge_that_fails_answers_nothing_and_is_still_counted() -> None:

@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING
 from ..actions import Action, ParseError, parse_line
 from ..asking import wants_words
 from ..judge.questions import task_done
+from ..judge.schema import Answer
 from ..progress import edits
 from ..progress.tracker import Progress
 from ..textformat import missed_its_text
@@ -25,7 +26,7 @@ class EarlyDone:
         self._evidence = evidence
         self._progress = progress
         self._actions_when_asked = len(evidence.report.actions)
-        self._probability: float | None = None
+        self._answer: Answer | None = None
         self._thread = Thread(target=self._ask, name="early-done", daemon=True)
 
     def start(self) -> EarlyDone:
@@ -34,14 +35,13 @@ class EarlyDone:
         return self
 
     def _ask(self) -> None:
-        self._probability = self._judging.probability(task_done(), evidence_for(self._evidence),
-                                                      self._judging.timeout_in_seconds)
+        self._answer = self._judging.answer(task_done(), evidence_for(self._evidence), self._judging.timeout_in_seconds)
 
     def is_finished(self) -> bool:
         """Whether the judge has answered, in time, that the task is finished."""
         report = self._evidence.report
-        probability = self._probability
-        if probability is None or probability < self._judging.early_done_threshold:
+        answer = self._answer
+        if answer is None or answer.probability < self._judging.early_done_threshold:
             return False
         if not report_allows_success(report) or missed_its_text(report):
             return False
@@ -77,14 +77,14 @@ class EarlyDone:
 
         return True
 
-    def answer_for(self, evidence: EvidenceRequest) -> float | None:
+    def answer_for(self, evidence: EvidenceRequest) -> Answer | None:
         """The answer to this same evidence, waiting while it is in flight, or None when it must be asked."""
         if not self._was_asked_about(evidence):
             return None
 
         self._wait()
 
-        return self._probability
+        return self._answer
 
     def _wait(self) -> None:
         self._thread.join(min(self._judging.timeout_in_seconds, self._judging.done_timeout_in_seconds))

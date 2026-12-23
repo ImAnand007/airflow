@@ -71,7 +71,7 @@ What you are told at the end:
 - What was said before the work was done, such as "I do not see it", is not what you are told once the work is done. A
   long task then ends with words of its own, and an answer you asked for before another step is kept.
 - The check of the end is told what each step changed and what went away, so what was deleted or closed can be told from
-  what was never done.
+  what was never done. When it sends a task back it says which part it did not see.
 
 Listening and speaking:
 

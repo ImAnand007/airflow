@@ -6,6 +6,7 @@ task_done: >-
   What was deleted, closed or moved away is not on the screen: the action that did it and what it left no longer shown
   are the evidence, when that is what the person named.
   Answer with a probability between 0 and 1: 1 means clearly finished, 0 means clearly not.
+  When it is not finished, add the key "task_done_missing" with the part that is not done, in twelve words at most.
 step_done: >-
   Decide whether the last step had the effect it was meant to have. Answer with a probability
   between 0 and 1: 1 means the effect is visible, 0 means it clearly did not happen.

@@ -16,7 +16,7 @@ if TYPE_CHECKING:
 FEWEST_TIMES = 2                             # that a planner gives an answer for it to have nothing else to say
 PAUSES = ",;:.!?"
 ANSWER = "answer"
-SENT_BACK = frozenset((NOT_DONE, SELECT_FIRST))
+SENT_BACK = (NOT_DONE, SELECT_FIRST)
 
 
 class AnswersSinceTheLastAction:
@@ -34,8 +34,8 @@ class AnswersSinceTheLastAction:
             self._told = []
 
         self.is_repeated = bool(lines) and lines[-1] in self._told
-        self._told += [line for line in lines if extract_verb(line) == ANSWER or line in SENT_BACK]
-        self.is_sent_back = bool(self._told) and self._told[-1] in SENT_BACK
+        self._told += [line for line in lines if extract_verb(line) == ANSWER or line.startswith(SENT_BACK)]
+        self.is_sent_back = bool(self._told) and self._told[-1].startswith(SENT_BACK)
 
 
 def finishes(report: Report, history: list[str], declare_done: Callable[[], bool]) -> bool:

@@ -59,7 +59,9 @@ a relaunch (`runtime/judging/desk.py`).
 
 - **Completion check** (`runtime/judging/completion.py`): when the planner declares `done` and no
   visible goal can verify it, the judge is asked whether the task is finished; below the threshold
-  the task gets another turn with a note that the screen does not show it completed.
+  the task gets another turn with a note that the screen does not show it completed, and with the part
+  that the judge named as not done when it named one (`task_done_missing`, one line of 160 characters
+  at most).
 - **Early completion** (`runtime/judging/early.py`): after a round that acted, the question runs on
   its own thread while the planner works on the next round; a yes ends the task early. An answer that
   opens the planner's reply is told first, and the check is waited for when it is still in flight. A
