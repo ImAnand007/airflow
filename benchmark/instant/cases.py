@@ -10,7 +10,7 @@ from runtime.lang import ROOT
 
 FOLDER = Path(ROOT) / "data" / "eval" / "instant"
 LANGUAGES = ("es", "en")
-PARTS = ("development", "heldout")
+PARTS = ("development", "second", "heldout")
 _CHOICE = " | "
 
 

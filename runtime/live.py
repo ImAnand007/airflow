@@ -746,7 +746,7 @@ class LiveCommand(LiveMemory, RecipeRunner, ResultNavigation, ScreenNavigation, 
                 break                                 # a repetition starts once the sentence has ended
             agreed = fresh and prev.get(s.index) == (s.outcome or fold(s.text))
             if not final:
-                if last and not (settled or (agreed and confident and not s.recipe)):
+                if last and not (settled or (agreed and confident and not s.recipe and s.intent != "scroll")):
                     break
                 if not last and not agreed:
                     break

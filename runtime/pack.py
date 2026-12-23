@@ -177,7 +177,8 @@ class _Pack:
         self.verbs.extend((phrase, "other") for phrase in {*self.media_verbs, *self.search_breaks} - known_verbs)
         self.verbs.sort(key=lambda x: len(x[0]), reverse=True)
         self.verb_index = VerbIndex(self.verbs)
-        self.switch_verbs = _phrases(f.get("switch_verbs"))
+        self.switch_verbs = _phrases(said for entry in f.get("switch_verbs") or [] for said in every_wording(entry))
+        self.described_media = _phrases(f.get("described_media"))
         self.quit_verbs = _phrases(f.get("quit_verbs"))
         self.folder_words = {L.fold(str(w)) for w in f.get("folder_words") or []}
         self.show_words = {L.fold(str(w)) for w in f.get("show_words") or []}

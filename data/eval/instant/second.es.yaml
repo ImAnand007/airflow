@@ -1,0 +1,225 @@
+# More everyday commands the way people say them in Spanish. The format is the one of data/eval/instant/es.yaml.
+page:
+  open:
+    - ["a ver, abrime el finder", 'open_app "Finder"']
+    - ["necesito la terminal un segundo", 'open_app "Terminal"']
+    - ["podrías abrir los recordatorios", 'open_app "Reminders"']
+    - ["abre slack por favor", 'open_app "Slack"']
+    - ["traeme el whatsapp adelante", 'open_app "WhatsApp"']
+    - ["mostrame el calendario un segundito", 'open_app "Calendar"']
+    - ["che, abrime el escritorio", 'open_path "~/Desktop"']
+    - ["andá a descargas", 'open_path "~/Downloads"']
+  site:
+    - ["entrá a gmail", 'open_url "https://mail.google.com" | open_url "https://www.gmail.com"']
+    - ["abrime instagram", 'open_url "https://www.instagram.com"']
+    - ["andá a github punto com", 'open_url "https://github.com" | open_url "https://www.github.com"']
+    - ["llévame a google por favor", 'open_url "https://www.google.com"']
+    - ["quiero entrar a linkedin", 'open_url "https://www.linkedin.com"']
+    - ["metete en facebook", 'open_url "https://www.facebook.com"']
+  tabs:
+    - ["nueva pestaña", tab new]
+    - ["haceme una pestaña más", tab new]
+    - ["listo, cerrá la pestaña esta", tab close]
+    - ["sacame esta pestaña de encima", tab close]
+    - ["pasate a la pestaña que sigue", tab next]
+    - ["pestaña anterior", tab previous]
+    - ["uy, cerré la pestaña sin querer, volvé a abrirla", key cmd+shift+t]
+    - ["ir a la primera pestaña", key cmd+1]
+  navigate:
+    - ["volvé", back]
+    - ["regresa a la página de antes", back]
+    - ["andá una página para atrás", back]
+    - ["volvé para adelante", forward]
+    - ["se colgó, recargala", key cmd+r]
+  scroll:
+    - ["más abajo", scroll down]
+    - ["bajame un cachito la página", scroll down]
+    - ["seguí, seguí bajando", scroll down]
+    - ["para arriba", scroll up]
+    - ["bajá hasta el fondo", scroll bottom]
+    - ["llevame al principio de la página", scroll top]
+  search:
+    - ["googleá receta de ñoquis", 'open_url "https://www.google.com/search?q=receta de ñoquis"']
+    - ["fijate en google a qué hora juega river",
+       'open_url "https://www.google.com/search?q=a qué hora juega river"']
+    - ["busca en internet hoteles en cusco", 'open_url "https://www.google.com/search?q=hoteles en cusco"']
+    - ["bueno, buscame el clima en bariloche", 'open_url "https://www.google.com/search?q=el clima en bariloche" |
+       open_url "https://www.google.com/search?q=clima en bariloche"']
+    - ["buscame en youtube un tutorial de crochet",
+       'open_url "https://www.youtube.com/results?search_query=un tutorial de crochet" |
+       open_url "https://www.youtube.com/results?search_query=tutorial de crochet"']
+    - ["buscá en amazon auriculares inalámbricos", 'open_url "https://www.amazon.com/s?k=auriculares inalámbricos"']
+    - ["encontrame la palabra manteca en la página", key cmd+f, 'type "manteca"', key enter]
+  press:
+    - ["clickeá en más resultados", 'press "Más resultados"']
+    - ["dale clic al tercer resultado", 'press "Pan casero sin amasar, paso a paso"']
+    - ["abrí el primero", 'press "Receta de pan casero fácil y rápido"']
+    - ["metete en el del horno", 'press "Cómo hacer pan casero en el horno"']
+    - ["abrí el que dice sin amasar", 'press "Pan casero sin amasar, paso a paso"']
+    - ["tildá la casilla", 'press "Búsqueda segura"']
+    - ["tocame el segundo botón", 'press "Comentarios"']
+    - ["haz clic en imágenes por favor", 'press "Imágenes"']
+  sound:
+    - ["más fuerte", key volumeup]
+    - ["está altísimo, bajalo un poco", key volumedown]
+    - ["sacale el sonido", key mute]
+    - ["bajame el brillo que me encandila", key brightnessdown]
+    - ["aumentar brillo", key brightnessup]
+    - ["pará la música un segundo", key playpause]
+    - ["saltá este tema", key next]
+    - ["volvé a la canción de antes", key previous]
+  window:
+    - ["capturá la pantalla", key cmd+shift+3]
+    - ["mandá la ventana a la derecha", window right]
+    - ["agrandame la página que no veo nada", key cmd+plus]
+    - ["achicá la letra", key cmd+minus]
+    - ["minimizame esto", key cmd+m]
+  two:
+    - ["abrí chrome y entrá a github", 'open_app "Google Chrome"',
+       'open_url "https://github.com" | open_url "https://www.github.com"']
+    - ["entrá al primer resultado y después bajá un poco", 'press "Receta de pan casero fácil y rápido"', scroll down]
+    - ["cerrá esta pestaña y pasá a slack", tab close, 'open_app "Slack"']
+    - ["poné mudo y abrí el calendario", key mute, 'open_app "Calendar"']
+    - ["recargá y andá abajo de todo", key cmd+r, scroll bottom]
+    - ["abrite otra pestaña y buscá farmacias de turno", tab new,
+       'open_url "https://www.google.com/search?q=farmacias de turno"']
+    - ["pausá la música y bajale el brillo a la pantalla", key playpause, key brightnessdown]
+    - ["abrí spotify y pasá a la canción que sigue", 'open_app "Spotify"', key next]
+    - ["volvé atrás y recargá la página", back, key cmd+r]
+    - ["sacá una captura y después abrí el escritorio", key cmd+shift+3, 'open_path "~/Desktop"']
+    - ["andá arriba de todo y tocá noticias", scroll top, 'press "Noticias"']
+    - ["abre las notas y ponlas en pantalla completa", 'open_app "Notes"', key ctrl+cmd+f]
+  plain:
+    - "la receta de mi abuela llevaba más manteca"
+    - "no sé si volver a casa o quedarme un rato más"
+    - "el próximo tema de la reunión es el presupuesto"
+    - "abrieron una panadería nueva acá a la vuelta"
+    - "me bajó la presión con este calor"
+    - "ayer estuve buscando las llaves toda la tarde"
+    - "el volumen de ventas subió mucho este mes"
+    - "la música del casamiento estuvo buenísima"
+    - "cerraron el banco cinco minutos antes"
+    - "siempre me olvido de apagar la luz de arriba"
+    - "subí la escalera corriendo y quedé muerto"
+    - "abrí la ventana que hace un calor bárbaro acá adentro"
+    - "la primera página del diario era sobre el paro"
+    - "la próxima vez vamos para el otro lado"
+    - "tocá el timbre cuando llegues"
+  planner:
+    - "abrí el resultado que te parezca mejor"
+    - "si el primero no tiene fotos abrí el segundo"
+    - "tocá el botón de descargar"
+    - "abrí los tres primeros resultados en pestañas nuevas"
+    - "bajá tres veces"
+    - "buscame un vuelo a córdoba que salga menos de cien dólares"
+    - "subí el brillo al setenta por ciento"
+    - ["abrí spotify y armame una lista para correr", 'open_app "Spotify"', model]
+    - "cerrá todas las ventanas"
+    - "sacá una captura solo de la receta"
+    - "poné un recordatorio para mañana a las nueve"
+    - "bajá hasta donde habla de la levadura"
+chat:
+  open:
+    - ["abrí la app de fotos", 'open_app "Photos"']
+    - ["quiero ver los mapas", 'open_app "Maps"']
+  write:
+    - ["poné ahí te llamo en cinco", 'type "ahí te llamo en cinco"']
+    - ["escribe gracias por todo", 'type "gracias por todo"']
+    - ["dale, mandáselo", key enter]
+  press:
+    - ["entrá al chat del trabajo", 'open "Trabajo" | press "Trabajo"']
+    - ["pasame a la segunda conversación", 'open "Juan" | press "Juan"']
+  app:
+    - ["escondé esta aplicación", key cmd+h]
+  two:
+    - ["abrí el chat de mamá y escribí ya llegué", 'open "Mamá" | press "Mamá"', 'type "ya llegué"']
+    - ["escribí un beso grande y envialo", 'type "un beso grande"', key enter]
+    - ["poné voy saliendo para allá y después mandalo", 'type "voy saliendo para allá"', key enter]
+    - ["mandalo y cerrá la ventana", key enter, key cmd+w]
+    - ["entrá al chat de ana y apretá llamar", 'open "Ana" | press "Ana"', 'press "Llamar"']
+  plain:
+    - "juan me dijo que llamaba a la tarde"
+    - "mamá escribe con todas mayúsculas"
+    - "ese mensaje nunca me llegó"
+    - "mandé a arreglar el auto la semana pasada"
+    - "el trabajo está cada día más complicado"
+  planner:
+    - "abrí el chat de lucía"
+    - "respondele algo amable y mandalo"
+    - "mandale lo mismo a ana y a juan"
+    - "si ana está conectada llamala"
+    - "adjuntá la última foto que saqué"
+    - "escribí hola y mandalo a las ocho"
+video:
+  player:
+    - ["pará el video", key player.pause | key playpause]
+    - ["seguí con el video", key player.resume | key playpause]
+    - ["agrandá el video a toda la pantalla", key player.fullscreen]
+    - ["sacalo de pantalla completa por favor", key player.windowed]
+    - ["pasá al próximo video", key player.next]
+    - ["adelantá un cachito", key player.forward]
+    - ["activá los subtítulos", key player.captions]
+    - ["poneme el de los goles", 'press "Los mejores goles de la temporada"']
+  play:
+    - ["quiero escuchar de música ligera", 'open_url "https://www.youtube.com/results?search_query=de música ligera"',
+       'press "First video of the new page"']
+    - ["reproducí un video de recetas veganas",
+       'open_url "https://www.youtube.com/results?search_query=recetas veganas"',
+       'press "First video of the new page"']
+  two:
+    - ["dale me gusta y suscribime", 'press "Me gusta"', 'press "Suscribirme"']
+    - ["pausalo y abrí whatsapp", key player.pause | key playpause, 'open_app "WhatsApp"']
+    - ["poné pantalla completa y subile el volumen", key player.fullscreen, key volumeup]
+  plain:
+    - "ese entrenador no dura ni dos partidos"
+    - "me gusta más el verano que el invierno"
+    - "hicimos una pausa para tomar unos mates"
+    - "qué golazo que metió el pibe"
+    - "el video del casamiento lo tiene mi hermana"
+  planner:
+    - "poné el video que estaba viendo ayer"
+    - "adelantá hasta que empiece el segundo tiempo"
+    - "ponelo al doble de velocidad y desde el minuto diez"
+    - "dejale un comentario felicitándolo"
+    - "poné algo que me levante el ánimo"
+    - "pausalo cuando termine la canción"
+editor:
+  open:
+    - ["abrí la carpeta de imágenes", 'open_path "~/Pictures"']
+  search:
+    - ["buscá la palabra contrato en el documento", key cmd+f, 'type "contrato"', key enter]
+  edit:
+    - ["no no, deshacé eso", key cmd+z]
+    - ["volvé a hacer lo que deshice", key cmd+shift+z]
+    - ["copiame esto", copy]
+    - ["pega aquí por favor", paste]
+    - ["cortalo", key cmd+x]
+    - ["marcá todo el texto", select all]
+    - ["guardame el archivo", key cmd+s]
+    - ["mandalo a imprimir", key cmd+p]
+    - ["abrime un documento en blanco", key cmd+n]
+    - ["dale enter", key enter]
+    - ["apretá la tecla tab", key tab]
+    - ["flecha para abajo", key down]
+  write:
+    - ["anotá llamar al contador el lunes", 'type "llamar al contador el lunes"']
+    - ["escribime estimados vecinos", 'type "estimados vecinos"']
+  two:
+    - ["guardá y cerrá la ventana", key cmd+s, key cmd+w]
+    - ["seleccioná todo y cortalo", select all, key cmd+x]
+    - ["hacé un documento nuevo y pegá lo que copié", key cmd+n, paste]
+    - ["copiá esto y después abrime el mail", copy, 'open_app "Mail"']
+    - ["escribí saludos cordiales y apretá enter", 'type "saludos cordiales"', key enter]
+  plain:
+    - "tengo que imprimir las entradas en lo de mi vieja"
+    - "me corté el dedo pelando papas"
+    - "guardé el auto en el garaje porque iba a granizar"
+    - "el documento lo renuevo la semana que viene"
+    - "mi hijo se copió en la prueba de matemática"
+  planner:
+    - "exportalo en pdf al escritorio"
+    - "imprimí dos copias"
+    - "cambiá la palabra lunes por martes en todo el texto"
+    - "escribí una carta de renuncia corta"
+    - "copiá los dos últimos párrafos y pegalos al principio"
+    - "poné un título que quede bien"

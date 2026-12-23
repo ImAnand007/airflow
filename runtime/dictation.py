@@ -21,7 +21,8 @@ class DictationWords:
     type_verbs: PhraseIndex             # after them comes the text itself
     write_verbs: PhraseIndex            # ... or a request to make one up
     openings: PhraseIndex               # how what is said to somebody begins
-    send_endings: PhraseIndex
+    send_endings: PhraseIndex           # "and send it", which ends the text
+    enter_endings: PhraseIndex          # "and press enter", wherever that does something
     composed: frozenset[str]            # what is made up: a mail, a poem
     fields: frozenset[str]              # where a text can go
     determiners: frozenset[str]
@@ -32,8 +33,11 @@ def dictation_words(code: str) -> DictationWords:
     """The words of dictation in one language, read once."""
     fast = L.load(code).fast or {}
     block = fast.get("dictation") or {}
+    endings = {key: [f"{joint} {said}" for joint in fast.get("conjunctions") or () for said in block.get(key) or ()]
+               for key in ("send", "enter")}
 
-    return DictationWords(*(_phrases(block.get(key)) for key in ("type", "write", "openings", "send")),
+    return DictationWords(*(_phrases(block.get(key)) for key in ("type", "write", "openings")),
+                          _phrases(endings["send"]), _phrases(endings["enter"]),
                           *(frozenset(L.fold(str(word)) for word in entries or ())
                             for entries in (block.get("composed"), block.get("fields"), fast.get("determiners"))))
 
@@ -56,7 +60,7 @@ def written(pack: _Pack, text: str, clauses: int = 1) -> tuple[str, ...]:
     folded = [L.fold(token.group(0)) for token in tokens]
     literal = width_after_courtesy(pack, folded, known.type_verbs)
     start = literal or width_after_courtesy(pack, folded, known.write_verbs)
-    sent = ends(folded, known.send_endings)
+    sent = ends(folded, known.send_endings) or ends(folded, known.enter_endings)
     if not start or has_marker(text) or clauses > (2 if sent else 1):
         return ()
 
@@ -68,6 +72,13 @@ def written(pack: _Pack, text: str, clauses: int = 1) -> tuple[str, ...]:
     line = f'type "{_unquoted(whole)}"'
 
     return (line, SEND) if sent else (line,)
+
+
+def is_sent(pack: _Pack, text: str) -> bool:
+    """Whether what was dictated has to be sent, and not only followed by Enter."""
+    folded = [L.fold(token.group(0)) for token in TOKEN.finditer(text)]
+
+    return bool(ends(folded, dictation_words(pack.code).send_endings))
 
 
 def _is_a_text(known: DictationWords, said: list[str], is_literal: bool) -> bool:

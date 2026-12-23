@@ -23,6 +23,7 @@ from .pack import (
 from .pack import scroll_phrases as _cached_scroll_phrases
 from .playback import TOKEN as _TOKEN, ends as _ends, starts as _starts
 from .progress.goals import parse_goal
+from .spokenaddress import address_of
 from .site_catalog import _is_search_root as _is_search_root, config as config
 from .site_urls import (
     _DOMAIN as _DOMAIN,
@@ -40,6 +41,7 @@ from .until import repeatable_line, without_until
 from .verbindex import near as _near
 
 READY, WAIT, BRAIN = "ready", "wait", "brain"
+_ON_SCREEN_FIRST = frozenset((routing.Target.CLOSE, routing.Target.PLAY, routing.Target.MEDIA))
 # A name said with a possessive ("Ada Lovelace's profile") carries the marker, not the name.
 _POSSESSIVE = re.compile(r"['’]s$", re.I)
 # A handle names an account on a site: letters, digits, dot, dash, underscore, nothing else.
@@ -358,16 +360,6 @@ class Router:
         return tok
 
     @staticmethod
-    def _domain_site(p: _Pack, tok: list[str]) -> str | None:
-        """A site URL when the words spell its domain ("example punto com" -> example)."""
-        for i in range(len(tok) - 2):
-            if tok[i + 1] in p.spoken_dots:
-                url = config()["host_sites"].get(tok[i] + "." + tok[i + 2])
-                if url:
-                    return url
-        return None
-
-    @staticmethod
     def _site_named(folded: list[str]) -> tuple[int, int, str] | None:
         """(start, length, url) for the longest known site named in these words, when we know
         how to search it; None otherwise."""
@@ -585,11 +577,10 @@ class Router:
             if compact in idx and sites.get(compact) == sites[name]:
                 return READY, _app_line(idx[compact])
             return READY, f'open_url "{sites[name]}"'
-        url = self._domain_site(p, tok)
-        if url:
-            return READY, f'open_url "{url}"'
         if not closed:
             return WAIT, None
+        if url := address_of(p, tok):
+            return READY, f'open_url "{url}"'
         if search := aboutsearch.site_topic_search(p, tok, _SITES):
             return READY, f'open_url "{search}"'
         if path := application_after_filler(p, tok, idx):
@@ -627,6 +618,8 @@ class Router:
     def _nth(p: _Pack, words: list[str]) -> int:
         """Which of the results on screen the words ask for, or 0 when they ask for none."""
         rest = [t for t in words if t not in p.articles]
+        while len(rest) > 1 and (said_after := _ends(rest, p.target_noise) or _ends(rest, p.fillers)):
+            rest = rest[:-said_after]
         if rest and rest[0] in p.ordinals and all(t in p.result_words or t in p.newest_first for t in rest[1:]):
             nth = p.ordinals[rest[0]]
             return 0 if nth < 0 and p.newest_first.intersection(rest) else nth      # the last message: which end is it?
@@ -906,7 +899,7 @@ class Router:
             if lines:
                 return [Step(0, "recipe", READY, None, text, recipe=lines, is_unplaced=jotted.is_jotted(p, text))]
         if final and (lines := dictation.written(p, text, len(cl))):
-            needs = "send" if dictation.SEND in lines else "text"
+            needs = "send" if dictation.is_sent(p, text) else "text"
             return [Step(0, "recipe", READY, None, text, recipe=lines, needs=needs)]
         if reference := references.detect(p, cl, text):
             return [Step(0, "reference", BRAIN if final else WAIT, None, text, reference=reference)]
@@ -943,9 +936,12 @@ class Router:
             control = clausewords.player(p, tok)[0] if intent == "player" else None
             is_moved = ((intent == "scroll" and clausewords.scroll(p, tok)[0])
                         or (intent == "window" and clausewords.window(p, tok)[0]))
-            named = requests[i] is not None and requests[i].target in (routing.Target.CLOSE, routing.Target.PLAY)
+            named = requests[i] is not None and requests[i].target in _ON_SCREEN_FIRST
             if not is_moved and not named and not (control and player_key(site, control)):
                 heard = self.commands(code).find(tok)
+                if heard.command and player_key(site, heard.command.player):
+                    steps.append(Step(i, "player", READY, _player_line(heard.command.player), said))
+                    continue
                 lines = (self._command_lines(heard.command, bool(site or browser), last) if heard.command
                          else self._app_closed(p, tok))
                 if lines and (closed or grown or not heard.can_become_another):
@@ -1030,7 +1026,8 @@ class Router:
                     there = site_search_url(site, q, code) or site_search_url(config().get("play_site"), q, code)
                 elif q and not (opened and not site):
                     there = site_search_url(config().get("play_site"), q, code)
-                if not q or (rest and (rest[0] in p.ordinals or rest[0] in p.play_controls)):
+                if not q or p.described_media.width_at(tok, vlen) or (
+                        rest and (rest[0] in p.ordinals or rest[0] in p.play_controls)):
                     # "play", "play the first one", "play the next song": the player on screen decides
                     status, line = (BRAIN if closed else WAIT), None
                 elif not closed:

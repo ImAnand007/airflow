@@ -28,6 +28,7 @@ class Command:
     where: str = ""                     # the only place it is known in: a page or an app
     is_early: bool = False              # may run while the person is still speaking
     needs: str = ""                     # what has to be in front for it (runtime/writtenhere.py)
+    player: str = ""                    # the control it is on a page that plays a video and has a key for it
     is_new: bool = False                # makes one more, so "the new window" that is there is not it
 
     def lines_in(self, is_page: bool) -> tuple[str, ...]:
@@ -109,9 +110,9 @@ class CommandWords:
             if len(words) in reached.ends and not (is_there and command.is_new):
                 found = found or command
             if reached.can_go_on:
-                going_on.add(command.lines)
+                going_on.add((command.player, *command.lines))
 
-        return Heard(found, bool(going_on - ({found.lines} if found else set())))
+        return Heard(found, bool(going_on - ({(found.player, *found.lines)} if found else set())))
 
 
 def grown_close_ms() -> float:
@@ -133,7 +134,9 @@ def build(pack: _Pack) -> CommandWords:
     def split(text: str) -> Words:
         return tuple(token for token in TOKEN.findall(L.fold(text)) if token not in skipped)
 
-    lists = {str(name): _phrases(entries, split) for name, entries in (block.get("words") or {}).items()}
+    clitics = block.get("clitics") or ()
+    verbs = {name: with_clitics(forms, clitics) for name, forms in (block.get("verbs") or {}).items()}
+    lists = {str(name): _phrases(entries, split) for name, entries in {**(block.get("words") or {}), **verbs}.items()}
     said = [(command, parse(str(pattern), lists, split)) for command in _commands()
             for pattern in (block.get("say") or {}).get(command.name) or ()]
     early = {line for command, _ in said if command.is_early for line in command.lines}
@@ -144,6 +147,13 @@ def build(pack: _Pack) -> CommandWords:
                   PhraseIndex(_phrases([*(block.get("endings") or ()), *fillers], split)))
 
     return CommandWords([*said, *((command, sequence) for command, sequence in fixed if sequence)], frame)
+
+
+def with_clitics(forms: Sequence[str], clitics: Sequence[str]) -> list[str]:
+    """The forms of a verb, alone and with a pronoun joined to the end ("cerrá", "cerrame", "cerrarla")."""
+    joined = [form + clitic for form in forms if " " not in form and not form.endswith("s") for clitic in clitics]
+
+    return [*forms, *joined]
 
 
 def _is_action(lines: Sequence[str]) -> bool:
@@ -159,6 +169,7 @@ def _phrases(entries: Sequence[str] | None, split: Callable[[str], Words]) -> tu
 def _commands() -> list[Command]:
     described: Mapping[str, Mapping] = config().get("commands") or {}
 
-    return [Command(name, tuple(about["do"]), tuple(about.get("page") or ()), str(about.get("where") or ""),
-                    bool(about.get("early")), str(about.get("needs") or ""), bool(about.get("new")))
+    return [Command(name, tuple(about.get("do") or ()), tuple(about.get("page") or ()), str(about.get("where") or ""),
+                    bool(about.get("early")), str(about.get("needs") or ""), str(about.get("player") or ""),
+                    bool(about.get("new")))
             for name, about in described.items()]

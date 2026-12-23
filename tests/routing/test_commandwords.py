@@ -142,3 +142,39 @@ def test_only_a_step_that_is_ready_tells_what_it_runs() -> None:
     known, unknown = _steps("undo", "en")[0], _steps("do a cartwheel", "en")[0]
 
     assert (known.status, known.outcome) == (READY, "@recipe key cmd+z") and unknown.outcome is None
+
+
+@pytest.mark.parametrize(("text", "line"), [
+    ("cerrame la pestaña", "tab close"), ("cerrarla pestaña", "tab close"), ("deshacelo", "key cmd+z"),
+    ("ponela en pantalla completa", "key ctrl+cmd+f"), ("copialo", "copy"),
+])
+def test_a_verb_counts_with_a_pronoun_joined_to_its_end(text: str, line: str) -> None:
+    assert _lines(text, "es") == [(line,)]
+
+
+def test_a_video_page_is_asked_for_its_own_control_and_nothing_else_is() -> None:
+    video = "https://www.youtube.com/watch?v=abc"
+
+    assert _lines("fast forward a bit", "en", video) == [("key player.forward",)]
+    assert _lines("stop the video for a sec", "en", video) == [("key player.pause",)]
+    assert _lines("stop the video for a sec", "en") == [("key playpause",)]
+    assert _lines("fast forward a bit", "en", PAGE) == [()]
+
+
+@pytest.mark.parametrize("text", ["play something calm", "play the one from yesterday", "put on the video i saw"])
+def test_a_song_or_a_video_told_and_not_named_is_left_to_a_model(text: str) -> None:
+    assert _lines(text, "en") == [()]
+
+
+@pytest.mark.parametrize(("text", "code", "address"), [
+    ("go to bbc dot co dot uk", "en", "https://bbc.co.uk"),
+    ("andá a ejemplo punto com punto ar", "es", "https://ejemplo.com.ar"),
+    ("open youtube dot com", "en", "https://www.youtube.com"),
+])
+def test_an_address_spelled_out_is_gone_to_whole(text: str, code: str, address: str) -> None:
+    assert _lines(text, code) == [(f'open_url "{address}"',)]
+
+
+def test_a_verb_that_means_other_things_needs_its_particle_to_switch() -> None:
+    assert _lines("change monday to tuesday everywhere", "en") == [()]
+    assert not any(line.startswith("open_") for lines in _lines("cambiá notas por apuntes", "es") for line in lines)

@@ -51,6 +51,13 @@ class _Command:
         return self.pre_snap
 
 
+def test_enter_said_after_a_text_needs_no_place_that_sends() -> None:
+    step = _step("type kind regards and then press enter", "en")
+
+    assert step.recipe == ('type "kind regards"', "key enter") and step.needs == "text"
+    assert _step("type on my way and then send it", "en").needs == "send"
+
+
 def test_nothing_is_written_where_no_text_has_the_keyboard() -> None:
     steps = [_step("type good morning", "en")]
 

@@ -64,7 +64,10 @@ def outgrows_a_step(steps: list[Step], is_addressed: bool) -> bool:
 
 
 def _names_a_button(step: Step) -> bool:
-    return step.control is not None and step.control.target is Target.NAMED
+    if step.control is None:
+        return False
+
+    return step.control.target is Target.NAMED or (step.control.target is Target.CLOSE and bool(step.recipe))
 
 
 def run_or_refuse(live: object, step: Clause, lang: str, started: float, done: list[str]) -> str:

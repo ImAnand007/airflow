@@ -97,13 +97,14 @@ fast:
   ]
   conjunctions: ["and", "and then", "then"]
   # Polite, discourse or ordering words before the request: they carry no action of their own.
-  fillers: [hey, please, uh, um, ok, okay, "come on", "go ahead", "go ahead and",
+  fillers: [just, alright, "okay so", "ok so", oops, hey, please, uh, um, ok, okay, "come on", "go ahead",
+            "go ahead and",
             "do me a favor", "do me a favor and", "do me a favour", "do me a favour and",
             "if you do not mind", "if you don't mind", "when you have a moment", "for me", "for us",
             first, firstly, finally, lastly, afterwards, afterward, "after that"]
   # Fillers that, right after a search or a playback verb, are part of what is asked for
   # ("search for first aid", "play Hey Jude").
-  subject_openings: [hey, ok, okay, "come on", first, finally]
+  subject_openings: [just, alright, oops, hey, ok, okay, "come on", first, finally]
   # The words that introduce the topic of a page a site names ("the Wikipedia article about X").
   about_words: ["about"]
   # Equivalent phrases for recall (runtime/plancache.py): a request that says the same thing with
@@ -203,7 +204,8 @@ fast:
   verbs:
     # A polite or modal request is the verb: the whole phrase asks for the action, so the
     # target is clean afterwards ("can you open Notes" -> Notes).
-    open: [go into, go in, get into,
+    open: [go into, go in, get into, "have a look at", "let's have a look at", "take a look at",
+          
            open, open up, "just open", launch, start, show me, show, go to, take me to, bring up, pull up,
            can you open, could you open, would you open, can you show me, do you mind opening,
            would you mind opening, i want to open, i want to see, i need to see, i'd like to open, i wanna see,
@@ -238,10 +240,12 @@ fast:
              "could you help me search", "can you help me search for",
              "could you help me search for", "can you help me look up",
              "could you help me look up", "help me find", "help me search",
-             "help me search for", "help me look up", "do a search", "run a search",
+             "help me search for", "help me look up", "do a search for", "run a search for", "do a search",
+             "run a search",
              "make a search", "perform a search", "please look for"]
     ask: ["tell me", "let me know", "i want to know", "i need to know", "can you tell me", "read it to me", "read it out", "what is", "what's", "what are", "what does", "which is", "who is", "where is", "how much is", "how many", summarize, summarise, translate, explain, "find out", "read me", "read out"]
-    play: [play, "play me", "put on", "listen to", "i want to listen to", "i want to watch",
+    play: ["i wanna hear", "i want to hear", "i'd like to hear", "i wanna listen to", play, "play me", "put on",
+           "listen to", "i want to listen to", "i want to watch",
            "i want to play", "i would like to play", "i'd like to play", "i wanna play",
            "i want you to play", "i would like you to play", "i need you to play",
            "i want you to put on", "i would like you to put on", "let's play", "let's put on",
@@ -264,9 +268,10 @@ fast:
   # made up, and so does either of them with a word of `composed` near its beginning. A word of `fields` says where it
   # goes, which a model finds.
   dictation:
-    type: [type, typing, "type in", "type out", dictate, "write exactly"]
-    write: [write, "write down"]
-    openings: [hi, hey, hello, "good morning", "good afternoon", "good evening", "good night", thanks, "thank you",
+    type: [type, typing, "type in", "type out", dictate, "write exactly", "write down"]
+    write: [write]
+    openings: [dear, hi, hey, hello, "good morning", "good afternoon", "good evening", "good night", thanks,
+               "thank you",
                ok, okay, sure, great, perfect, yes, yeah, "no", nope, sorry, "i'm", im, "i'll", "i've", "i'd", i,
                we, "we're", "we'll", you, "you're", "it's", "that's", "that sounds", "there's", "let's", "let me",
                "see you", "talk to you", "sounds good", "on my way", "be there", "running late", what, when, where,
@@ -276,23 +281,34 @@ fast:
                article, list, note, notes, code, function, program, script, paragraph, description, speech, song,
                joke, reply, response, comment, post, tweet, formula, query, something, instructions]
     fields: [field, box, "searchbox", bar, title, subject, cell, document, password, passcode]
-    send: ["and send it", "and send", "and send that", "and send this", "and hit enter", "and press enter",
-           "and hit send", "then send it", "and then send it"]
+    send: ["send it", send, "send that", "send this", "hit send", "press send", "send the message"]
+    enter: ["hit enter", "press enter", "press return", "hit return", enter]
   # A control pressed because its whole name was said (runtime/namedcontrol.py): the verbs that work any control, the
   # ones that go into one, the ones that tick one, and what a control is called beside its name ("the contact link").
   named_controls:
     press: [click, "click on", "click into", press, "press on", tap, "tap on", hit, push, select, choose, pick]
     open: [open, "open up", "go to", "go into", go, "go back to", "take me to", "show me", show, "switch to", switch,
-           expand]
+           expand, "put on"]
     tick: [check, tick, "turn on", "switch on", enable]
-    kinds: [button, link, tab, checkbox, "check box", option, menu, section, row, chat, conversation, "chat with",
-            "conversation with", icon, dropdown]
+    kinds:
+      button: [button]
+      link: [link]
+      tab: [tab]
+      checkbox: [checkbox, "check box", "tick box"]
+      row: [chat, conversation, "chat with", "conversation with", row]
+      popup: [menu, dropdown, option]
+      other: [section, icon]
+    # What says that only a part of the name follows, or comes before ("open the no knead one").
+    told_by: ["the one (about|that says|called|with|on|for|from)",
+              "the (result|link|article|video|recipe) (about|that says)"]
+    told_after: [one, "one please"]
   # A note said this way names no place for it: with a sheet in front it is written there.
   jot_words: [note down, jot down]
   # Tasks that are always done the same way: the whole sentence ({text} at the end for what is dictated) and its lines.
   recipes:
     - say: ["(find|search|look) (on|in) (this|the) page (for |){text}", "(search|check) (this|the) page for {text}",
-            "(find|search for|look for|look up) (the word |){text} (on|in) (this|the) (page|document)"]
+            "(find|search for|look for|look up) (the word |){text} (on|in) (this|the) (page|document)",
+            "(find|look for) the word {text} (on|in) here"]
       do: ["key cmd+f", 'type "{text}"', "key enter"]
     - say: ["write a note that says {text}", "write a note saying {text}", "make a note that says {text}", "create a note that says {text}", "new note that says {text}",
             "take a note {text}", "note down {text}",
@@ -832,9 +848,13 @@ fast:
   folder_words: [folder, directory]
   # What goes to an app or a site only when its name follows ("switch to Notes", "put on Netflix"), and never on a
   # guess: with any other words after it the verb means something else ("switch to the next tab").
-  switch_verbs: [switch, "switch over", "switch back", swap, "swap over", "go back", "get back", jump, "jump over",
-                 "jump back", flip, "flip over", "flip back", change, move, "move over", "bring me", "get me", "put on",
-                 "i need", "i want", return, "head over", "hop over", "back"]
+  switch_verbs: ["(switch|switch over|switch back|swap|swap over|go back|get back|jump|jump over|jump back|flip|flip over) to",
+                 "(flip back|change|move|move over|return|head over|hop over|hop|pop over|back|cut) to",
+                 "get me (on|in|into|to|onto)", "(hop|jump) (on|onto)", "bring me", "get me", "give me", "put on",
+                 "i need", "i want", "let me see", "fire up", "pop open", "boot up"]
+  # How a song or a video that is told and not named begins ("play something calm"): nothing is searched for it.
+  described_media: [something, anything, "the one", "that one", "the video i", "the song i", "the video that",
+                    "the song that", "the video you", "the song you", whatever]
   # What closes the app whose name follows.
   quit_verbs: [quit, close, "close out", "close down", exit, shut, "shut down", kill, "get out of", "quit out of"]
   # An open request with one of these words can still say what to show ("show me pictures of
@@ -848,7 +868,9 @@ fast:
   # Request and place qualifiers ("Open Maps for me", "open Twitch in the browser") that do
   # not name a target. They are safe to strip for the same reason: the closed-set lookup
   # still decides the action, and a phrase that only names a place stays on the slow path.
-  target_noise: ["for me", "in the browser", "in a browser", "in this browser",
+  target_noise: ["for a sec", "for a second", "for a minute", "for a moment", "for now", cheers, "would you",
+                 "will you", "if you can", "if you could", "real quick", "to the front",
+                 "for me", "in the browser", "in a browser", "in this browser",
                  "on the computer", "open on the computer", now, "right now", again,
                  thanks, "thank you", "thanks a lot", "thank you very much"]
   # Words of haste that a name may also end with: dropped only when the whole name is unknown.
@@ -1218,11 +1240,15 @@ commands:
   skipped: [the, a, an, my, to, of]
   courtesy: ["can you", "could you", "would you", "will you", please, just, "i want", "i want you", "i'd like",
              "i'd like you", "i would like", "i would like you", "i need", "i need you", "let's", "go ahead and",
-             "go ahead", "can i", "can we", "you can", "would you mind", now, so, alright, "all right", actually]
-  endings: [please, now, "right now", again, "for me", thanks, "thank you", "real quick", quickly, "one more time"]
+             "go ahead", "can i", "can we", "you can", "would you mind", now, so, alright, "all right", actually,
+             oops, right, well, "i wanna", "do me a favor and"]
+  endings: [please, now, "right now", again, "for me", thanks, "thank you", "real quick", quickly, "one more time",
+            "for a sec", "for a second", "for a minute", "for a moment", "for now", "would you", "will you",
+            "could you",
+            "if you can", "if you could", "if you would", cheers, mate, buddy, ta, "please and thanks"]
   words:
-    open: [open, "open up", create, make, start, launch, "give me", "get me", add, opening]
-    close: [close, closing, shut, "close out", "close down", kill]
+    open: [open, "open up", "pop open", create, make, start, launch, "give me", "get me", add, opening]
+    close: [close, closing, shut, "close out", "close down", kill, "get rid of"]
     go: [go, "go on", "go over", jump, "jump over", switch, "switch over", skip, move, "move on", "move over", flip,
          "take me", change, show me]
     back: [go, "go back", back, jump, "jump back", switch, "switch back", return, "take me", "take me back", move,
@@ -1232,13 +1258,15 @@ commands:
     this: [this, that, it]
     song: [song, track, tune]
     sound: [volume, sound, audio, music]
-    screen: [screen, display, monitor, computer, mac, laptop, brightness]
+    screen: [screen, display, monitor, computer, mac, laptop]
+    move: [move, put, send, stick, throw, place, snap, shove]
+    crank: [turn, crank, bump, pump, whack, push]
     machine: [computer, mac, laptop, everything, video, music, sound, audio, volume, song, speakers]
     press: [press, hit, push, tap, click, "press on", "tap on"]
   say:
     volume_up:
-      - "(turn|crank|bump|pump) up [<sound>] [<bit>]"
-      - "(turn|crank|bump|pump) (<sound>|it|this|that) up [<bit>]"
+      - "<crank> up [<sound>] [<bit>]"
+      - "<crank> (<sound>|it|this|that) up [<bit>]"
       - "(raise|increase|boost) <sound> [<bit>]"
       - "[<bit>] louder [<bit>]"
       - "make it [<bit>] louder"
@@ -1274,10 +1302,26 @@ commands:
       - "make <screen> [<bit>] (darker|dimmer)"
       - "less brightness"
       - "dimmer"
-    playpause:
-      - "(pause|unpause|resume) [<this>|<song>|music|video|podcast|movie|playback|playing]"
-      - "stop (<song>|music|video|podcast|movie)"
-      - "(keep playing|continue playing|play|press play|hit play|play it|play music again|press pause|hit pause)"
+    pause:
+      - "pause [<this>|<song>|music|video|podcast|movie|playback]"
+      - "stop (<song>|music|video|podcast|movie|playing)"
+      - "(press pause|hit pause)"
+    resume:
+      - "(unpause|resume) [<this>|<song>|music|video|podcast|movie|playback|playing]"
+      - "(keep playing|continue playing|carry on playing|carry on|press play|hit play|play it|play music again)"
+      - "(continue|carry on with|keep playing) (<song>|music|video|podcast|movie)"
+    video_next:
+      - "[<go>|play|put on] next video"
+      - "skip [<this>] video"
+    video_forward:
+      - "(fast forward|skip forward|skip ahead|jump ahead|jump forward) [<bit>|few seconds]"
+    video_backward:
+      - "(rewind|skip back|jump back) [<this>] [<bit>|few seconds]"
+      - "rewind video [<bit>|few seconds]"
+    video_captions:
+      - "(turn on|turn off|show|hide|switch on|switch off|put on|enable|disable) (subtitles|captions)"
+      - "(turn|switch) (subtitles|captions) (on|off)"
+      - "(subtitles|captions) [on|off]"
     track_next:
       - "[<go>|play|skip|put on] next <song>"
       - "(skip|change) [<this>] <song>"
@@ -1285,6 +1329,7 @@ commands:
     track_previous:
       - "[<back>|play|put on] (previous|last) <song>"
       - "play (previous|last) one"
+      - "go back (<song>|one <song>)"
     tab_new:
       - "[<open>] [me] [another|new|another new|fresh] new tab"
       - "<open> (another|fresh) tab"
@@ -1294,7 +1339,7 @@ commands:
       - "<close> tab i'm on"
     tab_next:
       - "[<go>] next tab [over]"
-      - "[<go>] tab (right|on right)"
+      - "[<go>] (tab (right|on right)|one tab over|tab over|over one tab)"
       - "switch tabs"
     tab_previous:
       - "[<back>] previous tab"
@@ -1305,7 +1350,7 @@ commands:
       - "(reopen|re-open|restore|bring back|undo close|get back|recover) [last|closed|last closed] tab
          [i just closed|i closed|you closed|that i just closed|that i closed]"
       - "open [back up] [last] (closed tab|tab i just closed|tab i closed|tab that i just closed) [back up]"
-      - "(bring|get) [last] tab back"
+      - "(bring|get) ([last] tab|<this> tab|tab i closed) back"
     tab_first: ["[<go>|<open>|go back] (first tab|tab (one|1)|tab number (one|1))"]
     tab_second: ["[<go>|<open>|go back] (second tab|tab (two|2)|tab number (two|2))"]
     tab_third: ["[<go>|<open>|go back] (third tab|tab (three|3)|tab number (three|3))"]
@@ -1322,6 +1367,9 @@ commands:
     window_full:
       - "(maximize|maximise) [<this>|current] [window|app|application]"
       - "make [<this>] window (bigger|big|full size)"
+    window_left: ["<move> [<this>] window [over] [on|in] left [side|half]"]
+    window_right: ["<move> [<this>] window [over] [on|in] right [side|half]"]
+    window_center: ["(<move> [<this>] window in (middle|center|centre)|(center|centre) [<this>] window)"]
     app_hide:
       - "hide [<this>|current] (app|application|window|program)"
     app_quit:
@@ -1329,14 +1377,15 @@ commands:
     fullscreen:
       - "[go|make <this>|make [<this>] (window|video|app)|enter|put <this> in|put [<this>] (window|video|app) in|
          turn on|watch <this> in|switch] (fullscreen|full screen) [mode]"
-      - "(exit|leave|get out|turn off|close|go out|stop) (fullscreen|full screen) [mode]"
+    fullscreen_exit:
+      - "(exit|leave|get out|turn off|close|go out|stop|come out) (fullscreen|full screen) [mode]"
     screenshot:
       - "[take|grab|get|snap|capture|make] [me] screenshot [screen|<this>]"
       - "(take|grab|snap) (picture|capture) screen"
       - "(capture screen|screen capture|take screen capture|screenshot <this>)"
     back:
       - "[go|take me|navigate] back [page|one page|one]"
-      - "[go back|go|back|return|take me back] previous page"
+      - "[go back|go|back|return|take me back] (previous|last) page"
       - "go back [page] i was on"
     forward:
       - "[go|navigate] forward [page|one page|one]"
@@ -1349,10 +1398,10 @@ commands:
       - "search [<this>] page"
       - "open find bar"
     zoom_in:
-      - "zoom in [<bit>] [on <this>|on page]"
+      - "zoom [back] in [<bit>] [on <this>|on page]"
       - "(more zoom|make zoom bigger)"
     zoom_out:
-      - "zoom out [<bit>] [on page]"
+      - "zoom [back] out [<bit>] [on page]"
       - "zoom <this> out [<bit>]"
     zoom_reset:
       - "(reset zoom|reset zoom level|actual size|normal size|zoom normal|zoom back normal|normal zoom)"
@@ -1370,6 +1419,7 @@ commands:
       - "(command|control) z"
     redo:
       - "redo [<this>|last thing|last change|change|last one]"
+      - "(put back|bring back|redo) what i [just] (undid|undone)"
     copy:
       - "copy [it|selection|selected text|what's selected|what i selected]"
     paste:

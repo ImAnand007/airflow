@@ -14,6 +14,9 @@ from runtime.session import Report
 from runtime.snapshot import Snapshot
 
 
+ENOUGH_LINES = 8               # "keep going down" goes on until the person stops it
+
+
 def readable(line: str) -> str:
     """One line in the form two lines that do the same share."""
     plain = unquote_plus(line) if line.startswith("open_url ") else line
@@ -41,6 +44,8 @@ class Hands:
     def run(self, action: Action, snapshot: Snapshot | None, language: str, wait: bool = True) -> Result:
         """Note the line and its moment, and show the page an address opens."""
         self.ran.append((named(action, snapshot), time.perf_counter()))
+        if len(self.ran) >= ENOUGH_LINES:
+            self.stop.set()
         if action.verb == "open_app":
             self.last_opened = app_path(action.text or "")
         if action.verb == "open_url":

@@ -435,7 +435,8 @@ listening:
 # keeps a command to a page or to an app. A `new` one is not said of what is there already ("the new window").
 # One marked `early` is undone at no cost, so it may run while the person is still speaking: once the next step
 # begins, or after the pause of `soft_close_ms`. Every other one waits for the end of the sentence.
-# `needs` names what has to be in front: a text whose Enter sends it.
+# `needs` names what has to be in front: a text whose Enter sends it. `player` is the control asked for where a
+# page plays a video and has a key for it (data/sites.yaml: player_keys); one with no `do` means nothing elsewhere.
 # grown_close_ms: the pause that closes words that could still go on ("bajá", "bajá el volumen").
 grown_close_ms: 240
 commands:
@@ -444,7 +445,12 @@ commands:
   mute: {do: ["key mute"]}
   brightness_up: {do: ["key brightnessup", "key brightnessup"], early: true}
   brightness_down: {do: ["key brightnessdown", "key brightnessdown"], early: true}
-  playpause: {do: ["key playpause"]}
+  pause: {do: ["key playpause"], player: pause}
+  resume: {do: ["key playpause"], player: resume}
+  video_next: {player: next}
+  video_forward: {player: forward}
+  video_backward: {player: backward}
+  video_captions: {player: captions}
   track_next: {do: ["key next"]}
   track_previous: {do: ["key previous"]}
   tab_new: {do: ["tab new"], early: true, new: true}
@@ -463,7 +469,11 @@ commands:
   window_full: {do: ["window full"], early: true}
   app_hide: {do: ["key cmd+h"]}
   app_quit: {do: ["key cmd+q"]}
-  fullscreen: {do: ["key ctrl+cmd+f"]}
+  window_left: {do: ["window left"], early: true}
+  window_right: {do: ["window right"], early: true}
+  window_center: {do: ["window center"], early: true}
+  fullscreen: {do: ["key ctrl+cmd+f"], player: fullscreen}
+  fullscreen_exit: {do: ["key ctrl+cmd+f"], player: windowed}
   screenshot: {do: ["key cmd+shift+3"]}
   back: {do: [back]}
   forward: {do: [forward]}

@@ -1,0 +1,222 @@
+# More everyday commands the way people say them in English. The format is the one of data/eval/instant/es.yaml.
+page:
+  open:
+    - ["okay so open up slack", 'open_app "Slack"']
+    - ["could you bring up my reminders please", 'open_app "Reminders"']
+    - ["pop open the calendar", 'open_app "Calendar"']
+    - ["get me into system settings", 'open_app "System Settings"']
+    - ["fire up vs code", 'open_app "Visual Studio Code"']
+    - ["let me see my photos app", 'open_app "Photos"']
+    - ["open chrome", 'open_app "Google Chrome"']
+    - ["would you mind opening my desktop folder", 'open_path "~/Desktop"']
+  site:
+    - ["take me to gmail", 'open_url "https://mail.google.com" | open_url "https://www.gmail.com"']
+    - ["pull up reddit", 'open_url "https://www.reddit.com"']
+    - ["go to bbc dot co dot uk", 'open_url "https://bbc.co.uk" | open_url "https://www.bbc.co.uk"']
+    - ["head over to ebay", 'open_url "https://www.ebay.com" | open_url "https://www.ebay.co.uk"']
+    - ["get me on linkedin", 'open_url "https://www.linkedin.com"']
+    - ["open up the google homepage", 'open_url "https://www.google.com"']
+  tabs:
+    - ["new tab", tab new]
+    - ["open another tab would you", tab new]
+    - ["i'm done with this tab, close it", tab close]
+    - ["get rid of this tab", tab close]
+    - ["one tab over", tab next]
+    - ["previous tab", tab previous]
+    - ["oops, bring that tab back", key cmd+shift+t]
+    - ["open a private window", key cmd+shift+n]
+  navigate:
+    - ["take me back", back]
+    - ["um, go back one", back]
+    - ["back to the last page please", back]
+    - ["forward a page", forward]
+    - ["it's stuck, reload it", key cmd+r]
+  scroll:
+    - ["down a bit", scroll down]
+    - ["keep going down", scroll down]
+    - ["move the page down a touch", scroll down]
+    - ["scroll back up a bit", scroll up]
+    - ["right to the bottom", scroll bottom]
+    - ["back to the top please", scroll top]
+  search:
+    - ["google best pubs in leeds", 'open_url "https://www.google.com/search?q=best pubs in leeds"']
+    - ["can you look up train times to brighton", 'open_url "https://www.google.com/search?q=train times to brighton"']
+    - ["do a search for used road bikes", 'open_url "https://www.google.com/search?q=used road bikes"']
+    - ["search the web for symptoms of hay fever",
+       'open_url "https://www.google.com/search?q=symptoms of hay fever"']
+    - ["look for yoga for beginners on youtube",
+       'open_url "https://www.youtube.com/results?search_query=yoga for beginners"']
+    - ["search amazon for a usb c cable", 'open_url "https://www.amazon.com/s?k=a usb c cable" |
+       open_url "https://www.amazon.com/s?k=usb c cable"']
+    - ["find the word butter on here", key cmd+f, 'type "butter"', key enter]
+  press:
+    - ["just click the first one", 'press "Easy homemade bread recipe for beginners"']
+    - ["open the no knead one", 'press "No knead homemade bread, step by step"']
+    - ["click the fourth result please", 'press "The ten best breads for your breakfast"']
+    - ["let's have a look at the second one", 'press "How to bake homemade bread in the oven"']
+    - ["tick the checkbox", 'press "Safe search"']
+    - ["press the last button", 'press "More results"']
+    - ["show me the news tab", 'press "News"']
+    - ["tap on images", 'press "Images"']
+  sound:
+    - ["whack the volume up a bit", key volumeup]
+    - ["that's too loud, turn it down", key volumedown]
+    - ["quieter please", key volumedown]
+    - ["kill the sound", key mute]
+    - ["lower the brightness", key brightnessdown]
+    - ["stop the music", key playpause]
+    - ["skip this song", key next]
+    - ["go back a track", key previous]
+  window:
+    - ["grab a screenshot real quick", key cmd+shift+3]
+    - ["stick this window on the right", window right]
+    - ["make the text bigger", key cmd+plus]
+    - ["zoom back out a little", key cmd+minus]
+    - ["go full screen", key ctrl+cmd+f]
+  two:
+    - ["open safari and go to reddit", 'open_app "Safari"', 'open_url "https://www.reddit.com"']
+    - ["click the first result and then scroll down a bit", 'press "Easy homemade bread recipe for beginners"',
+       scroll down]
+    - ["close this tab and take me to my messages", tab close, 'open_app "Messages"']
+    - ["mute it and open the calendar", key mute, 'open_app "Calendar"']
+    - ["refresh the page and go to the bottom", key cmd+r, scroll bottom]
+    - ["new tab and google dentists near me", tab new, 'open_url "https://www.google.com/search?q=dentists near me"']
+    - ["skip this track and turn it up", key next, key volumeup]
+    - ["go back and then open a new tab", back, tab new]
+    - ["take a screenshot and open my desktop", key cmd+shift+3, 'open_path "~/Desktop"']
+    - ["scroll to the top and click images", scroll top, 'press "Images"']
+    - ["open the terminal and make it full screen", 'open_app "Terminal"', key ctrl+cmd+f]
+    - ["pause the music and dim the screen please", key playpause, key brightnessdown]
+  plain:
+    - "my gran used to make the best bread"
+    - "the shop on the corner closed down last year"
+    - "i need to get back to the gym at some point"
+    - "sales volume was up again this quarter"
+    - "he left the window open and it rained in"
+    - "we scrolled past that place on the map ages ago"
+    - "the next train isn't until half past"
+    - "i was searching for my keys all morning"
+    - "turn left at the lights and it's on your right"
+    - "she put it on my tab at the bar"
+    - "the news was pretty grim today"
+    - "that song was stuck in my head all day"
+    - "open the window it's boiling in here"
+    - "bring back some milk if you're going out"
+    - "the top of the page was torn off"
+  planner:
+    - "open whichever one looks easiest"
+    - "if the first link is broken try the second"
+    - "click the download button"
+    - "open the first two results side by side"
+    - "scroll down four times"
+    - "find me a hotel in rome under a hundred quid"
+    - "set the brightness to half"
+    - ["open spotify and make me a playlist for running", 'open_app "Spotify"', model]
+    - "close every window except safari"
+    - "take a screenshot of just the recipe"
+    - "remind me to call the plumber at nine"
+    - "scroll until you get to the bit about yeast"
+chat:
+  open:
+    - ["jump over to apple music", 'open_app "Music"']
+    - ["open maps cheers", 'open_app "Maps"']
+  write:
+    - ["type give me five minutes", 'type "give me five minutes"']
+    - ["put happy to help", 'type "happy to help"']
+    - ["okay send that", key enter]
+  press:
+    - ["go to mom's chat", 'open "Mom" | press "Mom"']
+    - ["open the last conversation in the list", 'open "Work" | press "Work"']
+  app:
+    - ["hide the app for now", key cmd+h]
+  two:
+    - ["open the work chat and type i'll be in at ten", 'open "Work" | press "Work"', 'type "i''ll be in at ten"']
+    - ["write love you too and send it", 'type "love you too"', key enter]
+    - ["type just parking now and then hit send", 'type "just parking now"', key enter]
+    - ["send it and close the window", key enter, key cmd+w]
+    - ["click on ana and press call", 'open "Ana" | press "Ana"', 'press "Call"']
+  plain:
+    - "juan said he would call me this afternoon"
+    - "mom always types in capital letters"
+    - "i never got that message"
+    - "they sent the wrong sofa again"
+    - "work has been mental this week"
+  planner:
+    - "open the chat with priya"
+    - "reply with something polite and send it"
+    - "send the same thing to ana and juan"
+    - "call ana if she's online"
+    - "attach the last photo i took"
+    - "type happy birthday and send it at midnight"
+video:
+  player:
+    - ["stop the video for a sec", key player.pause | key playpause]
+    - ["carry on playing", key player.resume | key playpause]
+    - ["put the video in full screen", key player.fullscreen]
+    - ["get out of full screen", key player.windowed]
+    - ["skip to the next video", key player.next]
+    - ["fast forward a bit", key player.forward]
+    - ["captions on please", key player.captions]
+    - ["put on the coach interview", 'press "The full interview with the coach"']
+  play:
+    - ["i wanna hear bohemian rhapsody", 'open_url "https://www.youtube.com/results?search_query=bohemian rhapsody"',
+       'press "First video of the new page"']
+    - ["play me a video about black holes", 'open_url "https://www.youtube.com/results?search_query=black holes"',
+       'press "First video of the new page"']
+  two:
+    - ["like it and subscribe", 'press "Like"', 'press "Subscribe"']
+    - ["pause this and open whatsapp", key player.pause | key playpause, 'open_app "WhatsApp"']
+    - ["make it full screen and turn the volume up", key player.fullscreen, key volumeup]
+  plain:
+    - "that coach won't last the season"
+    - "i'd like a coffee before the game starts"
+    - "there was an awkward pause after he said it"
+    - "we play five a side on tuesdays"
+    - "my sister has the video from the wedding"
+  planner:
+    - "put on the video i was watching yesterday"
+    - "skip to where the second half starts"
+    - "play it at double speed from minute ten"
+    - "leave a nice comment on this"
+    - "play something that'll cheer me up"
+    - "pause it when this song finishes"
+editor:
+  open:
+    - ["open my pictures folder", 'open_path "~/Pictures"']
+  search:
+    - ["find the word invoice in this document", key cmd+f, 'type "invoice"', key enter]
+  edit:
+    - ["no wait, undo", key cmd+z]
+    - ["put back what i just undid", key cmd+shift+z]
+    - ["copy that for me", copy]
+    - ["stick what i copied in here", paste]
+    - ["cut this bit out", key cmd+x]
+    - ["highlight everything", select all]
+    - ["go ahead and save it", key cmd+s]
+    - ["can you print this please", key cmd+p]
+    - ["start a blank document", key cmd+n]
+    - ["enter", key enter]
+    - ["hit tab", key tab]
+    - ["press the up arrow", key up]
+  write:
+    - ["write down call the landlord on monday", 'type "call the landlord on monday"']
+    - ["type dear all", 'type "dear all"']
+  two:
+    - ["save it and close the window", key cmd+s, key cmd+w]
+    - ["select all and cut", select all, key cmd+x]
+    - ["make a new document and paste what i copied", key cmd+n, paste]
+    - ["copy this and then open mail", copy, 'open_app "Mail"']
+    - ["type kind regards and press enter", 'type "kind regards"', key enter]
+  plain:
+    - "i still have to print the tickets for saturday"
+    - "i cut my finger chopping onions"
+    - "we're trying to save for a house"
+    - "he copied my homework in year nine"
+    - "that was a bold thing to say to your boss"
+  planner:
+    - "export it as a pdf to the desktop"
+    - "print two copies"
+    - "change monday to tuesday everywhere"
+    - "write a short resignation letter"
+    - "copy the last two paragraphs and paste them at the start"
+    - "give it a title that sounds good"
