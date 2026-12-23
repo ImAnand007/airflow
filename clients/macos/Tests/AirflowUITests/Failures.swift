@@ -50,7 +50,7 @@ private func haltingReasons() throws -> [String] {
         .filter { $0.pathExtension == "py" }
 
     return try files.flatMap { file in
-        try String(contentsOf: file, encoding: .utf8).matches(of: /self\.halted = f?"([^"{]+)/).map { String($0.1) }
+        try String(contentsOf: file, encoding: .utf8).matches(of: /self\.halted = [^"\n]*?"([^"{]+)/).map { String($0.1) }
     }
 }
 

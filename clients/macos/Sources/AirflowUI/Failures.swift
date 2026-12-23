@@ -101,6 +101,9 @@ enum CoreFailures {
         "the button could not be pressed": Phrase(
             "I could not press the button.",
             "No pude apretar el botón."),
+        "the control could not be pressed": Phrase(
+            "I could not press what you asked for.",
+            "No pude apretar lo que pediste."),
         "element is disabled": Phrase(
             "That control is turned off.",
             "Ese control está desactivado."),
