@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING
 
 from .. import strictness
@@ -19,6 +19,7 @@ from . import editor, submit
 
 if TYPE_CHECKING:
     from ..desktopstate.guard import StructuralGuard, StructuralReads
+    from .inplace import PlaceCheck
 
 MAX_READS = 4
 TEXT_VERBS = frozenset({"type", "paste"})
@@ -32,6 +33,25 @@ LIVE_CONTROL_VERBS = CONTROL_VERBS | {"scroll", "drag", "paste", "copy", "draw",
 READ_ERRORS = (AttributeError, OSError, RuntimeError, TypeError, ValueError)
 
 
+@dataclass
+class Rereads:
+    read: Callable[[], Snapshot]
+    _unsettled: Snapshot | None = field(default=None, init=False)
+
+    def __call__(self) -> Snapshot:
+        """Read the window, and keep the read for whoever judges the line after the first rule."""
+        self._unsettled = None
+        self._unsettled = self.read()
+
+        return self._unsettled
+
+    def take(self) -> Snapshot | None:
+        """The read that the first rule took and did not settle on, given once."""
+        taken, self._unsettled = self._unsettled, None
+
+        return taken
+
+
 @dataclass(frozen=True)
 class Recheck:
     guard: StructuralGuard
@@ -39,11 +59,24 @@ class Recheck:
     read: Callable[[], Snapshot]
     stopped: Callable[[], bool]
     last: Action | None = None     # the step of this same reply that ran just before, whose effect may still be arriving
+    is_in_place: PlaceCheck | None = None     # asks the app for the one control of a line, not for the whole window
+    taken: Snapshot | None = None             # the read that the first rule took and did not settle on
 
     def settled(self, action: Action, snapshot: Snapshot) -> Snapshot | None:
-        """Read again until the action means the same on two reads in a row, or None when it no longer does."""
-        previous = snapshot
-        for number in range(MAX_READS):
+        """Read again until the action means the same on two reads in a row, or None when it no longer does.
+
+        An app that changed while it was read is read once more, unless what the line acts on is in place after it. The
+        read handed on is only believed when that is asked, and one where the line means another thing is not used: the
+        app may have been busy.
+        """
+        previous, first = snapshot, 0
+        if self.taken is not None and _still_applies(action, snapshot, self.taken, self.last):
+            self.guard.arm(self.taken, self.reads)
+            if self._is_settled_in_place(action, snapshot, self.taken):
+                return self.taken
+            previous, first = self.taken, 1
+
+        for number in range(first, MAX_READS):
             try:
                 fresh = self.read()
             except READ_ERRORS:
@@ -55,9 +88,17 @@ class Recheck:
             is_quiet = self.last is None and self.guard.rejection() in ("", "content")
             if (number or is_quiet) and _still_applies(action, previous, fresh, None):
                 return fresh
+            if self._is_settled_in_place(action, snapshot, fresh):
+                return fresh
             previous = fresh
 
         return None
+
+    def _is_settled_in_place(self, action: Action, snapshot: Snapshot, fresh: Snapshot) -> bool:
+        if self.last is not None or self.is_in_place is None or strictness.is_strict():
+            return False
+
+        return self.is_in_place(located(action, snapshot, fresh), fresh) and not self.stopped()
 
 
 def _still_applies(action: Action, before: Snapshot, after: Snapshot, last: Action | None) -> bool:

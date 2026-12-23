@@ -318,7 +318,7 @@ def _record_single_cell(row: dict, label: str, row_labels: dict[int, str]) -> No
         row_labels[id(cells[0])] = label
 
 
-def _shown_value(node: dict, role: str, is_secure: bool) -> tuple[str, bool]:
+def shown_value(node: dict, role: str, is_secure: bool) -> tuple[str, bool]:
     """What a control holds, for the planner: a field's text, a slider's or a stepper's number.
     A secure field's contents are never read. The flag marks a lossy native textarea value."""
     native_area = role == "AXTextArea" and not node.get("in_web")
@@ -342,7 +342,7 @@ def _element(node: dict, region: str, read: _WindowRead, is_secure: bool) -> Ele
     label = item or own
     if not is_secure and not label and role in _NAMED_BY_CONTENT:
         label = ax_labels.descendant_text(node, secure_roles())
-    value, lossy = _shown_value(node, role, is_secure)
+    value, lossy = shown_value(node, role, is_secure)
     if not label and not value and role not in TEXT_ROLES and not read.unnamed.takes(node):
         return None                                     # nothing a brain could refer to
     web_link = role == "AXLink" and bool(node.get("in_web"))

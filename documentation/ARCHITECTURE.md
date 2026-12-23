@@ -230,6 +230,11 @@ when both site entries have the same address.
   resolved target with a fresh accessibility read, stop the batch on failure and expire references.
   When pictures are disabled, live resolution still checks accessibility identity. Sampling can
   miss changes between frames and cannot guarantee that the screen stays still during execution.
+- When the window changed since a line was planned, `runtime/perception/meaning.py` reads it again and
+  runs the line where it still means the same. A window that also changes during that read is not read
+  a second time when `runtime/perception/inplace.py` finds, with a few questions to the app, the same
+  control in the same window and document, with the same name, state and frame and nothing over it. A
+  line with a risk, an erase or a doubt takes the second read.
 - `runtime/localcapture.py` binds a local capture to a snapshot's process and bundle id, requires
   the verified window number through `PictureScreen`, and lets `runtime/vision.py` recheck
   `is_current` after OCR or pointing. A changed focus, binding, window number or frame rejects
@@ -372,7 +377,10 @@ delivery attempt, even if the app has yet to report its effect.
 For a verified change in the same window, the next compatible action can skip the settle delay.
 It still needs a fresh target check. The fallback waits for a change and confirms it after a quiet
 interval, checking for stop between reads. Navigation, switches and dialogs require conservative
-checks. The planner still verifies completion.
+checks. The planner still verifies completion. After the last action of a reply, the read that saw the
+same window come to rest is the one the next turn is planned on, and after nothing but plain
+keys and clicks on a drawn surface the wait counts from the end of the last one, not of the reply
+(`runtime/replanwait.py`). Enter and space are not plain keys here: they press a control.
 
 `runtime/focus/` lets compatible actions in one local batch borrow the front for a pinned
 process and exact window. A borrow ends at batch exit, after 250 ms idle or after two seconds
