@@ -47,13 +47,23 @@ def test_a_file_gets_another_name(home: Path, disk: FakeTrash) -> None:
 
 @pytest.mark.parametrize(("name", "expected"), [
     ("Invoice", "Invoice.pdf"), ("Invoice 1.2", "Invoice 1.2.pdf"), ("Invoice no. 3", "Invoice no. 3.pdf"),
-    ("Invoice.PDF", "Invoice.PDF"),
+    ("Invoice.PDF", "Invoice.PDF"), ("Factura Acme S.A", "Factura Acme S.A.pdf"), ("Sr.Gomez", "Sr.Gomez.pdf"),
+    ("Informe v.final", "Informe v.final.pdf"), ("Recibo tienda.com", "Recibo tienda.com.pdf"),
+    ("Invoice.docx", "Invoice.docx"), ("Factura Acme S.A.", "Factura Acme S.A.pdf"),
 ])
 def test_a_new_name_with_no_extension_keeps_the_one_of_the_file(home: Path, disk: FakeTrash, name: str,
                                                                 expected: str) -> None:
     did(disk, f'rename "~/Downloads/scan.pdf" "{name}"')
 
     assert expected in os.listdir(home / "Downloads")
+
+
+def test_an_extension_of_its_own_is_kept_though_it_is_not_a_known_one(home: Path, disk: FakeTrash) -> None:
+    (home / "Documents" / "level.xyz9").write_text("")
+
+    did(disk, 'rename "~/Documents/level.xyz9" "first.xyz9"')
+
+    assert os.listdir(home / "Documents") == ["first.xyz9"]
 
 
 def test_a_folder_gets_the_name_as_it_was_said(home: Path, disk: FakeTrash) -> None:

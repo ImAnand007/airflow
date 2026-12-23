@@ -1,10 +1,11 @@
 from __future__ import annotations
 
 import os
-import re
 import unicodedata
 
-AN_EXTENSION = re.compile(r"\.(?=[a-z0-9]{0,8}[a-z])[a-z0-9]{1,8}", re.IGNORECASE)
+from ..site_catalog import config
+
+ENDINGS = "file_endings"
 
 
 def is_a_name(text: str) -> bool:
@@ -13,10 +14,20 @@ def is_a_name(text: str) -> bool:
 
 
 def with_extension(name: str, before: str) -> str:
-    """A new name for a file, with the extension it had when the new one has none ("trip" for "a.jpg" is "trip.jpg")."""
+    """A new name for a file, with the extension it had when the new one has none ("trip" for "a.jpg" is "trip.jpg").
+
+    An ending that no file is known to have is part of the name: "Acme S.A" for "a.pdf" is "Acme S.A.pdf".
+    """
     had = os.path.splitext(before)[1]
 
-    return name if AN_EXTENSION.fullmatch(os.path.splitext(name)[1]) else name + had
+    if not had or is_same_kind(name, before) or _is_an_extension(os.path.splitext(name)[1]):
+        return name
+
+    return name.removesuffix(".") + had
+
+
+def _is_an_extension(ending: str) -> bool:
+    return ending[1:].lower() in (config().get(ENDINGS) or ())
 
 
 def is_same_kind(name: str, other: str) -> bool:
