@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from .files.words import TEXTS
+
 # The lines that end after their verb.
 BARE_VERBS = frozenset(("done", "wait", "back", "forward", "read", "erase", "look", "long"))
 
@@ -44,6 +46,8 @@ def _of_an_exact_line(verb: str, target: int | None, text: str | None) -> str:
         return f"{verb} needs quoted values and nothing else:"
     if verb in ("drag", "steer", "place", "aim"):
         return "drag needs #A #B, #A dx dy or #A x1 y1 x2 y2, steer #A x y, place #A x turns, aim #A x y x y:"
+    if verb in TEXTS:
+        return f"{verb} takes {TEXTS[verb]} quoted:"
     if verb in BARE_VERBS and (target is not None or (text is not None and verb != "wait")):
         return f"{verb} takes no arguments:"     # `wait "what"`: stay until it happens
 

@@ -7,6 +7,7 @@ from . import surface, watchadvice
 from .aiming import telling as aiming
 from .axtree import Element, Snapshot, untrusted_text
 from .closer import telling as closer
+from .files import telling as files
 from .pagetext import MAX_CHARS as NOTE_CHARS   # a note is at most a whole page's text; it was cut at 4000, a third of one
 from .moving import telling
 from .progress import answered, effectmark, roundtrip
@@ -157,6 +158,8 @@ def user_message(lang: str, transcript: str, snap: Snapshot | None, history: lis
         parts.append(to_aim)
     if look_closer := closer.hint(notes, history) if cloud and not is_activity else "":
         parts.append(look_closer)
+    if by_path := files.hint(snap, transcript, lang, history) if cloud else "":
+        parts.append(by_path)
     if cell_box := cellbox.hint(snap, keys.decimal_separator(),
                                 has_just_chosen=effectmark.has_just_chosen(history)):
         parts.append(cell_box)

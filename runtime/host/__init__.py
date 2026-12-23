@@ -14,11 +14,11 @@ from __future__ import annotations
 
 import sys
 
-from .base import (Apps, Audio, Browser, Clipboard, Guards, Input, Permissions, Pixels,
+from .base import (Apps, Audio, Browser, Clipboard, Files, Guards, Input, Permissions, Pixels,
                    ScreenReader, Secrets, Voice)
 from .schema import Host
 
-__all__ = ["Apps", "Audio", "Browser", "Clipboard", "Guards", "Host", "Input", "Permissions",
+__all__ = ["Apps", "Audio", "Browser", "Clipboard", "Files", "Guards", "Host", "Input", "Permissions",
            "Pixels", "ScreenReader", "Secrets", "Voice", "current", "set_host"]
 
 _HOST: Host | None = None

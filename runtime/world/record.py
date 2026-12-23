@@ -4,6 +4,7 @@ from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING
 
 from ..actions import Action
+from ..files.words import LIST, VERBS as FILE_VERBS
 from ..result import TIMED, Result
 from ..scope import SHEET
 from ..snapshot import Snapshot
@@ -18,7 +19,8 @@ if TYPE_CHECKING:
     from ..providers.base import Brain
     from ..session_types import Report
 
-CHANGES_NOTHING = frozenset(("answer", "confirm", "done", "draw", "erase", "long", "look", "note", "read", "wait"))
+CHANGES_NOTHING = frozenset(("answer", "confirm", "done", "draw", "erase", "long", "look", "note", "read",
+                             "wait", LIST))
 
 
 @dataclass
@@ -45,7 +47,8 @@ class Trace:
         if action.verb in CHANGES_NOTHING:
             return
 
-        named = None if result.risk or result.fallback == TIMED else controls.named(action, snapshot)
+        is_for_once = result.risk or result.fallback == TIMED or action.verb in FILE_VERBS
+        named = None if is_for_once else controls.named(action, snapshot)
         app = snapshot.app or {}
         self.steps.append(None if named is None else Performed(
             named, str(app.get("bundle_id") or ""), str(app.get("name") or "")))

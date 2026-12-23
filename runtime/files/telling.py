@@ -1,0 +1,73 @@
+from __future__ import annotations
+
+import re
+from collections.abc import Sequence
+from functools import lru_cache
+from typing import TYPE_CHECKING
+
+from ..actiontiming import extract_verb
+from ..lang import fallbacks, fold, load
+from ..snapshot import quote_field
+from .words import VERBS
+
+if TYPE_CHECKING:
+    from ..snapshot import Snapshot
+
+WORDS = "file_words"
+HOW = """\
+Files and folders of this Mac are worked on by path, with no window: never drag, rename or select them in one.
+rename "path" "new name"
+move_file "path" "folder"  (also copy_file "path" "folder")
+make_folder "path"
+trash "path"
+list_folder "path"  the names, sizes and dates in it, in the notes of your next turn: list it before you use a name \
+you do not see whole
+A path is whole, from ~/, and has no wildcard: one line for each file, up to twenty in one reply, with done after the \
+last. What each one did is read from the disk, so there is nothing to check on the screen. What an app has to \
+save or export is done in that app."""
+IN_FRONT = 'In front is "{path}".'
+
+
+def hint(snapshot: Snapshot | None, request: str, code: str, history: Sequence[str]) -> str:
+    """How to work on files by path, when that is what the turn may be about; an empty text for any other.
+
+    Args:
+        snapshot: The screen of the turn.
+        request: What the person said.
+        code: The language it was said in.
+        history: What was done, one line each.
+    """
+    is_begun = any(extract_verb(line) in VERBS for line in history)
+    if not (is_begun or shows_files(snapshot) or names_files(request, code)):
+        return ""
+
+    in_front = snapshot.binding.file if snapshot is not None and snapshot.binding is not None else ""
+
+    return f"{HOW}\n{IN_FRONT.format(path=quote_field(in_front))}" if in_front else HOW
+
+
+def shows_files(snapshot: Snapshot | None) -> bool:
+    """Whether the app in front is the one the system shows files with."""
+    from ..fast import config
+
+    bundle_id = (snapshot.app or {}).get("bundle_id") if snapshot is not None else None
+
+    return bool(bundle_id) and bundle_id in (config().get("file_browser_bundles") or [])
+
+
+@lru_cache(maxsize=256)
+def names_files(request: str, code: str) -> bool:
+    """Whether a request says a word for files, whatever the language of the words around it."""
+    said = set(re.findall(r"\w+", fold(request)))
+
+    return any(not said.isdisjoint(_words(each)) for each in (code, *fallbacks()))
+
+
+@lru_cache(maxsize=32)
+def _words(code: str) -> frozenset[str]:
+    try:
+        listed = load(code).fast.get(WORDS)
+    except KeyError:
+        listed = None
+
+    return frozenset(fold(str(word)) for word in listed or ())

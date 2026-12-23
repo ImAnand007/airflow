@@ -20,6 +20,8 @@ browser_bundles:
   - com.brave.Browser
   - com.microsoft.edgemac
   - company.thebrowser.Browser
+# The app that shows the files of the Mac: with it in front the planner is told how to work on them by path.
+file_browser_bundles: [com.apple.finder]
 # Browsers by app name, to recognise a search after opening them without reading the bundle
 # from disk (rule 2 of AGENTS.md: tests use doubles only). The default browser is recognised
 # by its path, so this list is only for the others.

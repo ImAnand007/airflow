@@ -180,6 +180,12 @@ fast:
     steer: "Steering with the arrow keys"
     place: "Putting it in its place with the arrow keys"
     aim: "Aiming with the arrow keys"
+    rename: "Renaming {name}"
+    move_file: "Moving {name}"
+    copy_file: "Copying {name}"
+    make_folder: "Making the folder {name}"
+    trash: "Putting {name} in the trash"
+    list_folder: "Looking at what is in {name}"
     remember: "Writing it down for later"
   # What the save action tells the person when it cannot save the document (runtime/savepanel.py).
   save:
@@ -848,6 +854,9 @@ fast:
   # Plain "log in" / "sign in" is a task; as a control's label it is not confirmed.
   account_words: [log in, log me in, sign in, sign me in, create an account, sign up, sign me up, register]
   folder_words: [folder, directory]
+  # A request with one of these may be about files of this Mac: the planner is told how to work on them by path.
+  file_words: [file, files, folder, folders, subfolder, subfolders, directory, pdf, pdfs, zip, downloads, desktop, trash,
+               rename]
   # What goes to an app or a site only when its name follows ("switch to Notes", "put on Netflix"), and never on a
   # guess: with any other words after it the verb means something else ("switch to the next tab").
   switch_verbs: ["(switch|switch over|switch back|swap|swap over|go back|get back) to",

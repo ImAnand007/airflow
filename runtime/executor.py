@@ -23,6 +23,7 @@ from .consent import focus_matches, has_same_title, selection_matches
 from .controls import reports_enabled, reports_focused
 from .cursor import Cursor, CursorActions
 from .droprisk import grip, offset_matches
+from .files import running as file_work, words as file_words
 from .focus import integration as focus_integration
 from .focus.schema import FocusDependencies
 from .focus.timer import ThreadingScheduler
@@ -320,6 +321,9 @@ class Executor(CursorActions):
                 return Result(FAILED, line, "the proposed action does not match the request or current screen")
             if self._is_stopped():
                 return Result(STOPPED, line)
+        if a.verb in file_words.VERBS:
+            return file_work.run(a, is_dry_run=self.dry_run, is_stopped=self._is_stopped,
+                                 may_go_on=lambda risk: self._ask(risk, lang_code))
         if not self.dry_run and snap is not None and snap.binding and not self._front_reaches(a, snap):
             return Result(STALE, line, "the window or tab changed since the screen was read")
         el = None
@@ -412,11 +416,7 @@ class Executor(CursorActions):
         if self._is_stopped():
             return Result(STOPPED, line)
 
-        if a.verb in ("done", "wait"):
-            return Result(NOOP, line)
-        if a.verb in ("read", "look"):
-            # The text or the picture of what is in front is taken by the runtime, not executed: it
-            # answers in the next turn, so this line only ends the plan here.
+        if a.verb in ("done", "wait", "read", "look"):     # the session does what a read or a look asks
             return Result(NOOP, line)
         if a.verb == "answer":
             return Result(NOOP, line, a.text or "")

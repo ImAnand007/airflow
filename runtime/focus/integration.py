@@ -6,7 +6,7 @@ from contextvars import ContextVar
 from typing import TYPE_CHECKING, Protocol
 
 from .. import handback, handover, target as command_target
-from ..handback import Handback
+from ..files.words import VERBS as FILES
 from ..result import FAILED, STALE, STOPPED, Result
 from ..safety import StopFlag
 from .enums import FocusRefusal
@@ -22,7 +22,7 @@ if TYPE_CHECKING:
 _CURRENT: ContextVar[BatchLease | None] = ContextVar("focus_batch", default=None)
 _FRAME: ContextVar[list[AbstractContextManager[FocusDecision]] | None] = ContextVar(
     "focus_dispatch", default=None)
-_NON_PHYSICAL_VERBS = frozenset({"done", "wait", "read", "look", "answer", "draw", "note", "erase", "confirm"})
+_NON_PHYSICAL_VERBS = frozenset({"done", "wait", "read", "look", "answer", "draw", "note", "erase", "confirm", *FILES})
 _WINDOW_CHANGED_DETAIL = "the window or tab changed since the screen was read"
 
 
@@ -31,7 +31,7 @@ class FocusActionHost(Protocol):
     stop: StopFlag
     def focus_dependencies(self) -> FocusDependencies: ...
     def focus_acting(self) -> AbstractContextManager[object]: ...
-    def focus_set_handback(self, taken: Handback | None) -> None: ...
+    def focus_set_handback(self, taken: handback.Handback | None) -> None: ...
     def focus_mark_brought_forward(self) -> None: ...
 
 

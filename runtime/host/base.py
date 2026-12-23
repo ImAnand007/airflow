@@ -15,6 +15,7 @@ import subprocess
 from collections.abc import Callable, Sequence
 from typing import Any, Protocol
 
+from .files import Files as Files
 from .levels import UI_LEVEL
 from .media import Audio as Audio, Voice as Voice
 

@@ -7,11 +7,12 @@ from dataclasses import dataclass, field, replace
 
 from .actionarguments import refusal
 from .actionnumber import ParseError, line_excerpt, parse_number, parse_points, parse_seconds
-from .actionpatterns import CLOSER, DRAG, LINE, MAX_NUMBER_DIGITS as MAX_NUMBER_DIGITS, NAMED, PAIRS, POINT, PROGRAM, QUOTED, SECONDS
+from .actionpatterns import CLOSER, DRAG, FILES, LINE, MAX_NUMBER_DIGITS as MAX_NUMBER_DIGITS, NAMED, PAIRS, POINT, PROGRAM, QUOTED, SECONDS
 from .actiontext import as_shown, compact_combo, escape, escape_line_breaks, quoted_line, unescape
 from .actionwords import (DIRECTIONS as DIRECTIONS, NEW_TAB_WORD as NEW_TAB_WORD, SELECT_WORDS as SELECT_WORDS,
                           TAB_WORDS as TAB_WORDS, TREE_CHANGING as TREE_CHANGING, VERBS as VERBS,
                           WINDOW_WORDS as WINDOW_WORDS)
+from .files.words import TEXTS
 from .linerepair import LineRepair
 from .linestream import MAX_ERROR_LENGTH as MAX_ERROR_LENGTH, MAX_ERRORS as MAX_ERRORS, MAX_LINE_LENGTH, LineBuffer
 from .toolmarkup import ToolMarkup, has_tool_markup, record_error
@@ -33,7 +34,7 @@ class Action:
     opens_in_new_tab: bool = False         # open_url only: a new tab instead of the tab in front
     kind: str = ""                         # with `label`: a control named by kind and label, found when the line runs
     label: str = ""
-    arguments: tuple[str, ...] = ()        # the values of the skill in `text`, the old and new ones of `again`, awaited words
+    arguments: tuple[str, ...] = ()        # of the skill in `text`, of `again`, awaited words, a new name or folder
     # Where the line stands in the reply that streamed it; a reply sent again restarts at 0.
     position: int | None = field(default=None, compare=False, repr=False)
 
@@ -75,7 +76,7 @@ class Action:
         """The action as the line that parses back into it."""
         if self.kind:
             return self._named_line()
-        if self.verb in ("run", "again"):
+        if self.verb in ("run", "again") or self.verb in TEXTS:
             return quoted_line(self.verb, self.arguments if self.text is None else (self.text, *self.arguments))
         if self.awaits_words:
             return quoted_line(f"{self.verb} {self.text}", self.arguments)
@@ -114,6 +115,12 @@ def _parse_named(line: str, raw: str, shown: str) -> Action | None:
         if len(quoted) % 2 or not all(map(str.strip, quoted)):
             raise ParseError(f"again needs pairs of quoted values, each old one and its new one: {shown}")
         return Action("again", arguments=quoted, raw=raw)
+
+    if (files := FILES.match(line)) is not None:
+        first, *others = (unescape(part) for part in QUOTED.findall(files[2]))
+        if len(others) + 1 != TEXTS[files[1]] or not all(map(str.strip, (first, *others))):
+            raise ParseError(f"{files[1]} takes {TEXTS[files[1]]} quoted: {shown}")
+        return Action(files[1], text=first, arguments=tuple(others), raw=raw)
 
     named = NAMED.match(line)
     if named is None:

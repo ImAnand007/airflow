@@ -115,6 +115,7 @@ PROTOCOLS = {
     "guards": "Guards",
     "pixels": "Pixels",
     "clipboard": "Clipboard",
+    "files": "Files",
     "permissions": "Permissions",
     "secrets": "Secrets",
     "audio": "Audio",
