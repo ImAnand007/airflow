@@ -11,7 +11,7 @@ from .live_results import _safe_error_message
 from .revision import is_same_element
 from .routing import Target
 from .session_types import Report
-from .site_urls import player_key
+from .site_urls import player_key, site_fact
 from .snapshot import Snapshot
 
 LEAVES_THE_APP = ("open_url",)      # what is in front is played where it is, never looked for on a site
@@ -90,8 +90,9 @@ class ScreenNavigation:
         screen, missing = self._read_fresh(), visible.missing(Target.MEDIA, code)
         is_from_start, is_described = step.control.is_from_start, step.control.is_described
         button = visible.find(screen, step.control, Query(step.text, None)).element
-        key = "restart" if is_from_start else "resume"
-        if (is_from_start or button is None and not is_described) and player_key(self._front_url(), key):
+        key, address = "restart" if is_from_start else "resume", self._front_url() or ""
+        is_on_a_video = bool(player_key(address, key)) and site_fact(address, "result_path") in address
+        if is_on_a_video and (is_from_start or button is None and not is_described):
             return Selection(screen, Action("key", text=f"player.{key}"), missing)
         if button is None or is_from_start and self._beyond_local(step, Report(lang=code, transcript=step.text)):
             return None

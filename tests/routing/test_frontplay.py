@@ -93,6 +93,15 @@ def test_a_video_told_by_its_place_on_that_page_is_not_the_one_that_plays(live: 
     assert not live.ex.lines and len(live.cloud.asked) == 1
 
 
+@pytest.mark.parametrize("text", ["play the video", "play the video from the start"])
+def test_a_list_of_videos_has_none_to_go_on_with(live: Commands, text: str) -> None:
+    live.page = live.site = "https://www.youtube.com/results?search_query=jazz"
+
+    live.finish(text, "en")
+
+    assert not live.ex.lines and len(live.cloud.asked) == 1
+
+
 @pytest.mark.parametrize(("code", "text", "query"), [
     ("en", "play the video of the moon landing", "moon+landing"), ("en", "play a video of jazz", "jazz"),
     ("es", "poné el video de la llegada a la luna", "llegada+a+la+luna"),
