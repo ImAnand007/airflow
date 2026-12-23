@@ -6,6 +6,7 @@ import pytest
 
 from runtime import __main__ as cli
 from runtime.audio import MicrophoneUnavailable
+from runtime.errors import BrainError
 from runtime.listener_health import MICROPHONE_ERROR_MESSAGE
 
 
@@ -104,4 +105,18 @@ def test_keyboard_interrupt_is_still_a_clean_exit(
     error = capsys.readouterr().err
     assert code == 0
     assert "Traceback" not in error
+    assert service.closed == 1
+
+
+def test_a_named_brain_that_is_not_there_ends_with_its_reason_and_no_traceback(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    service = FakeService(raised_error=BrainError("OPENROUTER_API_KEY is missing"))
+    command = ServiceCommandLine(["--brain", "openrouter"], service)
+
+    code = command.run()
+
+    error = capsys.readouterr().err
+    assert code == 2
+    assert "OPENROUTER_API_KEY is missing" in error and "Traceback" not in error
     assert service.closed == 1

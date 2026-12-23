@@ -80,7 +80,7 @@ stuck-task recovery only (`runtime/intelligence/`).
 | `training/` | Data generation, training and evaluation for the selector, prefilter and trigger | `training/remote/` runs on rented GPUs. |
 | `benchmark/` | End-to-end benchmark, human voice recording, the background witness, `benchmark/speed/` for the loop's own offline cost and `benchmark/learning/` for what learning saves or breaks | Outputs go to `benchmark/out/` (ignored). |
 | `tools/scripts/` | Model installation, local brain and remote pod scripts | |
-| `tools/checks/` | Repository checks and offline measurements: links, demo, commit subjects, frames, sizes and the development launcher | `python3 tools/checks/links.py`, `python3 tools/checks/frames.py`. |
+| `tools/checks/` | Repository checks and offline measurements: links, demo, commit subjects, frames, sizes and the development launcher | `python3 tools/checks/links.py`, `.venv/bin/python tools/checks/frames.py`. |
 | `tools/packaging/` | macOS app bundle, native launcher, runtime and core archives, signing, notarization and disk image tools | Other operating systems are not implemented. |
 | `vendor/` | Third-party code vendored unchanged | Own licenses and notices; see [THIRD_PARTY.md](THIRD_PARTY.md). |
 | `tests/` | Suite with fakes only (no real Mac, network, microphone or apps) | `.venv/bin/python -m pytest -q` |

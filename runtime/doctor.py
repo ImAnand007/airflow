@@ -5,19 +5,14 @@ from enum import Enum
 from typing import TYPE_CHECKING
 
 from . import lang, unaided
+from .panes import PRIVACY_PANE, accessibility_pane
 
 if TYPE_CHECKING:
     from .host import ScreenReader
 
 LABEL_WIDTH = 25
-PRIVACY_PANE = "System Settings > Privacy & Security"
 RUN_COMMAND = ".venv/bin/python -m runtime"
 DEFAULT_KEY = "OPENROUTER_API_KEY"
-REQUIRED_PERMISSIONS = {
-    "accessibility": "Accessibility",
-    "input_monitoring": "Input Monitoring",
-    "microphone": "Microphone",
-}
 SELECTOR_MISSING = "not installed: rules run everyday commands (documentation/SETUP.md: model packs)"
 NO_ACCOUNT = "none chosen"
 
@@ -48,10 +43,14 @@ class Findings:
     has_selector: bool
     speech: Speech
     account: Account
+    release: str | None = None  # of macOS, which names its panes; this Mac's own when None
 
     def refused(self) -> list[str]:
         """The panes of System Settings where a permission that is needed was not given."""
-        return [pane for name, pane in REQUIRED_PERMISSIONS.items() if self.permissions.get(name) is False]
+        panes = {"accessibility": accessibility_pane(self.release), "input_monitoring": "Input Monitoring",
+                 "microphone": "Microphone"}
+
+        return [pane for name, pane in panes.items() if self.permissions.get(name) is False]
 
 
 def report(findings: Findings, code: str) -> list[str]:
@@ -145,7 +144,8 @@ def run(reader: ScreenReader, code: str) -> int:
     from . import captureprobe, failuretrace, host
 
     is_trusted = reader.trusted()
-    print(_row("accessibility permission", "ok" if is_trusted else f"MISSING ({PRIVACY_PANE} > Accessibility)"))
+    missing = f"MISSING ({PRIVACY_PANE} > {accessibility_pane()})"
+    print(_row("accessibility permission", "ok" if is_trusted else missing))
 
     checked = captureprobe.probe(host.current().pixels, _front(reader))
     print(_row("screen capture", f"{checked.result.value} ({checked.ms:.0f} ms)"))
