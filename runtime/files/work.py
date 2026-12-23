@@ -85,7 +85,8 @@ def _copy(files: Files, path: str, destination: str) -> Done:
     source = _source(files, path)
     target = _target(files, source, destination)
     if _is_itself(files, source, target):
-        raise WorkRefused(words.ITSELF.format(path=source.shown))
+        told = words.FOLDER_ITSELF if files.kind_of(source.path) is Kind.FOLDER else words.ITSELF
+        raise WorkRefused(told.format(path=source.shown))
 
     _check_is_free(files, target)
     try:

@@ -22,6 +22,22 @@ def test_a_copy_over_itself_never_sends_the_only_one_to_the_trash(home: Path, di
     assert tree(home) == before
 
 
+def test_the_way_told_to_have_a_second_folder_beside_the_first_ends_in_one(home: Path, disk: FakeTrash) -> None:
+    (home / "Documents" / "Old").mkdir()
+    (home / "Documents" / "Old" / "letter.txt").write_text("a letter")
+
+    told = refusal(disk, 'copy_file "~/Documents/Old" "~/Documents"')
+    assert told == words.FOLDER_ITSELF.format(path="~/Documents/Old") and "whole path" not in told
+
+    for line in ('copy_file "~/Documents/Old" "~/Downloads"', 'rename "~/Downloads/Old" "Old 2"',
+                 'move_file "~/Downloads/Old 2" "~/Documents"'):
+        did(disk, line)
+
+    assert sorted(os.listdir(home / "Documents")) == ["Old", "Old 2"]
+    assert os.listdir(home / "Documents" / "Old 2") == ["letter.txt"]
+    assert "Old" not in os.listdir(home / "Downloads")
+
+
 def test_a_file_is_not_in_its_own_way_when_its_folder_has_other_capitals(home: Path, disk: FakeTrash) -> None:
     if not (home / "downloads").exists():
         pytest.skip("this disk tells capital letters apart")

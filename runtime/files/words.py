@@ -22,6 +22,8 @@ IN_THE_WAY = ("{path} is already there, and nothing was changed. If it has to be
               "first; else use another name")
 ITSELF = ("{path} is the very one to copy, and nothing was changed: leave it there. For a second file beside it, give "
           "the whole path of the new one with another name")
+FOLDER_ITSELF = ("{path} is the very one to copy, and nothing was changed: leave it there. For a second folder beside it, "
+                 "copy it into another folder, rename that copy and move it back")
 NO_FOLDER = "there is no folder {path}: make it first"
 NOT_A_FOLDER = "{path} is not a folder"
 NOT_A_NAME = "the new name is only a name, with no folder in it"
