@@ -4,15 +4,17 @@ from dataclasses import dataclass, replace
 
 import numpy
 
-from ..moving.blobs import Blob, blobs_of
+from ..moving.blobs import Blob, blob_in, blobs_of, grown
 from ..steering.field import around, commonest, cut
 from ..steering.schema import Point
 from .limits import (HALF_BOXES_IN_PIXELS, LARGEST_SHARE_OF_ITS_SIZE, LARGEST_SHARE_OF_THE_BOX, LEAST_LEVELS_APART,
                      LEAST_SHARE_OF_ITS_COLOR, MOST_FILLED_APART, MOST_LEVELS_ASIDE, MOST_LEVELS_OF_ONE_COLOR,
                      MOST_SHARE_OF_ITS_COLOR, MOST_STRETCHED, NAMED_WITHIN_IN_PIXELS, SMALLEST_SHARE_OF_ITS_SIZE,
                      SMALLEST_THING_IN_PIXELS)
+from .pieces import boxes_of
 
 HUNDRED = 100.0
+EDGES_IN_PIXELS = 3.0                # that the box of a piece may be larger than the thing in it
 
 
 @dataclass(frozen=True, eq=False)
@@ -28,7 +30,11 @@ class Likeness:
 
     def things_in(self, colors: numpy.ndarray) -> list[Blob]:
         """What looks like it in a look, at any place: of its color, about its size and its shape."""
-        found = [blob for blob in self._of_its_color(colors) if self._has_its_shape(blob)]
+        width, height = self.size
+        least = width * SMALLEST_SHARE_OF_ITS_SIZE, height * SMALLEST_SHARE_OF_ITS_SIZE
+        most = (width * LARGEST_SHARE_OF_ITS_SIZE + EDGES_IN_PIXELS,
+                height * LARGEST_SHARE_OF_ITS_SIZE + EDGES_IN_PIXELS)
+        found = [blob for blob in self._of_its_color(colors, least, most) if self._has_its_shape(blob)]
 
         return [blob for blob in found if not any(_is_inside(blob, other) for other in found if other is not blob)]
 
@@ -37,12 +43,17 @@ class Likeness:
 
         A thing of several colors differs from what is behind it as a whole, and its color covers a part of it.
         """
-        largest = max(self._of_its_color(colors), key=lambda blob: blob.area, default=None)
+        smallest, height, width = SMALLEST_THING_IN_PIXELS, *colors.shape[:2]
+        pieces = self._of_its_color(colors, (smallest, smallest), (width, height))
+        largest = max(pieces, key=lambda blob: blob.area, default=None)
 
         return replace(self, size=size_of(largest), filled=_filled(largest)) if largest is not None else self
 
-    def _of_its_color(self, colors: numpy.ndarray) -> list[Blob]:
-        return blobs_of(self._share_of_its_color(colors), round(HUNDRED * LEAST_SHARE_OF_ITS_COLOR))
+    def _of_its_color(self, colors: numpy.ndarray, least: Point, most: Point) -> list[Blob]:
+        shares = self._share_of_its_color(colors)
+        mask = shares >= round(HUNDRED * LEAST_SHARE_OF_ITS_COLOR)
+
+        return [blob_in(shares, mask, box) for box in boxes_of(grown(mask), least, most)]
 
     def _share_of_its_color(self, colors: numpy.ndarray) -> numpy.ndarray:
         """How far each pixel is on the way from what is behind it to its color, in hundredths; 0 beside that way."""

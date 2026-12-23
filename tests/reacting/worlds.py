@@ -17,7 +17,6 @@ COLOR, OTHER, LIGHTER = (250, 240, 230), (240, 170, 40), (255, 255, 255)
 SECONDS_TO_CLICK = 0.024             # the button is held for most of it, and nothing is looked at meanwhile
 TITLE = (40, 24)
 STILL_ONES = ((60, 90), (840, 90), (60, 540), (840, 540))
-WORDS = "what is written on a page in the same color " * 4
 
 
 @dataclass(frozen=True)
@@ -37,7 +36,6 @@ class Kind:
     is_ring: bool = False
     rings: int = 0                   # of its color and of another one by turns, its color outside
     still_ones: int = 0              # that look like the others and answer to no click
-    lines_of_text: int = 0           # of its color, under where things come
     is_shaded: bool = False          # the ground goes from one color to a darker one
 
 
@@ -71,13 +69,7 @@ class Gallery:
         self.ground = Image.new("RGB", size, GROUND)
         if self.kind.is_shaded:
             self.ground.paste(DARKER, mask=Image.linear_gradient("L").resize(size))
-        self._write()
         self._go_on(self.clock.now)
-
-    def _write(self) -> None:
-        pen = ImageDraw.Draw(self.ground)
-        for number in range(self.kind.lines_of_text):
-            pen.text((10, 500 + 14 * number), WORDS, fill=COLOR)
 
     def _go_on(self, now: float) -> None:
         kind = self.kind
