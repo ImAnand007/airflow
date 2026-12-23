@@ -6,6 +6,7 @@ from pathlib import Path
 import pytest
 
 from runtime.actions import Action, parse_line
+from runtime.aiming import words as aimed
 from runtime.clicktrail import PICTURE_NOTE
 from runtime.errors import BrainError
 from runtime.intelligence import sentinel
@@ -89,7 +90,10 @@ def test_an_activity_on_what_moves_keeps_the_model_that_answers_first_unless_it_
 def test_places_worked_out_on_this_mac_are_chosen_from_by_the_model_that_answers_first(tmp_path: Path) -> None:
     placed = f"{MOVES} {words.COMES_DOWN.format(columns=10, rows=20, left=0, right=320)}"
 
+    ways = f"{MOVES} {aimed.HOLDS.format(middle='660 630', number=9)}"
+
     assert model_of(tmp_path, request(notes=[placed])) == tier_model("key", FAST)
+    assert model_of(tmp_path, request(notes=[ways])) == tier_model("key", FAST)
 
 
 def test_the_choice_of_the_person_wins_for_a_live_request(tmp_path: Path) -> None:

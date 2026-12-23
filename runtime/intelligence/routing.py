@@ -6,6 +6,7 @@ from functools import lru_cache
 from pathlib import Path
 
 from .. import awaited, longtask, look, watchadvice
+from ..aiming import telling as aiming
 from ..fast import Router
 from ..lang import all_packs, fold
 from ..model_options import LIVE_ROUTE
@@ -160,7 +161,7 @@ class Routing:
 
         So it is where this Mac worked out the places to choose from: the quickest model chose as well as the strongest.
         """
-        if telling.is_placed(request.notes):
+        if telling.is_placed(request.notes) or aiming.has_ways(request.notes):
             return True
 
         said, language = request.transcript, request.language
