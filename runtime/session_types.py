@@ -25,6 +25,7 @@ class Report:
     answer: str = ""                                  # what the brain has to tell the user (a result, a reply)
     is_answer_unchecked: bool = False                 # it was written before its effect was seen, or its done was sent back
     calls_when_told: int = 0                          # replies of the planner that had ended when it was told
+    is_answer_sent_back: bool = False                 # its own done was sent back, before a later reply did more
     is_answer_outrun: bool = False                    # a later reply went on changing the screen: it tells an older state
     sent_back_answers: list[str] = field(default_factory=list)     # those whose done the judge asked to look at again
     error: str = ""
@@ -58,11 +59,17 @@ class Report:
     def tell(self, answer: str, *, is_unchecked: bool = False) -> None:
         """Keep what the person is told, and whether it still has to be checked against the screen."""
         self.answer, self.is_answer_unchecked = answer, is_unchecked
-        self.calls_when_told, self.is_answer_outrun = len(self.brain_calls), False
+        self.calls_when_told = len(self.brain_calls)
+        self.is_answer_outrun = self.is_answer_sent_back = False
 
     def goes_on_after_its_answer(self) -> None:
         """Note a step that changed the screen: one of a later reply than the answer leaves that answer behind."""
         self.is_answer_outrun = self.is_answer_outrun or bool(self.answer) and len(self.brain_calls) > self.calls_when_told
+
+    def send_back(self) -> None:
+        """Note that a done was sent back: the answer it came with, not one from before more work, may be wrong."""
+        self.is_answer_unchecked = True
+        self.is_answer_sent_back = self.is_answer_sent_back or bool(self.answer) and not self.is_answer_outrun
 
     def not_run(self, line: str, reason: tuple[str, str], at_ms: float, stale_reason: str = "generation") -> None:
         """Keep a line that was not run, with the status and the detail that say why."""

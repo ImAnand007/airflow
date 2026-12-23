@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 
 from .actions import VERBS
 from .actiontiming import extract_verb
-from .asking import wants_words
+from .asking import asks_to_be_told, wants_words
 from .errors import OverBudget
 from .longtask import NOTHING_CAME
 from .progress.messages import CHANGES_SCREEN
@@ -83,12 +83,15 @@ def closing_answer(closing: Closing) -> None:
     """Give the user the planner's own closing words, or the local reason when it may not ask."""
     report = closing.report
     tells_an_older_state = _tells_an_older_state(report)
-    if tells_an_older_state or report.is_answer_unchecked and not report.finished:
+    is_refuted = tells_an_older_state and report.is_answer_sent_back
+    if is_refuted or report.is_answer_unchecked and not report.finished:
         report.tell("")
-    if report.answer or report.refused:
+    if report.refused:
         return
-    if _needs_words(closing) or tells_an_older_state and _can_ask(closing):
-        report.answer = _reason_or_closing(closing)
+    if tells_an_older_state and _can_ask(closing):
+        report.answer = _closing_words(closing) or report.answer
+    elif not report.answer and _needs_words(closing):
+        report.answer = _closing_words(closing) or _local_reason(closing)
 
 
 def _tells_an_older_state(report: Report) -> bool:
@@ -113,21 +116,19 @@ def _needs_words(closing: Closing) -> bool:
     if report.error:
         return True
     if report.finished:
-        return wants_words(report.transcript, report.lang)
+        return asks_to_be_told(report.transcript, report.lang)
 
     return bool(closing.brain.cloud and not report.stopped)
 
 
-def _reason_or_closing(closing: Closing) -> str:
-    """The planner's own closing words for a task that ended without one, or the localized reason."""
+def _closing_words(closing: Closing) -> str:
+    """The planner's own words for the end of a task, or "" when it may not be asked or gives none."""
     if not _can_ask(closing) or not _may_ask(closing):
-        return _local_reason(closing)
+        return ""
 
     answer = _planned_answer(closing)
-    if not _still_current(closing):
-        return _local_reason(closing)
 
-    return answer or _local_reason(closing)
+    return answer if _still_current(closing) else ""
 
 
 def _local_reason(closing: Closing) -> str:
@@ -139,10 +140,7 @@ def _local_reason(closing: Closing) -> str:
     if report.is_unanswered:
         return report.error
 
-    if not report.finished:
-        return unfinished_reason(report.lang)
-
-    return untold_reason(report.lang) if wants_words(report.transcript, report.lang) else ""
+    return untold_reason(report.lang) if report.finished else unfinished_reason(report.lang)
 
 
 def _can_ask(closing: Closing) -> bool:
