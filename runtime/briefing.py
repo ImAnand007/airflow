@@ -1,7 +1,9 @@
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass, field, replace
 
+from . import watchadvice
 from .browserread import is_browser_bundle
 from .jottings import Jottings
 from .leftset import LeftSet
@@ -45,14 +47,22 @@ class Briefing:
 
         return self.left.notes() + self.jottings.notes()
 
-    def screen(self, snapshot: Snapshot, history: list[str]) -> Snapshot:
+    def screen(self, snapshot: Snapshot, history: list[str], notes: Sequence[str] = ()) -> Snapshot:
         """The screen a planner is told, without the menu bar once it was listed and the steps in that app work.
 
-        A new app or a last step with no effect lists it again; an item the request names stays listed.
+        Another app than on the turn before or a last step with no effect lists it again; an item the request names
+        stays listed. With a page in front, a turn that is told what to do in its wait is told all of the browser.
+
+        Args:
+            snapshot: The screen the turn is planned on.
+            history: What ran before it.
+            notes: What the planner is told on the turn besides the screen.
         """
         app = str((snapshot.app or {}).get("bundle_id") or "")
         if is_browser_bundle(app) and any(element.in_web for element in snapshot.elements):
-            return self._page(snapshot, app, history)
+            self.app, self.turns = app, 0
+            page = self._page(snapshot, app, history)
+            return snapshot if watchadvice.hint(notes) else page
 
         is_going_well = app == self.app and _last_word(history) in CHANGES
         self.app, self.turns = app, self.turns + 1 if is_going_well else 1

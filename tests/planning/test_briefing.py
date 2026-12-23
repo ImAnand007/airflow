@@ -7,6 +7,7 @@ from runtime.longtask import WAITED
 from runtime.progress.cycles import CYCLE
 from runtime.progress.messages import NO_EFFECT, TEXT_CHANGED, UNKNOWN, WINDOW_CHANGED
 from runtime.snapshot import Element, Snapshot
+from runtime.watchadvice import WatchNote
 
 WORKED, FAILED = ["key up", TEXT_CHANGED], ["key up", TEXT_CHANGED, "key up", NO_EFFECT]
 
@@ -102,6 +103,26 @@ def test_the_bar_and_the_menus_of_a_browser_are_told_with_its_first_pages_only()
     NO_EFFECT, 'press button "Share"   -> failed: its control is not on the screen', CYCLE.format(width=2, count=3)])
 def test_after_a_step_that_came_to_nothing_all_of_the_browser_is_told(trouble: str) -> None:
     assert len(_told(_after_the_first_pages(), _page(), [trouble])) == len(BAR) + 1
+
+
+def test_an_app_the_task_comes_back_to_from_a_page_lists_its_menus_again() -> None:
+    briefing = Briefing("copy the price into the note")
+    for _ in range(TURNS_WITH_MENUS + 1):
+        briefing.screen(_screen(), WORKED)
+    briefing.screen(_page(), WORKED)
+
+    listed = [_kinds(briefing, WORKED) for _ in range(TURNS_WITH_MENUS + 1)]
+
+    assert listed == [["button", "menu"]] * TURNS_WITH_MENUS + [["button"]]
+
+
+def test_a_turn_told_what_to_do_in_its_wait_is_told_all_of_the_browser() -> None:
+    briefing = _after_the_first_pages()
+    advised, only_waits = WatchNote("On watch for 40 s.", "Load the page again."), WatchNote("On watch for 9 s.", "")
+
+    assert "Reload this page" in [element.label for element in briefing.screen(_page(), WORKED, [advised]).elements]
+    assert "Reload this page" not in [
+        element.label for element in briefing.screen(_page(), WORKED, [only_waits]).elements]
 
 
 def test_a_dialog_or_a_menu_that_is_open_brings_all_of_the_browser_back() -> None:
