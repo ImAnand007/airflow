@@ -66,7 +66,8 @@ a relaunch (`runtime/judging/desk.py`).
   its own thread while the planner works on the next round; a yes ends the task early. An answer
   that opens the planner's reply is told first, and the check is waited for when it is still in
   flight. A request to be told something, or a question, that has no answer yet is not ended before
-  one, unless the planner itself says `done` (`runtime/asking.py`). When the planner's reply is only
+  one, unless the planner itself says `done` (`runtime/asking.py`). A question that only says what to
+  open, search or play is not waited for. When the planner's reply is only
   `done`, the completion check uses this answer, waiting for it if it is still in flight, instead of
   asking again. It asks a new question when an action ran since, when the screen read or its picture
   is another one, or when the early question failed or ran late.
@@ -79,7 +80,9 @@ a relaunch (`runtime/judging/desk.py`).
 Evidence is the request, up to 20 recent action lines, the rendered screen and the turn's picture
 when there is one, fenced as untrusted data (`data/prompts/judge.txt`). Each of the last eight lines
 says what it changed as read on the Mac: what is no longer shown, what it brought up, or that
-nothing changed (`runtime/progress/receipts.py`). What the planner answers is never part of it.
+nothing changed (`runtime/progress/receipts.py`). A menu, a sheet or a dialog that opens only
+covers the window: once it closes, the window is compared with how it was before. What the
+planner answers is never part of it.
 `outcome` and `addressed` get only what was said. See
 [PRIVACY.md](PRIVACY.md#what-can-leave-and-when) for where it goes. The judge cost is kept in the
 session report as `judge_calls`, `judge_ms` and `judge_fallbacks`.
