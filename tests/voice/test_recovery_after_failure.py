@@ -48,6 +48,7 @@ class FakeLive:
         self.cancelled = 0
         self.finished: list[str] = []
         self.errors: list[str] = []
+        self.endings: list[dict[str, object]] = []
 
     def start(self) -> None:
         self.starts += 1
@@ -61,6 +62,8 @@ class FakeLive:
     def notify(self, kind: str, **fields: object) -> None:
         if kind == "error":
             self.errors.append(str(fields["message"]))
+        elif kind == "state":
+            self.endings.append(fields)
 
     def update(self, text: str, lang: str, quiet_ms: float, confidence: float, fresh: bool) -> None:
         pass
@@ -71,6 +74,11 @@ class FakeLive:
     def finish(self, command: str, lang: str, t_end: float | None = None) -> FakeReport:
         self.finished.append(command)
         return FakeReport(command)
+
+
+class BrokenLive(FakeLive):
+    def finish(self, command: str, lang: str, t_end: float | None = None) -> FakeReport:
+        raise RuntimeError("broken")
 
 
 class FailingStream:
@@ -155,6 +163,18 @@ def test_a_failed_decode_keeps_the_first_error_cancels_once_and_recovers_on_the_
     assert live.finished == ["open notes"]
     assert live.pointing.begins == 2 and live.pointing.ends == 2
     assert live.errors == ["RuntimeError: decode failed"]
+
+
+def test_a_spoken_command_that_breaks_ends_as_failed() -> None:
+    live = BrokenLive()
+
+    reports = list(listen([b"a", b"b"], ScriptedBackend(RecordingStream("open notes")), live, "es",
+                          endpointer_factory=lambda: ScriptedEndpointer(["start", "end"])))
+
+    assert reports == []
+    assert live.cancelled == 1
+    assert live.endings == [{"value": "idle", "failed": True}]
+    assert live.errors == ["RuntimeError: broken"]
 
 
 def test_the_pre_roll_chunk_is_released_once_it_has_been_fed_to_the_stream() -> None:

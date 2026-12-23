@@ -1,14 +1,20 @@
 /// Every line of copy the Screen page shows, in both languages.
 enum ScreenCopy {
     static let seeHeading = Phrase("What it sees", "Lo que ve")
-    static let alwaysHint = Phrase(
-        "A picture of the window on every turn. It gets more things right in apps without names, like a board or a canvas.",
-        "Una imagen de la ventana en cada turno. Acierta más en apps sin nombres, como un tablero o un lienzo.")
-    static let lookOnlyWhenNeeded = Phrase("Look only when it is needed", "Mirar solo cuando hace falta")
-    static let lookOnlyWhenNeededHint = Phrase(
-        "If the one above is off: I send a picture only when the window does not describe itself.",
-        "Si lo anterior está apagado: mando una imagen solo cuando la ventana no se describe sola.")
-    static let measuredHeading = Phrase("Measured on this Mac", "Medido en esta Mac")
+    static let pictures = Phrase("Pictures for the model", "Imágenes para el modelo")
+    static let everyTurn = Phrase("On every turn", "En cada turno")
+    static let whenNeeded = Phrase("Only when needed", "Solo si hace falta")
+    static let never = Phrase("Never", "Nunca")
+    static let everyTurnHint = Phrase(
+        "A picture of the window with each step. It gets more right where controls have no names, like a board.",
+        "Una imagen de la ventana en cada paso. Acierta más donde los controles no tienen nombre, como un tablero.")
+    static let whenNeededHint = Phrase(
+        "A picture only when the window does not describe itself. A live conversation gets none.",
+        "Una imagen solo cuando la ventana no se describe sola. Una conversación en vivo no recibe ninguna.")
+    static let neverHint = Phrase(
+        "The model reads only names and text. It cannot follow boards, canvases or drawn documents.",
+        "El modelo lee solo nombres y texto. No puede seguir tableros, lienzos ni documentos dibujados.")
+    static let typicalHeading = Phrase("Typical figures", "Valores típicos")
     static let verificationHeading = Phrase("Verification", "Verificación")
     static let checkResult = Phrase("Check the result", "Comprobar el resultado")
     static let checkResultHint = Phrase(
@@ -18,7 +24,7 @@ enum ScreenCopy {
     static let plannerModel = Phrase("The planner's own", "El mismo del planificador")
     static let prepareEachPicture = Phrase("preparing each picture", "preparar cada imagen")
     static let perPictureSent = Phrase("per picture sent", "por imagen enviada")
-    static let whileTaskLasts = Phrase("while the task lasts", "mientras dure la tarea")
+    static let whileTaskLasts = Phrase("at most, while the task lasts", "como máximo, mientras dure la tarea")
     static let approximationMark = "≈"
     static let approximately = approximationMark + " "
     static let milliseconds = Phrase("ms", "ms")

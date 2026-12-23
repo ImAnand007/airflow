@@ -1,5 +1,4 @@
 import Foundation
-import Security
 
 package protocol KeychainStore: Sendable {
     /// Reads one password from a service and account, or returns nil when it is absent or unreadable.
@@ -17,54 +16,69 @@ package enum KeychainServices: Sendable {
     package static let legacy = "che"
 }
 
+/// Keeps the keys through the system's own tool, the one the core reads them with. macOS lets only the program that
+/// stored a password read it without asking, so a key this app stored by itself would stop the core at a system prompt.
 package struct SecurityKeychain: KeychainStore, Sendable {
-    package init() {}
+    package typealias Run = @Sendable ([String]) -> SecurityToolResult
+    private static let itemNotFound: Int32 = 44
+    private let run: Run
 
-    package func read(service: String, account: String) -> String? {
-        var query = baseQuery(service: service, account: account)
-        query[kSecReturnData as String] = true
-        query[kSecMatchLimit as String] = kSecMatchLimitOne
-
-        var item: CFTypeRef?
-        let status = SecItemCopyMatching(query as CFDictionary, &item)
-
-        guard status == errSecSuccess, let data = item as? Data,
-              let value = String(data: data, encoding: .utf8) else { return nil }
-
-        let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
-
-        return trimmed.isEmpty ? nil : trimmed
+    package init(run: @escaping Run = SecurityTool.run) {
+        self.run = run
     }
 
+    package func read(service: String, account: String) -> String? {
+        let found = run(["find-generic-password", "-s", service, "-a", account, "-w"])
+        guard found.status == 0 else { return nil }
+
+        let password = found.output.trimmingCharacters(in: .whitespacesAndNewlines)
+
+        return password.isEmpty ? nil : password
+    }
+
+    /// An item another program stored keeps its owner when it is updated, so it is replaced instead.
     package func save(service: String, account: String, value: String) throws {
-        let query = baseQuery(service: service, account: account)
-        let attributes = [kSecValueData as String: Data(value.utf8)]
-        let updateStatus = SecItemUpdate(query as CFDictionary, attributes as CFDictionary)
+        try delete(service: service, account: account)
+        let added = run(["add-generic-password", "-U", "-s", service, "-a", account, "-w", value])
 
-        if updateStatus == errSecSuccess { return }
-        guard updateStatus == errSecItemNotFound else { throw ConnectionError.keychainFailure }
-
-        var item = query
-        item[kSecValueData as String] = Data(value.utf8)
-        item[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
-        let addStatus = SecItemAdd(item as CFDictionary, nil)
-
-        guard addStatus == errSecSuccess else { throw ConnectionError.keychainFailure }
+        guard added.status == 0 else { throw ConnectionError.keychainFailure }
     }
 
     package func delete(service: String, account: String) throws {
-        let status = SecItemDelete(baseQuery(service: service, account: account) as CFDictionary)
+        let deleted = run(["delete-generic-password", "-s", service, "-a", account])
 
-        guard status == errSecSuccess || status == errSecItemNotFound else {
-            throw ConnectionError.keychainFailure
-        }
+        guard deleted.status == 0 || deleted.status == Self.itemNotFound else { throw ConnectionError.keychainFailure }
     }
+}
 
-    private func baseQuery(service: String, account: String) -> [String: Any] {
-        [
-            kSecClass as String: kSecClassGenericPassword,
-            kSecAttrService as String: service,
-            kSecAttrAccount as String: account,
-        ]
+package struct SecurityToolResult: Sendable {
+    package let status: Int32
+    package let output: String
+
+    package init(status: Int32, output: String = "") {
+        self.status = status
+        self.output = output
+    }
+}
+
+package enum SecurityTool {
+    private static let path = "/usr/bin/security"
+    private static let couldNotRun: Int32 = -1
+
+    /// Runs the system's keychain tool once and gives its status and what it wrote.
+    @Sendable package static func run(_ arguments: [String]) -> SecurityToolResult {
+        let process = Process()
+        let output = Pipe()
+        process.executableURL = URL(filePath: path)
+        process.arguments = arguments
+        process.standardInput = FileHandle.nullDevice
+        process.standardOutput = output
+        process.standardError = FileHandle.nullDevice
+
+        do { try process.run() } catch { return SecurityToolResult(status: couldNotRun) }
+        let written = output.fileHandleForReading.readDataToEndOfFile()
+        process.waitUntilExit()
+
+        return SecurityToolResult(status: process.terminationStatus, output: String(decoding: written, as: UTF8.self))
     }
 }

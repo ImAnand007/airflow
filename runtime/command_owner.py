@@ -108,14 +108,16 @@ class VoiceLease:
         if update is not None and self._is_pointing:
             self._live.pointing.hear(update)
 
-    def cancel(self) -> None:
-        """Cancel the live command while still owning it, then release in every case."""
+    def cancel(self, has_failed: bool = False) -> None:
+        """Cancel the live command while still owning it, say when it broke, then release in every case."""
         if not self._is_accepted:
             return
 
         failure: BaseException | None = None
         try:
             self._live.cancel()
+            if has_failed:
+                self._live.notify("state", value="idle", failed=True)
         except BaseException as error:
             failure = error
 

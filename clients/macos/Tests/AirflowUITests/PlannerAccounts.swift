@@ -31,16 +31,20 @@ import Testing
         #expect(catalogVendor.modelLabel(strings: english) == "DeepSeek V4.1 Flash 1214 Nitro")
     }
 
-    @Test func plainVendorAccountUsesVendorNameAndProviderDefault() throws {
+    @Test func aPlainVendorAccountNamesTheModelItUsesOrSaysThatNoneIsChosen() throws {
         let english = Strings(language: "en")
         let spanish = Strings(language: "es-AR")
         let openAI = try #require(AccountVendor(Account("openai")))
 
         #expect(openAI.title(vendors: [], strings: english) == "OpenAI")
-        #expect(openAI.modelLabel(strings: english) == "Provider default")
-        #expect(openAI.modelLabel(strings: spanish) == "Predeterminado del proveedor")
+        #expect(openAI.modelLabel(strings: english) == "No model chosen")
+        #expect(openAI.modelLabel(strings: spanish) == "Falta elegir el modelo")
+
+        let anthropic = try #require(AccountVendor(Account("anthropic")))
+        #expect(anthropic.modelLabel(strings: english) == ModelCatalog.shared.name(ofModel: "claude-opus-5-5"))
 
         let local = try #require(AccountVendor(Account("local")))
+        #expect(local.modelLabel(strings: english) == "Provider default")
         #expect(local.title(vendors: [try vendor("local", local: true)], strings: english) == "llama.cpp")
     }
 

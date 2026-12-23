@@ -11,6 +11,9 @@ struct Stage: View {
     private var done: Bool { guide.practice.completed.contains(step) && !holding }
     private var asksForMail: Bool { step == 3 && !done }
 
+    /// The permission notes take the room the other steps keep for the bubble.
+    private var hasNotes: Bool { step == 0 && (guide.accessibilityHint != nil || guide.needsReopening) }
+
     var body: some View {
         column.overlay(alignment: .bottom) { speaker.padding(.bottom, Design.Space.demo) }
             .animation(reduced ? nil : Design.rise, value: done)
@@ -20,7 +23,7 @@ struct Stage: View {
         VStack(spacing: Design.Space.stage) { content }
             .padding(.top, Design.Space.demo)
             .padding(.horizontal, Design.Space.demo)
-            .padding(.bottom, Design.Space.demo + Design.stageBottomInset)
+            .padding(.bottom, Design.Space.demo + (hasNotes ? 0 : Design.stageBottomInset))
             .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
@@ -52,8 +55,9 @@ struct Stage: View {
             }
         case 3: Example(guide: guide, wiki: false, mail: true)
         case 5:
-            VStack(spacing: Design.Space.inset) {
-                CloudLogo(width: Design.welcomeLogo)
+            ModelChoices(guide: guide)
+            HStack(spacing: Design.Space.actions) {
+                CloudLogo(width: Design.logoWidth)
                 Text(strings.copy(.lives)).foregroundStyle(palette.muted)
             }
         default:

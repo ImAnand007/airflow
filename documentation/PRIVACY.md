@@ -195,9 +195,9 @@ page text from `read`, do not work with this value.
 `look.always: true`, so a picture of the window in front is attached to every turn of a
 picture-capable planner, not only a turn with no names. The runtime reads the saved app setting and
 `AIRFLOW_LOOK`, with `AIRFLOW_LOOK=1` turning looking on for one run and any other value turning
-it off for that run (the environment overrides the saved setting). In the Mac app, turn off **Look
-only when it is needed** in Settings > Screen to send no picture at all; turning off only **Always
-show the screen to the model** keeps the pictures a turn cannot do without. A picture can leave only when
+it off for that run (the environment overrides the saved setting). In the Mac app, choose **Never** under
+**Settings > Screen > Pictures for the model** to send no picture at all; **Only when needed** keeps
+the pictures a turn cannot do without. A picture can leave only when
 cloud planning is enabled by consent, looking is on, `cloud_sees` is `content`, and the selected
 planner is a vision-capable API or gateway planner; the subscription CLI planners (`claude` and
 `chatgpt`) are text-only and never receive one. In that case the planner is given a picture for the

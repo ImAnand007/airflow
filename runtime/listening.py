@@ -142,7 +142,7 @@ def listen(source, backend, live: LiveCommand, default_lang: str, on_partial=Non
                 except Exception as exc:  # noqa: BLE001  finish must not leave the worker or inputs behind
                     error = error or f"{type(exc).__name__}: {exc}"
                     accepted, active = False, False
-                    voice.cancel()
+                    voice.cancel(has_failed=True)
                 if report is not None and error:
                     report.error = report.error or error
             elif accepted or active:

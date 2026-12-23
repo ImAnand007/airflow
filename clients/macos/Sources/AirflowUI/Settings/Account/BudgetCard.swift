@@ -4,6 +4,10 @@ import SwiftUI
 private enum Words {
     static let budget = Phrase("Monthly API budget", "Presupuesto mensual de API")
     static let usage = Phrase("Used %@ of %@. Warning at %@%%.", "Usados %@ de %@. Aviso al %@ %%.")
+    static let unlimited = Phrase("API calls have no limit by month. The limit of each request is in Behavior.",
+                                  "Las llamadas a la API no tienen límite por mes. El de cada pedido está en "
+                                      + "Comportamiento.")
+    static let none = Phrase("No limit", "Sin límite")
     static let change = Phrase("Change", "Cambiar")
 }
 
@@ -29,19 +33,23 @@ struct BudgetCard: View {
         SettingsCard {
             SettingsRow(strings(Words.budget), hint: hint, last: true) {
                 HStack(spacing: Metrics.trailingGap) {
-                    bar
+                    if limitDollars > 0 { bar }
                     Button(title, action: change).buttonStyle(SoftButton(height: Metrics.buttonHeight))
                 }
             }
         }
     }
 
-    private var title: String {
-        Amounts.money(limitDollars, strings) + " · " + strings(Words.change)
+    var title: String {
+        let limit = limitDollars > 0 ? Amounts.money(limitDollars, strings) : strings(Words.none)
+
+        return limit + " · " + strings(Words.change)
     }
 
-    private var hint: String {
-        String(format: strings(Words.usage), Amounts.money(spent, strings),
+    var hint: String {
+        guard limitDollars > 0 else { return strings(Words.unlimited) }
+
+        return String(format: strings(Words.usage), Amounts.money(spent, strings),
                Amounts.plain(limitDollars, strings), String(alertPercent))
     }
 

@@ -19,9 +19,9 @@ package enum Copy: Hashable {
     case claude, chatGPT, key, local
     case accountHint, keyHint, localHint
     case name, email, username, phone, current, updates, version, aboutHint, fileError, finished, download
-    case launchAtLogin, background, showTargets, look, backgroundHint, showTargetsHint
+    case launchAtLogin, background, showTargets, backgroundHint, showTargetsHint
     case mode, modeAct, modeGuide
-    case speakReplies, speakRepliesHint, lookAlways
+    case speakReplies, speakRepliesHint
     case add, history, historyHint, clearHistory, clearingHistory, clearHistoryFailed, cleared(Int), nothingCleared
     case staleAction, failedAction, continuesIn(String)
     case stepOf(Int, Int), lookedAt(String)
@@ -44,9 +44,9 @@ package enum Copy: Hashable {
          .accountHint, .keyHint, .localHint,
          .name, .email, .username,
          .phone, .current, .updates, .version, .aboutHint, .fileError, .finished, .download,
-         .launchAtLogin, .background, .showTargets, .look, .backgroundHint, .showTargetsHint,
+         .launchAtLogin, .background, .showTargets, .backgroundHint, .showTargetsHint,
          .mode, .modeAct, .modeGuide,
-         .speakReplies, .speakRepliesHint, .lookAlways,
+         .speakReplies, .speakRepliesHint,
          .add,
          .history, .historyHint, .clearHistory, .clearingHistory, .clearHistoryFailed, .cleared(0),
          .nothingCleared, .staleAction, .failedAction, .continuesIn(""),

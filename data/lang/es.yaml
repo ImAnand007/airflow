@@ -105,7 +105,7 @@ activity:
          redactar, redactalo, redactala, anotá, anota, anotar, anotalo, anotala, apuntá, apunta,
          apuntar, apuntalo, apuntala, pegá, pega, pegar, pegalo, pegala, pegame, tipeá, tipea,
          tipear, guardá, guarda, guardar, guardalo, guardala, pasá, pasa, pasar, pasalo, pasala]
-  needs_planner: "Para esto necesito el planificador en la nube: es una tarea de varios pasos."
+  needs_planner: "Esta tarea lleva varios pasos y necesita un modelo. Conectá uno en Ajustes > Proveedores."
 # Fast path without a model (runtime/fast.py): verbs, connectors and closed-set targets.
 fast:
   topic_modifiers: ["ese", "esa", "aquel", "aquella", "este", "esta"]

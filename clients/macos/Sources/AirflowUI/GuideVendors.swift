@@ -2,6 +2,12 @@ import AirflowCore
 import AirflowProtocol
 
 extension Guide {
+    /// Opens the page where an account is connected.
+    package func openProviders() {
+        page = .providers
+        showSettings?()
+    }
+
     /// Every planner vendor the core reports, with explicit local key changes applied.
     package var vendors: [Vendor] {
         let reported = status.capabilities?.accounts.vendors ?? []
@@ -18,11 +24,6 @@ extension Guide {
     package func setVendorUsability(_ isUsable: Bool, for account: Account) {
         guard canSetVendorUsability(isUsable, for: account) else { return }
         usabilityOverrides[accountName(for: account)] = isUsable
-    }
-
-    /// Drops one explicit key override so the core's accounts answer stands again.
-    package func clearVendorUsability(for account: Account) {
-        usabilityOverrides[accountName(for: account)] = nil
     }
 
     private func canSetVendorUsability(_ isUsable: Bool, for account: Account) -> Bool {

@@ -47,6 +47,14 @@ struct ModelCatalog: Decodable, Equatable, Sendable {
         entries[account] ?? []
     }
 
+    /// The menu's name for a model id without its build number, or the id without its maker and tier.
+    func name(ofModel id: String) -> String {
+        let bare = id.split(separator: ":").first.map(String.init) ?? id
+        let known = Self.catalogAccounts.lazy.flatMap(models(for:)).first { $0.id == bare }
+
+        return known?.nameWithoutBuild ?? bare.split(separator: "/").last.map(String.init) ?? bare
+    }
+
     private static var catalogURL: URL {
         if Bundle.main.bundleURL.pathExtension == "app" {
             return Bundle.main.bundleURL.appending(path: "Contents/Resources/model_menu.json")
@@ -60,6 +68,15 @@ struct ModelCatalog: Decodable, Equatable, Sendable {
 }
 
 private extension PlannerModel {
+    static let shortestBuildNumber = 4
+
+    var nameWithoutBuild: String {
+        let words = name.split(separator: " ")
+        guard let last = words.last, last.count >= Self.shortestBuildNumber, last.allSatisfy(\.isNumber) else { return name }
+
+        return words.dropLast().joined(separator: " ")
+    }
+
     var isValid: Bool {
         !id.isEmpty && !name.isEmpty &&
             (recommendation.isEmpty || ModelRecommendation(rawValue: recommendation) != nil)

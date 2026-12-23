@@ -40,7 +40,16 @@ extension Account {
     static let subscriptions: [Self] = [.chatgpt, .claude]
     static let gateways: [Self] = [.gemini, .key, .vercel]
 
-    var requiresKey: Bool { Self.gateways.contains(self) }
+    /// Whether the account is connected with a key of its provider.
+    var requiresKey: Bool { VendorRegistry.vendor(named: rawValue)?.keyEnv != nil }
+
+    /// Whether the provider can tell, without charging, if a key works.
+    var canCheckKey: Bool { KeyCheck.exists(for: rawValue) }
+
+    /// Whether the account can be put to use once its connection ends in a state.
+    func isReady(_ state: ConnectionState) -> Bool {
+        state == .connected || (requiresKey && state == .unverified)
+    }
 
     var resource: URL? {
         switch self {
@@ -49,9 +58,23 @@ extension Account {
         case .gemini: URL(string: "https://aistudio.google.com/apikey")
         case .chatgpt: URL(string: "https://developers.openai.com/codex/cli/")
         case .claude: URL(string: "https://code.claude.com/docs/en/setup")
-        default: nil
+        default: Self.keyPages[rawValue].flatMap(URL.init(string:))
         }
     }
+
+    private static let keyPages = [
+        "openai": "https://platform.openai.com/api-keys",
+        "anthropic": "https://platform.claude.com/settings/keys",
+        "deepseek": "https://platform.deepseek.com/api_keys",
+        "groq": "https://console.groq.com/keys",
+        "xai": "https://console.x.ai",
+        "mistral": "https://console.mistral.ai/api-keys",
+        "together": "https://api.together.ai/settings/api-keys",
+        "fireworks": "https://app.fireworks.ai/settings/users/api-keys",
+        "cerebras": "https://cloud.cerebras.ai",
+        "nvidia": "https://build.nvidia.com/settings/api-keys",
+        "huggingface": "https://huggingface.co/settings/tokens",
+    ]
 
     var program: String {
         switch self {

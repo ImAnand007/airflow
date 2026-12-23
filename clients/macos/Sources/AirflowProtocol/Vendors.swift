@@ -10,6 +10,8 @@ public struct KnownVendor: Equatable, Sendable {
     public let keyEnv: String?
     /// Whether the vendor runs on this Mac.
     public let isLocal: Bool
+    /// The model used when the person chose none, nil when one has to be chosen or the core picks it by the task.
+    public var defaultModel: String?
 
     /// Whether the vendor is named by its vendor name or by its account name.
     public func isNamed(_ candidate: String) -> Bool {
@@ -30,7 +32,7 @@ public enum VendorRegistry {
         KnownVendor(name: "openai", account: "openai", label: "OpenAI",
                     keyEnv: "OPENAI_API_KEY", isLocal: false),
         KnownVendor(name: "anthropic", account: "anthropic", label: "Anthropic",
-                    keyEnv: "ANTHROPIC_API_KEY", isLocal: false),
+                    keyEnv: "ANTHROPIC_API_KEY", isLocal: false, defaultModel: "claude-opus-5-5"),
         KnownVendor(name: "deepseek", account: "deepseek", label: "DeepSeek",
                     keyEnv: "DEEPSEEK_API_KEY", isLocal: false),
         KnownVendor(name: "groq", account: "groq", label: "Groq",
