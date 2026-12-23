@@ -17,6 +17,7 @@ class Word:
     text: str
     is_name: bool                       # the name of a control, and not a text of the page
     frame: list[float] | None = None
+    is_in_view: bool = True
 
 
 class Outline:
@@ -101,7 +102,7 @@ class Outline:
             return
 
         if text:
-            self.words.append(Word(position, text, is_name, node.get("frame")))
+            self.words.append(Word(position, text, is_name, node.get("frame"), not node.get("offscreen")))
 
     def _close(self) -> None:
         for position in range(len(self._parents) - 1, 0, -1):

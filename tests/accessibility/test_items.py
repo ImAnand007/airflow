@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 
-from tests.support.itempages import button, controls, group, node, page, text
+from tests.support.itempages import WINDOW, button, controls, group, node, page, text
 
 
 def message(author: str, says: str, identifier: str) -> dict:
@@ -114,3 +114,42 @@ def test_a_control_alone_in_a_long_part_of_the_page_is_told_by_what_is_near_it()
 
 def test_controls_that_nothing_tells_apart_are_written_by_their_name_alone() -> None:
     assert controls(page(group(button("Edit")), group(button("Edit")))) == ['button "Edit"', 'button "Edit"']
+
+
+def flat_cards(*names: str, top: int = 100, first: list[dict] | None = None) -> dict:
+    """The cards of a shop as a browser gives them: title, price and button of each one after another, held by nothing.
+
+    The button of a card that is out of view is not among them.
+    """
+    parts = list(first or [])
+    for index, name in enumerate(names):
+        at = top + 100 * index
+        title, price = [200, at, 90, 20], [200, at + 25, 40, 20]
+        parts += [group(text(name, frame=title), frame=title), group(text(f"${index + 10}", frame=price), frame=price)]
+        parts += [button("Add to cart", frame=[200, at + 50, 90, 20])] if WINDOW[1] < at < WINDOW[1] + WINDOW[3] else []
+
+    return group(*parts, frame=[200, top, 300, 100 * len(names)])
+
+
+def test_the_button_of_each_flat_card_says_its_product_under_the_heading_of_the_page() -> None:
+    heading = [text("Kitchen shop"), text("Free delivery over $50")]
+
+    assert controls(page(flat_cards("Blue mug", "Green mug", "Tea towel", "Apron", first=heading))) == [
+        'button "Add to cart" in "Blue mug"', 'button "Add to cart" in "Green mug"',
+        'button "Add to cart" in "Tea towel"', 'button "Add to cart" in "Apron"']
+
+
+def test_cards_that_are_out_of_view_give_their_words_to_no_button() -> None:
+    names = [f"Product {letter}" for letter in "ABCDEFGHIJKL"]
+
+    assert controls(page(flat_cards(*names, top=-100))) == [
+        f'button "Add to cart" in "Product {letter}"' for letter in "CDEFGHI"]
+
+
+def test_words_that_follow_their_control_are_not_given_to_the_next_one() -> None:
+    parts = [text("Notes", frame=[200, 60, 90, 20])]
+    for index in range(4):
+        at = 100 + 100 * index
+        parts += [button("Edit", frame=[200, at, 40, 20]), text(f"Note {index}", frame=[200, at + 25, 90, 20])]
+
+    assert controls(page(group(*parts))) == ['button "Edit"'] * 4
