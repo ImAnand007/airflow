@@ -114,7 +114,7 @@ def decoy_then_cue(now: float, ran: list[str]) -> str:
     return f"{QUIET} | {DECOY}" if DECOY_AT <= now < CUE_AT else cued(now, ran)
 
 
-@pytest.mark.parametrize("again", ["wait", PREPARED])
+@pytest.mark.parametrize("again", ["wait", PREPARED, HOLD])
 def test_after_a_decoy_the_planner_goes_on_waiting_with_the_same_lines(again: str) -> None:
     page = Page(decoy_then_cue, PREPARED, again)
 

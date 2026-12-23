@@ -20,12 +20,13 @@ def lines(plan: Iterator[Action], is_quiet: Callable[[], bool]) -> Iterator[Acti
     """
     action = next(plan, None)
     while action is not None:
-        following = next(plan, None) if action.is_trap else None
+        waits_for_a_place = action.is_trap and action.start is not None
+        following = next(plan, None) if waits_for_a_place else None
         does_nothing_then = following is None or following.verb in ONLY_LOOKS
-        if action.is_trap and does_nothing_then and is_quiet():
+        if waits_for_a_place and does_nothing_then and is_quiet():
             x, y = action.start
             yield replace(action, target=None, start=None, text=WAITED_FOR.format(x=x, y=y))
             return
 
         yield action
-        action = following if action.is_trap else next(plan, None)
+        action = following if waits_for_a_place else next(plan, None)

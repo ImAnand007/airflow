@@ -23,6 +23,7 @@ def test_a_wait_for_a_place_with_nothing_to_do_under_it_is_one_for_news(reply: s
 
 @pytest.mark.parametrize("reply", [
     "wait #1 350 480\nkey space\nlook", 'wait #1 350 480\npress button "Take"', "wait 1.5\nlook",
+    'wait words "parcel" "delivered"', 'wait gone "Loading"\nlook',
     "press #2\nlook", "wait #1 350 480\nkey down\nwait #1 200 100\nkey left",
 ])
 def test_a_wait_that_holds_a_step_goes_on_waiting_for_its_place(reply: str) -> None:
