@@ -16,3 +16,21 @@ def test_a_request_that_needs_a_model_says_how_to_connect_one_where_there_are_no
     cli.CommandLine([])._show_report(report)
 
     assert ("python -m runtime --doctor" in capsys.readouterr().out) is is_led
+
+
+@pytest.mark.parametrize("report", [
+    LiveReport(lang="en", answer="12 times 4 is 48"),
+    LiveReport(lang="en", actions=[{"line": 'note "12 times 4 is 48"', "status": "done"}]),
+])
+def test_the_answer_of_a_typed_command_is_printed_where_nothing_else_tells_it(
+        report: LiveReport, capsys: pytest.CaptureFixture[str]) -> None:
+    cli.CommandLine(["--text", "how much is 12 times 4"])._show_report(report)
+
+    assert "» 12 times 4 is 48" in capsys.readouterr().out
+
+
+def test_an_answer_that_was_already_printed_while_listening_is_not_printed_again(
+        capsys: pytest.CaptureFixture[str]) -> None:
+    cli.CommandLine([])._show_report(LiveReport(lang="en", answer="12 times 4 is 48"))
+
+    assert "48" not in capsys.readouterr().out

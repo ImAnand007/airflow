@@ -280,10 +280,9 @@ class CommandLine:
               + (f" | misfires {misfires}" if misfires else "")
               + (f" | error: {error}" if report.error else ""))
 
-        from .ownplanner import reason_fields
-        if reason_fields(report.error, report.lang):
-            from .doctor import RUN_COMMAND
-            print(f"  to connect a model from this terminal: {RUN_COMMAND} --doctor")
+        from .terminal import closing_lines
+        for line in closing_lines(report, is_typed=bool(self.arguments.text)):
+            print(line)
 
     def _doctor(self) -> int:
         from . import doctor
