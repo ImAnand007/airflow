@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 from collections.abc import Iterator
 from dataclasses import replace
 from pathlib import Path
@@ -27,6 +28,7 @@ from runtime.progress.messages import NO_EFFECT
 from runtime.result import STALE
 from runtime.revision import STALE_READ
 from runtime.watchadvice import WatchNote, is_quiet
+from tests.planning.test_adaptive import Gateway
 
 LIVE, PLAIN = "if Ana declines, call Luis", "open the settings"
 GAME = "play the game until you win"
@@ -94,6 +96,28 @@ def test_only_the_precision_priority_puts_the_dearest_model_on_a_live_request(tm
 
     assert model_of(tmp_path, request(), balanced) == recommended(account, "balanced")
     assert model_of(tmp_path, request(), precise) == recommended(account, "precise")
+
+
+@pytest.mark.parametrize("account", ["key", "vercel", "gemini"])
+@pytest.mark.parametrize("text", [LIVE, f"{GAME}, and if Ana writes, answer her"])
+@pytest.mark.parametrize("profile", ["balanced", "precise"])
+def test_a_quiet_turn_takes_the_fast_model_whatever_the_priority(
+        tmp_path: Path, account: str, text: str, profile: str) -> None:
+    policy = Policy(primary=account, profile=profile)
+
+    assert model_of(tmp_path, request(text, notes=[QUIET]), policy) == tier_model(account, FAST)
+
+
+def test_with_the_precision_priority_a_quiet_turn_is_paid_at_the_dearest_price_only_to_act(tmp_path: Path) -> None:
+    gateway = Gateway(tmp_path / "usage", Policy(primary="key", profile="precise"))
+    gateway.dispatch.tier = THINKING
+    list(gateway.dispatch.plan("en", LIVE, None, [], notes=[QUIET]))
+    gateway.close()
+
+    asked = [json.loads(sent.content) for sent in gateway.requests]
+
+    assert [body["model"] for body in asked] == [tier_model("key", FAST), recommended("key", "precise")]
+    assert ["service_tier" in body for body in asked] == [False, True]
 
 
 def test_an_activity_on_what_moves_keeps_the_model_that_answers_first_unless_it_is_on_watch(tmp_path: Path) -> None:

@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from functools import lru_cache
 from pathlib import Path
 
@@ -93,6 +93,8 @@ class Routing:
         """Respect manual choices and keep picture authorization separate from model routing."""
         if self.policy.model:
             return self._clear_complex_route(request, self._pinned_route(tier))
+        if self.policy.profile == "precise" and watchadvice.is_quiet(request.notes):
+            return replace(self, policy=replace(self.policy, profile="balanced")).choose(request, recovery, tier)
 
         is_activity = self._is_activity(request)
 
@@ -162,8 +164,12 @@ class Routing:
 
     def _is_activity(self, request: Request) -> bool:
         """Whether the request names an open-ended activity the rules route as a long task
-        (runtime/routing.py: activity_like). What moves by itself does not wait for a slower and better answer."""
-        return not telling.is_told(request.notes) and activity_like(request.transcript, request.language)
+        (runtime/routing.py: activity_like). What moves by itself does not wait for a slower and better answer,
+        and a turn that only keeps watch needs none."""
+        if telling.is_told(request.notes) or watchadvice.is_quiet(request.notes):
+            return False
+
+        return activity_like(request.transcript, request.language)
 
     @staticmethod
     def _is_steered(request: Request) -> bool:
