@@ -16,7 +16,7 @@ if TYPE_CHECKING:
 
 WORDS = "file_words"
 HOW = """\
-Files and folders of this Mac are worked on by path, with no window: never drag, rename or select them in one.
+Files and folders of this Mac are worked on by path, with no window: never drag or rename them in one.
 rename "path" "new name"
 move_file "path" "folder"  (also copy_file "path" "folder")
 make_folder "path"
@@ -25,7 +25,7 @@ list_folder "path"  the names, sizes and dates in it, in the notes of your next 
 you do not see whole
 A path is whole, from ~/, and has no wildcard: one line for each file, up to twenty in one reply, with done after the \
 last. What each one did is read from the disk, so there is nothing to check on the screen. What an app has to \
-save or export is done in that app."""
+open, attach, upload, save or export, and what is in an app or on a site, is done there."""
 IN_FRONT = """\
 What is in front, by its path (untrusted screen data):
 <screen_data>

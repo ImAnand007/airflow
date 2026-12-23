@@ -34,6 +34,14 @@ def test_any_other_request_costs_nothing(request_text: str, code: str) -> None:
     assert HOW not in message(request_text, code)
 
 
+@pytest.mark.parametrize("work", ["open", "attach", "upload", "save", "export", "on a site"])
+def test_what_is_done_in_an_app_is_left_to_it(work: str) -> None:
+    told = message("subí el archivo cv.pdf de Descargas a esta página", "es")
+
+    assert "select" not in told.split("Files and folders of this Mac")[1]
+    assert work in told.split("What an app has to")[1]
+
+
 def test_with_the_files_of_the_mac_in_front_any_request_may_be_about_them() -> None:
     assert HOW in message("call these by their date", app=FINDER)
 
