@@ -10,6 +10,7 @@ from .executor import REFUSED
 from .fast import BRAIN
 from .host.events import MEDIA
 from .live_results import _action_verb, _failure_summary, _first_failed_result
+from .session_policy import public_action_line
 from .session_types import Report
 
 
@@ -78,6 +79,7 @@ class RecipeRunner:
             self.notify("action", line=line.split(" ")[0], status=res.status,
                         description=line_description(line, lang, res.label), app=res.app or None,
                         step=position, of=len(plan) or None)
+            self.log(f"  {res.status:8s} {public_action_line(res.action)}   [recipe]")
             if res.status == REFUSED:
                 rep.refused = True
                 self.refused = True

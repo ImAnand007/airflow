@@ -9,6 +9,7 @@ from action.ruled import RulesOnly
 from runtime import lang, live as live_module, me
 from runtime.live import LiveCommand
 from runtime.ownplanner import NEEDS_MODEL
+from runtime.result import DRY
 from runtime.unaided import DRY_RUN_KEY, NEEDS_A_MODEL_KEY, undone_reason
 from tests.support.live_fakes import FakeExecutor, FakeReader, FakeRouter
 from tests.support.live_fakes import screen as screen
@@ -16,10 +17,12 @@ from tests.support.longtask_fakes import BoardSession, Planner
 
 OPEN = "open notes"
 PRESS = "press the second one"
+LOUDER = "volume up"
 RULES = {
     OPEN: [(0, "open", "ready", 'open_app "Notes"', OPEN)],
     PRESS: [(0, "press", "brain", None, PRESS)],
     "hum": [(0, "none", "brain", None, "hum")],
+    LOUDER: [(0, "recipe", "ready", None, LOUDER, 0, "", 0, ("key volumeup",))],
 }
 
 
@@ -85,6 +88,17 @@ def test_a_dry_run_does_not_send_the_person_to_choose_an_account_it_would_not_as
         report = live.finish(PRESS, "en")
 
     assert report.error == lang.warning_words("en", DRY_RUN_KEY)
+
+
+def test_a_dry_run_shows_the_plan_of_a_known_task_and_asks_for_no_model() -> None:
+    shown: list[str] = []
+
+    with live_of(FakeExecutor({"key volumeup": DRY}, dry_run=True), None) as live:
+        live.log = shown.append
+        report = live.finish(LOUDER, "en")
+
+    assert report.error == ""
+    assert any("key volumeup" in line for line in shown)
 
 
 def test_a_request_that_was_answered_is_not_told_that_it_needs_a_model() -> None:

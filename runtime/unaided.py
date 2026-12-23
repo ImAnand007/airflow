@@ -3,6 +3,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from . import lang
+from .result import DRY
 
 if TYPE_CHECKING:
     from .live import LiveCommand
@@ -33,7 +34,8 @@ def undone_reason(live: LiveCommand, code: str) -> str:
     brain = getattr(live.session, "brain", None)
     if live.cloud is not None or not is_rules_only(brain) or not live.brain_reports or live.answers:
         return ""
-    if not live._nothing_done(live.brain_reports[-1]):
+    last = live.brain_reports[-1]
+    if not live._nothing_done(last) or any(action["status"] == DRY for action in last.actions):
         return ""
 
     return lang.warning_words(code, DRY_RUN_KEY if live.ex.dry_run else NEEDS_A_MODEL_KEY)
