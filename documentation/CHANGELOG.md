@@ -100,7 +100,7 @@ Acting on the screen:
 Tasks:
 
 - A fault inside Airflow no longer ends a task or the command. It costs the line it happened in, the planner is told and goes
-  on; a turn that breaks is started again once from what was done. What broke is kept in the private `failures.jsonl` log,
+  on; a request whose turn breaks goes on once from what was done, told and spent. What broke is kept in the private `failures.jsonl` log,
   as places in the code and with nothing of the screen, and `--doctor` tells the last one.
 - What steers, places or aims by itself and breaks is not used again in that task, and the planner sends the keys instead.
 - "Stop" ends a line that steers, places or aims at once, also while the app in front is slow to answer.

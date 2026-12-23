@@ -693,9 +693,11 @@ A fault costs the smallest part it can, is written down and the task goes on:
   window that cannot be followed is an ordinary one.
 - A reply whose lines cannot be read ends there (`runtime/mishaps.py`), and the planner is asked again. Three in a row with no
   line in between are a fault of the turn.
-- A turn (`runtime/goingon.py`): the request starts again once, on a fresh read, with all that was done and told in its
-  history. What it spent before counts against its cost limit, and both parts are one report. A second fault ends it with a
-  sentence for the person.
+- A turn (`runtime/goingon.py`): the request goes on once, on a fresh read, with all that was done and told in its history. A
+  line whose fault came right after it ran is told as done with nothing seen of it. Both parts are one report, closed and
+  written once: what was done, the answer that was told and what was spent stay, so the end is checked against all of it and
+  the cost and time limits go on from where they were. Only the turns are counted anew. A second fault ends it with a sentence
+  for the person, and a fault after its end changes nothing.
 - A command (`runtime/lastword.py`): it is let go of, the person is told and the next one runs.
 
 A stop is a stop in all of them, and what the planner's service fails at is not a fault of this Mac: it keeps its own message.

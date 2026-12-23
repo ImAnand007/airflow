@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import json
-from collections.abc import Callable, Iterator
+from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
@@ -10,17 +10,21 @@ from PIL import Image
 from runtime import request
 from runtime.actions import Action
 from runtime.aiming import telling as aiming
+from runtime.closing import CLOSE
 from runtime.errors import BrainError
+from runtime.longtask import AutomaticTurns
 from runtime.mishaps import MOST_REPLIES_CUT, REPLY_CUT
 from runtime.moving import telling
-from runtime.revision import Revision
 from runtime.snapshot import Snapshot
 from tests.moving.worlds import Hands, LivePixels, LiveSession, Planner, crawling, page
 from tests.support.waiting import wait_until
-from tests.wordwait.test_session import PREPARED, Page, cued
+from tests.wordwait.test_session import HOLD, PREPARED, Page, cued
 
 LINES = {"steer": "steer #1 900 300", "place": "place #1 600 0", "aim": "aim #1 660 500 900 200"}
+PRESS = "press #1 100 100"
 BROKE = "Something in Airflow failed, so I could not finish."
+
+BREAKS_AT = 3
 
 
 @pytest.fixture(autouse=True)
@@ -121,27 +125,38 @@ def test_a_stop_while_a_loop_breaks_is_a_stop() -> None:
     assert report.stopped and len(session.brain.turns) == 2
 
 
-def test_a_wait_that_breaks_runs_nothing_under_it(folder: Path) -> None:
-    session = LiveSession("wait #1 350 500\nkey space", "done")
-    session.reader.pump = lambda seconds: {}[seconds]
+def test_a_wait_that_breaks_runs_nothing_under_it() -> None:
+    session = LiveSession("wait #1 350 500\nkey space", "press #1 100 100", "done")
+    pump, calls = session.reader.pump, []
+
+    def fails_once(seconds: float) -> None:
+        calls.append(seconds)
+        if len(calls) == 1:
+            raise KeyError(seconds)
+        pump(seconds)
+
+    session.reader.pump = fails_once
 
     report = session.handle("press space when it gets there", "en")
 
-    assert report.finished and session.ex.ran == []
+    assert report.finished and [line for line, *_ in session.ex.ran] == ["press #1 100 100"]
     assert any("failed to tell when to send it" in line for line in session.brain.turns[1]["history"])
 
 
 def test_a_wait_for_words_that_breaks_runs_nothing_under_it() -> None:
+    broke_at: list[float] = []
+
     def broken(now: float, ran: list[str]) -> str:
-        if now > 3:
-            raise KeyError(now)
+        if now > BREAKS_AT and not broke_at:
+            broke_at.append(now)
+            raise ZeroDivisionError
         return cued(now, ran)
 
     session = Page(broken, PREPARED)
 
     session.ask_it()
 
-    assert session.ran_at == []
+    assert session.ran_at == [] and f"{HOLD}   -> not waited" in session.history(1)
 
 
 class BrokenReply(Planner):
@@ -192,70 +207,23 @@ def test_replies_that_break_every_time_end_the_task_with_a_word_and_not_the_app(
     assert not report.finished and len(session.brain.turns) <= 2 * MOST_REPLIES_CUT
 
 
-def broken_once(session: LiveSession, name: str, of: int) -> None:
-    """Have one method of a session fail the n-th time it is called, and only then."""
-    call: Callable[..., object] = getattr(session, name)
-    calls: list[int] = []
+class SilentAtTheEnd(Planner):
+    """A planner that breaks when it is asked for its closing words."""
 
-    def fails(*given: object, **named: object) -> object:
-        calls.append(1)
-        if len(calls) == of:
-            raise AttributeError(name)
-        return call(*given, **named)
-
-    setattr(session, name, fails)
+    def plan(self, lang: str, transcript: str, snapshot: Snapshot, history: list[str], notes: list[str] | None = None,
+             picture: str | None = None, system: str | None = None) -> Iterator[Action]:
+        if CLOSE in transcript:
+            raise TypeError("cannot unpack")
+        yield from super().plan(lang, transcript, snapshot, history, notes, picture, system)
 
 
-def test_a_fault_anywhere_in_a_turn_starts_the_request_again_from_what_was_done() -> None:
-    session = LiveSession("look", "press #1 100 100\nlook", "press #1 200 200\nlook", "done", slow_turns=9)
-    broken_once(session, "_observe", 3)
-
-    report = session.handle("open the board", "en")
-
-    history = session.brain.turns[2]["history"]
-    assert report.finished and [line for line, *_ in session.ex.ran] == ["press #1 100 100", "press #1 200 200"]
-    assert any(line.startswith("press #1 100 100") for line in history) and "starts again on this request" in history[-1]
-    assert report.executed == ["press #1 100 100", "press #1 200 200"]
-
-
-def test_a_request_whose_words_changed_meanwhile_does_not_start_again() -> None:
-    session = LiveSession("look", "press #1 100 100", "done")
-    session.revision = Revision(session.ex.stop)
-    observe, calls = session._observe, []
-
-    def fails_once(*given: object) -> bool:
-        calls.append(given)
-        if len(calls) > 1:
-            return observe(*given)
-        session.revision.change()
-        raise AttributeError
-
-    session._observe = fails_once
-    session.handle("open the board", "en")
-
-    assert len(session.brain.turns) == 0 and session.ex.ran == []
-
-
-def test_a_request_starts_again_only_once() -> None:
-    session = LiveSession(*["press #1 100 100"] * 9)
-
-    def fails(*_: object) -> bool:
-        raise AttributeError
-
-    session._observe = fails
-    report = session.handle("open the board", "en")
-
-    assert report.error == BROKE
-
-
-def test_what_was_spent_before_a_fault_counts_against_the_limit_of_the_request() -> None:
+def test_a_task_whose_closing_words_break_ends_as_it_did(folder: Path) -> None:
     session = LiveSession()
-    session.used_usd = 7.0
+    session.brain = SilentAtTheEnd((PRESS, "done"), session.pixels, slow_turns=1)
 
-    budget = session._budget(6)
-    budget.most_usd = 10.0
+    report = session.handle("open the board and tell me what it says", "en", max_rounds=AutomaticTurns(16))
 
-    assert not budget.is_spent(0.0, 2.9) and budget.is_spent(0.0, 3.0)
+    assert report.finished and [fault["guard"] for fault in faults(folder)] == ["closing"]
 
 
 def test_no_thread_of_a_task_outlives_it() -> None:

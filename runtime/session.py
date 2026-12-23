@@ -19,7 +19,7 @@ from .chain import already_held, ends_for_closed_window, repeat_key
 from .closing import Closing, close_report, is_written_ahead, nothing_came
 from .escalation import Escalation
 from .executor import DONE, REFUSED, STALE, STOPPED, Executor
-from .goingon import goes_on, record_fault
+from .goingon import ResumedSession, goes_on
 from .incremental.adapter import NativeOcrCache
 from .intelligence.catalog import FAST, THINKING
 from .judging.completion import Completion, report_allows_success
@@ -79,7 +79,7 @@ def _elapsed_ms(start: float) -> float:
     return round((time.perf_counter() - start) * 1e3, 1)
 
 
-class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
+class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession, ResumedSession):
     recognize: Recognizer = staticmethod(recognize_lines)
     debug_trace: Callable[[str], diagnostics.DebugTrace] = staticmethod(diagnostics.trace_for)
     monotonic = staticmethod(time.monotonic)
@@ -112,13 +112,12 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
                first_plan=None, sight: bool = False, first_picture=None,
                traversal: Traversal | None = None, first_observation: VisualTurn | None = None) -> Report:
         """Run with a fixed planner limit or an adaptive allowance for progress."""
-        t_start = time.perf_counter()
+        t_start, last_call = time.perf_counter() - self._spent_seconds(), self.brain.last
         cloud = bool(getattr(self.brain, "cloud", False))
         if traversal and (cloud or self.ex.dry_run or first_snap is not None or first_plan is not None):
             raise ValueError("local traversal requires a fresh local session")
-        rep = Report(lang=lang, transcript=transcript, is_cloud_plan=cloud)
-        self._settle_seconds = []
-        debug = self.debug_trace(LOG)
+        rep, debug = self._begin_report(lang, transcript, cloud), self.debug_trace(LOG)
+        self._settle_seconds = list(rep.settle_ms)
         is_dry_run = bool(getattr(self.ex, "dry_run", False))
         if cloud and refuses_unmasked(rep):
             rep.ms_total = _elapsed_ms(t_start)
@@ -209,7 +208,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
                     rep.seen = (snap, heard) if heard is not None else None
                 first_snap = None
                 self.generation += 1
-                rep.actions_at_fresh_replan = len(rep.actions) if rounds > 1 else None
+                rep.actions_at_fresh_replan = len(rep.actions) if rounds > 1 or self.goes_on_from else None
                 if ends_for_closed_window(rep):
                     break                            # what was read is the user's app, never the planner's to see
                 if not_answering(snap):
@@ -501,7 +500,9 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
                     self.generation += int(checked is not snap)     # the rest of the reply names the older numbers
                     action, snap = located(action, snap, checked), checked
                     held_result = already_held(action, snap)
-                    res = held_result or self.ex.run(action, snap, lang, **motion.terms(at_once))
+                    res = mishaps.ran(held_result or self.ex.run(action, snap, lang, **motion.terms(at_once)))
+                    touched = snap.get(action.target) if action.target is not None and snap is not None else None
+                    callrecord.record_action(rep, callrecord.Ran(action, res, touched, drafted, time.perf_counter() - t0))
                     self._keep_step(action, snap, res)
                     if pictures is not None:
                         if surface.is_web_document(snap):     # a page draws without its browser reporting a change
@@ -515,10 +516,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
                         round_wait.record_action(action, heard if cloud else None, is_browser=is_browser,
                                                  snapshot=before, is_direct=not (res.fallback or res.risk),
                                                  read_back=settling.verified_success(res))
-                    now = time.perf_counter()
                     debug.result(action.verb, res.status)
-                    touched = snap.get(action.target) if action.target is not None and snap is not None else None
-                    callrecord.record_action(rep, callrecord.Ran(action, res, touched, drafted, now - t0))
                     acted = acted or not motion.unmet
                     logged = f"  {res.status:8s} {res.action}" + (f"   ({res.detail})" if res.detail else "")
                     self.log(logged if keep_words() else f"  {res.status:8s} {redact_line(res.action)}")
@@ -590,8 +588,9 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
                     self.reader, round_wait, cloud=cloud, stopped=self.ex.stop.is_set, read_window=self._window_only))
         except Exception as error:  # noqa: BLE001 - a fault costs this part of the request, never the app
             if not self._stop_if_requested(rep):
-                self.told_before_it_broke = record_fault(rep, error, history)
-            self._account(rep)
+                self._record_fault(rep, error, mishaps, budget)
+            if self.brain.last is not last_call:
+                self._account(rep)
         finally:
             visual.close()
             motion.close()
@@ -612,8 +611,9 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
         if progress and record_outcome:
             attempt("outcome", lambda: record_outcome(progress))
         rep.settle_ms, rep.picture_ms = list(self._settle_seconds), roundpicture.timing_ms(pictures)
-        close_report(Closing(self.brain, rep, projection, shared, budget, self.ex.stop,
-                             self.revision, ticket, self._account, notes), self._write)
+        if not self._starts_again(ticket):
+            close_report(Closing(self.brain, rep, projection, shared, budget, self.ex.stop,
+                                 self.revision, ticket, self._account, notes), self._write)
         debug.end(diagnostics.outcome_status(rep))
         return rep
 
@@ -628,7 +628,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
         return vision.augment(snapshot, reader=self.reader, allowed=self.screen_available, incremental=incremental)
 
     def _budget(self, rounds: int) -> longtask.Budget:
-        return longtask.Budget(rounds, self.max_pictures, used_usd=self.used_usd)
+        return self._with_its_time(longtask.Budget(rounds, self.max_pictures))
 
     def _observe(self, progress: Progress, snapshot: axtree.Snapshot, picture: looking.Picture | None) -> bool:
         goal = progress.goal

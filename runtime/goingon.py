@@ -1,54 +1,83 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from dataclasses import dataclass, replace
 from functools import wraps
-from typing import Concatenate, Protocol
+from typing import TYPE_CHECKING, Concatenate
 
 from .closing import answer_phrase, record_failure
 from .errors import BrainError
 from .failuretrace import record
-from .revision import Revision, Ticket
 from .session_types import Report
-from .stopflag import StopFlag
 
-BROKE_OFF = ("reply   -> this Mac failed here and starts again on this request: the lines above are what was done before, so do "
-             "not do them again. Go on from what the screen shows now.")
+if TYPE_CHECKING:
+    from .executor import Executor
+    from .longtask import Budget
+    from .mishaps import Mishaps
+    from .revision import Ticket
+
+BROKE_OFF = ("reply   -> this Mac failed here and starts again on this request. The lines above were done before, and "
+             "maybe one more: do not do them again. Go on from what the screen shows now.")
 DEFAULT_BROKE = "Something in Airflow failed, so I could not finish."
 KEPT = ("forbid", "permit", "max_rounds")        # of what a request was given: the rest was of a screen that is gone
-ADDED = ("cloud_calls", "cost_usd", "ms_total", "pictures", "sent_again", "stale_kept", "stale_dropped", "judge_calls",
-         "judge_ms", "judge_fallbacks", "judge_objections", "judge_overruled")
-JOINED = ("actions", "brain_calls", "picture_ms", "settle_ms", "picture_failures")
 
 
-class Executor(Protocol):
-    dry_run: bool
-    stop: StopFlag
+@dataclass(frozen=True)
+class FirstPart:
+    report: Report
+    told: list[str]              # what the planner knew when this Mac failed
+    longest_s: float             # how long the request may take, with what its progress added
 
 
-class Host(Protocol):
-    brain: object
+class ResumedSession:
     ex: Executor
-    told_before_it_broke: list[str] | None      # what the planner knew when this Mac failed, None when it did not
-    used_usd: float                              # by the part of the request before that
-    revision: Revision | None
+    brain: object
+    broke_off: FirstPart | None = None       # of the request that runs, once this Mac failed in it
+    goes_on_from: FirstPart | None = None    # of a request that was started again
 
-    def _was_superseded(self, ticket: Ticket | None) -> bool: ...
+    def _begin_report(self, lang: str, transcript: str, is_cloud: bool) -> Report:
+        """The report of a request: a new one, or the one of its first part with all that was done, told and spent."""
+        if self.goes_on_from is None:
+            return Report(lang=lang, transcript=transcript, is_cloud_plan=is_cloud)
 
+        before = self.goes_on_from.report
 
-def record_fault(report: Report, error: Exception, history: list[str]) -> list[str] | None:
-    """Say in the report why a request ended early.
+        return replace(before, actions=list(before.actions), brain_calls=list(before.brain_calls),
+                       sent_back_answers=list(before.sent_back_answers), picture_failures=list(before.picture_failures),
+                       error="", is_unanswered=False, actions_at_fresh_replan=None, seen=None)
 
-    Returns:
-        What the planner had been told, for a fault of this Mac that another try may not meet; None for one of the planner.
-    """
-    if isinstance(error, BrainError):
-        record_failure(report, error)
-        return None
+    def _spent_seconds(self) -> float:
+        """How long the first part of the request took, which counts against its time limit."""
+        return self.goes_on_from.report.ms_total / 1000 if self.goes_on_from is not None else 0.0
 
-    record("task", error)
-    report.error, report.is_unanswered = broke_reason(report.lang), True
+    def _with_its_time(self, budget: Budget) -> Budget:
+        """The budget of a request, with the time limit that its first part had come to."""
+        if self.goes_on_from is not None:
+            budget.longest_s = self.goes_on_from.longest_s
 
-    return list(history)
+        return budget
+
+    def _record_fault(self, report: Report, error: Exception, mishaps: Mishaps, budget: Budget) -> None:
+        """Say in the report why a request ended early, and keep what it takes to go on after a fault of this Mac."""
+        if isinstance(error, BrainError):
+            record_failure(report, error)
+            return
+
+        record("task", error)
+        if report.finished or report.stopped or report.refused or report.error:
+            return
+
+        report.error, report.is_unanswered = broke_reason(report.lang), True
+        if self.goes_on_from is None:
+            self.broke_off = FirstPart(report, mishaps.told(), budget.longest_s)
+
+    def _starts_again(self, ticket: Ticket | None) -> bool:
+        """Whether the request goes on after a fault, so that its first part is neither closed nor written out."""
+        is_over = self.ex.stop.is_set() or self._was_superseded(ticket)
+        if is_over or self.ex.dry_run or not getattr(self.brain, "cloud", False):
+            self.broke_off = None
+
+        return self.broke_off is not None
 
 
 def broke_reason(lang: str) -> str:
@@ -56,37 +85,24 @@ def broke_reason(lang: str) -> str:
     return answer_phrase(lang, "broke", DEFAULT_BROKE)
 
 
-def goes_on[Session: Host, **Given](
+def goes_on[Session: ResumedSession, **Given](
     handle: Callable[Concatenate[Session, str, str, float | None, list[str] | None, Given], Report],
 ) -> Callable[..., Report]:
-    """Have a request that a fault of this Mac ended go on once, with what was done before it in the planner's history."""
+    """Have a request that a fault of this Mac ended go on once, as one request, from what was done before it."""
 
     @wraps(handle)
-    def handled(session: Session, transcript: str, lang: str, t0: float | None = None, history: list[str] | None = None,
-                *given: Given.args, **named: Given.kwargs) -> Report:
-        session.told_before_it_broke, session.used_usd = None, 0.0
-        ticket = session.revision.ticket() if session.revision is not None else None
+    def handled(session: Session, transcript: str, lang: str, t0: float | None = None,
+                history: list[str] | None = None, *given: Given.args, **named: Given.kwargs) -> Report:
+        session.broke_off = session.goes_on_from = None
         report = handle(session, transcript, lang, t0, history, *given, **named)
-        told, session.told_before_it_broke = session.told_before_it_broke, None
-        is_over = session.ex.stop.is_set() or session._was_superseded(ticket)
-        if told is None or is_over or session.ex.dry_run or not getattr(session.brain, "cloud", False):
+        if session.broke_off is None:
             return report
 
-        session.used_usd = report.cost_usd
+        session.goes_on_from, session.broke_off = session.broke_off, None
         kept = {name: named[name] for name in KEPT if name in named}
-
-        return _as_one(report, handle(session, transcript, lang, t0, [*told, BROKE_OFF], **kept))
+        try:
+            return handle(session, transcript, lang, t0, [*session.goes_on_from.told, BROKE_OFF], **kept)
+        finally:
+            session.goes_on_from = None
 
     return handled
-
-
-def _as_one(before: Report, after: Report) -> Report:
-    """The report of a request that went on: how it ended, with all that was done and spent in both parts."""
-    for name in ADDED:
-        setattr(after, name, round(getattr(before, name) + getattr(after, name), 6))
-    for name in JOINED:
-        setattr(after, name, getattr(before, name) + getattr(after, name))
-    if after.ms_to_first_action is None or before.ms_to_first_action is not None:
-        after.ms_to_first_action = before.ms_to_first_action
-
-    return after
