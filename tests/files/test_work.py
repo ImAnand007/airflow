@@ -27,7 +27,7 @@ def refusal(disk: FakeTrash, line: str) -> str:
 
 
 def undone(disk: FakeTrash, done: Done) -> None:
-    for line in done.told.partition("to undo: ")[2].split(", then "):
+    for line in done.undo:
         did(disk, line)
 
 

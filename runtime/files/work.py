@@ -18,6 +18,7 @@ class WorkRefused(Exception):
 @dataclass(frozen=True)
 class Done:
     told: str
+    undo: tuple[str, ...] = ()        # the lines that take it back
     has_changed: bool = True
 
 
@@ -57,7 +58,7 @@ def _rename(files: Files, path: str, name: str) -> Done:
     _check_is_done(files, source, target)
     note = words.KEPT_EXTENSION if new_name != name else ""
 
-    return Done(_told(target) + note + _undo(quoted_line(words.RENAME, (target.shown, source.name))))
+    return Done(_told(target) + note, (quoted_line(words.RENAME, (target.shown, source.name)),))
 
 
 def _move(files: Files, path: str, destination: str) -> Done:
@@ -70,7 +71,7 @@ def _move(files: Files, path: str, destination: str) -> Done:
     files.move(source.path, target.path)
     _check_is_done(files, source, target)
 
-    return Done(_told(target) + _undo(*_back(target.path, source)))
+    return Done(_told(target), _back(target.path, source))
 
 
 def _copy(files: Files, path: str, destination: str) -> Done:
@@ -81,7 +82,7 @@ def _copy(files: Files, path: str, destination: str) -> Done:
     if files.kind_of(target.path) is None:
         raise WorkRefused(words.NOT_DONE)
 
-    return Done(_told(target) + _undo(quoted_line(words.TRASH, (target.shown,))))
+    return Done(_told(target), (quoted_line(words.TRASH, (target.shown,)),))
 
 
 def _make_folder(files: Files, path: str) -> Done:
@@ -99,7 +100,7 @@ def _make_folder(files: Files, path: str) -> Done:
     if files.kind_of(place.path) is not Kind.FOLDER:
         raise WorkRefused(words.NOT_DONE)
 
-    return Done(words.MADE.format(now=place.shown) + _undo(quoted_line(words.TRASH, (shown(first),))))
+    return Done(words.MADE.format(now=place.shown), (quoted_line(words.TRASH, (shown(first),)),))
 
 
 def _trash(files: Files, path: str) -> Done:
@@ -108,7 +109,7 @@ def _trash(files: Files, path: str) -> Done:
     if files.kind_of(source.path) is not None:
         raise WorkRefused(words.NOT_DONE)
 
-    return Done(words.NOW.format(now=shown(now)) + _undo(*_back(now, source))) if now else Done("")
+    return Done(words.NOW.format(now=shown(now)), _back(now, source)) if now else Done(words.IN_THE_TRASH)
 
 
 _WORK: dict[str, Callable[..., Done]] = {
@@ -162,11 +163,7 @@ def _told(target: Place) -> str:
     return words.NOW.format(now=target.shown)
 
 
-def _undo(*lines: str) -> str:
-    return words.UNDO.format(lines=", then ".join(lines))
-
-
-def _back(now: str, source: Place) -> list[str]:
+def _back(now: str, source: Place) -> tuple[str, ...]:
     """The lines that take something from where it is now to where it was."""
     folder, name = os.path.split(now)
     home = shown(source.folder)
@@ -174,4 +171,4 @@ def _back(now: str, source: Place) -> list[str]:
     if name != source.name:
         lines.append(quoted_line(words.RENAME, (os.path.join(home, name), source.name)))
 
-    return lines
+    return tuple(lines)

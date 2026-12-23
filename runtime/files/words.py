@@ -9,6 +9,8 @@ CHANGING_VERBS = VERBS - {LIST}
 
 NOW = "it is {now} now"
 UNDO = "; to undo: {lines}"
+UNDONE = "the last work on files was undone"
+IN_THE_TRASH = "it is in the trash now"
 MADE = "the folder {now} is there now"
 ALREADY_A_FOLDER = "the folder {now} was already there"
 KEPT_EXTENSION = "; its extension was kept"
