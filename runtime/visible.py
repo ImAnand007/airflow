@@ -21,13 +21,18 @@ NAVIGATION_REGIONS = frozenset({"navigation", "sidebar", "complementary"})
 ENTRY_KINDS = frozenset({"row", "cell", "link", "button", "tab"})
 SHORTCUT = re.compile(r"\s*\(\w\)$")
 MINIMUM_TOPIC_LENGTH = 4
+LONGEST_BARE_SUBJECT = 2        # "it", "this video": more words describe one of several
 
 
 @dataclass(frozen=True)
 class Rules:
     media: re.Pattern[str] | None
     playback: PhraseIndex
+    playback_of_it: PhraseIndex
     objects: frozenset[str]
+    shown: frozenset[str]
+    from_start: PhraseIndex
+    again: PhraseIndex
     connectors: frozenset[str]
     labels: frozenset[str]
     navigate: tuple[tuple[str, ...], ...]
@@ -49,7 +54,10 @@ def _parse(data: dict) -> Rules:
     navigation = tuple(tuple(term.split()) for term in _terms(data, "navigate"))
 
     return Rules(re.compile(data["media"]) if data.get("media") else None,
-                 _phrases(_terms(data, "playback")), _terms(data, "objects"), _terms(data, "connectors"),
+                 _phrases(_terms(data, "playback")), _phrases(_terms(data, "playback_of_it")),
+                 _terms(data, "objects"), _terms(data, "shown"), _phrases(_terms(data, "from_start")),
+                 _phrases(_terms(data, "again")),
+                 _terms(data, "connectors"),
                  _terms(data, "labels"), navigation,
                  _terms(data, "collections"), _terms(data, "references"),
                  {target: text for target, text in errors.items() if isinstance(text, str)})
@@ -61,10 +69,12 @@ def _rules() -> dict[str, Rules]:
         return {code: _parse(data) for code, data in yaml.safe_load(stream).items()}
 
 
-@lru_cache(maxsize=1)
-def media() -> Request:
+@lru_cache(maxsize=4)
+def media(is_from_start: bool = False, *, is_described: bool = False) -> Request:
     """Limit playback to the current window."""
-    return Request(Target.MEDIA, frozenset.union(*(pack.labels for pack in _rules().values())))
+    labels = frozenset.union(*(pack.labels for pack in _rules().values()))
+
+    return Request(Target.MEDIA, labels, is_from_start, is_described)
 
 
 def relative(pack: _Pack, subject: list[str]) -> bool:
@@ -102,6 +112,28 @@ def _navigation(tokens: list[str], rules: Rules, pack: _Pack) -> Request | None:
     return None
 
 
+def _shown_playback(tokens: list[str], rules: Rules, pack: _Pack) -> Request | None:
+    """Playback of what is in front, when the words give it no title: "the presentation", "it from the start"."""
+    said = tokens[pack.fillers.width_at(tokens, 0):len(tokens) - ends(tokens, pack.fillers)]
+    from_start, again = ends(said, rules.from_start), ends(said, rules.again)
+    subject = said[:len(said) - (from_start or again)]
+    width = rules.playback_of_it.width_at(subject, 0)
+    if width:
+        return media(from_start > 0) if len(subject) == width else None
+
+    width = rules.playback.width_at(subject, 0)
+    article, thing = subject[width:-1], " ".join(subject[width:][-1:])
+    if not width or len(article) > 1 or pack.indefinite_articles.intersection(article):
+        return None
+    if thing in rules.objects | rules.shown and pack.definite_articles.issuperset(article):
+        is_told = bool(from_start or again or (article and thing in rules.shown))
+        return media(bool(from_start or again)) if is_told else None
+
+    is_it = not thing or thing in pack.references | rules.references
+
+    return media(True) if from_start and is_it else None
+
+
 def request(tokens: list[str], code: str, pack: _Pack) -> Request | None:
     """Determine the scope of an action without selecting a destination."""
     text = words(" ".join(tokens))
@@ -119,7 +151,9 @@ def request(tokens: list[str], code: str, pack: _Pack) -> Request | None:
         if width and len(content) == width + 1 and content[-1] in rules.objects:
             return media()
         if width and len(content) > width and content[-1] in rules.objects and relative(pack, list(content[width:])):
-            return media()
+            return media(is_described=len(content) > width + LONGEST_BARE_SUBJECT)
+        if playback := _shown_playback(tokens, rules, pack):
+            return playback
         if navigation := _navigation(tokens, rules, pack):
             return navigation
     return None

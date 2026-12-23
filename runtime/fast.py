@@ -1013,15 +1013,14 @@ class Router:
                 after_tokens, after_quoted = playback.site_tokens(after)
                 named_url, words = playback.split_named_site(context, after_tokens, after_quoted)
                 if not (named_url or leading_site) and visible.relative(p, tok[vlen:]):
-                    steps.append(Step(i, "control", BRAIN if closed else WAIT, None, said, control=visible.media()))
+                    steps.append(Step(i, "control", BRAIN if closed else WAIT, None, said, control=visible.media(
+                        is_described=len(tok) > vlen + visible.LONGEST_BARE_SUBJECT)))
                     continue
                 q = playback.play_query(p, words)
                 rest = [t for t in tok[vlen:] if t not in p.articles]
                 there = None
-                if q and named_url:
-                    there = site_search_url(named_url, q, code)
-                elif q and leading_site:
-                    there = site_search_url(leading_site, q, code)
+                if q and (named_url or leading_site):
+                    there = site_search_url(named_url or leading_site, q, code)
                 elif q and site:
                     there = site_search_url(site, q, code) or site_search_url(config().get("play_site"), q, code)
                 elif q and not (opened and not site):
