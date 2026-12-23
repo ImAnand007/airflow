@@ -378,8 +378,9 @@ For a verified change in the same window, the next compatible action can skip th
 It still needs a fresh target check. The fallback waits for a change and confirms it after a quiet
 interval, checking for stop between reads. Navigation, switches and dialogs require conservative
 checks. The planner still verifies completion. After the last action of a reply, the read that saw the
-same window come to rest is the one the next turn is planned on, and for a plain key or a click on a
-drawn surface the wait counts from the end of the action, not of the reply (`runtime/replanwait.py`).
+same window come to rest is the one the next turn is planned on, and after nothing but plain
+keys and clicks on a drawn surface the wait counts from the end of the last one, not of the reply
+(`runtime/replanwait.py`). Enter and space are not plain keys here: they press a control.
 
 `runtime/focus/` lets compatible actions in one local batch borrow the front for a pinned
 process and exact window. A borrow ends at batch exit, after 250 ms idle or after two seconds

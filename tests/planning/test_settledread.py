@@ -4,7 +4,7 @@ from dataclasses import replace
 
 import pytest
 
-from runtime import settling
+from runtime import axtree, reuse, settling
 from runtime.actions import Action, parse_line
 from runtime.binding import Binding
 from runtime.desktopstate.guard import record_revision
@@ -44,10 +44,11 @@ class Page:
 
         return screen("sent", page=self.page) if has_come else screen()
 
-    def wait_after(self, action: Action, *, is_direct: bool = True) -> tuple[ReplanWait, float]:
-        """What the loop waits once a reply that went on for a moment after this action ends."""
+    def wait_after(self, *actions: Action, is_direct: bool = True) -> tuple[ReplanWait, float]:
+        """What the loop waits once a reply that went on for a moment after these actions ends."""
         state, wait = RoundState(clock=self.now), ReplanWait(SETTLE_S, {}, clock=self.now)
-        state.record_action(action, None, is_browser=True, snapshot=screen(), is_direct=is_direct)
+        for action in actions:
+            state.record_action(action, None, is_browser=True, snapshot=screen(), is_direct=is_direct)
         self.reader.advance(REST_OF_THE_REPLY_S)
 
         return wait, wait.finish_round(self.reader, state, cloud=True, stopped=lambda: False, read_window=self.read)
@@ -60,6 +61,12 @@ def test_the_rest_of_the_reply_counts_as_waiting_for_what_shows_at_once_or_never
     assert spent == pytest.approx(SETTLE_S - REST_OF_THE_REPLY_S)
 
 
+def test_several_plain_keys_count_the_rest_of_the_reply_from_the_last_one() -> None:
+    _, spent = Page(shows_after=None).wait_after(Action("key", text="down"), Action("key", text="left"))
+
+    assert spent == pytest.approx(SETTLE_S - REST_OF_THE_REPLY_S)
+
+
 def test_a_click_that_left_nothing_to_read_waits_only_what_is_left() -> None:
     page = Page(shows_after=None)
     _, spent = page.wait_after(POINT, is_direct=False)
@@ -67,13 +74,16 @@ def test_a_click_that_left_nothing_to_read_waits_only_what_is_left() -> None:
     assert spent == pytest.approx(SETTLE_S - REST_OF_THE_REPLY_S) and page.reads == 0
 
 
-@pytest.mark.parametrize("action", [NAMED, Action("key", text="enter"), Action("key", text="cmd+r")])
-def test_a_page_that_may_come_later_keeps_its_whole_wait(action: Action) -> None:
+@pytest.mark.parametrize("actions", [
+    (NAMED,), (Action("key", text="enter"),), (Action("key", text="cmd+r"),), (Action("key", text="space"),),
+    (Action("key", text="enter"), Action("key", text="down")), (NAMED, Action("key", text="escape")),
+    (Action("key", text="down"), NAMED, Action("key", text="down"), POINT)])
+def test_a_page_that_may_come_later_keeps_its_whole_wait(actions: tuple[Action, ...]) -> None:
     late = REST_OF_THE_REPLY_S + SETTLE_S - WALK_S
-    wait, spent = Page(shows_after=late).wait_after(action)
+    wait, spent = Page(shows_after=late).wait_after(*actions)
 
     assert spent >= SETTLE_S - WALK_S and wait.settle_s == SETTLE_S
-    assert Page(shows_after=None).wait_after(action)[1] >= SETTLE_S
+    assert Page(shows_after=None).wait_after(*actions)[1] >= SETTLE_S
 
 
 def test_a_change_that_shows_is_still_seen_to_stop() -> None:
@@ -148,6 +158,27 @@ def test_a_read_cut_short_or_under_a_menu_is_taken_again(changes: dict) -> None:
     front = Front(None)
 
     assert front.after(replace(screen("sent"), **changes)) is front.new and front.after(None) is front.new
+
+
+def test_a_read_is_taken_again_where_the_next_one_must_follow_a_menu_or_the_whole_page() -> None:
+    front, still = Front(None), screen("sent")
+
+    with axtree.whole_page():
+        assert front.after(still) is front.new
+
+    axtree.note_context_menu("owner")
+    try:
+        assert front.after(still) is front.new
+    finally:
+        axtree.forget_context_menu()
+    assert front.after(still) is still
+
+
+def test_no_read_is_kept_while_reads_are_not_reused(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(reuse, "is_enabled", lambda: False)
+    front = Front(None)
+
+    assert front.after(screen("sent")) is front.new
 
 
 @pytest.mark.parametrize("notice", ["during the read", "after the read"])

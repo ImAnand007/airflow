@@ -30,6 +30,7 @@ NAVIGATION_VERBS = frozenset((
 APP_SWITCH_KEYS = frozenset(normalized_keys(key) for key in (
     "cmd+tab", "cmd+shift+tab", "cmd+`", "cmd+space", "cmd+h", "cmd+q", "cmd+m",
 ))
+PRESSING_KEYS = frozenset({"enter", "space"})
 
 
 class Watch(Protocol):
@@ -52,11 +53,11 @@ class Reader(Protocol):
 def shows_at_once_or_never(action: Action, snapshot: Snapshot | None) -> bool:
     """Whether what a line does is drawn right away, and often only drawn: a plain key, or a point of a surface.
 
-    A named control or Enter may ask for a page that comes later, so the screen keeps its whole wait after those.
+    A named control, or Enter or space on what has the keyboard, may ask for a page that comes later: not those.
     """
     if action.verb == "key":
         key = normalized_keys(action.text or "")
-        return "+" not in key and key != "enter"
+        return "+" not in key and key not in PRESSING_KEYS
 
     element = snapshot.get(action.target) if snapshot is not None and action.target is not None else None
     return action.start is not None and element is not None and element.kind == SURFACE_KIND and not element.seen
@@ -89,7 +90,7 @@ class RoundState:
     saw_effect: bool = False
     still: Snapshot | None = None     # the look that found the screen as the wait after the effect began
     clock: Callable[[], float] | None = None
-    acted_at: float | None = None     # when the last action ended, if all it does is drawn by then or never
+    acted_at: float | None = None     # when the last action ended, if all of the round is drawn by then or never
 
     def record_action(self, action: Action, watch: tuple[Watch, int] | None,
                       *, is_browser: bool, snapshot: Snapshot | None = None,
@@ -106,8 +107,9 @@ class RoundState:
         if first_action and watch is None and not is_browser and direct and not verified:
             self.selection = selection(action, direct)
 
+        is_over = shows_at_once_or_never(action, snapshot) and (first_action or self.acted_at is not None)
+        self.acted_at = self.clock() if self.clock and is_over else None
         self.host_action_ran = True
-        self.acted_at = self.clock() if self.clock and shows_at_once_or_never(action, snapshot) else None
         self.quiet_watch = watch
         self.read_back = verified if first_action else self.read_back and verified
         self.signature_before = signature(direct) if direct is not None else None
@@ -119,7 +121,6 @@ class RoundState:
         self.saw_effect = self.before is not None and settling.shows_effect(self.before, now)
 
         return now if self.saw_effect and not awaits_others else None
-
 
     def rest(self, is_still: bool, last_read: Snapshot | None) -> None:
         """Keep the last look of a wait that found the screen as it was when the wait began."""
