@@ -15,6 +15,19 @@ All notable changes to Airflow are documented in this file. The format is based 
 - A picture of the window that macOS holds back, because another program takes pictures the same way at the same time,
   no longer stops a task for 30 seconds: after 2 seconds the task goes on with what the window says in text.
 
+### Public documents (2026-12-23)
+
+- The README says what Airflow can do now, how to start it, its numbers with their method, and its limits.
+- [Benchmarks](BENCHMARKS.md#fifteen-live-tasks) has every pass over 15 live tasks of a public benchmark, task by task, with
+  time and cost, and the runs that went worse.
+- [Accounts and usage](INTELLIGENCE.md#which-model-runs-and-what-it-costs) starts with which model runs when and what it
+  costs.
+- GitHub shows how to contribute, the conduct rules and how to report a vulnerability in private.
+- The site shows the new numbers, and a shared link to it has a picture. It says that the small local model is not
+  published yet.
+- The README and the site say that the web pages of those passes ran on the strongest model, which is not the default, and
+  what the balanced one solved.
+
 ### Launch fixes (2026-12-22)
 
 Starting on a new Mac:
@@ -866,7 +879,7 @@ No full live run yet for these changes:
 ### Initial documentation and tooling
 
 - Initial governance: [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md),
-  [PRIVACY.md](PRIVACY.md), [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md), issue and pull request
+  [PRIVACY.md](PRIVACY.md), [CODE_OF_CONDUCT.md](../.github/CODE_OF_CONDUCT.md), issue and pull request
   templates, `CODEOWNERS`, this changelog and cross-platform CI.
 - [documentation/ARCHITECTURE.md](ARCHITECTURE.md) with the repository map and target contracts;
   [documentation/README.md](README.md) as the documentation index; [ROADMAP.md](ROADMAP.md).

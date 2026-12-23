@@ -15,6 +15,8 @@ API calls and rented GPUs.
 | 2026-12-16 | Runpod: one H100 80 GB pod at US$4.39 per hour, about 1 h 50 min for the 1.7B selector, the 0.6B selector, and the 0.6B on every screen. Balance fell from US$9.16 to US$2.04. | 7.12 | 12.44 |
 | 2026-12-17 | OpenRouter, night of 16 to 17 December: planner calls made by the runtime in the task benchmark, live runs and manual tests, 1,328 calls, US$1.85 (local `logs/usage.jsonl`); four DeepSeek workers on the code (plan memory, the coding-agent planner, the tree diff, the READMEs), US$0.21 (`swarm-opencode` ledger). No GPU rented. | 2.06 | 14.50 |
 
+The table ends on 17 December 2026. Later spending is not listed here.
+
 ## Notes
 
 Cloud calls made by the runtime and `training.generate` record their costs in the local, untracked

@@ -131,6 +131,13 @@ is included when looking is on (see "Looking at the screen"; on by default), `cl
 `content`, and the selected planner is a vision-capable API or gateway planner. The subscription
 CLI planners (`claude` and `chatgpt`) are text-only. A planner on a server of this Mac can be given the picture
 too when its model reads one, and that picture does not leave the Mac.
+
+Within one request the planner can write notes for its own later turns, 12 at most and up to 300
+characters each. A note can quote what a window showed. It goes back to the planner on every later
+turn of that request and ends with it. With **Model** on **Automatic**, the turns of one request can
+go to different models of the account you chose. The captures that steer, place and aim are read on
+the Mac and are not sent.
+
 The `cloud_sees` setting in `data/fast.yaml` controls how much of the window is described, and this
 section says what each value sends. In `cloud_sees: controls`, no picture is sent even if looking is
 enabled. With cloud planning enabled, looking on and `cloud_sees: content`, a supported

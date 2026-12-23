@@ -126,7 +126,7 @@
 <path d="M978 498 L978 595" stroke="#171719" stroke-width="2.6" fill="none" />
 <path d="M983.5 587 L978 601 L972.5 587" fill="#171719" />
 <text x="1191" y="286" fill="#171719" text-anchor="start" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" font-size="27" font-weight="600" letter-spacing="-0.5">On your Mac</text>
-<text x="1191" y="322" fill="#515359" text-anchor="start" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" font-size="24" font-weight="400">A local model picks the button</text>
+<text x="1191" y="322" fill="#515359" text-anchor="start" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" font-size="24" font-weight="400">Airflow picks the button</text>
 <text x="1191" y="353" fill="#515359" text-anchor="start" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" font-size="24" font-weight="400">that best fits your request.</text>
 <path d="M1167 330 L1148 330 L1093 360" stroke="#9ca1aa" stroke-width="1.6" fill="none" />
 <rect x="1089" y="356" width="8" height="8" fill="#171719"/>

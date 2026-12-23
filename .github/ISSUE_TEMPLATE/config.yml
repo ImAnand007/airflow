@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Report a vulnerability
+    url: https://github.com/galfrevn/airflow/security/policy
+    about: Please report security problems in private, not in an issue.
+  - name: Set up Airflow
+    url: https://github.com/galfrevn/airflow/blob/main/documentation/SETUP.md
+    about: Permissions, providers and how to run it from a checkout.

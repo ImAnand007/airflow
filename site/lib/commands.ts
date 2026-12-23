@@ -28,7 +28,7 @@ const PARTS: [RegExp, Part][] = [
   [/download|descarga|button|boton/, "download"], [/paragraph|parrafo|\btext\b|\btexto\b/, "lead"],
 ];
 const TABS: [RegExp, "bench" | "works", number][] = [
-  [/\b(speed|velocidad)\b/, "bench", 0], [/\b(cost|costo|price|precio)\b/, "bench", 1], [/\b(size|tamano|peso)\b/, "bench", 2],
+  [/\b(speed|velocidad)\b/, "bench", 1], [/\b(cost|costo|price|precio)\b/, "bench", 0], [/\b(size|tamano|peso)\b/, "bench", 2],
   [/what leaves|que sale|privacy|privacidad/, "works", 1], [/direct actions|acciones directas|safety|seguridad/, "works", 2],
   [/pipeline|cascade|cascada/, "works", 0],
   [/when it looks|cuando mira|\bsight\b|\bvision\b/, "works", 3],

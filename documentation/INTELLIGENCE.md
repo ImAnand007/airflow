@@ -1,5 +1,42 @@
 # Accounts, budgets and usage
 
+## Which model runs, and what it costs
+
+Most everyday commands run by rules on your Mac: no model, no account, no cost. The rest goes to the
+account you connect. With **Model** on **Automatic** and **Priority** on **Balanced**, Airflow picks
+the fast or the balanced recommendation of that account for each turn. On OpenRouter the three are:
+
+| Recommendation | Model | When it runs | Right | First line | US$ a turn |
+| --- | --- | --- | ---: | ---: | ---: |
+| Fast | DeepSeek V4.1 Flash | Commands and tasks. It also keeps watch while a task waits for something, and chooses among the places and shots your Mac worked out. | 79% | 0.7 s | 0.002 |
+| Balanced | GPT-6.2 Sol | A request that has to act in time, except while it waits and nothing new shows, open-ended activities, and a task that got stuck | 95% | 1.2 s | 0.009 |
+| Precise | GPT-6.3 Astra | Commands, tasks and requests that have to act in time, once you set **Priority** to **Precision** | 98% | 1.9 s | 0.025 |
+
+A request that has to act in time (“if”, “when”, “until”, “before 5:00”) goes to the balanced model,
+GPT-6.2 Sol, because there may be no second try. Only while it waits and nothing new shows does the
+fast one keep watch. The words are matched broadly, so an ordinary request with “before” in it can take
+this route too.
+[Route by kind and account](#route-by-kind-and-account) has the exact rules. Such turns can ask
+OpenRouter for the faster tier, at about twice the price.
+
+The numbers come from [66 recorded turns](LATENCY.md#quick-models-over-recorded-turns): the first line
+is a median, **Right** is the share of turns with a right answer, and the price is the normal one. A
+task is many turns, so what you pay depends mostly on the model and on how long the task goes on:
+
+- Ten live web tasks on the precise model cost [about US$16](BENCHMARKS.md#fifteen-live-tasks), from
+  US$0.05 to US$5.57 each. The same ten on the balanced model cost US$3.68, and fewer were solved: 3
+  of 10 against 4 to 7.
+- A short game won on the fast model cost about US$0.01.
+
+To spend less:
+
+- Set **Priority** to **Speed**, or choose one **Model** in **Settings > Account and model**. The
+  menu also has open models, such as Gemma 4 and Qwen4 35B, at less than US$0.001 a turn. They were
+  right less often: 70% and 61%.
+- Use a server on your own Mac, with no charge per turn. We have no live results with one yet.
+- Keep the limits. One request stops at US$10 unless you change it in **Settings > Behavior**, and
+  you can set a [monthly budget](#set-a-monthly-api-budget).
+
 ## Connect a planner
 
 Open **Settings > Providers**. Click a connected subscription or a provider with a saved key to
