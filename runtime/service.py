@@ -344,7 +344,7 @@ class Service:
                 raise
             if not self.dry_run:
                 self.capture = captureprobe.start_watch(self.reader, self.default_lang, self._warn)
-                warmup.start(warmup.steps_for(self.live.router))
+                warmup.start(warmup.steps_for(self.live.router, self.lang))
 
     def _connect_planner(self, automatic: bool) -> Connection | None:
         from .intelligence.connection import configure

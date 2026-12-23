@@ -19,12 +19,16 @@ class CommandRules(Protocol):
     def commands(self, code: str) -> object: ...
 
 
-def steps_for(router: CommandRules) -> list[Step]:
-    """What the first command would load on its way: the rules of each language, the installed apps and the reader of
-    the words at a point. Nothing here acts, listens, looks at the screen or remembers anything."""
-    languages = [lambda code=code: _ask_every_rule(router, code) for code in lang.available()]
+def steps_for(router: CommandRules, language: str) -> list[Step]:
+    """What the first command would load on its way: the installed apps, the rules of the chosen language, or of the
+    default ones when it is detected, and the reader of the words at a point. A command that comes meanwhile competes
+    with these steps, so what it needs first goes first and other languages load when they are spoken.
 
-    return [*languages, apps.index, pointwords.warm]
+    Nothing here acts, listens, looks at the screen or remembers anything."""
+    codes = lang.fallbacks() if language == "auto" else (language,)
+    languages = [lambda code=code: _ask_every_rule(router, code) for code in codes]
+
+    return [apps.index, *languages, pointwords.warm]
 
 
 def start(steps: Iterable[Step]) -> threading.Thread:
