@@ -22,33 +22,40 @@ class Done:
     has_changed: bool = True
 
 
-def work(files: Files, verb: str, texts: tuple[str, ...]) -> Done:
+def work(files: Files, verb: str, texts: tuple[str, ...], *, is_exact: bool = False) -> Done:
     """Do what one line asks with a file or a folder, and read on the disk that it was done.
 
     Args:
         files: The disk.
         verb: One that changes something.
         texts: What the line quotes.
+        is_exact: Whether a new name is the one it had before, taken as it is although it ends in no known extension.
 
     Raises:
         WorkRefused: It cannot be done, or was not seen to be done.
     """
     try:
-        return _WORK[verb](files, *texts)
+        return _rename(files, *texts, is_exact) if verb == words.RENAME else _WORK[verb](files, *texts)
     except PathRefused as refused:
         raise WorkRefused(str(refused)) from refused
-    except PermissionError as refused:
-        raise WorkRefused(words.TRASH_IS_CLOSED if is_in_a_trash(texts[0]) else words.NOT_ALLOWED) from refused
     except OSError as refused:
-        raise WorkRefused(words.FAILED.format(why=refused.strerror or refused)) from refused
+        raise WorkRefused(_reason(refused, texts[0])) from refused
 
 
-def _rename(files: Files, path: str, name: str) -> Done:
+def _reason(refused: OSError, path: str) -> str:
+    if isinstance(refused, PermissionError):
+        return words.TRASH_IS_CLOSED if is_in_a_trash(path) else words.NOT_ALLOWED
+
+    return words.FAILED.format(why=refused.strerror or refused)
+
+
+def _rename(files: Files, path: str, name: str, is_exact: bool) -> Done:
     source = _source(files, path)
     if not is_a_name(name):
         raise WorkRefused(words.NOT_A_NAME)
 
-    new_name = name if files.kind_of(source.path) is Kind.FOLDER else with_extension(name, source.name)
+    is_whole = is_exact or files.kind_of(source.path) is Kind.FOLDER
+    new_name = name if is_whole else with_extension(name, source.name)
     if new_name == source.name:
         return Done(words.SAME_NAME, has_changed=False)
 
@@ -64,10 +71,10 @@ def _rename(files: Files, path: str, name: str) -> Done:
 def _move(files: Files, path: str, destination: str) -> Done:
     source = _source(files, path)
     target = _target(files, source, destination)
-    if target == source:
+    if target.name == source.name and _is_itself(files, source, target):
         return Done(words.ALREADY_THERE, has_changed=False)
 
-    _check_is_free(files, target)
+    _check_is_free(files, target, source)
     files.move(source.path, target.path)
     _check_is_done(files, source, target)
 
@@ -77,8 +84,19 @@ def _move(files: Files, path: str, destination: str) -> Done:
 def _copy(files: Files, path: str, destination: str) -> Done:
     source = _source(files, path)
     target = _target(files, source, destination)
+    if _is_itself(files, source, target):
+        told = words.FOLDER_ITSELF if files.kind_of(source.path) is Kind.FOLDER else words.ITSELF
+        raise WorkRefused(told.format(path=source.shown))
+
     _check_is_free(files, target)
-    files.copy(source.path, target.path)
+    try:
+        files.copy(source.path, target.path)
+    except OSError as refused:
+        if files.kind_of(target.path) is None:
+            raise
+
+        raise WorkRefused(_reason(refused, path) + words.CUT_SHORT.format(path=target.shown)) from refused
+
     if files.kind_of(target.path) is None:
         raise WorkRefused(words.NOT_DONE)
 
@@ -113,7 +131,7 @@ def _trash(files: Files, path: str) -> Done:
 
 
 _WORK: dict[str, Callable[..., Done]] = {
-    words.RENAME: _rename, words.MOVE: _move, words.COPY: _copy, words.MAKE_FOLDER: _make_folder, words.TRASH: _trash}
+    words.MOVE: _move, words.COPY: _copy, words.MAKE_FOLDER: _make_folder, words.TRASH: _trash}
 
 
 def _source(files: Files, path: str) -> Place:
@@ -147,7 +165,7 @@ def _target(files: Files, source: Place, destination: str) -> Place:
     kind = files.kind_of(folder)
     is_folder = files.kind_of(source.path) is Kind.FOLDER
     if kind is Kind.FOLDER:
-        if is_folder and (folder + os.sep).casefold().startswith((source.path + os.sep).casefold()):
+        if is_folder and _is_within(files, folder, source.path):
             raise WorkRefused(words.INTO_ITSELF)
 
         return Place(folder, source.name)
@@ -159,12 +177,27 @@ def _target(files: Files, source: Place, destination: str) -> Place:
     raise WorkRefused((words.NO_FOLDER if kind is None else words.NOT_A_FOLDER).format(path=target.shown))
 
 
+def _is_within(files: Files, folder: str, other: str) -> bool:
+    """Whether a folder is another one or is in it, asked of the disk: one name may be written in several ways."""
+    while not files.is_same(folder, other):
+        if folder == os.path.dirname(folder):
+            return False
+        folder = os.path.dirname(folder)
+
+    return True
+
+
 def _check_is_free(files: Files, target: Place, source: Place | None = None) -> None:
     """Refuse to go over anything, except the file itself, whose name may only change its capital letters."""
-    if files.kind_of(target.path) is None or (source is not None and files.is_same(source.path, target.path)):
+    if files.kind_of(target.path) is None or (source is not None and _is_itself(files, source, target)):
         return
 
     raise WorkRefused(words.IN_THE_WAY.format(path=target.shown))
+
+
+def _is_itself(files: Files, source: Place, target: Place) -> bool:
+    """Whether what is in a place is the very file that goes there, whatever the capital letters of both paths."""
+    return files.kind_of(target.path) is not None and files.is_same(source.path, target.path)
 
 
 def _check_is_done(files: Files, source: Place, target: Place) -> None:

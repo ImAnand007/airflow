@@ -55,10 +55,14 @@ def depends_on_a_condition(request: str, language: str) -> bool:
 
 @lru_cache(maxsize=256)
 def _holds(request: str, language: str, roles: tuple[str, ...]) -> bool:
-    words = _words(request)[:-1]         # one that ends the request has nothing to depend on: it names a control ("si")
-    codes = dict.fromkeys((language, *fallbacks()))
+    words, codes = _words(request), dict.fromkeys((language, *fallbacks()))
 
-    return any(_phrases(code, role).occurs_in(words) for code in codes for role in roles)
+    return any(_is_said(_phrases(code, role), words) for code in codes for role in roles)
+
+
+def _is_said(phrases: PhraseIndex, words: list[str]) -> bool:
+    """Whether one is said. A single word that ends the request has nothing to depend on: it names a control ("si")."""
+    return phrases.occurs_in(words[:-1]) or any(phrases.width_at(words, at) > 1 for at in range(len(words)))
 
 
 def _without_courtesy(request: str, language: str) -> str:
