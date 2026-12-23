@@ -146,8 +146,8 @@ def test_unsupported_routing_values_keep_default_openrouter_semantics(routing: s
 
 
 @pytest.mark.parametrize(("route", "base_url", "tier"), [
-    ("live", None, "priority"), ("fast", None, None), ("live", "https://custom.example/v1", None)])
-def test_only_a_task_that_has_to_act_in_time_pays_for_the_fast_tier_by_itself(
+    ("live", None, "priority"), ("live_setup", None, None), ("fast", None, None), ("live", "https://custom.example/v1", None)])
+def test_only_a_task_near_the_moment_to_act_pays_for_the_fast_tier_by_itself(
         route: str, base_url: str | None, tier: str | None) -> None:
     _, request = exchange(route=route, base_url=base_url)
 

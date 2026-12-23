@@ -132,8 +132,21 @@ class SimulatedBackend:
         node = self.app.nodes().get(element, {})
         return {name: node.get(name) for name in names}
 
+    def element_at(self, pid: int, x: float, y: float) -> object:
+        """The control whose frame holds a point, or the window."""
+        nodes = self.app.nodes()
+        found = (handle for handle in nodes["window"]["AXChildren"] if _holds(nodes[handle]["AXFrame"], x, y))
+
+        return next(found, "window")
+
     def set_attr(self, element: object, name: str, value: object) -> int:
         return 0
+
+
+def _holds(frame: Sequence[float], x: float, y: float) -> bool:
+    left, top, width, height = frame
+
+    return left <= x <= left + width and top <= y <= top + height
 
 
 class SimulatedReader(MacReader):

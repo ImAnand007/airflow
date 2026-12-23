@@ -43,7 +43,7 @@ class Host:
     def _settled(self, snap: Snapshot, heard: object, read_back: bool = False) -> Snapshot:
         return self.fresh
 
-    def _once_it_answers(self, snap: Snapshot, pressed: object) -> Snapshot:
+    def _once_it_answers(self, snap: Snapshot, pressed: object, next_one: object = None) -> Snapshot:
         return snap
 
     def _read_front(self, heard: object) -> Snapshot:

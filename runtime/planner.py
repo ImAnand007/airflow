@@ -8,7 +8,8 @@ from typing import TYPE_CHECKING
 
 import httpx
 
-from . import environment, local_endpoint, localrequest, model_options, pointscale, retrying, streamend, unsettled
+from . import environment, local_endpoint, localrequest, messageparts, model_options, pointscale, retrying
+from . import streamend, unsettled
 from .actions import Action
 from .axtree import Snapshot
 from .completions import CUT_REPLY, ReplyCut, StreamFailure, actions_from_stream
@@ -18,7 +19,7 @@ from .prompt import LOOK_LINE as LOOK_LINE, _read_prompt_file as _read_prompt_fi
 from .prompt import system_prompt
 from .providers import registry as provider_directory
 from .request import element_counts as element_counts, pictured_frame as pictured_frame
-from .request import screen_text as screen_text, task_screen_text as task_screen_text
+from .request import screen_text as screen_text, standing_message, task_screen_text as task_screen_text
 from .request import task_selection as task_selection, user_message as user_message
 from .usage_log import USAGE_LOG, Trace, usage_row, write_usage
 
@@ -185,16 +186,15 @@ class ChatBrain:
             messages = conversation.ask(lang, transcript, snap, history, notes, private=private, values=True,
                                         vault=vault, cloud=self.cloud, pictured=pictured, origin=self.origin)
         else:
-            request = user_message(lang, transcript, snap, history, private=private, notes=notes,
-                                   values=True, vault=vault, cloud=self.cloud, pictured=pictured, origin=self.origin)
+            is_cached = model_options.caches_system(self.provider, model)
+            standing = standing_message(notes, vault, self.origin, private) if is_cached else ""
+            request = user_message(lang, transcript, snap, history, private=private, notes=notes, values=True, vault=vault,
+                                   cloud=self.cloud, pictured=pictured, origin=self.origin, tells_standing=not standing)
             messages = [{"role": "system", "content": system if system is not None else system_prompt()},
-                        {"role": "user", "content": request}]
+                        {"role": "user", "content": messageparts.with_standing(standing, request)}]
         call.elements_sent, call.elements_dropped = element_counts(snap, private, pictured, transcript)
         if picture:
-            said = messages[-1]["content"]
-            content = [{"type": "text", "text": said}, {"type": "image_url", "image_url": {"url": picture}}]
-            messages = messages[:-1] + [{"role": "user", "content": content}]
-
+            messages = messageparts.with_picture(messages, picture)
         lines = self._stream(call, retrying.Attempt(messages, lang), conversation)
         yield from pointscale.in_points(lines, model, snap, picture)
 

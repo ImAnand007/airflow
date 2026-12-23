@@ -95,6 +95,7 @@ fast:
     slider, dropdown, drop down, context menu, table, rich text, font size, drag, replace,
     until
   ]
+  reload_controls: [reload, refresh]
   conjunctions: ["and", "and then", "then"]
   # Polite, discourse or ordering words before the request: they carry no action of their own.
   fillers: [just, alright, "okay so", "ok so", oops, hey, please, uh, um, ok, okay, "come on", "go ahead",

@@ -8,7 +8,7 @@ from types import SimpleNamespace
 import pytest
 
 import transcription
-from runtime import axtree, captureprobe, failuretrace, host, lang, speechmodel, unaided
+from runtime import axtree, captureprobe, failuretrace, host, lang, speechmodel, unaided, warmup
 from runtime.live import LiveCommand
 from runtime.safety import StopFlag
 from runtime.service import Service
@@ -63,6 +63,7 @@ def clean_mac(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[None]
     monkeypatch.setenv("AIRFLOW_PLANS", str(tmp_path / "plans.json"))
     monkeypatch.setattr(axtree, "make_reader", TrustedReader)
     monkeypatch.setattr(captureprobe, "start_watch", lambda *_: None)
+    monkeypatch.setattr(warmup, "start", lambda steps: None)
     host.set_host(SimpleNamespace(voice=SimpleNamespace(speaker=lambda: None), screen=object()))
     yield
     host.set_host(None)

@@ -160,6 +160,14 @@ The **Speed** and **Precision** priorities pick the catalog's fast and precise r
 command; a task uses the fast one unless the priority is **Precision**, which uses the precise one for
 tasks too.
 
+A request that has to act in time ("if Ana declines, call Luis", "before 9:00") is the other exception:
+its turns take the balanced recommendation, or the precise one with **Precision**, and with **Speed** the
+fast one like every other request. So the dearest model of an account is only used by the person who asked
+for it. While such a task waits and nothing new shows, its turns stay with the fast model
+(`runtime/intelligence/sentinel.py`), which is never asked to think. What it would do instead of waiting is
+worked out by the model of the task. When it gives no line at all the task waits on, and the model of the task
+takes the next such turn.
+
 ## Route difficult OpenRouter tasks
 
 With **OpenRouter** selected, open **Settings > Account and model**, set **Model** to **Automatic**,
@@ -260,11 +268,12 @@ A pending call or unknown charge pauses further API calls while a limit is set. 
 reached the service, or that it refused, counts as no charge and pauses nothing. A reply that was
 stopped, or lost, before its usage came counts as the most that request could have cost, so the
 limit holds and the planner keeps working: every byte sent counts as a token, a picture as 2,240
-tokens (the most Gemini documents for one) and the reply as its whole token limit. Airflow can do
-this only for the models whose prices it knows: Gemini, directly or through Vercel AI Gateway or
-OpenRouter, the other models of those two gateways it lists (`runtime/intelligence/pricing.py`), and
-Claude and GPT-6 on the API of their own maker (`runtime/intelligence/makerrates.py`). With any other
-model the charge stays unknown and pauses the calls. The counter resets at the start of the next local calendar month. Clearing or pausing
+tokens (the most Gemini documents for one) and the reply as its whole token limit. A request on the
+fast tier counts twice. Airflow can do this only for the models whose prices it knows: Gemini, directly
+or through Vercel AI Gateway or OpenRouter, the models of those two gateways it lists
+(`runtime/intelligence/pricing.py`), among them the ones recommended for OpenRouter, and Claude and
+GPT-6 on the API of their own maker (`runtime/intelligence/makerrates.py`). With any other model the
+charge stays unknown and pauses the calls. The counter resets at the start of the next local calendar month. Clearing or pausing
 usage history leaves this separate monthly total intact. Nonsecret policy preferences live in
 `intelligence.json` beside the database, including `latency_routing`.
 

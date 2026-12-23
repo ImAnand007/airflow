@@ -5,7 +5,7 @@ from collections.abc import Callable
 from typing import TYPE_CHECKING
 
 from . import axtree, busycontrol, fast, savedialog
-from .desktopstate.guard import record_revision
+from .desktopstate.guard import StructuralGuard, record_revision
 from .pagenote import CONTROLS_PAGE_NOTE, page_note
 from .progress.traversal import Traversal
 from .session_policy import takes_conversation
@@ -23,6 +23,14 @@ PAGE_DATE_ORDER = " A field that shows its own order, such as mm/dd/yyyy, takes 
 def not_answering(snapshot: axtree.Snapshot) -> bool:
     """Whether the app in front did not answer a read of its window."""
     return "cannot complete" in str((snapshot.stats.get("window") or {}).get("error") or "")
+
+
+def _is_whole(snapshot: axtree.Snapshot) -> bool:
+    """Whether a quick read has all of its window, as a longer one would, with no menu open over it."""
+    window = snapshot.stats.get("window") or {}
+    is_cut = bool(snapshot.stats.get("error") or window.get("error") or window.get("truncated"))
+
+    return snapshot.binding is not None and not snapshot.context_menu and not is_cut
 
 
 class SessionFront:
@@ -64,13 +72,15 @@ class SessionFront:
         except Exception:  # noqa: BLE001  listening is a way to wait less, never a reason to fail
             return None
 
-    def _once_it_answers(self, snap: axtree.Snapshot, pressed: object) -> axtree.Snapshot:
-        """The read the next turn is planned on, waiting while a just-pressed control is shown as busy."""
+    def _once_it_answers(self, snap: axtree.Snapshot, pressed: object, next_one: object = None) -> axtree.Snapshot:
+        """The read the next turn, or the next line on the control `next_one`, goes on from: it waits while a
+        just-pressed control is shown as busy."""
         if pressed is None or getattr(self.ex, "dry_run", False):
             return snap
         wait = busycontrol.BusyWait(self._read_again, self.reader.pump, self.ex.stop.is_set, self.monotonic,
                                     float(fast.config().get("busy_wait_s", 3.0)))
-        snap, self._stayed_disabled = wait.until_enabled(snap, pressed, self._stayed_disabled)
+        last = busycontrol.Pressed(pressed, next_one)
+        snap, self._stayed_disabled = wait.until_enabled(snap, last, self._stayed_disabled)
 
         return snap
 
@@ -90,6 +100,19 @@ class SessionFront:
 
         from . import reuse
         return reuse.capture(self.reader, self.watches, menus=True)
+
+    def _read_after(self, still: axtree.Snapshot | None, heard: tuple[Watch, int] | Traversal | None) -> axtree.Snapshot:
+        """The read a turn is planned on: the one that just saw the screen come to rest, whole and still true, or a new
+        one."""
+        from . import reuse
+        needs_another = axtree.is_context_menu_noted() or axtree.is_reading_whole_page() or not reuse.is_enabled()
+        if still is None or needs_another or not _is_whole(still):
+            return self._read_front(heard)
+
+        guard = StructuralGuard()
+        guard.arm(still, self.watches)
+
+        return reuse.with_menus(self.reader, still) if guard.is_current() else self._read_front(heard)
 
     def _window_only(self) -> axtree.Snapshot:
         return self._read_recorded(

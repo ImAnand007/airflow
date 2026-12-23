@@ -12,6 +12,7 @@ from ..awaited import depends_on_a_condition
 from ..effects import Effect
 from ..progress.effectmark import CHOSEN, ENTRY_SEPARATOR
 from ..result import DONE, FAILED, STOPPED, Result
+from ..standing import StandingNote
 from ..textformat import formats_nothing, names_its_text
 from . import match
 from .again import repetition
@@ -81,7 +82,7 @@ class Course:
 
         notes = zip(LEADS, (self._catalog(), effects, commands), strict=True)
 
-        return [f"{lead}\n{note}" for lead, note in notes if note]
+        return [StandingNote(f"{lead}\n{note}") for lead, note in notes if note]
 
     def follow(self, lines: Iterator[Action], *, is_known: bool = False) -> Action | None:
         """Perform lines that find their own controls until one fails, and give back the first that is the session's to run."""

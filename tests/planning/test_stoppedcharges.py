@@ -11,7 +11,7 @@ import pytest
 from runtime.errors import BrainError, Interrupted, OverBudget
 from runtime.intelligence.budget import Allowance
 from runtime.intelligence.dispatch import Controls, VisualDispatch
-from runtime.intelligence.policy import LITE, Policy
+from runtime.intelligence.policy import LITE, Policy, recommended
 from runtime.intelligence.pricing import charge, settled
 from runtime.measurement import Measurement
 from runtime.metrics import Store
@@ -118,6 +118,17 @@ def test_a_stopped_reply_counts_the_most_it_could_cost_and_the_planner_keeps_wor
     assert run(dispatch) == ["wait"]
 
 
+def test_a_stopped_reply_of_the_planner_that_ships_does_not_pause_the_limit(month: Month) -> None:
+    month.replies = [month.stopped_after(LINE), whole(*ending(usage=FINAL_USAGE | {"cost": 0.0002}))]
+    dispatch = month.dispatch("openrouter")
+
+    with pytest.raises(Interrupted):
+        run(dispatch)
+    month.is_wanted = True
+
+    assert run(dispatch) == ["wait"]
+
+
 def test_stopped_replies_still_reach_the_limit(month: Month) -> None:
     dispatch = month.dispatch()
     stops = 0
@@ -133,7 +144,7 @@ def test_stopped_replies_still_reach_the_limit(month: Month) -> None:
 
 
 @pytest.mark.parametrize(("provider", "model"), [
-    ("openrouter", None), ("openrouter", f"google/{LITE}:nitro"), ("groq", "llama-3.3-70b"), ("openai", "gpt-6"),
+    ("groq", "llama-3.3-70b"), ("openai", "gpt-6"),
 ])
 def test_a_stopped_reply_of_a_model_with_no_known_price_still_pauses_the_limit(
     month: Month, provider: str, model: str | None,
@@ -228,6 +239,23 @@ def test_a_picture_counts_as_the_most_tokens_a_picture_takes_and_not_as_its_byte
     ceiling = ceiling_of({"messages": [{"role": "user", "content": content}], "max_tokens": 700})
 
     assert MOST_TOKENS_OF_A_PICTURE < ceiling.prompt_tokens < MOST_TOKENS_OF_A_PICTURE + 100
+
+
+@pytest.mark.parametrize("account", ["key", "gemini"])
+@pytest.mark.parametrize("recommendation", ["fast", "balanced", "precise"])
+def test_a_stopped_reply_of_every_model_that_is_picked_for_the_person_has_a_bound(account: str, recommendation: str) -> None:
+    provider = {"key": "openrouter"}.get(account, account)
+    call = Call(provider=provider, model=recommended(account, recommendation) or "", unsettled=[Ceiling(5000, 700)])
+
+    assert (settled(call) or 0.0) > 0.0
+
+
+def test_a_stopped_reply_on_the_fast_tier_counts_twice_as_much() -> None:
+    normal, fast = (Call(provider="openrouter", model="openai/gpt-6.3-astra", unsettled=[Ceiling(5000, 700)],
+                         effective_route=route) for route in ("default", "latency"))
+
+    assert settled(normal) == pytest.approx(5000 * 8e-6 + 700 * 40e-6)
+    assert settled(fast) == pytest.approx(2 * (5000 * 8e-6 + 700 * 40e-6))
 
 
 def test_a_request_with_no_known_reply_limit_has_no_bound() -> None:

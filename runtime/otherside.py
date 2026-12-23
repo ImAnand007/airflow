@@ -45,6 +45,7 @@ class OtherSide:
     watch: Watch | None = None
     began_at_s: float = field(default=0.0, repr=False)
     has_moved: bool = field(default=False, repr=False)
+    last_read: Snapshot | None = field(default=None, repr=False)     # the last quick look of a wait
 
     def began(self, progress: Held, picture: Picture | None, settled: Snapshot | None = None) -> None:
         """Remember the screen a wait started on, and expect the effect to arrive late."""
@@ -182,10 +183,11 @@ class OtherSide:
 
     def window_screen(self) -> Screen | None:
         """The quick read both sides of a wait compare on: no menus and no picture, once each."""
+        self.last_read = None
         if self.read_window is None:
             return None
         try:
-            snapshot = self.read_window()
+            snapshot = self.last_read = self.read_window()
         except (OSError, RuntimeError, TypeError, ValueError):
             return None
 

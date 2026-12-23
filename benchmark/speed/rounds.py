@@ -1,24 +1,24 @@
 from __future__ import annotations
 
-from collections.abc import Iterator, Sequence
+from collections.abc import Iterator
 from dataclasses import dataclass
 
 from benchmark.isolation import environment
 from benchmark.speed.clock import SimulatedClock
 from benchmark.speed.fakes import SimulatedApp, SimulatedBrain, SimulatedExecutor, SimulatedUsage
+from benchmark.speed.restless import PricedReader
 from benchmark.speed.run import SpeedSession
 from benchmark.speed.schema import AppBehavior
-from benchmark.speed.sequence import CountingReader, WindowInfo, WindowStats
 from runtime.actions import Action
 from runtime.longtask import AutomaticTurns
 from runtime.planner import Call
-from vendor.opendive.mac.walk import Limits
 
 ROUND_LIMIT = 16
 FIRST_LINE_MS = 1000.0
 LINE_GAP_MS = 10.0
 APP_DELAY_MS = 250.0
-TREE_READ_MS = 100.0
+REPLY_TAIL_MS = 250.0
+PRESSES = (("press #2",), ("press #3",), ("press #4",), ("done",))
 FORM = AppBehavior(name="Safari", bundle_id="com.apple.Safari", labels=("Name", "Country", "Region", "Send"))
 KEYPAD = AppBehavior(name="Safari", bundle_id="com.apple.Safari", labels=("A", "E", "O", "T"), disables_pressed=True)
 
@@ -29,6 +29,8 @@ class RoundScenario:
     request: str
     replies: tuple[tuple[str, ...], ...]
     app: AppBehavior
+    tail_ms: float = 0.0            # how long the reply goes on after its last line
+    is_restless: bool = False       # whether the page says that something changed while it is read
 
 
 @dataclass(frozen=True)
@@ -43,22 +45,16 @@ class RoundObservation:
 class PageBrain(SimulatedBrain):
     cloud = True
 
-    def __init__(self, replies: Sequence[Sequence[str]], clock: SimulatedClock, usage: SimulatedUsage) -> None:
-        super().__init__(replies, clock, usage, FIRST_LINE_MS, LINE_GAP_MS)
+    def __init__(self, scenario: RoundScenario, clock: SimulatedClock, usage: SimulatedUsage) -> None:
+        super().__init__(scenario.replies, clock, usage, FIRST_LINE_MS, LINE_GAP_MS)
         self.last = Call()
+        self.tail_ms = scenario.tail_ms
 
     def plan(self, lang: str, transcript: str, snap: object, history: list[str]) -> Iterator[Action]:
         """Yield the next scripted reply; it takes no picture, so nothing asks for the screen."""
         yield from super().plan(lang, transcript, snap, history)
-
-
-class PricedReader(CountingReader):
-    def window(self, pid: int, limits: Limits | None = None) -> tuple[WindowInfo, WindowStats]:
-        """Read the simulated tree and spend what a walk of a page costs."""
-        read = super().window(pid, limits)
-        self.clock.sleep(TREE_READ_MS / 1000.0)
-
-        return read
+        self.clock.sleep(self.tail_ms / 1000.0)
+        self.usage.model_ms += self.tail_ms
 
 
 def round_scenarios() -> tuple[RoundScenario, ...]:
@@ -68,6 +64,8 @@ def round_scenarios() -> tuple[RoundScenario, ...]:
                       (("press #2", "wait"), ("press #3", "wait"), ("press #4", "wait"), ("done",)), FORM),
         RoundScenario("keys-that-stay-used", "guess the word",
                       (("press #2", "press #3", "press #4"), ("press #5",), ("done",)), KEYPAD),
+        RoundScenario("press-while-the-reply-goes-on", "order the book", PRESSES, FORM, tail_ms=REPLY_TAIL_MS),
+        RoundScenario("press-on-a-page-that-never-rests", "order the book", PRESSES, FORM, is_restless=True),
     )
 
 
@@ -77,8 +75,9 @@ def measure_rounds(scenario: RoundScenario) -> RoundObservation:
     app = SimulatedApp(scenario.app, clock=clock)
     reader = PricedReader(app, clock)
     executor = SimulatedExecutor(app, clock, usage, APP_DELAY_MS)
-    brain = PageBrain(scenario.replies, clock, usage)
-    session = SpeedSession(brain, executor, reader, log=lambda *_: None, watch_factory=lambda: None)
+    brain = PageBrain(scenario, clock, usage)
+    session = SpeedSession(brain, executor, reader, log=lambda *_: None,
+                           watch_factory=reader.listens if scenario.is_restless else lambda: None)
     session.monotonic = clock.now
 
     started_at = executor.started_at = clock.now()

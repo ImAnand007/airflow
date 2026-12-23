@@ -127,10 +127,7 @@ class Service:
             self.lessons = None          # a consent that is gone also drops the store it built
             return
 
-        if self._is_secure_input():
-            return
-
-        failure = lessons.failure_of(report)
+        failure = None if self._is_secure_input() else lessons.failure_of(report)
         if failure is None:
             return
 
@@ -294,7 +291,7 @@ class Service:
                 if self._closed:
                     raise RuntimeError("the service is closed")
             try:
-                from . import addressing, announcing, axtree, captureprobe, mem
+                from . import addressing, announcing, axtree, captureprobe, mem, warmup
                 from .background import PidBridge
                 from .executor import Executor
                 from .guide import gate
@@ -351,6 +348,7 @@ class Service:
                 raise
             if not self.dry_run:
                 self.capture = captureprobe.start_watch(self.reader, self.default_lang, self._warn)
+                warmup.start(warmup.steps_for(self.live.router, self.lang))
 
     def _connect_planner(self, automatic: bool) -> Connection | None:
         from .intelligence.connection import configure
