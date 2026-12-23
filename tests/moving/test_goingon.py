@@ -239,3 +239,15 @@ def test_a_request_knows_nothing_of_what_the_one_before_wrote_down() -> None:
     session.handle("open the board", "en", max_rounds=TASK)
 
     assert "40 euros" not in "\n".join(session.brain.turns[2]["notes"])
+
+
+def test_a_task_that_waits_for_somebody_else_is_still_allowed_to_after_a_fault() -> None:
+    session = KeptSession(f"long\n{PRESS}", "done")
+    before, budgets = session._budget, []
+    session._budget = lambda rounds: budgets.append(before(rounds)) or budgets[-1]
+    fails_at(session, "_observe", 2)
+
+    session.handle("play a game against the other side", "en", max_rounds=TASK)
+
+    assert [budget.long for budget in budgets] == [True, True]
+    assert budgets[1].rounds >= budgets[0].rounds and budgets[1].limits == budgets[0].limits

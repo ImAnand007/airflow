@@ -36,7 +36,7 @@ class FirstPart:
     report: Report
     notes: Notes                 # what was read and written down for later turns
     told: list[str]              # what the planner knew when this Mac failed
-    longest_s: float             # how long the request may take, with what its progress added
+    budget: Budget               # what it was allowed, with what its progress and its waits had come to
 
 
 class ResumedSession:
@@ -69,9 +69,14 @@ class ResumedSession:
         return self.goes_on_from.report.ms_total / 1000 if self.goes_on_from is not None else 0.0
 
     def _with_its_time(self, budget: Budget) -> Budget:
-        """The budget of a request, with the time limit that its first part had come to."""
-        if self.goes_on_from is not None:
-            budget.longest_s = self.goes_on_from.longest_s
+        """The budget of a request, with the time and the waits that its first part had come to be allowed."""
+        if self.goes_on_from is None:
+            return budget
+
+        before = self.goes_on_from.budget
+        budget.limits, budget.longest_s = before.limits, before.longest_s
+        if before.long:
+            budget.lengthen()
 
         return budget
 
@@ -88,7 +93,7 @@ class ResumedSession:
         report.error, report.is_unanswered = broke_reason(report.lang), True
         if self.goes_on_from is None:
             notes = replace(self._notes, reads=deepcopy(self._notes.reads))      # the end of this part clears its own
-            self.broke_off = FirstPart(report, notes, mishaps.told(), budget.longest_s)
+            self.broke_off = FirstPart(report, notes, mishaps.told(), budget)
 
     def _starts_again(self, ticket: Ticket | None) -> bool:
         """Whether the request goes on after a fault, so that its first part is neither closed nor written out."""
