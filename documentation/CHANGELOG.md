@@ -145,6 +145,8 @@ Understanding a request:
 Acting on the screen:
 
 - A page inside a sheet or a scrolled list can be acted on.
+- After a click on something small or drawn that did nothing, the planner can ask to see that part of the window larger,
+  with all the detail of the screen, and click a place it finds there (`look #N x1 y1 x2 y2`).
 - Controls whose names carry invisible direction marks can be acted on.
 - An app that stops answering no longer holds a read past its time.
 - A file shown as an icon opens instead of only being selected.
@@ -153,6 +155,17 @@ Acting on the screen:
 - A control behind another app is clicked only where the app shows it at that moment, and a press
   never opens its context menu.
 - `paste` works with a picture or a file in the clipboard.
+
+Files:
+
+- Files and folders are renamed, moved, copied, made and put in the trash by their path, without
+  driving the window of the file browser: a reply does many at once. Nothing is replaced, what is
+  deleted goes to the Trash, and each result is read back from the disk. Only what is in your own
+  folder can be touched, and not what is hidden or what the system and the apps keep in Library.
+- "Undo that" right after takes back what the last request did with files, when Airflow did nothing
+  else since and you are still in the same app or looking at the files. What cannot go back is
+  said, and stays for another undo.
+- The planner can see what is in a folder, with sizes and dates, without opening it.
 
 Tasks:
 

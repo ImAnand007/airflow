@@ -37,6 +37,9 @@ DRAG = re.compile(
 POINT = re.compile(rf'^(?:(?P<verb>press|open|menu|wait)|draw\s+(?P<shape>{"|".join(DRAW_SHAPES)}))'
                     r'\s+\#(?P<target>\d+)\s+(?P<x>\d+)\s+(?P<y>\d+)(?:\s+"(?P<label>(?:[^"\\]|\\.)*)")?$')
 
+# A part of the window to see larger in the next picture: an element, what is around a point of it, or between two corners.
+CLOSER = re.compile(r"^look\s+#(?P<target>\d+)(?:[\s,]+(?P<x1>\d+)[\s,]+(?P<y1>\d+)(?:[\s,]+(?P<x2>\d+)[\s,]+(?P<y2>\d+))?)?$")
+
 # The places of an element that what moves by itself in it is taken to, in their order: `steer #3 350 729 512 400`.
 # And where what comes down in it is let go, each an x and some quarter turns: `place #3 452 1 610 0`.
 # Or the point that something turns around and the one it is aimed at: `aim #3 659 757 720 250`.
@@ -51,4 +54,6 @@ NAMED = re.compile(r"""^(?:(?P<verb>press|open|menu|focus|type|paste)|key\s+(?P<
 # The lines that stand for several steps: a skill with its values, or the last item of the task with other values. And a
 # wait for words of the screen, which holds the lines under it: `wait words "parcel" "delivered"`.
 PROGRAM = re.compile(r'^(run|again|wait\s+(?:words|gone|enabled)|wait(?=\s+"(?:[^"\\]|\\.)*"\s+"))((?:\s+"(?:[^"\\]|\\.)*")+)\s*$')
+# Work on a file or a folder by its path, with no window: `rename "~/Downloads/a.pdf" "b.pdf"`.
+FILES = re.compile(r'^(rename|move_file|copy_file|make_folder|trash|list_folder)((?:\s+"(?:[^"\\]|\\.)*")+)\s*$')
 QUOTED = re.compile(r'"((?:[^"\\]|\\.)*)"')

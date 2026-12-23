@@ -3,6 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+from ..files.words import VERBS as FILE_VERBS
 from ..judge.schema import Evidence
 from ..snapshot import quote_field
 
@@ -51,6 +52,9 @@ def _describe(action: dict) -> str:
 
 def _named(action: dict) -> str:
     described = f'{action.get("line", "")} -> {action.get("status", "")}'
+    if action.get("verb") in FILE_VERBS and action.get("detail"):
+        return f'{described}: {action["detail"]}'     # read from the disk: no screen shows it
+
     label = " ".join(str(action.get("label") or "").split())
     kind = str(action.get("kind") or "").strip()
     if not label or not kind:

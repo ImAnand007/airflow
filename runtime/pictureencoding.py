@@ -13,6 +13,7 @@ if TYPE_CHECKING:
     from PIL import Image
 
     from .host.ocrbridge import OcrGraphics
+    from .closer.piece import Piece
     from .perception.schema import View
 
 JPEG_QUALITY = 70
@@ -37,6 +38,8 @@ class Picture:
     has_trail: bool = field(default=False, repr=False, compare=False)
     is_behind_a_menu: bool = field(default=False, repr=False, compare=False)
     motion_note: str = field(default="", repr=False, compare=False)     # that what it shows moves by itself
+    closer: Piece | None = field(default=None, repr=False, compare=False)     # the part asked for, larger
+    closer_note: str = field(default="", repr=False, compare=False)     # where it is, or that it could not be shown
 
     def note(self) -> str:
         """What the planner is told about the picture it is given."""
@@ -48,8 +51,8 @@ class Picture:
                 f"and a faint line crosses it every 50 points: "
                 f"read a place off them and act on it with press #{self.element_id} x y, open #{self.element_id} x y, "
                 f"menu #{self.element_id} x y or drag #{self.element_id} x1 y1 x2 y2.")
-        hints = (clickmark.CLICK_HINT if self.is_click_marked else "", self.motion_note,
-                 clicktrail.HINT if self.has_trail else "")
+        hints = (clickmark.CLICK_HINT if self.is_click_marked else "", self.closer_note,
+                 self.motion_note, clicktrail.HINT if self.has_trail else "")
 
         return " ".join((base, *filter(None, hints)))
 

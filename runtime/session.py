@@ -6,8 +6,8 @@ from collections.abc import Callable
 from dataclasses import replace
 
 from . import axtree, chainfollow, clickmark, dictated, historyprivacy, longtask, look as looking
-from . import briefing, onwatch, planhints, plandispatch, replanwait, roundpicture, settling, surface, vision
-from . import callrecord, diagnostics, environment, fast, otherside, routing, target as command_target
+from . import briefing, onwatch, planhints, plandispatch, replanwait, resultline, roundpicture, settling, surface
+from . import callrecord, diagnostics, environment, fast, otherside, routing, target as command_target, vision
 from .appnotes import select
 from .perception.inplace import live_repaint
 from .perception.turn import VisualTurn
@@ -54,7 +54,6 @@ from .world.hooks import LearnedSession, Opening
 LOG = os.path.join(environment.variable("LOGS") or os.path.join(axtree.ROOT, "logs"), "session.jsonl")
 SUPERSEDED_LINE = ("skipped", SUPERSEDED)
 NOT_ALLOWED_LINE = ("skipped", "not allowed for a sentence without a known verb")
-DETAIL_CHARS = 80            # how much of an action's detail the planner history keeps (a copy's first words)
 
 _WATCHES: list = []
 
@@ -454,7 +453,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
                         elif not may_show or pictures.budget.is_spent:
                             history.append(f"look   -> {looking.refusal(may_show)}")
                         else:
-                            asked_to_look = True          # what it got is told when the picture is taken, or cannot be
+                            asked_to_look = pictures.look_closer(action, reply.snapshot, picture)     # what it got is told later
                         round_wait.read_only_replan = replan = True
                         break
                     if is_stale(action, bound, self.generation):
@@ -534,11 +533,12 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
                         history.append(f"{res.action}   -> {res.status}: {res.detail}")
                         replan = bool(motion.unmet) or not progress or progress.missed(action)
                         break
-                    copy_line = f"{res.action}   -> {res.status}" if action.verb == "copy" and not cloud else ""
-                    effect = res.detail[:DETAIL_CHARS] if res.detail and (not cloud or sees) and not copy_line else ""   # a file's name is content
-                    entry = copy_line or historyprivacy.named(res.action, touched if cloud and sees else None) + (f"   -> {effect}" if effect else "")
                     completed = action.verb if res.status == DONE and not is_dry_run else None
-                    projection.append_result(entry, completed)
+                    projection.append_result(resultline.entry(action, res, touched, is_cloud=cloud, sees_content=sees), completed)
+                    if res.note is not None:                  # what it read is told on the next turn, as that of a page is
+                        reads.remember(*res.note)
+                        round_wait.read_only_replan = replan = True
+                        break
                     previous = key
                     replan = replan or single_action
                     if held_result is not None:
