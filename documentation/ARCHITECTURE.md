@@ -58,6 +58,7 @@ stuck-task recovery only (`runtime/intelligence/`).
 |---|---|---|
 | `runtime/` | Core agent: live loop, rules, accessibility tree, executor, safety, memory, planner, permissions, vision, capture gating and overlay bridge | Main package. Platform protocols and the macOS adapter are in `runtime/host/`; macOS imports left outside it are listed under Platform boundary. |
 | `runtime/frames/` | The picture a turn carries: change gate, encoder, policy and frame cache | `tools/checks/frames.py` prints its offline timings; `runtime/realtime/pictures.py` uses it. |
+| `runtime/closer/` | The part of a picture that the planner asked to see larger | Cut from the same checked capture. |
 | `runtime/judge/` | Typed questions to a fast model, the native Messages client and the deterministic local judge | Q&A in `data/prompts/judge.yaml`; a model that rejects a picture is asked without one. |
 | `runtime/judging/` | The session's one judge desk: completion and early completion, with the thresholds of `data/fast.yaml: judge` | Advisory; it never classifies risk. |
 | `runtime/providers/` | The vendors of `data/providers.yaml`: registry, `vendor:model` spec, discovery, the generic chat brain and the native Anthropic Messages brain | Request quirks are data; a vendor is one entry in the YAML. |
@@ -904,6 +905,15 @@ leaves none when controls came up away from the places it clicked, as those of a
 kept but not sent while a page or a panel is in front that is not the one they were clicked on. At most 32 are kept, and one is dropped
 when the window or the document is another one, or the window moved or changed size. The picture kept
 on this Mac is not changed (`runtime/look.py: PictureRequest.for_planner`).
+
+The picture has one pixel a point, so on a Retina screen half of the detail in each direction is gone. The planner
+asks for a part of it larger with `look #N x1 y1 x2 y2`, `look #N x y` for what is around a point or `look #N` for an
+element (`runtime/closer/`). The next picture has that part under the window, cut from the same capture after the same
+checks, up to four times larger and never wider than the picture; it is sent once, and not at all when the window is
+another one or the part shows no more when it is larger (`region.py`, `piece.py`). Its red numbers count the points of the window, so a
+place read there is acted on as any other. A place given by where it is on the image instead, below the window, is taken as
+the one it shows (`points.py`). The planner is told of the line only on a turn whose picture is of a drawn surface or of
+a window with almost no names, never in an open-ended activity nor while the window moves by itself (`telling.py`).
 
 A window may move by itself: a video, a live map, a simulation, a game (`runtime/moving/`). While the planner
 answers and nothing is done in the window, its small views are compared (`drift.py`): what goes on changing

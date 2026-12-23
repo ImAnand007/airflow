@@ -88,6 +88,8 @@ Understanding a request:
 Acting on the screen:
 
 - A page inside a sheet or a scrolled list can be acted on.
+- When something small or drawn cannot be read in the picture of the window, the planner can ask to see that part of it
+  larger, with all the detail of the screen, and act on a place it finds there (`look #N x1 y1 x2 y2`).
 - Controls whose names carry invisible direction marks can be acted on.
 - An app that stops answering no longer holds a read past its time.
 - A file shown as an icon opens instead of only being selected.

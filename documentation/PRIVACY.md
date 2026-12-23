@@ -209,7 +209,8 @@ and marked with rulers and a faint grid; it is not blurred or redacted inside. I
 provider as the rest of the request, and the allowance is one picture per turn, shared with sight
 drafts, up to 16 per request or a long task's own turn count. When that window moves by itself, such as a
 video or a game, the picture has under it one or two smaller ones of the same window and document, taken up to
-3 seconds before. The exact app, window and document are
+3 seconds before. When the planner asks to see a part of it larger, that part of the same capture goes under it with
+all its pixels. The exact app, window and document are
 verified, and a picture is checked again against a fresh read before it is sent. With
 `cloud_sees: controls` no planner receives a picture.
 
