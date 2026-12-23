@@ -523,7 +523,8 @@ fast:
                program to, software to, websites to, website to, sites to, site to, services to, service to, tips to,
                tricks to, ideas to, steps to, exercises to, games to, songs to, music to, books to, recipes to,
                things to, places to, place to, somewhere to, requirements to, documents to, where to, when to,
-               what to, that can, that could, that lets, that let]
+               what to, that can, that could, that lets, that let, can i, should i, do i need to, is it better to,
+               is it cheaper to, whether to, best time to]
   # What keeps the person's own things, which no web search reaches ("search in my mail for the invoice").
   # `named` is enough by itself before a word of `topic_starts` ("search in notes for the recipe"); `owned`
   # needs one of `owners`. After its topic a place counts only for one of `kept_things` ("the invoice in my

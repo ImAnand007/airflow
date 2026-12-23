@@ -100,6 +100,11 @@ def test_an_order_told_by_its_shape_is_not_searched_for(command: str, language: 
     ("buscá una app para grabar y compartir la pantalla", "es", "app para grabar y compartir la pantalla"),
     ("buscá una app que pueda grabar y compartir la pantalla", "es", "app que pueda grabar y compartir la pantalla"),
     ("buscá dónde alquilar y comprar una casa", "es", "dónde alquilar y comprar una casa"),
+    ("buscá la diferencia entre alquilar y comprar una casa", "es", "diferencia entre alquilar y comprar una casa"),
+    ("buscá qué necesito para alquilar y comprar una casa", "es", "qué necesito para alquilar y comprar una casa"),
+    ("buscar si puedo congelar pan y hacer un budín", "es", "si puedo congelar pan y hacer un budín"),
+    ("search for can I freeze bread and make a pudding", "en", "can I freeze bread and make a pudding"),
+    ("search for should I sell my car and buy a new one", "en", "should I sell my car and buy a new one"),
 ])
 def test_what_something_is_searched_for_to_do_stays_in_the_search(command: str, language: str, query: str) -> None:
     step, = _parse(command, language)
