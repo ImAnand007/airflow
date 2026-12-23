@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from collections.abc import Callable
+from functools import cache
 from typing import TYPE_CHECKING
 
 from .. import ground
@@ -34,15 +36,12 @@ def run(reacting: Reacting, host: Host, course: Course) -> Result:
     if element is None or None in places:
         return Result(STALE, action.line(), words.OFF_THE_SURFACE)
 
-    order, risky = order_of(action), _with_a_risk(course.snapshot)
+    order = order_of(action)
 
     def click(place: Point) -> bool:
         return host._click(*place, settle_s=0.0)
 
-    def may_click(place: Point) -> bool:
-        return not any(ground.inside(frame, place) for frame in risky)
-
-    ended = reacting.hit(Hand(click, may_click), course.surface,
+    ended = reacting.hit(Hand(click, free_places(course.snapshot)), course.surface,
                          Task(order, places[0], _area(places, element), action.points[0]))
     status = DONE if ended.clicked else STALE
     status = STOPPED if ended.outcome is Outcome.STOPPED else status
@@ -61,8 +60,19 @@ def _area(places: list[Point], element: Element) -> Region:
     return left, top, right - left, bottom - top
 
 
-def _with_a_risk(snapshot: Snapshot) -> list[list[float]]:
-    """Where the controls are that no click may land on by itself, whatever is drawn there."""
-    return [element.frame for element in snapshot.elements
-            if not element.offscreen and ground.is_frame(element.frame)
-            and classify(Action("press", target=element.id), snapshot) is not None]
+def free_places(snapshot: Snapshot) -> Callable[[Point], bool]:
+    """Whether a place has no control with a risk, on which no click may land by itself, whatever is drawn there.
+
+    Only the controls at a place are asked about, when it is clicked: to ask about all those of a long page takes
+    longer than what comes up stays.
+    """
+    shown = [element for element in snapshot.elements if not element.offscreen and ground.is_frame(element.frame)]
+
+    @cache
+    def has_a_risk(target: int) -> bool:
+        return classify(Action("press", target=target), snapshot) is not None
+
+    def is_free(place: Point) -> bool:
+        return not any(ground.inside(element.frame, place) and has_a_risk(element.id) for element in shown)
+
+    return is_free

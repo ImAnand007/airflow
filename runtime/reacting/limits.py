@@ -6,6 +6,7 @@ LONGEST_UNTIL_THE_FIRST_IN_SECONDS = 8.0
 LONGEST_WITH_NOTHING_NEW_IN_SECONDS = 4.0     # after one was hit
 PAUSE_BETWEEN_LOOKS_IN_SECONDS = 0.002        # only lets the Mac see a stop: a look takes far longer
 MOST_LOOKS_MISSED = 3
+MOST_DRAWN_ANEW = 0.15               # of what is looked at, since a click: more may be another page
 
 # How the thing that was named looks.
 HALF_BOXES_IN_PIXELS = (90, 55, 35)  # around the named point, where it and what is behind it are read; a smaller one

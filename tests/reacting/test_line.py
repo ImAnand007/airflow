@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import time
+from collections.abc import Iterator
 from threading import Lock, Timer
 
 import pytest
@@ -13,7 +14,8 @@ from runtime.fast import Router
 from runtime.moving import telling as moving
 from runtime.reacting import telling, words
 from runtime.reacting.enums import Outcome
-from runtime.snapshot import Element
+from runtime.reacting.line import free_places
+from runtime.snapshot import Element, Snapshot
 from tests.moving.fakes import WINDOW_IN_POINTS, scene
 from tests.moving.worlds import LiveSession, page
 from tests.reacting.worlds import FRAME, Gallery, Kind
@@ -105,6 +107,29 @@ def test_one_line_hits_what_comes_up_and_the_planner_is_told_how_many_and_how_fa
     assert "clicked 6, 6 went away; median" in told and "ms to click" in told
 
 
+def test_the_turn_after_the_clicks_is_told_what_the_page_says_by_then() -> None:
+    world = Gallery(Kind(every=0.25, lives=0.7), 4, WallClock())
+    session = shot(world, line_to(world, " times 6") + "\nlook", "done")
+    session.brain.slow_turns = 1                 # long enough to see that the window moves by itself
+    told: list[list[str]] = []
+    plan, clicked = session.brain.plan, session.ex._click
+
+    def planned(language: str, said: str, snapshot: Snapshot, history: list[str], notes: list[str] | None = None,
+                picture: str | None = None) -> Iterator[Action]:
+        told.append([element.label for element in snapshot.elements])
+        return plan(language, said, snapshot, history, notes, picture)
+
+    def click(*place: float, **how: object) -> bool:
+        session.shown = page(Element(2, "AXStaticText", "text", "Average 345 ms", frame=[500.0, 20.0, 90.0, 20.0],
+                                     in_web=True, handle="average"))
+        return clicked(*place, **how)
+
+    session.brain.plan, session.ex._click = planned, click
+    session.handle("click the targets as they appear", "en")
+
+    assert "Average 345 ms" in told[1]
+
+
 def test_an_example_that_is_gone_by_now_is_known_from_the_picture() -> None:
     world = Gallery(Kind(lives=0.4, every=0.7), 5, WallClock())
     session = shot(world, line_to(world, " times 3") + "\nlook", "done")
@@ -168,6 +193,21 @@ def test_nothing_is_clicked_where_a_control_with_a_risk_is() -> None:
     session.handle("click the targets as they appear", "en")
 
     assert world.clicks == [] and session.ex.stop.is_set()
+
+
+def test_only_the_controls_at_the_place_of_a_click_are_asked_about_their_risk() -> None:
+    rows = [Element(number, "AXButton", "button", f"Item {number}", frame=[0.0, 10.0 * number, 90.0, 10.0], in_web=True,
+                    handle=number) for number in range(2, 60)]
+    risky = Element(60, "AXButton", "button", "Delete everything", frame=[200.0, 0.0, 90.0, 40.0], in_web=True, handle=60)
+    shown, asked = page(*rows, risky), []
+    find = shown.get
+    shown.get = lambda target: asked.append(target) or find(target)
+
+    is_free = free_places(shown)
+
+    assert asked == []
+    assert (is_free((45.0, 25.0)), is_free((210.0, 20.0)), is_free((800.0, 20.0))) == (True, False, True)
+    assert set(asked) == {2, 60}
 
 
 def test_nothing_is_clicked_after_a_stop() -> None:

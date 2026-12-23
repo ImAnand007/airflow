@@ -2,10 +2,11 @@ from __future__ import annotations
 
 import threading
 import time
+from collections.abc import Callable
 
 import pytest
 
-from runtime.host.capturelimit import GRAPHICS_OF_A_CAPTURE, CaptureLimit, GraphicsLoader
+from runtime.host.capturelimit import GRAPHICS_OF_A_CAPTURE, CaptureLimit, GraphicsLoader, captures
 
 SHORT = 0.05
 
@@ -39,12 +40,57 @@ def test_pictures_come_again_once_the_held_capture_ended() -> None:
     assert picture == "picture"
 
 
+def at_once(limit: CaptureLimit, *captures_asked: Callable[[], object]) -> None:
+    asking = [threading.Thread(target=limit.take, args=(capture,)) for capture in captures_asked]
+    for thread in asking:
+        thread.start()
+    for thread in asking:
+        thread.join()
+
+
+def test_two_captures_held_at_the_same_time_are_both_waited_for_and_their_threads_used_again() -> None:
+    let_go = [threading.Event(), threading.Event()]
+    limit, meeting, served = CaptureLimit(SHORT * 4), threading.Barrier(2), []
+
+    def held(until: threading.Event) -> None:
+        served.append(threading.get_ident())
+        until.wait()
+
+    def meets() -> None:
+        served.append(threading.get_ident())
+        meeting.wait(SHORT * 100)
+
+    at_once(limit, lambda: held(let_go[0]), lambda: held(let_go[1]))
+    let_go[1].set()
+    time.sleep(SHORT)
+    assert limit.take(lambda: "picture") is None
+
+    let_go[0].set()
+    time.sleep(SHORT)
+    at_once(limit, meets, meets)
+
+    assert set(served[2:]) == set(served[:2])
+
+
 def test_what_goes_wrong_in_a_capture_is_told_to_who_asked() -> None:
     def broken() -> object:
         raise OSError("no window")
 
     with pytest.raises(OSError, match="no window"):
         CaptureLimit().take(broken)
+
+
+def test_what_the_system_makes_on_its_way_to_a_picture_is_let_go_with_it() -> None:
+    objc = pytest.importorskip("objc")
+    foundation = pytest.importorskip("Foundation")
+    made = []
+
+    def capture() -> str:
+        made.append(objc.WeakRef(foundation.NSMutableData.dataWithLength_(1000)))
+        return "picture"
+
+    assert [captures.take(capture) for _ in range(3)] == ["picture"] * 3
+    assert [each() for each in made] == [None] * 3
 
 
 class LazyGraphics:

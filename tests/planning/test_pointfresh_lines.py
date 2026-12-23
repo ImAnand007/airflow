@@ -65,6 +65,28 @@ def test_a_point_line_on_a_whole_window_picture_is_kept_when_the_window_did_not_
     assert kept is not None and kept.target == 5 and kept.line() == "drag #5 80 80 400 300"
 
 
+def test_a_line_that_waits_for_its_place_to_change_starts_with_no_picture_of_it() -> None:
+    planned, fresh, pixels = board(1), board(2), pixels_for(board(1))
+    picture = picture_of(planned, pixels)
+    pixels.image.paste("black", CHANGED_AT)
+    taken = pixels.grabs
+
+    kept = revived(planned, fresh, pixels, line="hit #1 300 200 green", picture=picture)
+
+    assert kept is not None and kept.line() == "hit #2 300 200 green" and pixels.grabs == taken
+
+
+def test_a_line_that_waits_for_a_change_is_kept_on_a_whole_window_too() -> None:
+    planned, fresh = page(3), page(4)
+    pixels = pixels_for(planned)
+    picture = picture_of(planned, pixels)
+    pixels.image.paste("black", CHANGED_AT)
+
+    kept = revived(planned, fresh, pixels, line="hit #4 300 200 green", picture=picture)
+
+    assert kept is not None and kept.target == 5
+
+
 def test_a_point_line_on_a_whole_window_picture_is_stale_when_the_window_changed() -> None:
     planned, fresh = page(3), page(4)
     pixels = pixels_for(planned)

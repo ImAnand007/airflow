@@ -1143,12 +1143,15 @@ told apart however many there are, as on a page full of text (`pieces.py`). Each
 look (`seen.py`). One that is still there some time after its click is one that the click fell beside, or, if others
 went away at once, is taken for the next one at that place and clicked once more; after that it is one that stays, and
 is left alone. So something that looks the same and never answers is clicked twice at most, and is not counted as gone.
-What moves is seen twice first, for the click to land where it will be. It ends after the count, 4 s with nothing new, 8
-s with nothing at all, 60 s, three that stay, a stop or another window (`hitter.py`). The click is the one of a timed
+What moves is seen twice first, for the click to land where it will be, and is left alone where that is outside of the
+surface or of the box. It ends after the count, 4 s with nothing new, 8
+s with nothing at all, 60 s, three that stay, a stop or another window (`hitter.py`), which the app is asked about before
+the next click when more than a seventh of what is looked at was drawn anew since the last one (`scene.py`). The click is the one of a timed
 line: no glide, nothing waited for after it. Where the last read has a control with a risk nothing is clicked.
 
-`hit #N x y green` looks at 64 points around one place and clicks it when most of it turns that color, one of ten words
-(`colors.py`, `turning.py`); with `times 5`, each time. A color it has from the first look counts only after 0.35 s, as it
+`hit #N x y green` looks at 64 points around one place and clicks it when most of it, or of the 32 points in its middle,
+turns that color, one of ten words, so a low button is seen to turn too (`colors.py`, `turning.py`); with `times 5`, each
+time. A color it has from the first look counts only after 0.35 s, as it
 may be left from the click before. The line is kept when the click above it in the same reply redrew the place
 (`runtime/pointfresh.py`), so several rounds fit in one reply. The planner is told how many were clicked, how many went away
 and the time in the middle case, counted from halfway between the last look without it and the first one with it. The line is

@@ -13,8 +13,9 @@ from ..steering.limits import POINTS_A_PIXEL
 from .enums import Outcome
 from .hitter import Hitter
 from .likeness import Likeness, likeness_at
-from .limits import HALF_SURFACE_IN_POINTS
+from .limits import HALF_SURFACE_IN_POINTS, MOST_LOOKS_MISSED
 from .order import Order
+from .scene import Scene
 from .schema import Ended, Senses
 from .turning import Turning
 
@@ -52,22 +53,27 @@ class Reacting:
         """Run what a line asks for until it is done, nothing comes any more or it is stopped."""
         eyes = replace(surface.eyes, frame=_area_of(task, surface.eyes.frame))
         guard = Guard(self.stopped, surface.window.is_still, eyes.clock)
+        scene = Scene(eyes.look, Guard(self.stopped, surface.window.holds, eyes.clock).now)
 
         def halted() -> Outcome | None:
-            ended = guard()
+            ended = scene.ended or guard()
             return Outcome[ended.name] if ended is not None else None
 
         def click(pixel: Point) -> bool:
-            return hand.click(task.place if task.order.color else eyes.place_of(pixel))
+            place = task.place if task.order.color else eyes.place_of(pixel)
+            scene.clicked()
+
+            return ground.inside(eyes.frame, place) and hand.click(place)     # what moves may be out of it by then
 
         def may_click(pixel: Point) -> bool:
             return hand.may_click(eyes.place_of(pixel))
 
-        senses = Senses(eyes.look, click, may_click, eyes.clock, self.rest, halted)
+        take = eyes.look if task.order.color else scene.look        # a surface that turns a color is all drawn anew
+        senses = Senses(take, click, may_click, eyes.clock, self.rest, halted)
         if task.order.color:
             return Turning(senses, task.order.color, task.order.times).run()
 
-        look = eyes.look()
+        look = next(filter(None, (scene.look() for _ in range(MOST_LOOKS_MISSED))), None)
         if look is None:
             return Ended(Outcome.UNSEEN)
 
