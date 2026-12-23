@@ -54,6 +54,26 @@ def test_a_command_that_breaks_is_told_and_the_next_one_runs(lang: str, said: st
     assert json.loads((folder / "failures.jsonl").read_text().splitlines()[0])["guard"] == "command"
 
 
+class StoppedCloud(Cloud):
+    """A planner session that breaks after the person said stop."""
+
+    def handle(self, *given: object, **named: object) -> Report:
+        self.stop.set()
+        raise TypeError("cannot unpack non-iterable NoneType object")
+
+
+def test_a_stop_while_a_command_breaks_is_a_stop_and_no_failure_is_told(folder: Path) -> None:
+    told: list[str] = []
+    live, _, _ = make(TASK)
+    live.cloud = StoppedCloud()
+    live.cloud.stop, live.on_event = live.ex.stop, lambda kind, given: told.append(kind)
+
+    stopped = live.finish(SAID, "en")
+
+    assert not stopped.error and "error" not in told and told[-1] == "state"
+    assert (folder / "failures.jsonl").exists()
+
+
 def test_what_the_planner_says_it_cannot_do_is_left_to_whoever_asked() -> None:
     live, _, _ = make(TASK)
     live.cloud = FailingCloud(BrainError("no account"))

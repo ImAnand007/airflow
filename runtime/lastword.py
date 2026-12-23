@@ -9,9 +9,16 @@ from .failuretrace import record
 from .goingon import broke_reason
 from .live_types import LiveReport
 from .mishaps import attempt
+from .stopflag import StopFlag
+
+
+class Hands(Protocol):
+    stop: StopFlag
 
 
 class Live(Protocol):
+    ex: Hands
+
     def cancel(self) -> None: ...
 
     def notify(self, kind: str, **told: object) -> None: ...
@@ -20,7 +27,10 @@ class Live(Protocol):
 def ends_with_a_word[Command: Live](
     finish: Callable[[Command, str, str, float | None], LiveReport],
 ) -> Callable[..., LiveReport]:
-    """Have a command that a fault of this Mac ended be let go of and told to the person, ready for the next one."""
+    """Have a command that a fault of this Mac ended be let go of and told to the person, ready for the next one.
+
+    One that was stopped has nothing to tell: the person ended it.
+    """
 
     @wraps(finish)
     def finished(live: Command, text: str, lang: str, t_end: float | None = None) -> LiveReport:
@@ -30,8 +40,9 @@ def ends_with_a_word[Command: Live](
             raise
         except Exception as error:  # noqa: BLE001 - a command that breaks must not take the next one with it
             record("command", error)
-            reason = broke_reason(lang)
-            live.notify("error", message=reason)
+            reason = "" if live.ex.stop.is_set() else broke_reason(lang)
+            if reason:
+                live.notify("error", message=reason)
             attempt("command", live.cancel)
 
             return LiveReport(lang=lang, error=reason)
