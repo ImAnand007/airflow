@@ -174,6 +174,8 @@ class RestlessPage:
 
     def __init__(self, is_quiet_at_first: bool = False) -> None:
         self.app, self.streams = LiveApp(), Streams()
+        self.after_first_read: dict[str, object] = {}     # what the page does to the control right after that read
+        self.first_read: dict[str, object] = {}           # what only that read has, as when the app was busy
         self.cache = ScreenCache(make_observer=self.streams)
         self.reads = 0
         self.turn = VisualTurn(lambda: False, WatchFactory(), self.cache, Repaint(is_in_place=place_check(self.app)))
@@ -182,11 +184,22 @@ class RestlessPage:
         self.turn.begin(TurnScreen(), self.planned, view())
         self.reads = 0
 
+    def say_it_changed(self) -> None:
+        """Make the first rule take a read of its own before the line is judged on a newer one."""
+        self.streams.latest().emit("AXValueChanged")
+
     def read(self, is_stale: bool = True) -> Snapshot:
         self.reads += 1
-        title = str(self.app.nodes["next"]["AXTitle"])
-        snapshot = page(replace(NEXT, label=title, frame=self.app.nodes["next"]["AXFrame"]), TWIN, FIELD)
-        record_revision(snapshot, self.cache.watch(APP["pid"]), is_stale=is_stale)
+        node = self.app.nodes["next"]
+        control = replace(NEXT, label=str(node["AXTitle"]), frame=node["AXFrame"], enabled=bool(node["AXEnabled"]))
+        snapshot = page(control, TWIN, FIELD)
+        if self.reads == 1:
+            snapshot = replace(snapshot, **self.first_read)
+        changes_after_it = self.reads == 1 and bool(self.after_first_read)
+        record_revision(snapshot, self.cache.watch(APP["pid"]), is_stale=is_stale and not changes_after_it)
+        if changes_after_it:
+            node.update(self.after_first_read)
+            self.streams.latest().emit("AXValueChanged")
 
         return snapshot
 
@@ -222,7 +235,46 @@ def test_a_control_with_another_name_is_refused_on_the_read_itself() -> None:
 def test_the_read_that_the_first_rule_took_is_not_taken_again(on_top: str | None, reads: int) -> None:
     restless = RestlessPage(is_quiet_at_first=True)
     restless.app.on_top = on_top
-    restless.streams.latest().emit("AXValueChanged")
+    restless.say_it_changed()
 
     assert restless.run(PRESS) is not None
     assert restless.reads == reads
+
+
+@pytest.mark.parametrize("now", [{"AXTitle": "Delete all"}, {"AXEnabled": False}, {"AXFrame": [10.0, 90.0, 8.0, 8.0]}])
+def test_a_control_that_the_page_changes_after_the_first_read_is_not_pressed_on_that_read(now: dict) -> None:
+    restless = RestlessPage(is_quiet_at_first=True)
+    restless.after_first_read = now
+    restless.say_it_changed()
+
+    checked = restless.run(PRESS)
+
+    assert restless.reads > 1
+    assert checked is None or checked.get(1).frame == restless.app.nodes["next"]["AXFrame"]
+
+
+@pytest.mark.parametrize("passing", [
+    {"stats": {"window": {"error": "cannot complete"}}},
+    {"elements": [replace(NEXT, enabled=False), replace(TWIN), replace(FIELD)]}])
+def test_a_first_read_that_a_busy_app_answered_badly_does_not_refuse_the_line(passing: dict) -> None:
+    restless = RestlessPage(is_quiet_at_first=True)
+    restless.first_read = passing
+    restless.say_it_changed()
+
+    assert restless.run(PRESS) is not None
+
+
+def test_a_line_after_another_of_its_reply_takes_two_whole_reads() -> None:
+    restless = RestlessPage()
+    restless.turn.after_step(parse_line("press #2"), restless.planned, restless.planned)
+
+    assert restless.run(PRESS) is not None
+    assert restless.reads == 2
+
+
+def test_the_strict_gates_take_two_whole_reads(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("AIRFLOW_STRICT", "1")
+    restless = RestlessPage()
+
+    assert restless.run(PRESS) is not None
+    assert restless.reads == 2

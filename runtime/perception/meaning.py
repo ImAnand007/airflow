@@ -45,11 +45,11 @@ class Rereads:
 
         return self._unsettled
 
-    def latest(self) -> Snapshot:
-        """The read that the first rule took and did not settle on, given once, or a new one."""
+    def take(self) -> Snapshot | None:
+        """The read that the first rule took and did not settle on, given once."""
         taken, self._unsettled = self._unsettled, None
 
-        return taken if taken is not None else self.read()
+        return taken
 
 
 @dataclass(frozen=True)
@@ -60,14 +60,23 @@ class Recheck:
     stopped: Callable[[], bool]
     last: Action | None = None     # the step of this same reply that ran just before, whose effect may still be arriving
     is_in_place: PlaceCheck | None = None     # asks the app for the one control of a line, not for the whole window
+    taken: Snapshot | None = None             # the read that the first rule took and did not settle on
 
     def settled(self, action: Action, snapshot: Snapshot) -> Snapshot | None:
         """Read again until the action means the same on two reads in a row, or None when it no longer does.
 
-        An app that changed while it was read is read once more, unless what the line acts on is in place after it.
+        An app that changed while it was read is read once more, unless what the line acts on is in place after it. The
+        read handed on is only believed when that is asked, and one where the line means another thing is not used: the
+        app may have been busy.
         """
-        previous = snapshot
-        for number in range(MAX_READS):
+        previous, first = snapshot, 0
+        if self.taken is not None and _still_applies(action, snapshot, self.taken, self.last):
+            self.guard.arm(self.taken, self.reads)
+            if self._is_settled_in_place(action, snapshot, self.taken):
+                return self.taken
+            previous, first = self.taken, 1
+
+        for number in range(first, MAX_READS):
             try:
                 fresh = self.read()
             except READ_ERRORS:

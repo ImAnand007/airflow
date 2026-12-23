@@ -147,8 +147,8 @@ class VisualTurn:
         is_drawn_over = self.reason == "region" and action.target is not None
         if are_own_keys(self._last, action, snapshot) and self._bound and is_same_place(self._bound.context, snapshot):
             return snapshot
-        settled = Recheck(self._structural, self._reads, read.latest, self._is_stopped, self._last,
-                          self._repaint.is_in_place).settled(action, snapshot)
+        settled = Recheck(self._structural, self._reads, read.read, self._is_stopped, self._last,
+                          self._repaint.is_in_place, read.take()).settled(action, snapshot)
         return self._repaint.reached(action, snapshot, settled) if is_drawn_over else settled
 
     def _keeps_point(self, action: Action, snapshot: Snapshot, origin: list[float] | None) -> bool:
