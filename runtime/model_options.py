@@ -6,8 +6,8 @@ from enum import Enum
 from .intelligence import policy
 from .providers import registry
 from .providers.schema import DEFAULT_LIMIT_FIELD, LIMIT_FIELDS
+from .reasoningmemory import NITRO_SUFFIX, REASONING_MEMORY as REASONING_MEMORY, ReasoningMemory as ReasoningMemory
 
-NITRO_SUFFIX = ":nitro"
 NITRO_ROUTING = "nitro"
 DEFAULT_ROUTING = "default"
 LATENCY_SORT = "latency"
@@ -15,7 +15,6 @@ LIVE_ROUTE = "live"            # a task that has to act in time: it is worth the
 PRIORITY_TIER = "priority"     # served first when the model has it, and by its other endpoints when it does not
 REFUSAL_STATUS = 400
 LOW_REASONING_EFFORT = "low"
-MAXIMUM_REMEMBERED_MODELS = 256
 CACHE_CONTROL = {"type": "ephemeral"}
 ONLY_MARKED_BLOCKS = {"mode": "explicit"}
 STATELESS_ROLES = ["system", "user"]
@@ -55,27 +54,6 @@ class Refusal:
         return Retry.NONE
 
 
-class ReasoningMemory:
-    def __init__(self, capacity: int = MAXIMUM_REMEMBERED_MODELS) -> None:
-        self.capacity = capacity
-        self._keys: dict[tuple[str, str], None] = {}
-
-    def rejects(self, provider: str, model: str) -> bool:
-        """Whether this model was seen refusing a request that disabled reasoning."""
-        return self._key(provider, model) in self._keys
-
-    def remember(self, provider: str, model: str) -> None:
-        """Record the model, dropping the oldest entry once the memory is full."""
-        self._keys[self._key(provider, model)] = None
-        while len(self._keys) > self.capacity:
-            self._keys.pop(next(iter(self._keys)))
-
-    @staticmethod
-    def _key(provider: str, model: str) -> tuple[str, str]:
-        return provider, model.removesuffix(NITRO_SUFFIX)
-
-
-REASONING_MEMORY = ReasoningMemory()
 DISABLED_REASONING = {"enabled": False}
 # Reasoning is counted against the reply's limit: measured, a four character reply cost 288 tokens with low
 # effort, and a turn with a picture and reasoning ended at the limit with no line. Only a turn the policy or

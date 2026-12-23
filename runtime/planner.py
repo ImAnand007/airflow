@@ -92,9 +92,8 @@ class ChatBrain:
         self.sees_content = str(config().get("cloud_sees", "content")) == "content"
         self.base_url = local_endpoint.local_base_url(base_url or p["base_url"], p["cloud"], BrainError)
         selected_routing = environment.variable("ROUTING") if routing is None else routing
-        self.is_latency_routed = self._is_default_openrouter() and (
-            (selected_routing or "").strip().lower() == LATENCY_ROUTING
-        )
+        self.is_latency_routed = (self._is_default_openrouter()
+                                  and (selected_routing or "").strip().lower() == LATENCY_ROUTING)
         from . import secrets
         self.api_key = api_key or (secrets.get(p["key_env"]) if p["key_env"] else None)
         if p["key_env"] and not self.api_key:
