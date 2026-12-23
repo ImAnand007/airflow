@@ -14,6 +14,7 @@ from .listener_health import (
     activation_lost, refuse_activation, refuse_microphone, stop_activation)
 from .model_lifecycle import ModelLifecycle, ReleasableModel
 from .model_loading import _load_models_together
+from .modelfetch import fetch_missing
 from .relaunch import take_restart, wait_for_stopped_command
 from .transcriptmask import HIDDEN_TEXT, mask_transcript
 
@@ -312,7 +313,7 @@ class Service:
                     else:
                         self.overlay = self.use_overlay
                     self._check_open()
-                self._fetch_models()
+                fetch_missing(self)
                 self._check_open()
                 self._load_models()
                 executor = gate.wrap(Executor(self.reader, execution_policy(self.confirm), self.stop_flag,
@@ -351,28 +352,6 @@ class Service:
     def _connect_planner(self, automatic: bool) -> Connection | None:
         from .intelligence.connection import configure
         return configure(self.live, automatic, self._tell_warning, lambda: lang.told_in(self.lang))
-
-    def _fetch_models(self) -> None:
-        """Fetch missing models when a download address is configured."""
-        from . import models
-        try:
-            if not models.missing() or not models.base_url():
-                return
-            shown = [-1]
-
-            def show(done: int, total: int, name: str) -> None:
-                percent = done * 100 // max(1, total)
-                if percent != shown[0]:
-                    shown[0] = percent
-                    self._emit("download", {"done": done, "total": total, "name": name})
-
-            models.ensure(on_progress=show, should_stop=lambda: self._closed)
-        except models.ModelsError as e:
-            self._warn(f"the models could not be fetched ({e})")
-        except Exception as e:  # noqa: BLE001  no network, a full disk: the start says so and goes on
-            self._warn(f"the models could not be fetched ({type(e).__name__}: {e})")
-        finally:
-            self._emit("download", {"done": 0, "total": 0})
 
     def _check_open(self) -> None:
         """Stop the build if the service was closed."""
