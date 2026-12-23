@@ -51,7 +51,8 @@ ARGUMENTS: Mapping[str, tuple[str, ...]] = {
     "wait": ("", "text", "seconds", "target point", '("words" | "gone" | "enabled") (" " text)+'),
     **dict.fromkeys(("steer", "place"), ("target point+",)),
     "aim": ("target point point",),
-    **dict.fromkeys(("back", "forward", "read", "look", "long", "done", "erase", "copy_page"), ("",)),
+    "look": ("", "target (point point?)?"),
+    **dict.fromkeys(("back", "forward", "read", "long", "done", "erase", "copy_page"), ("",)),
 }
 PARTS = (
     'target ::= "#" number',

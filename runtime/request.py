@@ -6,6 +6,7 @@ from . import awaited, cellbox, clicktrail, dragresult, drawnmove, drawnwords, e
 from . import surface, watchadvice
 from .aiming import telling as aiming
 from .axtree import Element, Snapshot, untrusted_text
+from .closer import telling as closer
 from .pagetext import MAX_CHARS as NOTE_CHARS   # a note is at most a whole page's text; it was cut at 4000, a third of one
 from .moving import telling
 from .progress import answered, effectmark, roundtrip
@@ -148,11 +149,14 @@ def user_message(lang: str, transcript: str, snap: Snapshot | None, history: lis
         parts.append(roundtrip.GO_ELSEWHERE)
     if clicktrail.is_shown(notes):
         parts.append(clicktrail.UNCOVER_TOGETHER)
-    to_aim = aiming.advice(history, notes, is_activity=activity_like(transcript, lang)) if cloud else ""
+    is_activity = cloud and activity_like(transcript, lang)
+    to_aim = aiming.advice(history, notes, is_activity=is_activity) if cloud else ""
     if plan_ahead := "" if aiming.keeps_to_aiming(history, notes) else telling.hint(notes):
         parts.append(plan_ahead)
     if to_aim:
         parts.append(to_aim)
+    if look_closer := closer.hint(snap, notes, is_drawn=pictured is not None) if cloud and not is_activity else "":
+        parts.append(look_closer)
     if cell_box := cellbox.hint(snap, keys.decimal_separator(),
                                 has_just_chosen=effectmark.has_just_chosen(history)):
         parts.append(cell_box)

@@ -72,7 +72,7 @@ def test_a_click_on_a_point_round_trips_for_press_open_and_menu():
     assert parse_line("look").verb == "look"
 
 
-@pytest.mark.parametrize("bad", ["press #4 320", "press #4 320 180 9", "press 320 180", "look #3", 'look "x"'])
+@pytest.mark.parametrize("bad", ["press #4 320", "press #4 320 180 9", "press 320 180", "look #3 4", 'look "x"'])
 def test_a_malformed_point_or_look_is_rejected(bad):
     with pytest.raises(ParseError):
         parse_line(bad)

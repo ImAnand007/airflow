@@ -37,6 +37,9 @@ DRAG = re.compile(
 POINT = re.compile(rf'^(?:(?P<verb>press|open|menu|wait)|draw\s+(?P<shape>{"|".join(DRAW_SHAPES)}))'
                     r'\s+\#(?P<target>\d+)\s+(?P<x>\d+)\s+(?P<y>\d+)(?:\s+"(?P<label>(?:[^"\\]|\\.)*)")?$')
 
+# A part of the window to see larger in the next picture: an element, what is around a point of it, or between two corners.
+CLOSER = re.compile(r"^look\s+#(?P<target>\d+)(?:[\s,]+(?P<x1>\d+)[\s,]+(?P<y1>\d+)(?:[\s,]+(?P<x2>\d+)[\s,]+(?P<y2>\d+))?)?$")
+
 # The places of an element that what moves by itself in it is taken to, in their order: `steer #3 350 729 512 400`.
 # And where what comes down in it is let go, each an x and some quarter turns: `place #3 452 1 610 0`.
 # Or the point that something turns around and the one it is aimed at: `aim #3 659 757 720 250`.

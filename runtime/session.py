@@ -454,7 +454,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
                         elif not may_show or pictures.budget.is_spent:
                             history.append(f"look   -> {looking.refusal(may_show)}")
                         else:
-                            asked_to_look = True          # what it got is told when the picture is taken, or cannot be
+                            asked_to_look = pictures.look_closer(action, reply.snapshot, picture)     # what it got is told later
                         round_wait.read_only_replan = replan = True
                         break
                     if is_stale(action, bound, self.generation):
