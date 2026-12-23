@@ -115,7 +115,7 @@ class TokenPlanner(Planner):
     ("anthropic", "claude-opus-5-5"), ("openai", "gpt-6.2-sol"), ("gemini", "gemini-3.5-flash-lite"),
 ])
 def test_the_limit_ends_a_request_whose_api_reports_tokens_and_no_dollars(provider: str, model: str) -> None:
-    usage = Call(provider=provider, model=model, prompt_tokens=100_000, completion_tokens=100_000, usage_reported=True)
+    usage = Call(provider=provider, model=model, prompt_tokens=400_000, completion_tokens=200_000, usage_reported=True)
     replies = ["long\npress #1", *(f"press #{number}" for number in range(2, 9))]
 
     report = BoardSession(TokenPlanner(replies, usage), rounds=8).handle("play a game", "en")
