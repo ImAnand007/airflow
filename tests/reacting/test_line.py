@@ -13,6 +13,7 @@ from runtime.fast import Router
 from runtime.moving import telling as moving
 from runtime.reacting import telling, words
 from runtime.reacting.enums import Outcome
+from runtime.reacting.line import free_places
 from runtime.snapshot import Element
 from tests.moving.fakes import WINDOW_IN_POINTS, scene
 from tests.moving.worlds import LiveSession, page
@@ -168,6 +169,21 @@ def test_nothing_is_clicked_where_a_control_with_a_risk_is() -> None:
     session.handle("click the targets as they appear", "en")
 
     assert world.clicks == [] and session.ex.stop.is_set()
+
+
+def test_only_the_controls_at_the_place_of_a_click_are_asked_about_their_risk() -> None:
+    rows = [Element(number, "AXButton", "button", f"Item {number}", frame=[0.0, 10.0 * number, 90.0, 10.0], in_web=True,
+                    handle=number) for number in range(2, 60)]
+    risky = Element(60, "AXButton", "button", "Delete everything", frame=[200.0, 0.0, 90.0, 40.0], in_web=True, handle=60)
+    shown, asked = page(*rows, risky), []
+    find = shown.get
+    shown.get = lambda target: asked.append(target) or find(target)
+
+    is_free = free_places(shown)
+
+    assert asked == []
+    assert (is_free((45.0, 25.0)), is_free((210.0, 20.0)), is_free((800.0, 20.0))) == (True, False, True)
+    assert set(asked) == {2, 60}
 
 
 def test_nothing_is_clicked_after_a_stop() -> None:
