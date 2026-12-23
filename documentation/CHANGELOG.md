@@ -15,6 +15,17 @@ All notable changes to Airflow are documented in this file. The format is based 
 - A picture of the window that macOS holds back, because another program takes pictures the same way at the same time,
   no longer stops a task for 30 seconds: after 2 seconds the task goes on with what the window says in text.
 
+### First steps in the terminal (2026-12-23)
+
+- `--dry-run` prints the lines of a known task (volume, tabs, zoom, a control by its name) and no longer says that such a
+  request needs a model.
+- `--doctor` and a typed command name the permission to use other apps as each macOS does: Accessibility, Device Control
+  and Data Access, or System & App Protection Override since 27.3.
+- A request that needed a model says which command tells how to connect one.
+- An empty `--text` no longer opens the microphone, an unknown `--lang` is told with the ones there are, and a `--brain`
+  that is not there ends with its reason and no traceback.
+- In Guide mode, a known command says that Airflow is only guiding, instead of a failed step or nothing.
+
 ### Public documents (2026-12-23)
 
 - The README says what Airflow can do now, how to start it, its numbers with their method, and its limits.
