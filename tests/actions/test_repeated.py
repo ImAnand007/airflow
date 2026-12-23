@@ -43,7 +43,7 @@ def test_a_key_or_scroll_line_says_how_many_times(line: str, text: str, times: i
     assert parse_line(written) == parse_line(action.line())
 
 
-@pytest.mark.parametrize("line", ["scroll down x100", "scroll x3", "scroll #4 x3"])
+@pytest.mark.parametrize("line", ["key down x100", "key down x0", "scroll down x100", "scroll x3", "scroll #4 x3"])
 def test_a_count_that_makes_no_sense_is_an_error_the_planner_is_told(line: str) -> None:
     with pytest.raises(ParseError):
         parse_line(line)

@@ -9,8 +9,9 @@ MAX_NUMBER_DIGITS = 12
 NUMBER = re.compile(r"(?P<sign>[+-]?)(?P<digits>[0-9]+)")
 # How long a line waits before the next one of its reply: `wait 0.8`.
 SECONDS = re.compile(r"(?P<seconds>[0-9]{0,3}(?:\.[0-9]{1,3})?)\s?s?")
+MOST_TIMES = 99
 # How many times a key or a scroll is done: `key down x5`.
-TIMES = re.compile(r"^(?P<what>\S.*?)\s+[x×]\s?(?P<times>[1-9][0-9]?)$")
+TIMES = re.compile(r"^(?P<what>\S.*?)\s+[x×]\s?(?P<times>[0-9]+)$")
 LINE = re.compile(
     rf"""^\s*(?P<verb>[a-z_]+)
         (?:\s+(?P<shape>{"|".join(DRAW_SHAPES)}))?
