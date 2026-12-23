@@ -53,6 +53,9 @@ class Leaver:
     def is_still(self) -> bool:
         return True
 
+    def holds(self) -> bool:
+        return True
+
 
 @pytest.mark.parametrize("area", [WINDOW, PART], ids=["the window", "a part of it"])
 @pytest.mark.parametrize("speed", [600, 800])

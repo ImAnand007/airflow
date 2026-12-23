@@ -38,15 +38,25 @@ class Guard:
         waited = self._clock() - self._asked_at
         if not self._answer.done() and waited < LONGEST_ASKING_IN_SECONDS:
             return None
-        if not self._is_answered():
-            return Outcome.STOPPED
-        self._is_lost = not (self._answer.done() and self._answer.exception() is None and self._answer.result())
-        if self._is_lost:
-            return Outcome.LOST
-        if waited >= WINDOW_ASKED_EVERY_IN_SECONDS:
+        outcome = self._told()
+        if outcome is None and waited >= WINDOW_ASKED_EVERY_IN_SECONDS:
             self._ask()
 
-        return None
+        return outcome
+
+    def now(self) -> Outcome | None:
+        """Ask about the window anew, and wait for the answer before anything else is sent."""
+        self._ask()
+
+        return self._told()
+
+    def _told(self) -> Outcome | None:
+        if not self._is_answered():
+            return Outcome.STOPPED
+
+        self._is_lost = not (self._answer.done() and self._answer.exception() is None and self._answer.result())
+
+        return Outcome.LOST if self._is_lost else None
 
     def _is_answered(self) -> bool:
         """Wait for the answer, for as long as an app may take; False when the stop came first."""
