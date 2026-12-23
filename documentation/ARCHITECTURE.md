@@ -230,6 +230,11 @@ when both site entries have the same address.
   resolved target with a fresh accessibility read, stop the batch on failure and expire references.
   When pictures are disabled, live resolution still checks accessibility identity. Sampling can
   miss changes between frames and cannot guarantee that the screen stays still during execution.
+- When the window changed since a line was planned, `runtime/perception/meaning.py` reads it again and
+  runs the line where it still means the same. A window that also changes during that read is not read
+  a second time when `runtime/perception/inplace.py` finds, with a few questions to the app, the same
+  control in the same window and document, with the same name, state and frame and nothing over it. A
+  line with a risk, an erase or a doubt takes the second read.
 - `runtime/localcapture.py` binds a local capture to a snapshot's process and bundle id, requires
   the verified window number through `PictureScreen`, and lets `runtime/vision.py` recheck
   `is_current` after OCR or pointing. A changed focus, binding, window number or frame rejects

@@ -63,6 +63,11 @@ What moves by itself (a video, a live map, a game):
 - A reply can wait for words: "as soon as the parcel is delivered, press sign" is prepared ahead, and the button is
   pressed as soon as a new text that says it shows, with no planner turn in between.
 
+How long a step takes:
+
+- On a page that never stops changing, a click, a text or a key goes out after one look at the window instead of two:
+  about a tenth of a second sooner, and most of a second on a page that is slow to read.
+
 Listening and speaking:
 
 - "Stop" is heard when it follows the wake phrase or the greeting, and "cancel" stops a task too.

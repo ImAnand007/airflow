@@ -7,9 +7,9 @@ from dataclasses import replace
 
 from . import axtree, chainfollow, clickmark, dictated, historyprivacy, longtask, look as looking
 from . import briefing, onwatch, planhints, plandispatch, replanwait, roundpicture, settling, surface, vision
-from . import callrecord, diagnostics, environment, fast, hitcheck, otherside, routing, target as command_target
+from . import callrecord, diagnostics, environment, fast, otherside, routing, target as command_target
 from .appnotes import select
-from .perception.repaint import Repaint
+from .perception.inplace import live_repaint
 from .perception.turn import VisualTurn
 from .privatelog import MAX_LOG_BYTES as MAX_LOG_BYTES, append_jsonl as append_jsonl
 from .actions import TREE_CHANGING
@@ -175,9 +175,8 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
         motion = AimingSurface(Pace(self.monotonic, self.reader, is_over), self.watches, self.place_limits,
                                self.ex if not (is_dry_run or getattr(self.ex, "active", False)) and may_run(A_PLACE) else None)
         words = WordWaits(motion.pace, self._window_only, watch, budget, history, lang)
-        visual = first_observation or VisualTurn(is_over, motion.watch, repaint=Repaint(
-            hitcheck.center_check(self.reader), hitcheck.point_check(self.reader, getattr(self.ex, "read_point", None)),
-            motion.has_come))
+        visual = first_observation or VisualTurn(is_over, motion.watch, repaint=live_repaint(
+            self.reader, getattr(self.ex, "read_point", None), motion.has_come))
         ocr_cache = self._ocr_cache()
         try:
             if not (is_dry_run or single_action or traversal or look or sight or request.field_labels or "press" in forbid):

@@ -15,7 +15,7 @@ from ..revision import NOTHING_DRAWN, located
 from ..safety import classify, is_erase
 from ..snapshot import Element, Snapshot
 from . import editor, submit, targets
-from .meaning import SELECTING_VERBS, Recheck
+from .meaning import SELECTING_VERBS, Recheck, Rereads
 from .regions import INDEPENDENT_VERBS, regions_for
 from .repaint import (PlannedPoint, Repaint, are_own_keys, came_to_nothing, is_as_planned, is_insisted_on, is_same_place,
                       looks_the_same)
@@ -80,10 +80,8 @@ class VisualTurn:
         """Arm the guard for one visual turn bound to this snapshot and view."""
         self._close_watch()
         self._armed, self._has_moved_lines = True, False
-        if self._is_stopped() or not is_valid_view(initial):
-            return
-
-        context = take_context(snapshot)
+        can_watch = not self._is_stopped() and is_valid_view(initial)
+        context = take_context(snapshot) if can_watch else None
         if context is None:
             return
 
@@ -127,6 +125,7 @@ class VisualTurn:
     def confirmed(self, action: Action, snapshot: Snapshot, origin: list[float] | None,
                   read: Callable[[], Snapshot]) -> Snapshot | None:
         """The screen the action may run on: this one, or a newer read where it means the same; else None."""
+        read = Rereads(read)
         checked = self._confirmed(action, snapshot, origin, read)
         if checked is None and self.reason not in FINAL_REASONS:
             checked = self._reconfirmed(action, snapshot, origin, read)
@@ -140,7 +139,7 @@ class VisualTurn:
         return checked
 
     def _reconfirmed(self, action: Action, snapshot: Snapshot, origin: list[float] | None,
-                     read: Callable[[], Snapshot]) -> Snapshot | None:
+                     read: Rereads) -> Snapshot | None:
         if action.start is not None:
             planned = PlannedPoint(action, snapshot, origin, self._bound.context if self._bound else None)
             return snapshot if self._keeps_point(action, snapshot, origin) else self._repaint.on_what_came(planned, read)
@@ -148,7 +147,8 @@ class VisualTurn:
         is_drawn_over = self.reason == "region" and action.target is not None
         if are_own_keys(self._last, action, snapshot) and self._bound and is_same_place(self._bound.context, snapshot):
             return snapshot
-        settled = Recheck(self._structural, self._reads, read, self._is_stopped, self._last).settled(action, snapshot)
+        settled = Recheck(self._structural, self._reads, read.latest, self._is_stopped, self._last,
+                          self._repaint.is_in_place).settled(action, snapshot)
         return self._repaint.reached(action, snapshot, settled) if is_drawn_over else settled
 
     def _keeps_point(self, action: Action, snapshot: Snapshot, origin: list[float] | None) -> bool:
