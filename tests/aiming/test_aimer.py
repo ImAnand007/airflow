@@ -135,3 +135,10 @@ def test_what_was_learned_wrong_is_learned_again_in_the_same_line() -> None:
     aimed = aimer.aim(eyes.pixel_of(MIDDLE), eyes.pixel_of((740.0, 300.0)))
 
     assert aimed.outcome is Outcome.AIMED and abs(world.heading - world.heading_to(740.0, 300.0)) <= LARGEST_ERROR_IN_DEGREES
+
+
+@pytest.mark.parametrize("middle", [(-60.0, 9000.0), (300.0, 9000.0)])
+def test_a_point_out_of_the_window_turns_nothing(middle: tuple[float, float]) -> None:
+    aimer, _ = aimer_for(Launcher(Kind(), 3))
+
+    assert aimer.aim(middle, (300.0, 100.0)).outcome is Outcome.NOTHING
