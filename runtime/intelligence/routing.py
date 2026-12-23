@@ -156,7 +156,13 @@ class Routing:
 
     @staticmethod
     def _is_steered(request: Request) -> bool:
-        """Whether an open-ended activity runs in a window that moves by itself: a late answer there is a wrong one."""
+        """Whether an open-ended activity runs in a window that moves by itself: a late answer there is a wrong one.
+
+        So it is where this Mac worked out the places to choose from: the quickest model chose as well as the strongest.
+        """
+        if telling.is_placed(request.notes):
+            return True
+
         said, language = request.transcript, request.language
 
         return (telling.is_told(request.notes) and not watchadvice.is_on(request.notes)
