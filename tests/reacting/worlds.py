@@ -16,6 +16,8 @@ GROUND, DARKER = (43, 135, 209), (20, 60, 110)
 COLOR, OTHER, LIGHTER = (250, 240, 230), (240, 170, 40), (255, 255, 255)
 SECONDS_TO_CLICK = 0.024             # the button is held for most of it, and nothing is looked at meanwhile
 TITLE = (40, 24)
+STILL_ONES = ((60, 90), (840, 90), (60, 540), (840, 540))
+WORDS = "what is written on a page in the same color " * 4
 
 
 @dataclass(frozen=True)
@@ -33,6 +35,9 @@ class Kind:
     under_the_pointer: bool = False  # every third comes where the one before was, and lights up there
     stays: bool = False              # after a click
     is_ring: bool = False
+    rings: int = 0                   # of its color and of another one by turns, its color outside
+    still_ones: int = 0              # that look like the others and answer to no click
+    lines_of_text: int = 0           # of its color, under where things come
     is_shaded: bool = False          # the ground goes from one color to a darker one
 
 
@@ -66,7 +71,13 @@ class Gallery:
         self.ground = Image.new("RGB", size, GROUND)
         if self.kind.is_shaded:
             self.ground.paste(DARKER, mask=Image.linear_gradient("L").resize(size))
+        self._write()
         self._go_on(self.clock.now)
+
+    def _write(self) -> None:
+        pen = ImageDraw.Draw(self.ground)
+        for number in range(self.kind.lines_of_text):
+            pen.text((10, 500 + 14 * number), WORDS, fill=COLOR)
 
     def _go_on(self, now: float) -> None:
         kind = self.kind
@@ -143,6 +154,8 @@ class Gallery:
         for x, y, color in self.others:
             half = 16 if color == OTHER else 8
             pen.rectangle((x - half, y - half, x + half, y + half), fill=color)
+        for x, y in STILL_ONES[:self.kind.still_ones]:
+            self._draw_at(pen, (x, y), self.kind.size / 2, COLOR)
         for target in self.targets:
             self._draw(pen, target, now)
 
@@ -158,10 +171,16 @@ class Gallery:
         is_pointed_at = kind.under_the_pointer and self._covers(target, self.pointer, now)
         full = LIGHTER if is_pointed_at else COLOR
         color = tuple(round(below + (level - below) * strength) for below, level in zip(GROUND, full, strict=True))
-        pen.ellipse((x - reach, y - reach, x + reach, y + reach), fill=color)
-        if kind.is_ring:
-            pen.ellipse((x - reach * 0.6, y - reach * 0.6, x + reach * 0.6, y + reach * 0.6), fill=GROUND)
-            pen.ellipse((x - reach * 0.3, y - reach * 0.3, x + reach * 0.3, y + reach * 0.3), fill=color)
+        self._draw_at(pen, (x, y), reach, color)
+
+    def _draw_at(self, pen: ImageDraw.ImageDraw, place: tuple[float, float], reach: float,
+                 color: tuple[int, int, int]) -> None:
+        shares = [1 - number / self.kind.rings for number in range(self.kind.rings)] or [1.0]
+        drawn = [(share, OTHER if number % 2 else color) for number, share in enumerate(shares)]
+        drawn += [(0.6, GROUND), (0.3, color)] if self.kind.is_ring else []
+        for share, fill in drawn:
+            half = reach * share
+            pen.ellipse((place[0] - half, place[1] - half, place[0] + half, place[1] + half), fill=fill)
 
 
 class Screen:

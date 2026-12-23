@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import numpy
 
@@ -28,10 +28,21 @@ class Likeness:
 
     def things_in(self, colors: numpy.ndarray) -> list[Blob]:
         """What looks like it in a look, at any place: of its color, about its size and its shape."""
-        found = [blob for blob in blobs_of(self._share_of_its_color(colors), round(HUNDRED * LEAST_SHARE_OF_ITS_COLOR))
-                 if self._has_its_shape(blob)]
+        found = [blob for blob in self._of_its_color(colors) if self._has_its_shape(blob)]
 
         return [blob for blob in found if not any(_is_inside(blob, other) for other in found if other is not blob)]
+
+    def measured_in(self, colors: numpy.ndarray) -> Likeness:
+        """The same example with the size and the shape of what is of its color alone, which is what a look is read for.
+
+        A thing of several colors differs from what is behind it as a whole, and its color covers a part of it.
+        """
+        largest = max(self._of_its_color(colors), key=lambda blob: blob.area, default=None)
+
+        return replace(self, size=size_of(largest), filled=_filled(largest)) if largest is not None else self
+
+    def _of_its_color(self, colors: numpy.ndarray) -> list[Blob]:
+        return blobs_of(self._share_of_its_color(colors), round(HUNDRED * LEAST_SHARE_OF_ITS_COLOR))
 
     def _share_of_its_color(self, colors: numpy.ndarray) -> numpy.ndarray:
         """How far each pixel is on the way from what is behind it to its color, in hundredths; 0 beside that way."""
@@ -88,7 +99,7 @@ def _likeness_in(colors: numpy.ndarray, place: Point, half: float) -> Likeness |
     inside = cut(part, (thing.left, thing.top, thing.right, thing.bottom))
     drawn = inside[numpy.abs(inside - ground).max(axis=2) >= LEAST_LEVELS_APART]
 
-    return Likeness(commonest(drawn[None]), ground, size_of(thing), _filled(thing))
+    return Likeness(commonest(drawn[None]), ground, size_of(thing), _filled(thing)).measured_in(inside)
 
 
 def size_of(blob: Blob) -> Point:

@@ -21,9 +21,9 @@ TIMES = 12
     (Kind(size=20), 0.065), (Kind(distractors=8), 0.065), (Kind(is_shaded=True), 0.065),
     (Kind(fades_in=0.2, fades_out=0.2), 0.2), (Kind(grows_in=0.4), 0.21), (Kind(speed=150), 0.075),
     (Kind(speed=400), 0.13), (Kind(every=0.3, lives=0.6), 0.075), (Kind(answers_after=0.15), 0.075),
-    (Kind(under_the_pointer=True), 0.075),
+    (Kind(under_the_pointer=True), 0.075), (Kind(rings=5), 0.065), (Kind(rings=3, size=80), 0.065),
 ], ids=["quick looks", "slow looks", "ring", "small", "others around", "shaded", "fades", "grows", "slow", "fast",
-        "crowd", "late answers", "under the pointer"])
+        "crowd", "late answers", "under the pointer", "rings by turns", "large rings by turns"])
 def test_each_one_is_hit_soon_after_it_shows_and_nothing_else_is(kind: Kind, slowest: float) -> None:
     world = Gallery(kind, 7)
 
