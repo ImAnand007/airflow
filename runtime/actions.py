@@ -5,6 +5,7 @@ import re
 from contextlib import suppress
 from dataclasses import dataclass, field, replace
 
+from .actionarguments import refusal
 from .actionnumber import ParseError, line_excerpt, parse_number, parse_points, parse_seconds
 from .actionpatterns import DRAG, LINE, MAX_NUMBER_DIGITS as MAX_NUMBER_DIGITS, NAMED, PAIRS, POINT, PROGRAM, QUOTED, SECONDS
 from .actiontext import as_shown, compact_combo, escape, escape_line_breaks, quoted_line, unescape
@@ -197,42 +198,8 @@ def parse_line(line: str) -> Action | None:
         return Action("wait", text=parse_seconds(bare, shown), raw=raw)
     if bare is not None:
         raise ParseError(f"unexpected text in {shown}")
-    if verb in ("open_app", "open_path", "save", "confirm", "answer"):
-        if not text or target is not None:
-            raise ParseError(f"{verb} needs one quoted argument: {shown}")
-    elif verb == "copy":
-        # Plain `copy` copies the selection; otherwise exactly one of a #N or a text.
-        if target is not None and text is not None:
-            raise ParseError(f"copy takes #N or one quoted text, not both: {shown}")
-        if text is not None and not text:
-            raise ParseError(f"copy needs a text or #N: {shown}")
-    elif verb == "paste":
-        if text is not None:
-            raise ParseError(f"paste takes no text: {shown}")
-    elif verb == "copy_page":
-        if target is not None or text is not None:
-            raise ParseError(f"copy_page takes nothing: {shown}")
-    elif verb in ("open", "focus", "menu", "press"):
-        if target is None or text is not None:
-            raise ParseError(f"{verb} needs #N: {shown}")
-    elif verb in ("select_text", "note", "remember"):
-        if not text:
-            raise ParseError(f"{verb} needs a quoted text: {shown}")
-    elif verb == "type":
-        if text is None:
-            raise ParseError(f"type needs a quoted text: {shown}")
-    elif verb == "draw":
-        if shape is None or target is None:
-            raise ParseError(f"draw needs a shape and #N: {shown}")
-    elif verb in ("run", "again"):
-        raise ParseError(f"{verb} needs quoted values and nothing else: {shown}")
-    elif verb in ("drag", "steer", "place", "aim"):
-        raise ParseError(f"drag needs #A #B, #A dx dy or #A x1 y1 x2 y2, steer #A x y, place #A x turns, aim #A x y x y: {shown}")
-    elif verb in ("done", "wait", "back", "forward", "read", "erase", "look", "long"):
-        if target is not None or (text is not None and verb != "wait"):      # `wait "what"`: stay until it happens
-            raise ParseError(f"{verb} takes no arguments: {shown}")
-    if shape and verb != "draw":
-        raise ParseError(f"unexpected shape in {shown}")
+    if wrong := refusal(verb, target, text, shape):
+        raise ParseError(f"{wrong} {shown}")
     return Action(verb, target=target, text=text, shape=shape, raw=raw)
 
 
