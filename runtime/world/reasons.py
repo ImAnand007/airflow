@@ -5,6 +5,7 @@ from ..snapshot import Snapshot
 from .controls import is_shown
 
 ANOTHER_APP = "another app is in front"
+ALREADY_ON = "it was already on when it came up, and pressing it turns it off: press it only for that"
 
 
 def find_obstacle(step: Action, screen: Snapshot, *, is_app_in_front: bool) -> str:

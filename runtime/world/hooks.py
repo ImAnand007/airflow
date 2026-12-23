@@ -11,6 +11,7 @@ from ..guide.gate import GUIDE_MODE
 from ..result import FAILED
 from ..scrollarea import areas_around
 from . import layers, store
+from .controls import is_shown
 from .course import Course, in_background
 from .perform import Performer
 from .schema import World
@@ -39,6 +40,7 @@ class LearnedSession:
     ex: Executor
     reader: object
     course: Course | None = None
+    planned_on: Snapshot | None = None       # the screen the lines of this turn answer
     courses: list[Course] | None = None      # those of the user's command, kept by whoever can be told it was wrong
     monotonic: Callable[[], float]
     learn_later: Callable[[Callable[[], None]], None] = staticmethod(in_background)
@@ -50,6 +52,7 @@ class LearnedSession:
 
         performer = Performer(self.ex, lambda: self._read_front(None), lambda seconds: self.reader.pump(seconds),
                               self.monotonic, opening.is_over, opening.may_run,
+                              lambda line: self.planned_on is None or is_shown(line, self.planned_on),
                               lambda handles: areas_around(self.reader.ax, handles))
         try:
             world = layers.load() if store.is_enabled() else World()
@@ -66,6 +69,7 @@ class LearnedSession:
 
     def _learned_notes(self, snapshot: Snapshot) -> list[str]:
         """Take this turn's read as the effect of the last step, and give the planner what is known here."""
+        self.planned_on = snapshot
         self._saw(snapshot)
         if self.course is None:
             return []

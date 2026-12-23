@@ -10,10 +10,10 @@ from ..result import DONE, FAILED, STALE, Result
 from ..safety import classify
 from ..snapshot import Snapshot
 from . import limits
-from .controls import holds, is_flip, is_shown, resolve
+from .controls import holds, is_flip, is_shown, resolve, turns_off
 from .ports import Area, Runner
 from .program import Expected, Halted, Program, is_foreseen, program_of, require_success
-from .reasons import ANOTHER_APP, find_obstacle
+from .reasons import ALREADY_ON, ANOTHER_APP, find_obstacle
 from .schema import App, Outcome, Performed, World
 from .seek import Search, may_be_out_of_view
 from .sight import Sight, is_whole
@@ -29,6 +29,7 @@ class Performer:
     clock: Callable[[], float]
     stopped: Callable[[], bool]
     is_allowed: Callable[[Action], bool] = lambda action: True
+    has_seen: Callable[[Action], bool] = lambda action: True      # whether the control was on the screen the line answers
     areas_around: Callable[[Sequence[object]], Sequence[Area]] = lambda handles: ()     # what scrolls these elements
 
     def perform(self, action: Action, world: World, lang: str) -> Outcome:
@@ -190,6 +191,8 @@ class _Attempt(Sight):
         self._refuse_blind(step)
         if self.program.app and not goal and is_flip(step, self.screen):
             raise Halted("its control is on or off, and which one is wanted is not known")
+        if not self.program.app and turns_off(step, self.screen) and not self.performer.has_seen(step):
+            raise Halted(ALREADY_ON)
         if (risk := classify(ready, self.screen)) is not None:
             raise Halted(f"it needs a look at the screen first ({risk.kind})", risk=risk.kind)
 

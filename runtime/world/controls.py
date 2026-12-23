@@ -135,6 +135,11 @@ def is_flip(action: Action, snapshot: Snapshot) -> bool:
     return element is not None and element.kind not in SELECTIONS and bool(state(element))
 
 
+def turns_off(action: Action, snapshot: Snapshot) -> bool:
+    """Whether a press would turn off a checkbox or a switch that is on."""
+    return action.verb == "press" and action.kind in TOGGLES and holds(action, "on", snapshot)
+
+
 def witnessed(step: Performed, before: Snapshot, after: Snapshot) -> Performed:
     """A step with what the read after it shows: what it brought up, and the state or the app it left."""
     app, news = after.app or {}, appeared(before, after)

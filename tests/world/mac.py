@@ -6,6 +6,7 @@ from dataclasses import replace
 from runtime.actions import Action, parse_line
 from runtime.result import DONE, Result
 from runtime.snapshot import Element, Snapshot
+from runtime.world.controls import is_shown
 from runtime.world.perform import Performer
 from runtime.world.schema import App, Outcome, Skill, World
 
@@ -74,11 +75,13 @@ class Mac:
         return result
 
 
-def perform(mac: Mac, line: str, *skills: Skill, effects: Mapping[str, tuple[str, ...]] | None = None) -> Outcome:
+def perform(mac: Mac, line: str, *skills: Skill, effects: Mapping[str, tuple[str, ...]] | None = None,
+            planned_on: Snapshot | None = None) -> Outcome:
     apps = {bundle: replace(app, effects=dict(effects or {})) for bundle, app in APPS.items()}
     world = World(apps, {skill.name: skill for skill in skills})
     performer = Performer(mac, mac.look, mac.pump, lambda: mac.now, mac.stopped,
-                          lambda step: step.verb not in mac.forbidden)
+                          lambda step: step.verb not in mac.forbidden,
+                          lambda step: planned_on is None or is_shown(step, planned_on))
     return performer.perform(parse_line(line), world, "en")
 
 

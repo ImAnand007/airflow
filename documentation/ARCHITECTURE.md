@@ -550,7 +550,8 @@ README carries the measured table and its conditions.
   missing from a whole and still screen is looked for once by turning a few pages (`seek.py`): a list
   moves by the accessibility action of its scroll area (`runtime/scrollarea.py`), and a page by the
   executor's own scroll, because browsers offer no such action. The state of a switch or a checkbox is
-  part of what a skill expects, so one that is already on is not pressed again. A local planner first chooses among
+  part of what a skill expects, so one that is already on is not pressed again. A line of the planner for one that
+  was not on its screen goes back to it when the control comes up already on: pressing it would turn it off. A local planner first chooses among
   the skills alone, without reading the screen, because its prompt is the slow part. `store.py` and
   `codec.py` keep `world.yaml`; `share.py`, `impersonal.py` and `exchange.py` give the part that is not
   about anyone to another person and add what another person gives. `shipped.py` reads the skills of
