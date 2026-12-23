@@ -8,7 +8,7 @@ from runtime.actions import LineStream, ParseError, parse_line
 from runtime.longtask import MAX_REPEATS
 from runtime.progress.tracker import Progress
 from runtime.repeated import run_times
-from runtime.result import DONE, STALE, STOPPED, Result
+from runtime.result import DONE, FAILED, STALE, STOPPED, Result
 from runtime.session_types import Report
 from tests.support.keyfakes import Keyboard, LiveReader, button, snapshot
 
@@ -69,7 +69,7 @@ def test_a_stop_between_two_ends_the_rest_and_says_how_many_ran(keyboard: Keyboa
     assert keyboard.pressed == ["down"] * 2
 
 
-def test_another_app_coming_to_the_front_ends_the_rest(keyboard: Keyboard) -> None:
+def test_another_app_coming_to_the_front_ends_the_rest_and_is_not_told_as_nothing_sent(keyboard: Keyboard) -> None:
     def another(count: int) -> None:
         if count == 3:
             keyboard.reader.front = lambda: {"name": "Other", "bundle_id": "com.example.other", "pid": 99}
@@ -78,12 +78,12 @@ def test_another_app_coming_to_the_front_ends_the_rest(keyboard: Keyboard) -> No
 
     result = keyboard.run(parse_line(LINE), snapshot(button(1, "Next", "b")), "en")
 
-    assert result.status == STALE and result.detail.startswith("it ran 3 of 5 times: ")
+    assert result.status == FAILED and result.detail.startswith("it ran 3 of 5 times: ")
     assert keyboard.pressed == ["down"] * 3
 
 
-@pytest.mark.parametrize("fails_at", [1, 3])
-def test_what_does_not_go_is_not_tried_again(fails_at: int) -> None:
+@pytest.mark.parametrize(("fails_at", "status"), [(1, STALE), (3, FAILED)])
+def test_what_does_not_go_is_not_tried_again_and_is_stale_only_when_none_was_sent(fails_at: int, status: str) -> None:
     done = []
 
     def act() -> Result:
@@ -92,7 +92,8 @@ def test_what_does_not_go_is_not_tried_again(fails_at: int) -> None:
 
     result = run_times(SimpleNamespace(pump=lambda seconds: None), parse_line("key a x3"), act)
 
-    assert len(done) == fails_at and result.detail == f"it ran {fails_at - 1} of 3 times: gone"
+    assert len(done) == fails_at and result.status == status
+    assert result.detail == f"it ran {fails_at - 1} of 3 times: gone"
 
 
 def test_a_line_done_once_keeps_its_own_detail() -> None:

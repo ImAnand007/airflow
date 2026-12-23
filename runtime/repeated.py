@@ -5,7 +5,7 @@ from dataclasses import replace
 from typing import Protocol
 
 from .actions import Action
-from .result import Result
+from .result import FAILED, STALE, Result
 
 GAP_IN_SECONDS = 0.03       # between two of the same key: an app that is given them all at once drops some
 
@@ -23,7 +23,8 @@ def run_times(reader: Reader, action: Action, act: Callable[[], Result]) -> Resu
         act: Does it once.
 
     Returns:
-        The result of the last one, telling how many ran when not all did.
+        The result of the last one, telling how many ran when not all did. One that some of them were sent for
+        is never stale, which means that nothing was sent and the line may be sent again.
     """
     result = act()
     for ran in range(1, action.times):
@@ -37,4 +38,7 @@ def run_times(reader: Reader, action: Action, act: Callable[[], Result]) -> Resu
 
 
 def _cut_short(result: Result, ran: int, times: int) -> Result:
-    return replace(result, detail=f"it ran {ran} of {times} times" + (f": {result.detail}" if result.detail else ""))
+    status = FAILED if ran and result.status == STALE else result.status
+    reason = f": {result.detail}" if result.detail else ""
+
+    return replace(result, status=status, detail=f"it ran {ran} of {times} times{reason}")
