@@ -50,6 +50,12 @@ def test_a_word_that_is_no_condition_does_not_keep_the_choice_from_the_selector(
     assert not depends_on_a_condition(request_text, language)
 
 
+@pytest.mark.parametrize("request_text", [
+    "hacé clic en omitir anuncio apenas aparezca", "apretá comprar apenas baje", "tocá aceptar apenas termine"])
+def test_a_condition_of_several_words_may_end_the_request(request_text: str) -> None:
+    assert depends_on_a_condition(request_text, "es")
+
+
 def _finish(request_text: str, language: str) -> tuple[FakeSession, FakeSession, FakeExecutor]:
     local, cloud, executor = FakeSession(), FakeSession(), FakeExecutor()
     live = LiveCommand(local, executor, router=_router(), log=lambda *_: None, cloud=cloud)

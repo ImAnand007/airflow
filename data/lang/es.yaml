@@ -601,7 +601,8 @@ fast:
                consejos para, tips para, trucos para, ideas para, pasos para, ejercicios para, juegos para,
                canciones para, música para, libros para, recetas para, cosas para, lugares para, lugar para,
                requisitos para, documentos para, dónde, qué hacer, que pueda, que puedan, que permita, que permitan,
-               que deje, que sirva para]
+               que deje, que sirva para, diferencia entre, diferencias entre, qué necesito para, qué se necesita para,
+               qué hace falta para, si puedo, si se puede, si conviene, si es mejor, mejor momento para, mejor época para]
   # What keeps the person's own things, which no web search reaches ("buscá en mi mail la factura").
   # `named` is enough by itself before a word of `topic_starts` ("buscá en notas la receta", never "en notas
   # musicales"); `owned` needs one of `owners`. After its topic a place counts only for one of `kept_things`

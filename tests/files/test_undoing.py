@@ -68,6 +68,16 @@ def test_an_undo_takes_back_all_that_the_last_command_did_with_files(home: Path)
     assert executor.sent == []
 
 
+@pytest.mark.parametrize(("name", "new_name"), [("README", "README.md"), ("level.xyz9", "level.pdf")])
+def test_an_undo_gives_back_a_name_that_ends_in_no_known_extension(home: Path, name: str, new_name: str) -> None:
+    (home / "Documents" / name).write_text("")
+    executor = KeyExecutor()
+    executor.says(f'rename "~/Documents/{name}" "{new_name}"')
+
+    assert executor.says("key cmd+z").status == DONE
+    assert [path.name for path in (home / "Documents").iterdir()] == [name]
+
+
 def test_only_the_last_command_is_undone_and_once(home: Path) -> None:
     executor = KeyExecutor()
     executor.says('rename "~/Downloads/scan.pdf" "Ticket"')

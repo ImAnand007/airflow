@@ -44,7 +44,7 @@ def _take_back(files: Files, step: Step, is_stopped: Callable[[], bool], restore
 
         action = parse_line(line)
         try:
-            restored.told.append(work(files, action.verb, (action.text or "", *action.arguments)).told)
+            restored.told.append(work(files, action.verb, (action.text or "", *action.arguments), is_exact=True).told)
         except WorkRefused as refused:
             restored.refusals.append(f"{line}: {refused}")
             return step[number:]
