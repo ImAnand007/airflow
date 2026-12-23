@@ -24,7 +24,7 @@ CHOSEN = "chosen, and the menu closed: choosing it again does it twice"
 class Ran:
     action: Action | None = None
     before: Snapshot | None = None
-    behind: Snapshot | None = None        # the last read with nothing on top: what one that closes shows again is no news
+    behind: Snapshot | None = None        # the last read with nothing on top: what a menu that closes shows is no news
     entry: int | None = None
     record: dict | None = None            # what the report keeps of it
 
