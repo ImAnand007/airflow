@@ -102,15 +102,20 @@ of the tree has a price (100 ms, what the live logs show for Safari) and the pla
 - `press-then-wait`: three replies of `press` and `wait`, each press with a visible effect at once.
 - `keys-that-stay-used`: four presses of keys that the page disables for good, like the letters of a
   word game.
+- `press-while-the-reply-goes-on`: three presses, each with 250 ms of reply left after it.
+- `press-on-a-page-that-never-rests`: three presses on a page that says something changed while it is
+  read. A question about one control has its price too, 1 ms (`restless.py`).
 
 Median of 11 runs on this machine:
 
 | scenario | own ms | tree walks |
 |---|---|---|
-| `press-then-wait` | 2260 | 13 |
-| `keys-that-stay-used` | 5410 | 21 |
+| `press-then-wait` | 2253 | 13 |
+| `keys-that-stay-used` | 5429 | 21 |
+| `press-while-the-reply-goes-on` | 1189 | 10 |
+| `press-on-a-page-that-never-rests` | 1518 (1813 with a second read of the window) | 13 (16) |
 
-`tests/benchmarks/test_speed_rounds.py` keeps each one under its bound:
+`tests/benchmarks/test_speed_rounds.py` keeps each one under its bound and to its number of tree walks:
 
     .venv/bin/python -m pytest -q -s tests/benchmarks/test_speed_rounds.py
 
