@@ -664,6 +664,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession, Resu
         c = self.brain.last
         if c is None or (rep.brain_calls and rep.brain_calls[-1].get("_id") == id(c)):
             return
+        callrecord.count_earlier_calls(rep, getattr(self.brain, "earlier", ()))
         callrecord.record_call(rep, c)
         if getattr(self.brain, "cloud", False):
             callrecord.count_cloud_call(rep, c)

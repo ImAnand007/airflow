@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
@@ -82,6 +83,13 @@ def count_cloud_call(report: Report, call: Call) -> None:
     report.cloud_calls += 1
     report.cost_usd = round(report.cost_usd + (charged or 0.0), 6)
     report.brain_calls[-1].update(charge_usd=charged, is_cost_unknown=is_cost_unknown(call))
+
+
+def count_earlier_calls(report: Report, calls: Iterable[Call]) -> None:
+    """Add what a turn was charged for before the call that answered it, such as a reply that was cut and sent again."""
+    for call in calls:
+        report.brain_calls.append(call_record(call))
+        count_cloud_call(report, call)
 
 
 @dataclass(frozen=True)
