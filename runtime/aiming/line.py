@@ -31,7 +31,13 @@ def run(aiming: Aiming, host: Host, course: Course) -> Result:
     if element is None or None in places:
         return Result(STALE, action.line(), words.OFF_THE_SURFACE)
 
-    aimed = aiming.aim(host, course.surface, places)
+    click = Action("press", target=action.target, start=action.start)
+    may_click = rules.goes_at_once(click, course.snapshot, host)
+
+    def wake() -> bool:
+        return host._click(*places[0])
+
+    aimed = aiming.aim(host, course.surface, places, wake if may_click else None)
     status = {Outcome.AIMED: DONE, Outcome.STOPPED: STOPPED}.get(aimed.outcome, STALE)
 
     return Result(status, action.line(), words.told(aimed, *action.points), fallback=TIMED)

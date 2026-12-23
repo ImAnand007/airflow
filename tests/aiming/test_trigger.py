@@ -23,6 +23,7 @@ def test_a_key_that_let_nothing_go_is_followed_by_the_next_one() -> None:
 def test_a_key_after_which_it_went_stays_until_it_does_nothing() -> None:
     assert _after((SECOND, False), (SECOND, False)) == SECOND
     assert _after((SECOND, False), (SECOND, True)) == FIRST
+    assert _after((SECOND, True), (FIRST, False), (SECOND, True)) == FIRST
 
 
 def test_once_all_were_tried_the_one_after_which_it_went_most_often_stays() -> None:

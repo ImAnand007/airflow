@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import random
+from dataclasses import replace
 
 import pytest
 
@@ -87,7 +88,7 @@ def test_where_nothing_turns_it_says_so_after_both_keys() -> None:
 
     aimed = aimer.aim(eyes.pixel_of(MIDDLE), eyes.pixel_of((500.0, 300.0)))
 
-    assert aimed.outcome is Outcome.NOTHING and set(world.sent) == {"left", "right"} and len(world.sent) <= 20
+    assert aimed.outcome is Outcome.NOTHING and set(world.sent) == {"left", "right"} and len(world.sent) <= 30
 
 
 def test_a_stop_ends_it_before_the_next_key() -> None:
@@ -96,3 +97,41 @@ def test_a_stop_ends_it_before_the_next_key() -> None:
 
     assert aimer.aim(eyes.pixel_of(MIDDLE), eyes.pixel_of((500.0, 300.0))).outcome is Outcome.STOPPED
     assert len(world.sent) == 1
+
+
+@pytest.mark.parametrize("goes_after", [0.4, 1.2, 3.0])
+@pytest.mark.parametrize("degrees_a_key", [1.4, 4.0])
+def test_it_is_learned_while_what_is_held_goes_by_itself_and_a_message_comes_over_it(goes_after: float, degrees_a_key: float) -> None:
+    world = Hanging(Kind(goes_after=goes_after, has_message=True, degrees_a_key=degrees_a_key), 5)
+    aimer, eyes = aimer_for(world)
+
+    for x in (560.0, 740.0):
+        aimed = aimer.aim(eyes.pixel_of((MIDDLE[0], MIDDLE[1] - 6)), eyes.pixel_of((x, 300.0)))
+
+        assert aimed.outcome is Outcome.AIMED and abs(world.heading - world.heading_to(x, 300.0)) <= LARGEST_ERROR_IN_DEGREES
+
+
+def test_a_drawing_that_takes_no_keys_is_clicked_once_and_then_aimed() -> None:
+    world = Launcher(Kind(needs_a_click=True), 7)
+    aimer, eyes = aimer_for(world)
+
+    def click() -> bool:
+        world.clicks += 1
+        return True
+
+    aimer.wake = click
+
+    aimed = aimer.aim(eyes.pixel_of(MIDDLE), eyes.pixel_of((560.0, 300.0)))
+
+    assert aimed.outcome is Outcome.AIMED and world.clicks == 1
+
+
+def test_what_was_learned_wrong_is_learned_again_in_the_same_line() -> None:
+    world = Launcher(Kind(), 8)
+    aimer, eyes = aimer_for(world)
+    aimer.aim(eyes.pixel_of(MIDDLE), eyes.pixel_of((560.0, 300.0)))
+    aimer.dial = replace(aimer.dial, length=aimer.dial.length * 3)
+
+    aimed = aimer.aim(eyes.pixel_of(MIDDLE), eyes.pixel_of((740.0, 300.0)))
+
+    assert aimed.outcome is Outcome.AIMED and abs(world.heading - world.heading_to(740.0, 300.0)) <= LARGEST_ERROR_IN_DEGREES

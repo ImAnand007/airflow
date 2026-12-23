@@ -18,13 +18,18 @@ class Trigger:
 
     @property
     def key(self) -> str:
-        """The key to send next: the last one until it does nothing, then one not tried yet, then the best of them."""
-        if self._latest and not self._stayed[self._latest]:
-            return self._latest
+        """The key to send next: one that always did it, the last one first, then one not tried yet, then the best of them."""
+        proven = [key for key in (self._latest, *KEYS_THAT_MAY_LET_GO) if self.has_worked(key) and not self._stayed[key]]
+        if proven:
+            return proven[0]
 
         untried = (key for key in KEYS_THAT_MAY_LET_GO if not (self._went[key] or self._stayed[key]))
 
         return next(untried, None) or max(KEYS_THAT_MAY_LET_GO, key=self._share_that_went)
+
+    def has_worked(self, key: str) -> bool:
+        """Whether what was held went right after this key at least once."""
+        return self._went[key] > 0
 
     def was_sent(self, combo: str) -> None:
         """Take in a key that went out after something was aimed."""

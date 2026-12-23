@@ -36,6 +36,10 @@ class Kind:
     is_textured: bool = True
     has_company: bool = True         # something else that changes with every key
     turns_other_way: bool = False
+    goes_after: float = 1000.0       # seconds, by itself
+    has_message: bool = False        # that comes and goes over the drawing before it goes by itself
+    needs_a_click: bool = False      # before it takes keys
+    trigger: tuple[str, ...] = ("up", "space")
 
 
 @dataclass
@@ -51,12 +55,16 @@ class Launcher:
         self.chance = random.Random(self.seed)
         self.keys: list[tuple[float, str]] = []
         self.sent: list[str] = []
+        self.clicks = 0
         self.pose = 0
         self.held = COLORS[2]
         self.behind = self._drawn_behind()
 
     def press(self, combo: str) -> bool:
+        """Take a key, as the drawing does once it has the keyboard."""
         self.sent.append(combo)
+        if self.kind.needs_a_click and not self.clicks:
+            return True
         self.keys.append((self.clock.now + self.kind.key_lag, combo))
         self.clock.now += 0.008
 
@@ -80,7 +88,9 @@ class Launcher:
         self._turn(combo)
 
     def _turn(self, combo: str) -> None:
-        side = {"left": -1, "right": 1}.get(combo, 0) * (-1 if self.kind.turns_other_way else 1)
+        if combo not in ("left", "right"):
+            return
+        side = {"left": -1, "right": 1}[combo] * (-1 if self.kind.turns_other_way else 1)
         step = self.kind.degrees_a_key * self.chance.uniform(1 - self.kind.uneven, 1 + self.kind.uneven)
         self.heading = max(-self.kind.furthest, min(self.kind.furthest, self.heading + side * step))
         self.pose += 1
@@ -126,6 +136,7 @@ class Hanging(Launcher):
     def __init__(self, kind: Kind, seed: int, clock: Clock | None = None, rows: int = 3) -> None:
         super().__init__(kind, seed, clock or Clock())
         self.down, self.shots, self.is_over = 0, 0, False
+        self.held_since = self.clock.now
         self.flying: tuple[float, list[tuple[float, float]], tuple[int, int, int]] | None = None    # since when, its way
         self.hung: dict[Cell, tuple[int, int, int]] = {}
         for row in range(rows):
@@ -158,19 +169,25 @@ class Hanging(Launcher):
             since, way, color = self.flying
             _ball(pen, way[min(len(way) - 1, int((self.clock.now - since) * FLIGHT))], color)
 
+        waited = self.clock.now - self.held_since
+        if self.kind.has_message and waited > 0.6 * self.kind.goes_after and int(waited / 0.4) % 2 == 0:
+            pen.rectangle((LEFT + 20, 520, LEFT + 2 * COLUMNS * RADIUS, 670), fill=(150, 90, 30), outline=(250, 250, 250), width=8)
+
         return image
 
     def _color(self) -> tuple[int, int, int]:
         return self.chance.choice(sorted(set(self.hung.values()))) if self.hung else COLORS[0]
 
     def _answer(self, combo: str) -> None:
-        if combo not in ("up", "space"):
+        if combo not in self.kind.trigger:
             self._turn(combo)
         elif not self.is_over and self.hung and self.flying is None:
             self.flying = self.clock.now, self._way(), self.held
-            self.held, self.next = self.next, self._color()
+            self.held, self.next, self.held_since = self.next, self._color(), self.clock.now
 
     def capture(self) -> Image.Image:
+        if self.clock.now - self.held_since > self.kind.goes_after and self.flying is None and self.hung and not self.is_over:
+            self._answer(self.kind.trigger[0])
         if self.flying is not None and self.clock.now >= self.flying[0] + len(self.flying[1]) / FLIGHT:
             _, way, color = self.flying
             self.flying = None

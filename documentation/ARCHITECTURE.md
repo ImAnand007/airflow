@@ -994,16 +994,24 @@ that is not as it was expected is read again from the drawing. Such a turn asks 
 `aim #N X Y TX TY` turns what turns around the point X Y with the left and right keys until it points to TX TY
 (`runtime/aiming/`); the key that lets go, when there is one, is the next line of the reply and goes out at once. What turns
 is learned on the way to the first point: rows of keys towards it, a look at rest after each, and from a few poses that are
-clearly apart what is behind its tip, how far the tip reaches and which key turns it which way (`dial.py`, `aimer.py`). The
-exact middle is that of the round thing drawn there or, when the point was named beside it, of the one in the middle of what
-the first keys changed (`discs.py`). From there on one look tells the heading, and the number of keys comes from how far one
-turned it so far, corrected after each row. The planner is told whether it points there and how many degrees it is off.
+clearly apart what is behind it, how long it is and which key turns it which way. It is what goes on without a gap from the
+hub outward and turns as evenly as the keys were sent, which tells it from all else that changes around it: a message over
+the drawing, what goes by itself, what comes next (`dial.py`, `learning.py`). The hub is the round thing drawn at the point
+or, when the point was named beside it, the one in the middle of what the first keys changed (`discs.py`). When nothing is
+found it is clicked once, for a drawing that takes keys only from then on, and tried to the other side. From there on one
+look tells the heading, and the number of keys comes from how far one turned it so far, corrected after each row
+(`aimer.py`). What is not where it should be is learned again in the same line. The planner is told whether it points there
+and how many degrees it is off; after an aim that found nothing the line stays on offer and nothing is offered to be steered.
+
+After the key that should let go, what is held is looked at for a third of a second (`sight.py`). What goes later went by
+itself. When nothing went, the key that worked before is sent, or each other one that may, once, if it carries no risk; the
+one that works is told (`trigger.py`).
 
 Once something was aimed, each turn also tells where what it holds can go, when that is round: the round things of its size
 ahead of it, the upright walls beside them, and up to four lines ready to send, on a straight way or off one wall, that end
 next to things of its color, with how many of those touch there and how many others touch the top only through them
-(`shots.py`, `words.py`). Nothing of this knows what happens when they touch. A key that let nothing go is told too. The
-line is offered in an open-ended activity, after two clicks that got nowhere with the advice that a drawing may answer to
+(`shots.py`, `words.py`). Nothing of this knows what happens when they touch. With fewer things than
+before the drawing is looked at a little longer, as a message may hide some for a moment. The line is offered in an open-ended activity, after two clicks that got nowhere with the advice that a drawing may answer to
 keys (`telling.py`), and a turn that has ways to choose from asks the model that answers first.
 
 A point line planned on a picture survives a re-read when the surface is the same element in the same

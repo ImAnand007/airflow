@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import time
+from dataclasses import replace
 from threading import Lock
 
 import pytest
@@ -71,23 +72,26 @@ def test_after_the_first_aim_the_planner_is_told_the_ways_and_its_lines_let_go_t
     assert sum("it points to" in line for line in history if line.startswith("aim")) >= 3
 
 
-def test_a_key_that_did_not_let_it_go_is_told() -> None:
-    world = Hanging(Kind(is_textured=False), 12, WallClock())
-    session = ListedWays(world, 4, let_go="down")
+def test_a_key_that_lets_nothing_go_is_followed_by_another_at_once_and_the_one_that_works_is_told() -> None:
+    world = Hanging(Kind(is_textured=False, trigger=("up",), goes_after=9.0), 12, WallClock())
+    session = ListedWays(world, 4, let_go="space")
 
     session.handle(GAME, "en")
 
-    assert world.shots == 0 and any(aiming.words.STILL_HELD in turn["notes"][-1] for turn in session.brain.turns)
+    notes = [turn["notes"][-1] for turn in session.brain.turns]
+    assert world.shots >= 3 and aiming.words.LETS_GO.format(key="up") in notes[-1]
+    assert "enter" not in world.sent and world.sent.count("up") >= 3
 
 
-def test_a_planner_that_sends_the_key_it_is_told_lets_go_after_one_that_does_nothing() -> None:
-    world = Hanging(Kind(is_textured=False), 12, WallClock())
-    session = ListedWays(world, 5, let_go="space")
-    session.brain.on_asked = lambda: session.answer(aiming.words.key_in(session.brain.turns[-1]["notes"][-1]) or "space")
+def test_what_no_key_lets_go_is_told_as_still_held_and_each_key_is_tried_once_with_no_line_for_it() -> None:
+    world = Hanging(Kind(is_textured=False, trigger=("w",)), 15, WallClock())
+    session = ListedWays(world, 4, let_go="space")
 
     session.handle(GAME, "en")
 
-    assert world.shots >= 2
+    notes = [turn["notes"][-1] for turn in session.brain.turns]
+    assert any(aiming.words.STILL_HELD in note for note in notes)
+    assert [world.sent.count(key) for key in ("up", "down")] == [1, 1]
 
 
 def test_nothing_is_aimed_while_a_text_field_has_the_keyboard() -> None:
@@ -131,3 +135,19 @@ def test_the_ways_are_lines_to_choose_from_and_nothing_is_offered_to_be_steered(
     message = request.user_message("en", GAME, page(), [], notes=[note], cloud=True)
 
     assert "aim #1 660 630 500 200\n" in message.split("Command")[1] and "steer #N" not in message
+
+
+def test_a_key_that_worked_and_does_nothing_any_more_is_not_sent_for_ever() -> None:
+    world = Hanging(Kind(is_textured=False, trigger=("up",)), 16, WallClock())
+    session = ListedWays(world, 5, let_go="up")
+    answer = session.brain.on_asked
+
+    def answer_and_break() -> None:
+        world.kind = replace(world.kind, trigger=("up",) if len(session.brain.turns) < 3 else ("w",))
+        answer()
+
+    session.brain.on_asked = answer_and_break
+
+    session.handle(GAME, "en")
+
+    assert world.shots >= 2 and world.sent.count("up") <= 9
