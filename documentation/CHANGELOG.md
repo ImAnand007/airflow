@@ -12,6 +12,16 @@ All notable changes to Airflow are documented in this file. The format is based 
 - A scroll said by voice starts moving the page sooner: where to aim is found from the window's frame and the place
   of its page, without reading what the page holds. On one Mac the action went from 390 to 930 ms down to 32 to 200 ms.
 
+### Public documents (2026-12-23)
+
+- The README says what Airflow can do now, how to start it, its numbers with their method, and its limits.
+- [Benchmarks](BENCHMARKS.md#fifteen-live-tasks) has every pass over 15 live tasks of a public benchmark, task by task, with
+  time and cost, and the runs that went worse.
+- [Accounts and usage](INTELLIGENCE.md#which-model-runs-and-what-it-costs) starts with which model runs when and what it
+  costs.
+- GitHub shows how to contribute, the conduct rules and how to report a vulnerability in private.
+- The site shows the new numbers, and a shared link to it has a picture.
+
 ### Launch fixes (2026-12-22)
 
 Spreadsheets and documents:
@@ -792,7 +802,7 @@ No full live run yet for these changes:
 ### Initial documentation and tooling
 
 - Initial governance: [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md),
-  [PRIVACY.md](PRIVACY.md), [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md), issue and pull request
+  [PRIVACY.md](PRIVACY.md), [CODE_OF_CONDUCT.md](../.github/CODE_OF_CONDUCT.md), issue and pull request
   templates, `CODEOWNERS`, this changelog and cross-platform CI.
 - [documentation/ARCHITECTURE.md](ARCHITECTURE.md) with the repository map and target contracts;
   [documentation/README.md](README.md) as the documentation index; [ROADMAP.md](ROADMAP.md).
