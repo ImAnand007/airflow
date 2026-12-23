@@ -25,6 +25,6 @@ NOT_A_FOLDER = "{path} is not a folder"
 NOT_A_NAME = "the new name is only a name, with no folder in it"
 INTO_ITSELF = "a folder does not go into itself"
 NOT_DONE = "it was sent, but the disk does not show it: list the folder before going on"
-NOT_ALLOWED = ("macOS did not let Airflow into that folder: the person allows it in System Settings, Privacy & "
-               "Security, Files and Folders")
+NOT_ALLOWED = ("macOS did not let Airflow do that: the file or folder is locked or protected, or the person has to allow "
+               "Airflow in System Settings, Privacy & Security, Files and Folders")
 FAILED = "the system refused: {why}"

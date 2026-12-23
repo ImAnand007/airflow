@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import errno
 import os
 import shutil
 from dataclasses import dataclass
@@ -76,8 +77,20 @@ class LocalFiles:
             return [entry for each in found if not each.name.startswith(".") and (entry := _entry_of(each)) is not None]
 
     def move(self, path: str, destination: str) -> None:
-        """Take a file or a folder to a new path, also on another disk."""
-        shutil.move(path, destination)
+        """Take a file or a folder to a new path. Only for another disk is it copied and then taken away here.
+
+        Any other refusal of the system stands: a copy would get around it, and erase what it protects.
+        """
+        try:
+            self._rename(path, destination)
+        except OSError as refused:
+            if refused.errno != errno.EXDEV:
+                raise
+
+            shutil.move(path, destination)
+
+    def _rename(self, path: str, destination: str) -> None:
+        os.rename(path, destination)
 
     def copy(self, path: str, destination: str) -> None:
         """Copy a file or a whole folder, its links as links."""
