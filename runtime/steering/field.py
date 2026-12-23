@@ -31,7 +31,11 @@ def commonest(picture: numpy.ndarray) -> numpy.ndarray:
 
 def differs(one: numpy.ndarray, other: numpy.ndarray) -> numpy.ndarray:
     """Where two pictures, or a picture and a color, are not the same."""
-    return numpy.abs(one - other).max(axis=2) >= LEAST_LEVELS_APART
+    apart = numpy.zeros(one.shape[:2], bool)
+    for channel in range(one.shape[2]):         # one channel after another is several times faster than all at once
+        apart |= numpy.abs(one[..., channel] - other[..., channel]) >= LEAST_LEVELS_APART
+
+    return apart
 
 
 def cut(picture: numpy.ndarray, box: Box) -> numpy.ndarray:
