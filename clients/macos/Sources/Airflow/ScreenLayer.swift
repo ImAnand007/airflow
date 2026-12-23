@@ -13,6 +13,8 @@ final class ScreenLayer {
     private var cursorSettings = CursorMotionSettings.standard
     private let meter = SpeechMeter()
     private var listening: ListeningFrame?
+    /// Opens the page where a model is connected.
+    var connect: (() -> Void)?
 
     var coreDirectory: URL? {
         didSet {
@@ -89,6 +91,7 @@ final class ScreenLayer {
             bubble.answerLayout = layout
             bubble.dismiss = { Task { await session.dismissAnswer(id: id) } }
         }
+        if case .failure = message, status.error?.needsModel == true { bubble.connect = connect }
         let caption = Caption(bubble: bubble, answerID: status.answerID)
         let window = captions ?? panel()
         if let hosting {
@@ -98,7 +101,7 @@ final class ScreenLayer {
             window.contentView = hosting
         }
         guard let size = hosting?.fittingSize else { return }
-        window.ignoresMouseEvents = layer.question == nil && bubble.dismiss == nil
+        window.ignoresMouseEvents = layer.question == nil && bubble.dismiss == nil && bubble.connect == nil
         let frame = CGRect(x: screen.frame.midX - size.width / 2, y: layout.bottom - AnswerLayout.inset,
                            width: size.width, height: size.height)
         if window.frame != frame { window.setFrame(frame, display: false) }

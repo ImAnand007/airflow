@@ -1,3 +1,4 @@
+import AirflowProtocol
 import CoreFoundation
 import Foundation
 
@@ -16,7 +17,8 @@ package struct MetadataKeyValidator: KeyValidating, Sendable {
     }
 
     package func validate(_ key: String, for connection: ConnectionID) async -> KeyValidationOutcome {
-        guard let request = request(for: connection, key: key) else { return .failed }
+        guard let check = KeyCheck(connection: connection, key: key) else { return .unchecked }
+        let request = request(for: check)
 
         let data: Data
         let response: URLResponse
@@ -33,54 +35,34 @@ package struct MetadataKeyValidator: KeyValidating, Sendable {
         return classify(statusCode: http.statusCode, data: data, for: connection)
     }
 
-    private func request(for connection: ConnectionID, key: String) -> URLRequest? {
-        guard let url = endpoint(for: connection) else { return nil }
-
+    private func request(for check: KeyCheck) -> URLRequest {
         var request = URLRequest(
-            url: url,
+            url: check.url,
             cachePolicy: .reloadIgnoringLocalCacheData,
             timeoutInterval: timeoutInSeconds
         )
         request.httpMethod = "GET"
         request.setValue("application/json", forHTTPHeaderField: "Accept")
 
-        for (name, value) in headers(for: connection, key: key) {
+        for (name, value) in check.headers {
             request.setValue(value, forHTTPHeaderField: name)
         }
 
         return request
     }
 
-    private func endpoint(for connection: ConnectionID) -> URL? {
-        switch connection {
-        case .key:
-            URL(string: "https://openrouter.ai/api/v1/key")
-        case .gemini:
-            URL(string: "https://generativelanguage.googleapis.com/v1beta/models?pageSize=1")
-        case .vercel:
-            URL(string: "https://ai-gateway.vercel.sh/v1/credits")
-        default:
-            nil
-        }
-    }
-
-    private func headers(for connection: ConnectionID, key: String) -> [(name: String, value: String)] {
-        switch connection {
-        case .gemini:
-            [("x-goog-api-key", key)]
-        case .key, .vercel:
-            [("Authorization", "Bearer \(key)")]
-        default:
-            []
-        }
-    }
-
     private func classify(statusCode: Int, data: Data, for connection: ConnectionID) -> KeyValidationOutcome {
         if (300..<400).contains(statusCode) { return .failed }
+
+        let isGateway = Account.gateways.contains(Account(connection.rawValue))
 
         switch statusCode {
         case 200..<300:
             return evaluate(data, for: connection)
+        case 400 where !isGateway:
+            return .invalid
+        case 403 where !isGateway:
+            return .unchecked
         case 401, 403:
             return .invalid
         case 402, 429:
@@ -91,8 +73,9 @@ package struct MetadataKeyValidator: KeyValidating, Sendable {
     }
 
     private func evaluate(_ data: Data, for connection: ConnectionID) -> KeyValidationOutcome {
-        guard let raw = try? JSONSerialization.jsonObject(with: data),
-              let object = raw as? [String: Any] else { return .failed }
+        guard let raw = try? JSONSerialization.jsonObject(with: data) else { return .failed }
+        guard Account.gateways.contains(Account(connection.rawValue)) else { return .valid }
+        guard let object = raw as? [String: Any] else { return .failed }
 
         switch connection {
         case .key:

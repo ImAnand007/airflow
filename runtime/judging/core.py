@@ -6,9 +6,9 @@ from threading import Lock
 
 from ..judge import factory
 from ..judge.chain import FallbackJudge
-from ..judge.schema import Evidence, Judge, JudgeError, Question
+from ..judge.schema import Answer, Evidence, Judge, JudgeError, Question
 from ..judge.settings import JudgeSettings, current
-from .answer import model_probability
+from .answer import model_answer
 
 MILLISECONDS_IN_A_SECOND = 1e3
 
@@ -82,6 +82,12 @@ class Judging:
 
     def probability(self, question: Question, evidence: Evidence, timeout_in_seconds: float) -> float | None:
         """Ask for one probability, or None when the judge fell back or could not answer in time."""
+        answer = self.answer(question, evidence, timeout_in_seconds)
+
+        return None if answer is None else answer.probability
+
+    def answer(self, question: Question, evidence: Evidence, timeout_in_seconds: float) -> Answer | None:
+        """Ask one question of probability, or None when the judge fell back or could not answer in time."""
         started = time.perf_counter()
         self._begin_request()
         try:
@@ -92,7 +98,7 @@ class Judging:
             self._record(time.perf_counter() - started)
             self._end_request()
 
-        return model_probability(answers, question.name)
+        return model_answer(answers, question.name)
 
     def record_objection(self) -> None:
         """Count a declared done the judge sent back for another look."""

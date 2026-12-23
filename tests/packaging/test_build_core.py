@@ -35,6 +35,7 @@ def project(tmp_path):
         write(root / "data" / name / "x.yaml", "x")
     write(root / "data" / "fast.yaml", "a: 1")
     write(root / "data" / "recording.wav", "a voice")
+    write(root / "data" / "capture_apps.yaml", "skip: [the apps of whoever trains]")
     return root
 
 

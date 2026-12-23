@@ -5,6 +5,7 @@ import math
 from .. import controlaction, ground
 from ..actions import Action
 from ..droprisk import grip
+from ..files.words import VERBS as FILE_VERBS
 from ..ground import Frame
 from ..snapshot import Element, Snapshot
 
@@ -21,6 +22,7 @@ BARE_TEXT_VERBS = frozenset({"type", "paste"})
 TARGETLESS_FOCUSED_VERBS = frozenset({"key", "select"})
 INDEPENDENT_VERBS = frozenset({
     "open_app", "open_url", "open_path", "answer", "confirm", "done", "wait", "read", "look", "long", "note",
+    *FILE_VERBS,
 })
 WINDOW_VERBS = frozenset({
     "save", "erase", "copy_page", "back", "forward", "tab", "window",

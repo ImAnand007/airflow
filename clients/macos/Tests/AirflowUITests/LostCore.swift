@@ -19,7 +19,7 @@ private struct CoreControls: CustomTestStringConvertible, Sendable {
             AnyView(guide.status.settings.map { HoldKeyRow(guide: guide, settings: $0) })
         },
         CoreControls(testDescription: "behavior", rowsThatNeedTheCore: 5) { AnyView(BehaviorPage(guide: $0)) },
-        CoreControls(testDescription: "screen", rowsThatNeedTheCore: 4) { AnyView(ScreenPage(guide: $0)) },
+        CoreControls(testDescription: "screen", rowsThatNeedTheCore: 3) { AnyView(ScreenPage(guide: $0)) },
         CoreControls(testDescription: "live conversation", rowsThatNeedTheCore: 2) { AnyView(LivePage(guide: $0)) },
         CoreControls(testDescription: "shipped skills", rowsThatNeedTheCore: 1) { AnyView(ShippedSection(guide: $0)) },
         CoreControls(testDescription: "history", rowsThatNeedTheCore: 1) { AnyView(PrivacyHistory(guide: $0)) },
@@ -28,7 +28,7 @@ private struct CoreControls: CustomTestStringConvertible, Sendable {
             AnyView(UsageSettings(guide: $0, database: UsageDatabase(url: URL(filePath: "/unused/usage"))))
         },
         CoreControls(testDescription: "routines", rowsThatNeedTheCore: 1) {
-            AnyView(RoutinesSection(guide: $0, sample: routines))
+            AnyView(RoutinesSection(guide: $0, sample: routines, hasVoice: true))
         },
         CoreControls(testDescription: "panel at rest", rowsThatNeedTheCore: 3) { AnyView(PanelResting(guide: $0)) },
         CoreControls(testDescription: "panel with a warning", rowsThatNeedTheCore: 2) {

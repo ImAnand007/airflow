@@ -32,6 +32,9 @@ cp -R Resources/Providers Resources/Fonts Resources/Onboarding Resources/AppIcon
 cp ../../data/model_menu.json "$bundle/Contents/Resources/model_menu.json"
 cp ../../NOTICE ../../LICENSE "$bundle/Contents/Resources/"
 install -m 755 "$bin/Airflow" "$bundle/Contents/MacOS/Airflow"
+if [ "$development" -eq 0 ]; then
+    python3 ../../tools/packaging/stripping.py "$bundle/Contents/MacOS/Airflow" ../..
+fi
 
 cat > "$bundle/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>

@@ -105,7 +105,7 @@ activity:
          redactar, redactalo, redactala, anotá, anota, anotar, anotalo, anotala, apuntá, apunta,
          apuntar, apuntalo, apuntala, pegá, pega, pegar, pegalo, pegala, pegame, tipeá, tipea,
          tipear, guardá, guarda, guardar, guardalo, guardala, pasá, pasa, pasar, pasalo, pasala]
-  needs_planner: "Para esto necesito el planificador en la nube: es una tarea de varios pasos."
+  needs_planner: "Esta tarea lleva varios pasos y necesita un modelo. Conectá uno en Ajustes > Proveedores."
 # Fast path without a model (runtime/fast.py): verbs, connectors and closed-set targets.
 fast:
   topic_modifiers: ["ese", "esa", "aquel", "aquella", "este", "esta"]
@@ -118,6 +118,7 @@ fast:
     deslizador, deslizante, desplegable, menú contextual, tabla, texto enriquecido, tamaño
     de fuente, arrastrá, arrastra, arrastrar, reemplazá, reemplaza, reemplazar, hasta que
   ]
+  reload_controls: [volver a cargar, recargar]
   conjunctions: ["y", "y después", "después", "entonces", "y luego", "luego", "y entonces"]
   # Polite, discourse or ordering words before the request: they carry no action of their own.
   fillers: [listo, uy, ay, che, ahora, dale, por favor, porfa, eh, bueno, a ver, mirá, mira, "mirá si", "mira si",
@@ -213,6 +214,12 @@ fast:
     place: "Poniéndolo en su lugar con las flechas"
     aim: "Apuntando con las flechas"
     hit: "Haciendo clic a medida que aparecen"
+    rename: "Cambiando el nombre de {name}"
+    move_file: "Moviendo {name}"
+    copy_file: "Copiando {name}"
+    make_folder: "Creando la carpeta {name}"
+    trash: "Mandando {name} a la papelera"
+    list_folder: "Mirando qué hay en {name}"
     remember: "Anotándolo para después"
   # Lo que la acción de guardar le dice a la persona cuando no puede guardar el documento
   # (runtime/savepanel.py).
@@ -973,6 +980,10 @@ fast:
   account_words: [iniciá sesión, inicia sesión, iniciar sesión, logueate, loguearme, entrá a mi cuenta,
                   creá una cuenta, crear una cuenta, registrate, registrame]
   folder_words: [carpeta, directorio]
+  # A request with one of these may be about files of this Mac: the planner is told how to work on them by path.
+  file_words: [archivo, archivos, fichero, ficheros, carpeta, carpetas, subcarpeta, subcarpetas, directorio, pdf, pdfs, zip,
+               descargas, escritorio, papelera, basurero, renombrá, renombrar, renombra, renombralo, renombrala, renombralos,
+               renombralas]
   # What goes to an app or a site only when its name follows ("pasá a Notas", "poné Netflix"), and never on a guess:
   # with any other words after it the verb means something else ("pasá a la siguiente canción").
   switch_verbs: ["(pasá|pasar|pasame|pasate|cambiá|cambiar|cambiame|cambiate) (a|al)",
@@ -1239,6 +1250,13 @@ warnings:
   capture: "No puedo ver la pantalla: revisá el permiso de Grabación de Pantalla en Ajustes del Sistema. macOS ata el permiso a esta app, así que una app reconstruida lo necesita de nuevo."
   no_judge: "No tengo un modelo para saber si me hablás, así que solo voy a ejecutar los comandos que reconocen las reglas."
   no_planner: "El planificador en la nube no está disponible. Revisá los ajustes de Inteligencia."
+  rules_and_planner: "Sin el modelo local que elige controles, los comandos de todos los días andan con reglas en esta Mac y el resto va a la cuenta que elegiste."
+  rules_only: "Falta el modelo local que elige controles y no hay una cuenta lista: los comandos de todos los días andan con reglas en esta Mac, y para el resto hace falta una cuenta (Ajustes)."
+  needs_a_model: "Para esto necesito un modelo. Configurá una cuenta en Ajustes."
+  needs_a_model_dry_run: "Para esto necesito un modelo, y una prueba sin actuar no consulta a ninguna cuenta."
+  speech_download: "Estoy bajando el modelo de voz público (unos 2,5 GB). Pasa una sola vez y tarda unos minutos."
+  speech_unavailable: "No pude bajar el modelo de voz, así que no puedo escucharte. Revisá la conexión y volvé a empezar. Lo que escribas sí funciona."
+  speech_no_space: "No hay lugar en el disco para el modelo de voz (unos 2,5 GB), así que no puedo escucharte. Liberá espacio y volvé a empezar. Lo que escribas sí funciona."
 
 # Named routines (runtime/routines/request.py): the words that save the task just finished under a
 # name ("guardá esto como comprar café") and the words that run a saved routine again ("ejecutá

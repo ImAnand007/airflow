@@ -42,8 +42,10 @@ stream stops.
 ## Fail closed local by default
 
 - `action.make()` and the default runtime path use the local MLX selector. If the trained
-  weights are missing (`models/selector` is absent or empty), it raises `BrainError` instead of
-  downloading a remote base model, choosing OpenRouter, or making any HTTP request.
+  weights are missing (`models/selector` is absent or empty), the rules decide alone
+  (`action/ruled.py`): nothing is downloaded in its place, no provider is chosen and no HTTP request
+  is made. More requests are then left to the planner, only with the consent below. Named with
+  `--brain mlx`, a missing selector raises `BrainError`.
 - `ChatBrain()` and `ChatBrain.from_env()` require a provider to be named explicitly. With no
   `AIRFLOW_BRAIN` (or no argument) they raise `BrainError`; they never default to OpenRouter.
 - Automatic escalation from the default `auto` path is the user's explicit choice
@@ -58,8 +60,9 @@ stream stops.
     `AIRFLOW_PLANNER` counts as consent (except `none` and unknown values); when the account is
     `auto`, `OPENROUTER_API_KEY` must be stored in Airflow's keychain entry (a key only in the
     shell environment is not enough), the terminal accepts it that way, and the Mac app requires
-    an explicit account choice. Automatic escalation also requires the trained local selector
-    installed. Without that consent the service stays local.
+    an explicit account choice. Without that consent the service stays local, with or without the
+    trained local selector. A command typed with `--text` follows the same rule; a dry run asks no
+    provider.
   - Changing only the account in a settings patch keeps an explicit `"cloud": false`; setting
     `account` to `none` saves `"cloud": false`.
 - Which planner is asked is the user's account choice (`runtime/providers/`, `runtime/cloud.py`:
@@ -128,6 +131,13 @@ is included when looking is on (see "Looking at the screen"; on by default), `cl
 `content`, and the selected planner is a vision-capable API or gateway planner. The subscription
 CLI planners (`claude` and `chatgpt`) are text-only. A planner on a server of this Mac can be given the picture
 too when its model reads one, and that picture does not leave the Mac.
+
+Within one request the planner can write notes for its own later turns, 12 at most and up to 300
+characters each. A note can quote what a window showed. It goes back to the planner on every later
+turn of that request and ends with it. With **Model** on **Automatic**, the turns of one request can
+go to different models of the account you chose. The captures that steer, place and aim are read on
+the Mac and are not sent.
+
 The `cloud_sees` setting in `data/fast.yaml` controls how much of the window is described, and this
 section says what each value sends. In `cloud_sees: controls`, no picture is sent even if looking is
 enabled. With cloud planning enabled, looking on and `cloud_sees: content`, a supported
@@ -168,6 +178,11 @@ would need in order to act in it:
   first 40 with a shortcut), and always the items the request names. In a browser that can be the title of a
   visited page in its history menu, when the request says the words of that title; the other visited titles
   stay out;
+- when the request may be about files, or the app that shows files is in front, the path of the file
+  or folder that the window in front shows;
+- when the planner asks for it with `list_folder`, the names, sizes and dates of up to 200 files and
+  folders of one of your folders, never what is in a file, and the path that a file has after it was
+  renamed, moved, copied or put in the trash;
 - when the planner asks for it with `read`, up to 12,000 characters of the page's text, as a note
   for that request.
 
@@ -195,9 +210,9 @@ page text from `read`, do not work with this value.
 `look.always: true`, so a picture of the window in front is attached to every turn of a
 picture-capable planner, not only a turn with no names. The runtime reads the saved app setting and
 `AIRFLOW_LOOK`, with `AIRFLOW_LOOK=1` turning looking on for one run and any other value turning
-it off for that run (the environment overrides the saved setting). In the Mac app, turn off **Look
-only when it is needed** in Settings > Screen to send no picture at all; turning off only **Always
-show the screen to the model** keeps the pictures a turn cannot do without. A picture can leave only when
+it off for that run (the environment overrides the saved setting). In the Mac app, choose **Never** under
+**Settings > Screen > Pictures for the model** to send no picture at all; **Only when needed** keeps
+the pictures a turn cannot do without. A picture can leave only when
 cloud planning is enabled by consent, looking is on, `cloud_sees` is `content`, and the selected
 planner is a vision-capable API or gateway planner; the subscription CLI planners (`claude` and
 `chatgpt`) are text-only and never receive one. In that case the planner is given a picture for the
@@ -209,7 +224,8 @@ and marked with rulers and a faint grid; it is not blurred or redacted inside. I
 provider as the rest of the request, and the allowance is one picture per turn, shared with sight
 drafts, up to 16 per request or a long task's own turn count. When that window moves by itself, such as a
 video or a game, the picture has under it one or two smaller ones of the same window and document, taken up to
-3 seconds before. The exact app, window and document are
+3 seconds before. When the planner asks to see a part of it larger, that part of the same capture goes under it with
+all its pixels. The exact app, window and document are
 verified, and a picture is checked again against a fresh read before it is sent. With
 `cloud_sees: controls` no planner receives a picture.
 
@@ -244,7 +260,7 @@ payloads: the app records usage in `usage.sqlite3`, and direct HTTP planner runs
 
 **Checking the result (on by default).** With an API planner or one on a server of this Mac, and
 `cloud_sees: content`, a fast model is asked whether a task is done ([JUDGE.md](JUDGE.md)). It
-receives the request, up to 20 recent action lines, the text of the window and the turn's picture
+receives the request, up to 20 recent action lines with what each one changed on the screen, the text of the window and the turn's picture
 when there is one, with the text cut to 6,000 characters. A `me.yaml` value that the window shows is
 not replaced with its placeholder there. When a search opens its results, it receives the words of
 the request. In always-listening mode it also receives each sentence that no rule matched, with up
@@ -445,7 +461,7 @@ turn needs it, and it is stopped after 20 seconds without one.
 Opening a browser or app, or running setup scripts, can also use the network. Passing `--offline`
 to `tools/checks/dev_launch.py` adds the Hugging Face offline variables, `AIRFLOW_MODELS_OFFLINE=1`
 and `AIRFLOW_CLOUD=0` only to the launched child environment: model hub and project pack
-downloads are disabled, missing required packs fail closed, and cloud planning stays local.
+downloads are disabled, missing packs are not replaced, and cloud planning stays local.
 Existing local packs are still used. It is not process network isolation, a firewall or OS-level
 network isolation. The `runtime` command has no `--offline` switch.
 

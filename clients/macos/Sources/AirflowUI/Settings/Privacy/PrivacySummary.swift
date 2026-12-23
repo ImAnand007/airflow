@@ -5,7 +5,7 @@ struct PrivacySummary: View {
     let guide: Guide
 
     var body: some View {
-        let lines = PrivacyLines(guide.status.settings, hasPlanner: guide.selectedPlanner != .none)
+        let lines = PrivacyLines(guide.status.settings, planner: PlannerReach(guide.selectedPlanner))
 
         return LazyVGrid(columns: [GridItem(.flexible(), spacing: Metrics.gap), GridItem(.flexible())],
                          spacing: Metrics.gap) {

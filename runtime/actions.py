@@ -5,12 +5,14 @@ import re
 from contextlib import suppress
 from dataclasses import dataclass, field, replace
 
+from .actionarguments import refusal
 from .actionnumber import ParseError, line_excerpt, parse_number, parse_points, parse_seconds
-from .actionpatterns import DRAG, LINE, MAX_NUMBER_DIGITS as MAX_NUMBER_DIGITS, NAMED, PAIRS, POINT, PROGRAM, QUOTED, SECONDS
+from .actionpatterns import CLOSER, DRAG, FILES, LINE, MAX_NUMBER_DIGITS as MAX_NUMBER_DIGITS, NAMED, PAIRS, POINT, PROGRAM, QUOTED, SECONDS
 from .actiontext import as_shown, compact_combo, escape, escape_line_breaks, quoted_line, unescape
 from .actionwords import (DIRECTIONS as DIRECTIONS, NEW_TAB_WORD as NEW_TAB_WORD, SELECT_WORDS as SELECT_WORDS,
                           TAB_WORDS as TAB_WORDS, TREE_CHANGING as TREE_CHANGING, VERBS as VERBS,
                           WINDOW_WORDS as WINDOW_WORDS)
+from .files.words import TEXTS
 from .linerepair import LineRepair
 from .linestream import MAX_ERROR_LENGTH as MAX_ERROR_LENGTH, MAX_ERRORS as MAX_ERRORS, MAX_LINE_LENGTH, LineBuffer
 from .toolmarkup import ToolMarkup, has_tool_markup, record_error
@@ -26,13 +28,13 @@ class Action:
     target2: int | None = None     # drag only: the element to drop onto (#B)
     dx: int | None = None          # drag only: signed horizontal offset, when there is no #B
     dy: int | None = None          # drag only: signed vertical offset, when there is no #B
-    start: tuple[int, int] | None = None   # the point inside A a drag begins at, a click is made on or a wait looks at
-    end: tuple[int, int] | None = None     # drag only: the point inside A it ends at
+    start: tuple[int, int] | None = None   # the point inside A a drag begins at, a click is made on, a wait or a look is of
+    end: tuple[int, int] | None = None     # the point inside A a drag ends at, and the other corner of a look
     points: tuple[tuple[int, int], ...] = ()   # steer, aim, hit: inside A, the first in `start` too; place: x, turns
     opens_in_new_tab: bool = False         # open_url only: a new tab instead of the tab in front
     kind: str = ""                         # with `label`: a control named by kind and label, found when the line runs
     label: str = ""
-    arguments: tuple[str, ...] = ()        # the values of the skill in `text`, the old and new ones of `again`, awaited words
+    arguments: tuple[str, ...] = ()        # of the skill in `text`, of `again`, awaited words, a new name or folder
     # Where the line stands in the reply that streamed it; a reply sent again restarts at 0.
     position: int | None = field(default=None, compare=False, repr=False)
 
@@ -74,7 +76,7 @@ class Action:
         """The action as the line that parses back into it."""
         if self.kind:
             return self._named_line()
-        if self.verb in ("run", "again"):
+        if self.verb in ("run", "again") or self.verb in TEXTS:
             return quoted_line(self.verb, self.arguments if self.text is None else (self.text, *self.arguments))
         if self.awaits_words:
             return quoted_line(f"{self.verb} {self.text}", self.arguments)
@@ -91,7 +93,7 @@ class Action:
             elif self.dx is not None and self.dy is not None:
                 parts.append(f"{self.dx} {self.dy}")
             return " ".join(parts)
-        for x, y in self.points or ((self.start,) if self.start is not None else ()):
+        for x, y in self.points or filter(None, (self.start, self.end)):
             parts.append(f"{x} {y}")
         if self.text is not None:
             is_bare = self.verb in ("key", "scroll", "select", "tab", "window", "hit") or self.seconds is not None
@@ -113,6 +115,12 @@ def _parse_named(line: str, raw: str, shown: str) -> Action | None:
         if len(quoted) % 2 or not all(map(str.strip, quoted)):
             raise ParseError(f"again needs pairs of quoted values, each old one and its new one: {shown}")
         return Action("again", arguments=quoted, raw=raw)
+
+    if (files := FILES.match(line)) is not None:
+        first, *others = (unescape(part) for part in QUOTED.findall(files[2]))
+        if len(others) + 1 != TEXTS[files[1]] or not all(map(str.strip, (first, *others))):
+            raise ParseError(f"{files[1]} takes {TEXTS[files[1]]} quoted: {shown}")
+        return Action(files[1], text=first, arguments=tuple(others), raw=raw)
 
     named = NAMED.match(line)
     if named is None:
@@ -153,6 +161,10 @@ def parse_line(line: str) -> Action | None:
         points = parse_points(m["points"], shown)
         moves = Action(m["verb"], target=parse_number(m["target"], shown), points=points, text=m["how"], raw=raw)
         return moves if moves.verb == "place" else replace(moves, start=points[0])
+    if (m := CLOSER.match(s)) is not None:
+        corners = [(parse_number(m[x], shown), parse_number(m[y], shown)) for x, y in (("x1", "y1"), ("x2", "y2")) if m[x]]
+        start, end = (*corners, None, None)[:2]
+        return Action("look", target=parse_number(m["target"], shown), start=start, end=end, raw=raw)
     m = POINT.match(s)
     if m is not None and (m["shape"] or m["label"] is None):
         start = (parse_number(m["x"], shown), parse_number(m["y"], shown))
@@ -197,42 +209,8 @@ def parse_line(line: str) -> Action | None:
         return Action("wait", text=parse_seconds(bare, shown), raw=raw)
     if bare is not None:
         raise ParseError(f"unexpected text in {shown}")
-    if verb in ("open_app", "open_path", "save", "confirm", "answer"):
-        if not text or target is not None:
-            raise ParseError(f"{verb} needs one quoted argument: {shown}")
-    elif verb == "copy":
-        # Plain `copy` copies the selection; otherwise exactly one of a #N or a text.
-        if target is not None and text is not None:
-            raise ParseError(f"copy takes #N or one quoted text, not both: {shown}")
-        if text is not None and not text:
-            raise ParseError(f"copy needs a text or #N: {shown}")
-    elif verb == "paste":
-        if text is not None:
-            raise ParseError(f"paste takes no text: {shown}")
-    elif verb == "copy_page":
-        if target is not None or text is not None:
-            raise ParseError(f"copy_page takes nothing: {shown}")
-    elif verb in ("open", "focus", "menu", "press"):
-        if target is None or text is not None:
-            raise ParseError(f"{verb} needs #N: {shown}")
-    elif verb in ("select_text", "note", "remember"):
-        if not text:
-            raise ParseError(f"{verb} needs a quoted text: {shown}")
-    elif verb == "type":
-        if text is None:
-            raise ParseError(f"type needs a quoted text: {shown}")
-    elif verb == "draw":
-        if shape is None or target is None:
-            raise ParseError(f"draw needs a shape and #N: {shown}")
-    elif verb in ("run", "again"):
-        raise ParseError(f"{verb} needs quoted values and nothing else: {shown}")
-    elif verb in ("drag", "steer", "place", "aim", "hit"):
-        raise ParseError(f"drag needs #A #B, #A dx dy or #A x1 y1 x2 y2, steer #A x y, place #A x turns, aim #A x y x y, hit #A x y: {shown}")
-    elif verb in ("done", "wait", "back", "forward", "read", "erase", "look", "long"):
-        if target is not None or (text is not None and verb != "wait"):      # `wait "what"`: stay until it happens
-            raise ParseError(f"{verb} takes no arguments: {shown}")
-    if shape and verb != "draw":
-        raise ParseError(f"unexpected shape in {shown}")
+    if wrong := refusal(verb, target, text, shape):
+        raise ParseError(f"{wrong} {shown}")
     return Action(verb, target=target, text=text, shape=shape, raw=raw)
 
 

@@ -1,13 +1,15 @@
 from __future__ import annotations
 
 from collections.abc import Iterator
+from dataclasses import replace
 
 from runtime.actions import Action
 from runtime.awaited import STAY_ON_WATCH
+from runtime.briefing import TURNS_WITH_MENUS
 from runtime.intent_review import IntentReview
 from runtime.request import user_message
 from runtime.result import REFUSED, Result
-from runtime.snapshot import Snapshot
+from runtime.snapshot import Element, Snapshot
 from runtime.watchadvice import LOOK_ELSEWHERE, QUIET_SECONDS, SET_UP_NOW, Advice, WatchNote, hint
 from tests.support.longtask_fakes import Hands, board
 from tests.support.watch_fakes import Shown, TimedPlanner, WatchedPage
@@ -16,6 +18,7 @@ REQUEST = "If Samir declines the request, press page backup"
 WAITED_FOR = 'wait "Samir declines the request"'
 ELSEWHERE = LOOK_ELSEWHERE.partition("{")[0]
 NEVER_QUIET = 0.0
+SHARE = "Share"
 
 
 class AdvisedPlanner(TimedPlanner):
@@ -133,3 +136,27 @@ def test_a_quiet_screen_is_told_now_and_then_and_not_on_every_turn() -> None:
     given.append(advice.current(QUIET_SECONDS + 1))
 
     assert given == [LOOK_ELSEWHERE.format(seconds=30), ""]
+
+
+class PageInABrowser(WatchedPage):
+    """A page with a button of its own under the bar of the browser."""
+
+    def _read_front(self, heard: object) -> Snapshot:
+        return replace(super()._read_front(heard), elements=[
+            Element(1, "AXButton", "button", "Backup", in_web=True, handle="b1"),
+            Element(2, "AXButton", "button", SHARE, handle="b2")])
+
+
+def test_the_browser_is_told_again_on_the_turns_that_are_told_what_to_do_in_the_wait() -> None:
+    told: list[bool] = []
+
+    def reply(snapshot: Snapshot, turn: int) -> str:
+        told.append(any(element.label == SHARE for element in snapshot.elements))
+        return "press #1\ndone" if "Declined" in snapshot.texts[0] else WAITED_FOR
+
+    page = PageInABrowser(TimedPlanner(reply), lambda now, ran: "Samir Declined" if now >= 80.0 else "Samir Pending")
+    page.ask(REQUEST)
+    is_advised = [bool(hint(notes)) for notes in page.brain.notes]
+
+    assert told[TURNS_WITH_MENUS:] == is_advised[TURNS_WITH_MENUS:]
+    assert {True, False} == set(told[TURNS_WITH_MENUS:])

@@ -3,7 +3,7 @@ from __future__ import annotations
 import re
 from collections.abc import Iterable
 
-from . import longtask, look, onwatch, puthere
+from . import longtask, look, looksaid, onwatch, puthere
 from .actions import VERBS, Action, ParseError, parse_line
 from .progress import effectmark, tracker
 from .snapshot import Element
@@ -15,7 +15,7 @@ _SEPARATOR = "   -> "
 MAX_NAME_CHARACTERS = 60
 READ_HINT = "read   -> the text is in the notes"
 LOOK_HINTS = tuple(
-    f"look   -> {text}" for text in (look.ATTACHED, look.NOT_TAKEN, look.MENU_IS_LISTED, look.TURNED_OFF,
+    f"look   -> {text}" for text in (look.ATTACHED, looksaid.ENLARGED, look.NOT_TAKEN, look.MENU_IS_LISTED, look.TURNED_OFF,
                                       look.ALL_TAKEN)
 )
 _UNVERIFIED_EFFECT = "The requested effect is unverified. Inspect the result before declaring success."

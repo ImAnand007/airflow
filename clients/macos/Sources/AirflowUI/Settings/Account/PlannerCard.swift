@@ -4,8 +4,8 @@ import SwiftUI
 private enum Words {
     static let planner = Phrase("Planner", "Planificador")
     static let model = Phrase("Model", "Modelo")
-    static let modelHint = Phrase("Choose from the provider's list or type an id.",
-                                  "Elegí de la lista del proveedor o escribí un id.")
+    static let modelHint = Phrase("Automatic takes the one your priority asks for.",
+                                  "Automático toma el que pide tu prioridad.")
     static let priority = Phrase("Priority", "Prioridad")
     static let recover = Phrase("Switch model when stuck", "Cambiar de modelo si se traba")
     static let recoverHint = Phrase("After two steps with no effect I move to a more capable one, once.",

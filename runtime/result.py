@@ -20,6 +20,7 @@ class Result:
     target_app: str = ""     # the app this action worked in, for the line that follows it
     new_tab: bool = False    # open_url only: a new tab was created and read back
     effect: Effect | None = None
+    note: tuple[str, list[str]] | None = None     # what the line read, for the next turn, as a page is told
 
     @property
     def ok(self) -> bool:

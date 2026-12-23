@@ -13,6 +13,8 @@ from .intent_review import supports_review
 from .name_recovery import MINIMUM_LENGTH as MINIMUM_RECOVERY_LENGTH
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
     from transcription.second import SecondOpinion
     from .live import LiveCommand
 
@@ -240,3 +242,41 @@ def rehear(live: LiveCommand, second: SecondOpinion, audio: list, text: str, cod
     if negation.guard(text, code).holds:
         return None
     return second.better(audio, text, code, review=review)
+
+
+@dataclass(frozen=True)
+class Said:
+    text: str
+    lang: str
+    command: str
+    confidence: float
+    token_floor: float
+
+
+@dataclass(frozen=True)
+class SecondHearing:
+    live: LiveCommand
+    second: SecondOpinion | None
+    backend: object
+
+    def of(self, said: Said, audio: list, is_wanted: Callable[[], bool]) -> tuple[str, str] | None:
+        """What a sentence says once it was heard a second time, with its language; None when it is not wanted any more.
+
+        Args:
+            said: The sentence as it was heard first.
+            audio: Its samples.
+            is_wanted: Whether it may still run; asked again before each hearing.
+        """
+        if not is_wanted():
+            return None
+        if negation.guard(said.command, said.lang).holds:
+            return said.text, said.lang
+
+        better = rehear(self.live, self.second, audio, said.text, said.lang)
+        if better is None and said.command == said.text:
+            if not is_wanted():
+                return None
+            better = check_destination(self.live, self.second, audio, said.command, said.lang, said.confidence,
+                                       self.backend, said.token_floor)
+
+        return better or (said.text, said.lang)

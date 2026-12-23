@@ -11,6 +11,8 @@ package struct Bubble: View {
     package var meter: SpeechMeter?
     package var looked: Looked?
     package var dismiss: (() -> Void)?
+    /// Opens the page where a model is connected, for a request that needed one.
+    package var connect: (() -> Void)?
     package var answerLayout: AnswerLayout?
     @Environment(\.colorScheme) private var scheme
     private var palette: Palette { Palette(scheme) }
@@ -43,6 +45,7 @@ package struct Bubble: View {
 
     var contentAlignment: VerticalAlignment {
         if case .answer = message, dismiss != nil { return .center }
+        if case .failure = message, connect != nil { return .center }
         return expanded ? .top : .center
     }
 
@@ -107,6 +110,9 @@ package struct Bubble: View {
         case .failure(let text):
             Glyph.failure.foregroundStyle(palette.failure)
             copy(text).frame(maxWidth: .infinity, alignment: .leading)
+            if let connect {
+                Button(strings.openProviders, action: connect).buttonStyle(Press(height: Design.chipHeight)).fixedSize()
+            }
         case .stopped(let text):
             Glyph.stop.foregroundStyle(palette.failure)
             copy(text)

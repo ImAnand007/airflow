@@ -5,8 +5,6 @@ for experimental coverage and limitations. To try the command
 router without downloading models or granting microphone access, start with the
 [offline demo](../README.md#setup).
 
-The development app, local paths and settings still use the name `Airflow`.
-
 ## Run Airflow
 
 | Task | Guide |
@@ -14,7 +12,7 @@ The development app, local paths and settings still use the name `Airflow`.
 | Prepare a Mac, install dependencies and check permissions | [Setup](SETUP.md) |
 | Run the menu bar app against a checkout | [Local app](LOCAL_APP.md) and [macOS client](../clients/macos/README.md) |
 | Find examples of spoken commands | [Use cases](USE_CASES.md) |
-| Configure optional cloud planning and budgets | [Accounts and usage](INTELLIGENCE.md) |
+| Choose an account and a model, and see what they cost | [Accounts and usage](INTELLIGENCE.md) |
 | Let another agent drive Airflow | [MCP](MCP.md) |
 | Understand data flows and permissions | [Privacy](PRIVACY.md) and [security](SECURITY.md) |
 | Choose local models and understand memory limits | [Memory policy](MEMORY.md) and [lessons](LESSONS.md) |
@@ -22,7 +20,7 @@ The development app, local paths and settings still use the name `Airflow`.
 ## Change the code
 
 Start with [contributing](CONTRIBUTING.md), the [engineering standard](CODE.md) and the
-[code of conduct](CODE_OF_CONDUCT.md). Automated contributors should also read the
+[code of conduct](../.github/CODE_OF_CONDUCT.md). Automated contributors should also read the
 [repository instructions](../AGENTS.md).
 
 - Follow a command from recognition to execution in the [architecture](ARCHITECTURE.md).
@@ -33,12 +31,12 @@ Start with [contributing](CONTRIBUTING.md), the [engineering standard](CODE.md) 
 
 ## Verify a change
 
-Use the [benchmark guide](BENCHMARKS.md) to choose a workload. The
-[offline challenges](CHALLENGES.md) exercise commands on simulated screens. The
-[benchmark pages](BENCHMARK_PAGES.md) are games and software that time any desktop agent the same way.
-[Vision checks](VISION.md) measure local image processing. See
-[background testing](BACKGROUND_TESTING.md) for commands that must preserve foreground focus.
-The [speed benchmark](../benchmark/speed/README.md) times the loop's own cost offline, and
+The [benchmark guide](BENCHMARKS.md) starts with the results measured for the launch, every pass of
+them, and then helps to choose a workload. The [offline challenges](CHALLENGES.md) exercise commands
+on simulated screens. The [benchmark pages](BENCHMARK_PAGES.md) are games and software that time any
+desktop agent the same way. [Vision checks](VISION.md) measure local image processing. See
+[background testing](BACKGROUND_TESTING.md) for commands that must preserve foreground focus. The
+[speed benchmark](../benchmark/speed/README.md) times the loop's own cost offline, and
 `python3 tools/checks/frames.py` prints the picture pipeline timings.
 
 For comparisons, use the [evaluation method](COMPARISON.md) and
@@ -56,7 +54,7 @@ Review the [third-party notices](THIRD_PARTY.md) and [changelog](CHANGELOG.md) b
 See the [onboarding assets](../media/onboarding/README.md) for the first-run flow,
 the [sight fixtures](../benchmark/sight/README.md) for canvas-based tasks and
 [remote training](../training/remote/README.md) for the optional training environment.
-The [cost log](COSTS.md) records spending on previous experiments.
+The [cost log](COSTS.md) records spending on experiments up to 17 December 2026.
 
 ## Historical records
 

@@ -12,6 +12,7 @@ struct PanelPermissions: View {
                 ForEach(guide.missingPermissions.indices, id: \.self) { index in
                     row(guide.missingPermissions[index])
                 }
+                if let hint = guide.accessibilityHint { PanelCaption(hint) }
                 PanelCaption(guide.permissionRelaunchHint)
             }
         }

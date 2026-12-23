@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import os
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, replace
@@ -11,6 +10,7 @@ from . import clickmark, environment, pipeline, surface, vision
 from .actions import Action
 from .axtree import Element, Snapshot
 from .clicktrail import ClickTrail
+from .closer import asked as closer
 from .lookidentity import (BUDGET_SPENT, IDENTITY_CHANGED, MISSED, NOT_CAPTURED, NOT_PERMITTED, WINDOW_ROLE, Gate,
                            Phases, TakeTiming, _render, _shown, holds)
 from .picturebudget import (PictureBudget, PictureContext, always as always, capture_context,
@@ -21,9 +21,9 @@ from .pictureencoding import (JPEG_QUALITY as JPEG_QUALITY, Picture as Picture, 
                               marked_copy as _marked_copy, render_picture as _picture)
 from .perception.capture import view_of
 from .picturescreen import CapturedScreen, PictureScreen, Screen
+from .sight import alone as alone, sight_prompt as sight_prompt
 
 NOT_SENT = "send"
-_SIGHT_PROMPT: str | None = None
 
 
 def is_needed(snap: Snapshot) -> bool:
@@ -36,21 +36,6 @@ def model() -> str:
     """The configured model for turns with pictures."""
     from .fast import config
     return environment.variable("LOOK_MODEL") or str((config().get("look") or {}).get("model") or "")
-
-
-def sight_prompt() -> str:
-    """The short instructions for a turn by sight alone."""
-    global _SIGHT_PROMPT
-    if _SIGHT_PROMPT is None:
-        from .axtree import ROOT
-        with open(os.path.join(ROOT, "data", "prompts", "sight.txt"), encoding="utf-8") as f:
-            _SIGHT_PROMPT = f.read().strip()
-    return _SIGHT_PROMPT
-
-
-def alone(snap: Snapshot, picture: Picture) -> Snapshot:
-    """The read with nothing in it but what the picture shows: all a turn by sight is told of."""
-    return Snapshot(app=snap.app, window=snap.window, elements=[e for e in snap.elements if e.id == picture.element_id])
 
 
 def is_of_a_surface(snap: Snapshot, picture: Picture) -> bool:
@@ -101,6 +86,7 @@ class PictureRequest:
         self.last_click: clickmark.ClickMark | None = None
         self.last_sent: tuple[Picture, PictureContext | None] | None = None
         self._trail = ClickTrail()
+        self._closer: closer.Asked | None = None
         self._lock = Lock()
         self._closed = False
         self._phases = Phases()
@@ -130,14 +116,24 @@ class PictureRequest:
 
         return mark is not None
 
+    def look_closer(self, action: Action, snapshot: Snapshot, picture: Picture | None) -> bool:
+        """Remember the part of the window that a look names, for the next picture; a look always gets a picture."""
+        self._closer = closer.Asked.of(action, snapshot, picture)
+
+        return True
+
     def for_planner(self, snapshot: Snapshot, picture: Picture) -> Picture:
-        """The planner copy of a picture: the last click marked once, and what the points clicked before showed."""
+        """The planner copy of a picture: the last click, the part asked for, and what points clicked before showed."""
         context = take_context(snapshot)
         with self._lock:
-            click, self.last_click, self.last_sent = self.last_click, None, (picture, context)
+            click, self.last_click, self.last_sent = self.last_click, None, (closer.without(picture), context)
+            self._closer = None
         spot, strip = clickmark.spot_in(click, context, picture), self._trail.under(picture, context, snapshot)
+        if spot is None and strip is None and picture.closer is None:
+            return picture
 
-        return picture if spot is None and strip is None else _marked_copy(picture, spot, strip)
+        return replace(_marked_copy(picture, spot, closer.under(picture, strip)), has_trail=strip is not None,
+                       closer=picture.closer, closer_note=picture.closer_note)
 
     def take_reusing(self, snapshot: Snapshot, heard: tuple | None = None) -> Picture | None:
         """Take a picture for this round, again if one missed, or the last one when the app reported no change."""
@@ -157,6 +153,7 @@ class PictureRequest:
         cached = self._cached
         watch, _ = heard if heard is not None else (None, None)
         if (cached is None or watch is None or self._mark is None or self._closed
+                or self._closer or cached.picture.closer_note
                 or not self.screen.is_enabled() or watch.changed_since(self._mark)
                 or not still_matches(snapshot, cached.context)):
             return None
@@ -204,6 +201,7 @@ class PictureRequest:
         def encode() -> Picture:
             encode_started = time.perf_counter()
             picture = self.prepare(captured.image, captured.frame, shown, started)
+            picture = self._closer.added_to(picture, captured, shown, context) if self._closer else picture
             self._phases.encode_seconds += time.perf_counter() - encode_started
 
             return replace(picture, observation=observation) if observation is not None else picture

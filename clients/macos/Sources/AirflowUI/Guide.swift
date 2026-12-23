@@ -13,6 +13,13 @@ import Observation
     package var microphoneNeedsSettings = false
     package var accessibility = false
     package var inputMonitoring = false
+    /// What this app itself reads of Screen Recording; a change asks the core again, since the core takes the pictures.
+    package var screenRecording = false {
+        didSet { if screenRecording != oldValue { checkedPermissions = false } }
+    }
+    package var accessibilityPane = AccessibilityPane.accessibility
+    package private(set) var hasOpenedPermissionPane = false
+    package var reopen: (() -> Void)?
     package var grantMicrophone: (() -> Void)?
     package var grantAccessibility: (() -> Void)?
     package var grantInputMonitoring: (() -> Void)?
@@ -125,7 +132,9 @@ import Observation
         switch permission {
         case .microphone: grantMicrophone?()
         case .accessibility: grantAccessibility?()
-        case .inputMonitoring: grantInputMonitoring?()
+        case .inputMonitoring:
+            hasOpenedPermissionPane = true
+            grantInputMonitoring?()
         }
     }
 
@@ -157,6 +166,7 @@ import Observation
 
     /// Open the Screen Recording switch a capture warning asks for.
     package func openScreenRecordingSettings() {
+        hasOpenedPermissionPane = true
         grantScreenRecording?()
     }
 

@@ -11,6 +11,7 @@ from .consent import (Approval as Approval, Consent as Consent, Risk, rows_an_er
                       action_fingerprint as action_fingerprint,
                       deletion_state_matches as deletion_state_matches)
 from .droprisk import drop_risk
+from .files.words import TRASH
 from .pastecontrols import is_paste_key as is_paste_key, normalized_keys as normalized_keys
 from .risklabels import is_protected, is_terminal, label_risk, mask_command, matches, writes_a_document
 from .snapshot import Element, Snapshot
@@ -213,17 +214,15 @@ def _typing(action: Action, target: Element | None, snapshot: Snapshot | None) -
 
 def _overwrite(action: Action) -> Risk | None:
     path = savefiles.resolved(action.text or "")
-    if not savefiles.holds_document(path):
-        return None
 
-    return Risk("overwrite", path)
+    return Risk("overwrite", path) if savefiles.holds_document(path) else None
 
 
 def _classify(action: Action, snapshot: Snapshot | None, target: Element | None = None) -> Risk | None:
     if target is None and snapshot is not None and action.target is not None:
         target = snapshot.get(action.target)
-    if action.verb == "confirm":
-        return Risk("model", action.text or "")
+    if action.verb in ("confirm", TRASH):
+        return Risk("delete" if action.verb == TRASH else "model", action.text or "")
     if action.verb == "save":
         return _overwrite(action)
     if action.verb == "key":

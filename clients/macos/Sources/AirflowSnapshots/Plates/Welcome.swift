@@ -13,7 +13,15 @@ extension Gallery {
                     guide.accessibility = false
                     guide.inputMonitoring = false
                 }
-                try welcomePlate(step: 0, name: "welcome-1-done")
+                try welcomePlate(step: 0, name: "welcome-1-override") { guide in
+                    guide.microphone = false
+                    guide.accessibility = false
+                    guide.inputMonitoring = false
+                    guide.accessibilityPane = .protectionOverride
+                    guide.reopen = {}
+                    guide.openScreenRecordingSettings()
+                }
+                try welcomePlate(step: 0, name: "welcome-1-done") { $0.screenRecording = true }
                 continue
             }
 

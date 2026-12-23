@@ -3,7 +3,7 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import TYPE_CHECKING
 
-from . import lang
+from . import lang, speechmodel
 
 if TYPE_CHECKING:
     from .service import Service
@@ -27,7 +27,7 @@ def apply_language(service: Service) -> None:
 def _apply_once(service: Service, language: str) -> bool:
     from transcription import second
 
-    backend = service._load_speech(language)
+    backend = speechmodel.load(service, language)
     hearing = second.from_config(service.live.router.understood, language=language)
     default_language = lang.available()[0] if language == "auto" else language
     with service._lock:

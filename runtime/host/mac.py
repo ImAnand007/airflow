@@ -9,10 +9,11 @@ from typing import Any
 
 from . import pointer
 from .apps import MacApps
-from .base import (Apps, Audio, Browser, Clipboard, Guards, Input, Permissions, Pixels,
+from .base import (Apps, Audio, Browser, Clipboard, Files, Guards, Input, Permissions, Pixels,
                    ScreenReader, Secrets, Voice)
 from .clipboard import MacClipboard
 from .levels import UI_LEVEL
+from .macfiles import MacFiles
 from .speech import MacVoice
 
 PANEL_FIELD_IDENTIFIERS = {"name": "saveAsNameTextField", "go_to_folder": "PathTextField", "chooser": "open-panel"}
@@ -199,9 +200,11 @@ class _MacPixels:
         try:
             import Quartz
             from ..pixels import grab_window
-        except ImportError:
+            from .capturelimit import captures, graphics_loader
+            graphics = graphics_loader.ready(Quartz)
+        except (ImportError, AttributeError):
             return None
-        return grab_window(window_number, Quartz, part)
+        return captures.take(lambda: grab_window(window_number, graphics, part))
 
     def read_text(self, image: Any, languages: Sequence[str] | None = None, min_confidence: float = 0.4,
                   max_words_per_line: int = 8, level: str = UI_LEVEL) -> list[tuple[str, list[float]]]:
@@ -272,6 +275,7 @@ class MacHost:
         self.guards: Guards = _MacGuards()
         self.pixels: Pixels = _MacPixels()
         self.clipboard: Clipboard = MacClipboard()
+        self.files: Files = MacFiles()
         self.permissions: Permissions = _MacPermissions()
         self.secrets: Secrets = _MacSecrets()
         self.audio: Audio = _MacAudio()
