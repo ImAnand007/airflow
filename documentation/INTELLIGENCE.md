@@ -52,8 +52,9 @@ no code. The settings menu offers every vendor the file lists, plus the two subs
 | OpenRouter | An OpenRouter account | Continue in the browser or paste an [API key](https://openrouter.ai/settings/keys). |
 | Gemini | A [Google AI Studio key](https://aistudio.google.com/apikey) | Paste and verify the key. Gemini app subscriptions do not cover this connection. |
 | Vercel AI Gateway | An [AI Gateway key](https://vercel.com/dashboard/ai-gateway) | Paste and verify the key. |
-| Anthropic, OpenAI, DeepSeek, Groq, xAI, Mistral, Together, Fireworks, Cerebras, NVIDIA, Hugging Face | An API key for that vendor | Paste and verify the key. |
-| Compatible | A base URL and key for an OpenAI-compatible endpoint | Enter the endpoint and paste the key. |
+| Anthropic, OpenAI, DeepSeek, Groq, xAI, Mistral, Together, Fireworks, Cerebras, Hugging Face | An API key for that vendor | Paste and verify the key. All but Anthropic then ask for the model. |
+| NVIDIA | An API key | Paste the key and choose the model. NVIDIA has no free way to check a key, so a wrong one shows with the first request. |
+| Compatible | A base URL and key for an OpenAI-compatible endpoint | The app has no field for the address: write `custom_base_url` and `custom_model` in `settings.json` and store the key with `python -m runtime.secrets COMPATIBLE_API_KEY`. The app lists it once its key is stored. |
 | Local, Ollama, LM Studio, vLLM | A server running on this Mac | Point Airflow at the loopback endpoint; no key is needed. |
 
 The subscription programs manage their own sign-in. Airflow checks their reported status and never
@@ -62,8 +63,11 @@ verification uses provider metadata; a successful check does not guarantee model
 remaining credits. See [Privacy](PRIVACY.md) for what can leave the Mac.
 
 The `anthropic` vendor is a direct streaming call to the Anthropic Messages API, not the installed
-program; the `claude` account runs the `claude` program the person is already signed in to. The
-client stores a key with the `key_set` message (the value is never echoed back), asks for a
+program; the `claude` account runs the `claude` program the person is already signed in to. A
+client can store a key with the `key_set` message (the value is never echoed back). The Mac app checks
+the key first and stores it itself, through the same system tool the core reads it with
+(`/usr/bin/security`): macOS asks for the login password when another program reads a key an app
+stored on its own. A client asks for a
 vendor's model list with `models_list` and receives it as `models`, and is told which accounts are
 usable with `accounts` (each entry carries the vendor name, its key variable, whether it is local,
 and whether it is usable without further credentials). A fixed model choice is a `vendor:model` spec, for example

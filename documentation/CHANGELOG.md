@@ -166,6 +166,10 @@ Another agent over MCP:
 
 Mac app and settings:
 
+- "Verify and use" does both for every provider with a key: it checks the key with a free request, puts the account to use
+  or asks for its model right away, and says first what is sent to that provider. It did so for three of fifteen.
+- A key saved in the app is read by the core without macOS asking for the login password.
+- The list of models of Together is read.
 - After a task the panel says how long it took, which cloud model did it and what it cost, as far as the provider tells
   or its prices are known. It no longer says "without a model" after a cloud task that ended without an answer.
 - The privacy page lists your voice among what leaves the Mac while a live conversation is on.

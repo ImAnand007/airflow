@@ -4,7 +4,6 @@ import AirflowProtocol
 enum ProviderAction: Equatable {
     case activate(Account)
     case connection(Account)
-    case key(Vendor)
     case models(Vendor)
 }
 
@@ -73,18 +72,19 @@ enum ProviderDecision {
 
         let account = ProviderDirectory.account(of: vendor)
         if isActive(account, selectedPlanner: selectedPlanner) {
-            return managementRoute(vendor, account: account)
+            return .connection(account)
         }
-        guard isUsable else { return managementRoute(vendor, account: account) }
-        if let remembered = rememberedAccount(vendor, model: rememberedModel) { return .activate(remembered) }
-        if hasDefaultModel(vendor) { return .activate(account) }
+        guard isUsable else { return .connection(account) }
 
-        return .models(vendor)
+        return useRoute(vendor, rememberedModel: rememberedModel)
     }
 
-    /// How managing one vendor opens its setup sheet.
-    static func managementRoute(_ vendor: Vendor, account: Account) -> ProviderAction {
-        account.requiresKey ? .connection(account) : .key(vendor)
+    /// How a vendor whose key is stored is put to use: with its last model, its default one or one to be chosen now.
+    static func useRoute(_ vendor: Vendor, rememberedModel: String?) -> ProviderAction {
+        if let remembered = rememberedAccount(vendor, model: rememberedModel) { return .activate(remembered) }
+        if hasDefaultModel(vendor) { return .activate(ProviderDirectory.account(of: vendor)) }
+
+        return .models(vendor)
     }
 
     /// Whether a vendor uses its built-in default model or an external endpoint configuration.

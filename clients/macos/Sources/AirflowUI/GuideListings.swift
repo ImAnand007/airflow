@@ -11,11 +11,6 @@ extension Guide {
         return status.modelsByVendor[vendor] ?? []
     }
 
-    /// Store one vendor's API key in the core and keep no copy here.
-    package func setKey(vendor: String, value: String) async {
-        await session?.setKey(vendor: vendor, value: value)
-    }
-
     /// Ask the core which models a vendor offers, once per selection while the answer is pending.
     package func listModels(vendor: String) async {
         guard let session, !listingModels.contains(vendor), !isCoreDisconnected else { return }

@@ -20,11 +20,6 @@ extension Guide {
         usabilityOverrides[accountName(for: account)] = isUsable
     }
 
-    /// Drops one explicit key override so the core's accounts answer stands again.
-    package func clearVendorUsability(for account: Account) {
-        usabilityOverrides[accountName(for: account)] = nil
-    }
-
     private func canSetVendorUsability(_ isUsable: Bool, for account: Account) -> Bool {
         if isUsable { return account.requiresKey }
         return isKeyVendor(account)

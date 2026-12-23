@@ -21,7 +21,7 @@ struct ProvidersContent: View {
 
     private var strings: Strings { guide.strings }
     private var subscriptionAccounts: [Account] { [.claude, .chatgpt] }
-    private var remoteVendors: [Vendor] { guide.vendors.filter { !$0.local && $0.keyEnv != nil } }
+    private var remoteVendors: [Vendor] { guide.vendors.filter(ProviderDirectory.isOffered) }
     private var localVendors: [Vendor] { guide.vendors.filter(\.local) }
 
     var body: some View {
@@ -37,9 +37,6 @@ struct ProvidersContent: View {
         .sheet(item: $presentation) { item in
             switch item {
             case .connection(let account): connectionSheet(account)
-            case .key(let vendor):
-                ProviderKeySheet(guide: guide, vendor: vendor, onSent: { keySent(vendor) },
-                                 dismiss: { presentation = nil })
             case .models(let vendor):
                 LocalModelSheet(guide: guide, vendor: vendor,
                                 select: { account in select(account) },
@@ -138,7 +135,6 @@ struct ProvidersContent: View {
         switch action {
         case .activate(let account): select(account)
         case .connection(let account): presentation = .connection(account)
-        case .key(let vendor): presentation = .key(vendor)
         case .models(let vendor): presentation = .models(vendor)
         }
     }
@@ -160,7 +156,7 @@ struct ProvidersContent: View {
         }
         if actions.contains(.replaceKey) {
             Button(strings.intelligence(vendor.usable ? .replace : .connect)) {
-                perform(ProviderDecision.managementRoute(vendor, account: account))
+                perform(.connection(account))
             }.disabled(guide.isCoreLost)
         }
         if actions.contains(.disconnect) {
@@ -170,7 +166,7 @@ struct ProvidersContent: View {
 
     private func connectionSheet(_ account: Account) -> some View {
         ConnectionSheet(strings: strings, account: account, connections: connections,
-                        state: states[account.rawValue] ?? connections.summary(account.rawValue),
+                        state: sheetState(of: account),
                         canUse: !guide.isCoreLost,
                         cancel: {
             let summary = connections.summary(account.rawValue)
@@ -183,20 +179,30 @@ struct ProvidersContent: View {
         }, complete: { state, use in
             states[account.rawValue] = state
             updateKeyUsability(account, state: state)
+            presentation = nil
             if use {
-                select(account)
+                self.use(account)
             } else {
                 guide.setVendorUsability(false, for: account)
                 removeDisconnectedAccount(account)
             }
-            presentation = nil
         })
     }
 
-    private func keySent(_ vendor: Vendor) {
-        let account = ProviderDirectory.account(of: vendor)
-        guide.clearVendorUsability(for: account)
-        load()
+    /// Puts a verified account to use; one without a model of its own asks for it right away.
+    private func use(_ account: Account) {
+        guard let vendor = guide.vendors.first(where: { ProviderDirectory.account(of: $0) == account }) else {
+            return select(account)
+        }
+        perform(ProviderDecision.useRoute(vendor, rememberedModel: modelMemory.modelID(for: vendor)))
+    }
+
+    /// What the sheet opens with; a key the core has and this page never saved counts as stored.
+    private func sheetState(of account: Account) -> ConnectionState {
+        let saved = states[account.rawValue] ?? connections.summary(account.rawValue)
+        let isStored = guide.vendors.contains { ProviderDirectory.account(of: $0) == account && $0.usable }
+
+        return saved == .missing && account.requiresKey && isStored ? .unverified : saved
     }
 
     private func updateKeyUsability(_ account: Account, state: ConnectionState) {

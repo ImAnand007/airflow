@@ -3,13 +3,14 @@ import AirflowProtocol
 enum IntelligenceLabel {
     case paste, code, codeHint, codeError, back, retryLogin, close, keychainError
     case connect, use, connected, verify, replace, disconnect, cancel, continueLogin, key, getKey
-    case missing, signedOut, quota, invalid, failed, checking, configure, session, credits, consent
+    case missing, signedOut, quota, invalid, failed, checking, configure, session, credits, consent, textConsent
+    case saveAndUse, uncheckedNote
     case advanced, profile, balanced, fast, precise, limit, limitNote, alert, save, reset
     case complex, visual, recovery, reasoning, adaptive, recover, latencyRouting
     case incomplete, account, guide, budget, automatic, recheck, loginNote
     case geminiLive, geminiLiveNote, geminiLiveRequirements
     case recommended, otherModels, textOnly, modelId, recommendedNote
-    case vendorReady, vendorUnusable, vendorKeyHint
+    case vendorReady, vendorUnusable
 
     var translations: (en: String, es: String) {
         switch self {
@@ -54,8 +55,13 @@ enum IntelligenceLabel {
         case .session: ("Your subscriptions", "Tus suscripciones")
         case .credits: ("API usage can incur charges. Your key stays in Mac Keychain.",
                         "La API puede generar cargos. Tu clave queda en el llavero de la Mac.")
-        case .consent: ("Airflow may send your request and window text. Controls mode reads no page text and sends no images. With Look on in content mode, API and gateway planners that accept images can receive an unredacted image; subscriptions stay text-only. Audio stays on this Mac unless you start a live conversation, which sends your voice and can send pictures of the window to its provider, also in controls mode.",
-                        "Airflow puede enviar tu pedido y el texto de la ventana. El modo controles no lee texto de página ni envía imágenes. Con Mirar activado en modo contenido, los planificadores de API y gateway que aceptan imágenes pueden recibir una imagen sin ocultar datos; las suscripciones siguen siendo solo texto. El audio queda en esta Mac, salvo que inicies una conversación en vivo, que manda tu voz y puede mandar imágenes de la ventana a su proveedor, también en modo controles.")
+        case .consent: ("When a request needs this model, Airflow sends it what you asked and the text of the window in front, and also a picture of that window, with nothing hidden, if the model takes pictures. Those pictures are turned off in Settings > Screen. Audio stays on this Mac unless you start a live conversation, which sends your voice and can send pictures of the window to its provider, also in controls mode.",
+                        "Cuando un pedido necesita este modelo, Airflow le manda lo que pediste y el texto de la ventana que está al frente, y también una imagen de esa ventana, sin ocultar nada, si el modelo acepta imágenes. Esas imágenes se apagan en Ajustes > Pantalla. El audio queda en esta Mac, salvo que inicies una conversación en vivo, que manda tu voz y puede mandar imágenes de la ventana a su proveedor, también en modo controles.")
+        case .textConsent: ("When a request needs this model, Airflow sends it what you asked and the text of the window in front, never a picture. Audio stays on this Mac unless you start a live conversation, which sends your voice and can send pictures of the window to its provider.",
+                            "Cuando un pedido necesita este modelo, Airflow le manda lo que pediste y el texto de la ventana que está al frente, nunca una imagen. El audio queda en esta Mac, salvo que inicies una conversación en vivo, que manda tu voz y puede mandar imágenes de la ventana a su proveedor.")
+        case .saveAndUse: ("Save and use", "Guardar y usar")
+        case .uncheckedNote: ("This provider cannot tell for free whether a key works. You will know with the first request.",
+                              "Este proveedor no puede decir gratis si una clave funciona. Lo vas a saber con el primer pedido.")
         case .advanced: ("Advanced options", "Opciones avanzadas")
         case .profile: ("Priority", "Prioridad")
         case .balanced: ("Balanced", "Equilibrada")
@@ -95,7 +101,6 @@ enum IntelligenceLabel {
         )
         case .vendorReady: ("Key stored", "Clave guardada")
         case .vendorUnusable: ("No key", "Sin clave")
-        case .vendorKeyHint: ("Stored in Mac Keychain.", "Queda en el llavero de la Mac.")
         }
     }
 }
