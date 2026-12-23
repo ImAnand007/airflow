@@ -65,6 +65,9 @@ def revive_point_line(line: PointLine) -> Action | None:
     if before is None or before.kind != SURFACE_KIND:
         return None
 
+    if line.action.verb == WAITS_FOR_A_CHANGE and (same := _same_surface_in(before, line.fresh)) is not None:
+        return replace(line.action, target=same.id)     # nothing is compared, so it does not wait for a picture
+
     # The capture goes first: a picture of a whole window adds its element to the read it is taken on.
     taken = _compared(line.pictures, line.fresh) if line.pictures is not None else None
     after = _same_surface_in(before, line.fresh)
