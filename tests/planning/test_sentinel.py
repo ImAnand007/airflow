@@ -81,6 +81,7 @@ def test_an_activity_on_what_moves_keeps_the_model_that_answers_first_unless_it_
     assert model_of(tmp_path, request(GAME, notes=[MOVES])) == fast
     assert model_of(tmp_path, request(GAME, notes=[NEWS, MOVES])) == precise
     assert model_of(tmp_path, request(notes=[MOVES])) == precise
+    assert model_of(tmp_path, request("I'm playing a game: if Ana writes, answer her", notes=[MOVES])) == precise
 
 
 def test_the_choice_of_the_person_wins_for_a_live_request(tmp_path: Path) -> None:

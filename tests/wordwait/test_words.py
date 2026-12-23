@@ -14,6 +14,11 @@ def test_a_wait_for_words_is_read_and_written_the_same(line: str) -> None:
     assert parse_line(action.line()) == action and action.line() == line
 
 
+def test_several_quoted_words_are_the_ones_to_wait_for_and_a_single_text_describes_it() -> None:
+    assert parse_line('wait "parcel" "delivered"').line() == 'wait words "parcel" "delivered"'
+    assert parse_line('wait "the parcel is delivered"').awaited == "the parcel is delivered"
+
+
 @pytest.mark.parametrize("line", ["wait words", "wait gone soon", 'wait word "door"', 'wait words "door" now'])
 def test_a_wait_for_words_that_names_none_is_no_action(line: str) -> None:
     with pytest.raises(ParseError):

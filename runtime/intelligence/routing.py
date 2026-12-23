@@ -157,8 +157,10 @@ class Routing:
     @staticmethod
     def _is_steered(request: Request) -> bool:
         """Whether an open-ended activity runs in a window that moves by itself: a late answer there is a wrong one."""
+        said, language = request.transcript, request.language
+
         return (telling.is_told(request.notes) and not watchadvice.is_on(request.notes)
-                and activity_like(request.transcript, request.language))
+                and activity_like(said, language) and not awaited.depends_on_a_condition(said, language))
 
     def _live_model(self, request: Request) -> str:
         """The account's precise recommendation for a request that has to act in time on what has not happened yet: there

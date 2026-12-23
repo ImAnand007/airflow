@@ -19,7 +19,7 @@ ALREADY = {
 }
 UNMET = {
     Ending.NEWS: "it has not come, but this did: {texts}",
-    Ending.NEVER: "it has not come in {seconds:g} s",
+    Ending.NEVER: "it has not come in {seconds:g} s; what says it may have other words, or be in another section",
     Ending.LOST: "it has not come, and another window or page is in front",
 }
 WENT = "it has not come, but other texts went"

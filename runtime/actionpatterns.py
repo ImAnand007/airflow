@@ -47,5 +47,5 @@ NAMED = re.compile(r"""^(?:(?P<verb>press|open|menu|focus|type|paste)|key\s+(?P<
         (?:\s+"(?P<text>(?:[^"\\]|\\.)*)")?\s*$""", re.X)
 # The lines that stand for several steps: a skill with its values, or the last item of the task with other values. And a
 # wait for words of the screen, which holds the lines under it: `wait words "parcel" "delivered"`.
-PROGRAM = re.compile(r'^(run|again|wait\s+(?:words|gone|enabled))((?:\s+"(?:[^"\\]|\\.)*")+)\s*$')
+PROGRAM = re.compile(r'^(run|again|wait\s+(?:words|gone|enabled)|wait(?=\s+"(?:[^"\\]|\\.)*"\s+"))((?:\s+"(?:[^"\\]|\\.)*")+)\s*$')
 QUOTED = re.compile(r'"((?:[^"\\]|\\.)*)"')

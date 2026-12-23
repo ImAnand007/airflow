@@ -107,7 +107,7 @@ def _parse_named(line: str, raw: str, shown: str) -> Action | None:
     if program is not None:
         quoted = tuple(unescape(part) for part in QUOTED.findall(program[2]))
         if program[1].startswith("wait"):
-            return Action("wait", text=program[1].split()[1], arguments=quoted, raw=raw)
+            return Action("wait", text=(program[1] + " words").split()[1], arguments=quoted, raw=raw)
         if program[1] == "run":
             return Action("run", text=quoted[0], arguments=quoted[1:], raw=raw)
         if len(quoted) % 2 or not all(map(str.strip, quoted)):
