@@ -36,7 +36,7 @@ _SECRET = re.compile(r"@|\d{6,}")
 # The verbs a fixed plan may never carry: text may be the user's own, an element id or a point
 # means nothing tomorrow, and a drag can move a file.
 _UNSAFE_VERBS = frozenset({"press", "open", "menu", "type", "paste", "copy", "copy_page", "select_text",
-                           "drag", "erase", "confirm", "answer", "note", "draw", "look", "long",
+                           "drag", "erase", "confirm", "answer", "note", "remember", "draw", "look", "long",
                            "scroll", "open_path", "steer"})
 # The only keys a fixed plan may replay: opening the location bar, a new window or a tab.
 _SAFE_KEYS = frozenset({"cmd+l", "cmd+n", "cmd+t"})

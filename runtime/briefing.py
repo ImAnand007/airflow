@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field, replace
 
+from .jottings import Jottings
 from .leftset import LeftSet
 from .longtask import WAITED
 from .progress.answered import SAID
@@ -22,6 +23,7 @@ class Briefing:
     app: str = ""
     turns: int = 0
     left: LeftSet = field(default_factory=LeftSet)
+    jottings: Jottings = field(default_factory=Jottings)
 
     def seen(self, snapshot: Snapshot) -> Snapshot:
         """Take in a read between two planner turns and give it back."""
@@ -30,10 +32,10 @@ class Briefing:
         return snapshot
 
     def notes(self, snapshot: Snapshot) -> list[str]:
-        """What earlier places were left holding, on the turn that is planned on this read."""
+        """What earlier places were left holding and what the planner wrote down, on the turn planned on this read."""
         self.left.see(snapshot)
 
-        return self.left.notes()
+        return self.left.notes() + self.jottings.notes()
 
     def screen(self, snapshot: Snapshot, history: list[str]) -> Snapshot:
         """The screen a planner is told, without the menu bar once it was listed and the steps in that app work.

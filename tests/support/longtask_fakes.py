@@ -18,7 +18,8 @@ class Planner:
         self.replies, self.turns, self.last, self.cost = list(replies), [], Call(), cost
 
     def plan(self, lang, transcript, snap, history, notes=None, picture=None, system=None):
-        self.turns.append({"picture": picture, "history": list(history), "transcript": transcript, "snap": snap})
+        self.turns.append({"picture": picture, "history": list(history), "transcript": transcript, "snap": snap,
+                           "notes": list(notes or [])})
         self.last = Call(provider="fake", model="fake", cost_usd=self.cost)
         yield from parse(self.replies.pop(0) if self.replies else "done")
 

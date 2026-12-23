@@ -215,7 +215,7 @@ def parse_line(line: str) -> Action | None:
     elif verb in ("open", "focus", "menu", "press"):
         if target is None or text is not None:
             raise ParseError(f"{verb} needs #N: {shown}")
-    elif verb in ("select_text", "note"):
+    elif verb in ("select_text", "note", "remember"):
         if not text:
             raise ParseError(f"{verb} needs a quoted text: {shown}")
     elif verb == "type":

@@ -722,6 +722,9 @@ selector nor a learned step can check the condition. While the task is on watch:
   30 of them passed with none that ran. The time and cost limits, a stop and a closed window do end it.
 - Nothing is learned from the task: its steps alone would run before the thing happens.
 
+A planner may write down what a later step needs with `remember "..."` (`runtime/jottings.py`): the line does nothing on
+the Mac, and the last 12 come back with the notes of every later turn of the task.
+
 When one action answers what is awaited, the planner prepares it (`runtime/wordwait/`): the lines under
 `wait words "parcel" "delivered"` run once one text of the window, or the name of a control, that was not on the screen the
 reply was planned on has all those words (`words.py`: case, accents, simple endings from `data/lang/*.yaml:

@@ -2,8 +2,8 @@ from __future__ import annotations
 
 from dataclasses import replace
 
-from . import awaited, cellbox, clicktrail, dragresult, drawnmove, drawnwords, erasure, keys, me, relevance, surface
-from . import watchadvice
+from . import awaited, cellbox, clicktrail, dragresult, drawnmove, drawnwords, erasure, jottings, keys, me, relevance
+from . import surface, watchadvice
 from .axtree import Element, Snapshot, untrusted_text
 from .pagetext import MAX_CHARS as NOTE_CHARS   # a note is at most a whole page's text; it was cut at 4000, a third of one
 from .moving import telling
@@ -135,8 +135,11 @@ def user_message(lang: str, transcript: str, snap: Snapshot | None, history: lis
     if line:
         parts.append(ORIGIN_LEAD + "\n<origin_data>\n" + untrusted_text(line) + "\n</origin_data>")
     parts += [f"Language: {lang}", f"Command (the only user request): {transcript}"]
-    if cloud and (stay_on_watch := awaited.hint(transcript, lang)):
+    stay_on_watch = awaited.hint(transcript, lang) if cloud else ""
+    if stay_on_watch:
         parts.append(stay_on_watch)
+    if cloud and (write_down := jottings.hint(history, may_wait=bool(stay_on_watch))):
+        parts.append(write_down)
     if in_the_wait := watchadvice.hint(notes):
         parts.append(in_the_wait)
     if roundtrip.is_told(notes):

@@ -341,7 +341,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
                 reply = next_reply(reply, self.generation, snap)
                 picture_available = picture is not None
                 plan = request.suggestions(reply.once(turns.lines(plan, budget.automatic)), picture.element_id if picture else None)
-                plan = words.lines(motion.lines(plan, history))
+                plan = words.lines(motion.lines(brief.jottings.lines(plan), history))
                 held = []                           # (a line read ahead, the screen read it was checked on)
                 while True:
                     action, bound = held.pop() if held else (next(plan, None), reply.generation)
