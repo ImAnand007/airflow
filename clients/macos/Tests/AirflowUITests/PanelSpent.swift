@@ -28,18 +28,53 @@ private let spanish = Strings(language: "es-AR")
     #expect(timing(Activity(.idle), spanish) == "Hecho en 3,2 s")
 }
 
-@Test(arguments: [
-    (#"","reason":"needs_model""#, "Not done"), (#"""#, "Stopped after 3.2 s"),
-])
-@MainActor func aRequestThatFailedIsNotSaidToBeDone(_ ending: String, _ line: String) throws {
-    let guide = Guide(setup: Setup(source: .development, root: URL(filePath: "/unused")), strings: english)
-    let start = ContinuousClock.now
-    let error = #"{"v":1,"type":"error","fatal":false,"message":"failed\#(ending)}"#
-    guide.status.apply(.state(.acting), at: start)
-    guide.status.apply(try #require(try CoreMessage.decode(line: Data(error.utf8))), at: start)
-    guide.status.apply(.state(.idle), at: start + .milliseconds(3200))
+private let start = ContinuousClock.now
 
-    #expect(PanelLines(guide: guide).timing == line)
+/// The panel's line after the core said these messages, one second apart, the first at the start of the command.
+@MainActor private func timing(after messages: CoreMessage...) -> String {
+    let guide = Guide(setup: Setup(source: .development, root: URL(filePath: "/unused")), strings: english)
+    for (second, message) in messages.enumerated() {
+        guide.status.apply(message, at: start + .seconds(second))
+    }
+    return PanelLines(guide: guide).timing
+}
+
+private func failure(_ message: String, reason: String? = nil) throws -> CoreMessage {
+    let ending = reason.map { #","reason":"\#($0)""# } ?? ""
+    let line = #"{"v":1,"type":"error","fatal":false,"message":"\#(message)"\#(ending)}"#
+    return try #require(try CoreMessage.decode(line: Data(line.utf8)))
+}
+
+@Test @MainActor func aRequestThatFailedIsNotSaidToBeDone() throws {
+    let halted = try failure("the scroll was interrupted")
+    let unplanned = try failure("this goal needs a planner", reason: "needs_model")
+    let failed = CoreMessage.state(Activity(.idle, failed: true))
+
+    #expect(timing(after: .state(.acting), halted, failed) == "Stopped after 2.0 s")
+    #expect(timing(after: .state(.acting), unplanned, failed) == "Not done")
+    #expect(timing(after: .state(.acting), failed) == "Stopped after 1.0 s")
+}
+
+@Test(arguments: ["the browser did not accept the address in its open tab", "another command is already running"])
+@MainActor func anErrorInTheMiddleOfACommandThatEndsWellDoesNotStopIt(_ message: String) throws {
+    #expect(timing(after: .state(.acting), try failure(message), .state(.idle)) == "Done in 2.0 s")
+}
+
+@Test @MainActor func anErrorThatComesLaterDoesNotChangeHowTheCommandEnded() throws {
+    let later = try failure("what was learned could not be saved")
+    let unplanned = try failure("this goal needs a planner", reason: "needs_model")
+    let failed = CoreMessage.state(Activity(.idle, failed: true))
+
+    #expect(timing(after: .state(.acting), .state(.idle), later) == "Done in 1.0 s")
+    #expect(timing(after: .state(.acting), unplanned, failed, later, .state(.idle)) == "Not done")
+    #expect(timing(after: .state(.acting), failed, .state(.acting), .state(.idle)) == "Done in 1.0 s")
+}
+
+@Test @MainActor func aRequestThatEndedAtItsLimitTellsWhatItSpent() throws {
+    let ending = Activity(.idle, spent: Spent(model: "some-model", costUsd: 10.02), failed: true)
+
+    #expect(timing(after: .state(.acting), try failure("the spending limit was reached"), .state(ending))
+        == "Stopped after 2.0 s · some-model · US$ 10.02")
 }
 
 @Test(arguments: [

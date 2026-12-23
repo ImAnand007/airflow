@@ -30,6 +30,7 @@
     {"v": 1, "type": "state", "value": "idle"},
     {"v": 1, "type": "state", "value": "idle", "spent": {"model": "gemini-3.5-flash-lite", "cost_usd": 0.0125}},
     {"v": 1, "type": "state", "value": "idle", "spent": {"model": "some-model", "cost_unknown": true}},
+    {"v": 1, "type": "state", "value": "idle", "failed": true},
     {"v": 1, "type": "state", "value": "listening"},
     {"v": 1, "type": "state", "value": "acting", "background": {"app": "Google Chrome"}},
     {"v": 1, "type": "state", "value": "thinking"},

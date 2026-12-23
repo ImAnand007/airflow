@@ -35,10 +35,9 @@ import AirflowProtocol
         let seconds = Double(elapsed / .milliseconds(1)) / 1000
         let duration = seconds.formatted(
             .number.locale(Locale(identifier: strings.spanish ? "es_AR" : "en")).precision(.fractionLength(1)))
-        if let error = status.error {
-            return error.needsModel ? strings(Words.notDone) : "\(strings(Words.stoppedAfter)) \(duration) s"
-        }
-        let line = "\(strings.copy(.finished)) \(duration) s"
+        if status.shortfall == .needsModel { return strings(Words.notDone) }
+        let opening = status.shortfall == nil ? strings.copy(.finished) : strings(Words.stoppedAfter)
+        let line = "\(opening) \(duration) s"
         return status.spent.map { "\(line) · \(strings.spent($0))" } ?? line
     }
 

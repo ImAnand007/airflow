@@ -174,7 +174,8 @@ Mac app and settings:
 - A request that needs a model with none connected says so with an **Open Providers** button, on the screen and in the
   panel, instead of an internal message that went away in six seconds.
 - Every known error of the core is written in English for a person, as it was in Spanish, and the panel no longer says
-  "Done" of a request that failed.
+  "Done" of a request that failed. It says "Stopped after" with the model and the cost, also of a request that reached
+  its spending limit.
 - The guide and the settings name the pane where each macOS keeps the permission to read and use other apps. Since 27.3
   it is "System & App Protection Override", and not the separate "Accessibility"; they say how to allow Airflow there and
   why macOS warns.

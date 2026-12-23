@@ -191,6 +191,7 @@
           },
           "required": ["model"]
         },
+        "failed": {"type": "boolean"},
         "background": {
           "type": "object",
           "properties": {"app": {"type": "string"}},

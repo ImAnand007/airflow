@@ -115,16 +115,19 @@ public struct Activity: Codable, Equatable, Sendable {
     public let guiding: Bool?
     /// What the command that just ended used of the cloud, absent when it was solved on this Mac.
     public let spent: Spent?
-    enum CodingKeys: String, CodingKey { case value, background, checking, guiding, spent }
+    /// The command that just ended failed or was halted, whatever errors came before or after it.
+    public let failed: Bool?
+    enum CodingKeys: String, CodingKey { case value, background, checking, guiding, spent, failed }
 
     /// Captures an activity and its optional presence.
     public init(_ value: CoreState, background: Background? = nil,
-                checking: Bool? = nil, guiding: Bool? = nil, spent: Spent? = nil) {
+                checking: Bool? = nil, guiding: Bool? = nil, spent: Spent? = nil, failed: Bool? = nil) {
         self.value = value
         self.background = background
         self.checking = checking
         self.guiding = guiding
         self.spent = spent
+        self.failed = failed
     }
 }
 

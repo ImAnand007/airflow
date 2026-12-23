@@ -9,6 +9,11 @@ if TYPE_CHECKING:
     from .live_types import LiveReport
 
 
+def ending_fields(report: LiveReport) -> dict[str, Spent | bool]:
+    """What the state that ends a command says of it: its cloud calls, and that it failed when it did."""
+    return {**spent_fields(report), **({"failed": True} if report.error else {})}
+
+
 def spent_fields(report: LiveReport) -> dict[str, Spent]:
     """What the state that ends a command says of its cloud calls, nothing for one solved on this Mac."""
     calls = [call for call in report.brain_calls if "charge_usd" in call]

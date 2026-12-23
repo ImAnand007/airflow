@@ -4,6 +4,14 @@ import AirflowProtocol
 private let markLimit = 24
 private let noteLimit = 4
 
+/// How a command ended without being done.
+package enum Shortfall: Equatable, Sendable {
+    /// It failed or was halted.
+    case failed
+    /// It needed a model and no account is connected.
+    case needsModel
+}
+
 /// Latest known state of one child process.
 public struct CoreStatus: Sendable, Equatable {
     /// Capabilities from the initial handshake.
@@ -42,6 +50,8 @@ public struct CoreStatus: Sendable, Equatable {
     package private(set) var elapsed: Duration?
     /// The cloud model and the cost of the last command, nil when the core reported none.
     package private(set) var spent: Spent?
+    /// Why the last command was not done, nil while it runs and after one that was.
+    package private(set) var shortfall: Shortfall?
     package var working: Bool { [.acting, .listening, .thinking].contains(state) }
     /// Last response with display deadline.
     public private(set) var answer: Timed<Answer>?
@@ -106,6 +116,7 @@ public struct CoreStatus: Sendable, Equatable {
             backgroundApp = activity.background?.app
             transition(activity.value, at: now)
             spent = activity.spent ?? spent
+            if activity.failed == true { shortfall = shortfall ?? (error?.needsModel == true ? .needsModel : .failed) }
         case .settings(let preferences): settings = preferences
         case .models(let list):
             modelsByVendor[list.vendor] = list.ids
@@ -161,6 +172,7 @@ public struct CoreStatus: Sendable, Equatable {
         completedUntil = nil
         elapsed = nil
         spent = nil
+        shortfall = nil
         looked = nil
         error = nil
         errorUntil = nil
@@ -184,6 +196,7 @@ public struct CoreStatus: Sendable, Equatable {
             completedUntil = nil
             elapsed = nil
             spent = nil
+            shortfall = nil
             transcript = nil
             answer = nil
             error = nil

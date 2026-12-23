@@ -170,6 +170,7 @@ class State:
     checking: bool | None = None
     guiding: bool | None = None
     spent: Spent | None = None
+    failed: bool | None = None
 
 
 @dataclass(frozen=True)

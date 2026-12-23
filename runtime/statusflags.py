@@ -25,19 +25,21 @@ class StatusFlags:
         self._checking = False
         self._guiding = False
         self._spent: wire.Spent | None = None
+        self._has_failed = False
 
     def build(self, value: str) -> wire.State:
-        """The state record for a value, with its background app, its flags and what the command that ended spent."""
+        """The state record for a value, with its background app, its flags and how the command that ended went."""
         app = self._background()
 
         return wire.State(value,
                           background=wire.Background(app) if app else None,
                           checking=True if self._checking else None,
-                          guiding=True if self._guiding else None, spent=self._spent)
+                          guiding=True if self._guiding else None, spent=self._spent,
+                          failed=True if self._has_failed else None)
 
-    def enter(self, value: str, spent: wire.Spent | None = None) -> None:
+    def enter(self, value: str, spent: wire.Spent | None = None, has_failed: bool = False) -> None:
         """Move to a new state value and publish it; an idle state ends guiding by itself."""
-        self.value, self._spent = value, spent
+        self.value, self._spent, self._has_failed = value, spent, has_failed
         if value == "idle":
             self._guiding = False
 
