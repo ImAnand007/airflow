@@ -135,6 +135,17 @@ draft:
   sight: true
   quiet_ms: 120
   max_calls: 3
+  # The first turn of the cloud planner, asked while the person is still speaking (runtime/speakahead.py):
+  # the very request the turn would send, with its notes and the picture taken when speech began. Its
+  # lines run only after the sentence ended, and only when the final words, the screen, the notes and
+  # the picture are the ones it was asked with. Two calls a sentence at most: the first once the voice
+  # was quiet first_turn_quiet_ms, the second, for words that went on, after second_turn_quiet_ms, so
+  # that a comma does not take the call the end of the sentence needs. A sentence ends after 400 ms of
+  # quiet. Its cost is in the report also when its answer is not used. Off as shipped: it was tried
+  # with recorded sentences only. It takes the place of `enabled` and needs planner_conversation off.
+  first_turn: false
+  first_turn_quiet_ms: 160
+  second_turn_quiet_ms: 240
   # Deciding a clause the rules leave to the local selector while the person is still speaking
   # (runtime/live.py): the selector is asked on a thread of its own, on the screen read when speech
   # began, and its answer is used where the clause would be asked anyway, only if the words and the

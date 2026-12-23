@@ -46,10 +46,11 @@ from .repetition import HALTED, TOLD_TO_STOP, Repetition, pacing_from, repeat_un
 from .revision import DRAFT_CLAUSE, SUPERSEDED, Revision, Ticket
 from .routing import Target, activity_like
 from .sightclaim import Ahead, SightClaim
+from .speakahead import SpeakAhead, Words
 from .guide import gate, telling
 from .historyclear import clear_learnt
-from . import addressing, announcing, canvasedit, contextanswer, longtask, orientation
-from . import browserread, localdraft, look, marks, me, negation, outcome, plancontext, proper, recent, selectoranswer, surface, surfacewords
+from . import addressing, announcing, canvasedit, contextanswer, longtask, orientation, selectoranswer
+from . import browserread, localdraft, look, marks, me, negation, outcome, plancontext, proper, recent, surface, surfacewords
 from . import frontsearch, ownlink, ownplanner, quantity, references, screenwords, writtenhere
 from . import routines, spentnote, statusflags, target as command_target, targetwindow, unaided
 from .voice_preparation import VoicePreparation
@@ -115,6 +116,7 @@ class LiveCommand(LiveMemory, RecipeRunner, ResultNavigation, ScreenNavigation, 
         self._context_generation = 0
         self._preparation = VoicePreparation(self._prime_if_current)
         self.local_drafts = localdraft.LocalDrafts(self)   # answers kept while the user speaks
+        self.speak_ahead = SpeakAhead(self)      # the first turn of the planner, asked while the user speaks
         self.q: queue.Queue = queue.Queue()
         self._pending: list[Future] = []      # one completion future per action handed to the worker
         self._closed = False
@@ -1487,7 +1489,10 @@ class LiveCommand(LiveMemory, RecipeRunner, ResultNavigation, ScreenNavigation, 
                 and browserread.snapshot_browser_matches(seen[0], self.session.reader)):
             # Reuse an untouched local read only while its app and privacy checks still hold.
             given["first_snap"] = seen[0]
-        drafted_kind = (not use.active and not self._cloud_is_single_action() and (
+        asked = not use.active and self.speak_ahead.has_answer(step.text)
+        if asked:
+            given.pop("first_snap", None)     # it was asked on the read and the picture of when speech began
+        drafted_kind = (not asked and not use.active and not self._cloud_is_single_action() and (
             step.intent == "task" or (step.intent != "answer" and self._only_by_sight(step, self.pre_snap))))
         if (drafted_kind and self._point_shape(step, lang) is None
                 and self.submitted == 0 and not self.brain_reports
@@ -1506,7 +1511,8 @@ class LiveCommand(LiveMemory, RecipeRunner, ResultNavigation, ScreenNavigation, 
         ahead = self._seen_ahead() if "first_snap" not in given else None
         if ahead is not None:
             given.update(first_snap=ahead[0], first_picture=ahead[1])
-        with self.long_running.held(), self.recent.attached(self.cloud, use):
+        with self.long_running.held(), self.recent.attached(self.cloud, use), \
+                self.speak_ahead.answering(step.text if asked else ""):
             r = self.cloud.handle(step.text, lang, t0, **given)
         if learning:
             self._learn(step, lang, place, start_url, app, r)
@@ -1610,7 +1616,7 @@ class LiveCommand(LiveMemory, RecipeRunner, ResultNavigation, ScreenNavigation, 
         """Whether a plan may be asked for while the user is still speaking, on a screen nothing of
         this utterance has changed yet."""
         settings = self._draft_settings()
-        if self._closed or not (settings.get("enabled") or settings.get("sight")):
+        if self._closed or not any(settings.get(name) for name in ("enabled", "sight", "first_turn")):
             return False
         if (self.cloud is None or self._cloud_is_single_action() or self.ex.dry_run
                 or self.ex.stop.is_set() or self.refused):
@@ -1641,6 +1647,8 @@ class LiveCommand(LiveMemory, RecipeRunner, ResultNavigation, ScreenNavigation, 
         by_sight = len(steps) == 1 and steps[0].intent != "none" and self._only_by_sight(steps[0], self.pre_snap)
         is_drawn = by_sight and settings.get("sight") and surface.is_alone(self.pre_snap)
         drafts_by_sight = bool(is_drawn and not tasks and not activity_like(text, lang))
+        if self.speak_ahead.is_on() and not is_drawn:
+            return self.speak_ahead.consider(Words(text, lang), steps, quiet_ms, tasks)
         wanted = drafts_by_sight or (tasks and settings.get("enabled") and not config().get("planner_conversation"))
         if (not wanted or not browserread.snapshot_browser_matches(self.pre_snap, self.session.reader)):
             return                 # asked last: it reads the front window, and most sentences are not tasks
@@ -1858,6 +1866,7 @@ class LiveCommand(LiveMemory, RecipeRunner, ResultNavigation, ScreenNavigation, 
             report = self._finish(text, lang, t_end)
             self.review.complete(report, self.router, self.ex.stop.is_set())
             self._note_courses(report)
+            self.speak_ahead.count(report)
             report.error = _safe_error_message(report.error)
             if self.measurement is not None and text.strip() and not self._memory_turn:
                 self.measurement.finish(report, self.ex.stop.is_set())

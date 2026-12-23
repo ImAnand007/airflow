@@ -332,7 +332,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession, Resu
                         planner_picture = motion.first_look(planner_picture, routing.activity_like(transcript, lang))
                 debug.plan(rounds, planning=not drafted and traversal is None)
                 plan, pending_plan = plandispatch.open_plan(plandispatch.PlanCall(
-                    planner=self.brain, lang=lang, transcript=transcript,
+                    planner=self.asked_ahead or self.brain, lang=lang, transcript=transcript,
                     snapshot=brief.screen(snap, history, given) if takes_notes else snap, picture=planner_picture,
                     told=told if conversation else briefing.told(told), given=given, short_prompt=short_prompt,
                     conversation=conversation, traversal=traversal, pending_plan=pending_plan, takes_notes=takes_notes))

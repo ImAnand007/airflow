@@ -957,7 +957,8 @@ that picture does not leave the Mac. Subscription programs (`claude`, `chatgpt`)
 `cloud_sees: controls` never receive one. The allowance is one picture per turn, shared with sight
 drafts; it is at least `long_task.pictures` (16) and grows with a long task's turns
 (`runtime/longtask.py`). A picture is prepared while the person is still speaking, on its own
-thread, when the app is watched; it is reused while the app reports no change and otherwise taken
+thread, when the app is watched; with `draft.first_turn` it also goes with a first turn asked before
+the sentence ends (`runtime/speakahead.py`); it is reused while the app reports no change and otherwise taken
 in the turn that needs it (`runtime/live.py`, `runtime/session.py`). An action on a page, a `wait`
 and a `look` always get a new one, because a page draws without its browser reporting it. The live conversation follows
 its own saved `look_always` choice and the frame policy for the pictures it sends while it runs
