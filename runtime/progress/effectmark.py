@@ -9,7 +9,7 @@ from ..snapshot import Snapshot
 from ..world import controls
 from ..world.schema import Performed
 from . import stagnation, switches
-from .receipts import receipt
+from .receipts import cover, receipt
 
 ENTRY_SEPARATOR = "   -> "
 NO_EFFECT_MARK = ENTRY_SEPARATOR + "done, but nothing on screen changed"
@@ -24,13 +24,13 @@ CHOSEN = "chosen, and the menu closed: choosing it again does it twice"
 class Ran:
     action: Action | None = None
     before: Snapshot | None = None
-    behind: Snapshot | None = None        # the last read with no menu open: what one that closes shows again is no news
+    behind: Snapshot | None = None        # the last read with nothing on top: what one that closes shows again is no news
     entry: int | None = None
     record: dict | None = None            # what the report keeps of it
 
     def then(self, action: Action, snapshot: Snapshot | None, entry: int | None, records: list[dict]) -> Ran:
         """The next step that ran, the last of these records, with the read it ran on and its history entry."""
-        is_plain = snapshot is not None and not snapshot.context_menu
+        is_plain = snapshot is not None and not cover(snapshot)
 
         return Ran(action, snapshot, snapshot if is_plain else self.behind, entry, records[-1] if records else None)
 
@@ -39,8 +39,8 @@ class Ran:
         if self.record is None or self.before is None:
             return
 
-        has_closed_a_menu = self.before.context_menu and not after.context_menu
-        self.record["effect"] = receipt(change, self.behind if has_closed_a_menu else self.before, after)
+        is_uncovered = cover(self.before) and not cover(after)
+        self.record["effect"] = receipt(change, self.behind if is_uncovered else self.before, after)
 
 
 def tell_effect(history: list[str], entry: int | None, ran: Ran, after: Snapshot) -> None:
