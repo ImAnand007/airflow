@@ -563,6 +563,23 @@ fast:
                   ordenalo, ordenala, ordenalos, ordenalas, filtralo, filtralos, "filtrá por",
                   agregalo, agregala, "cerrá la", "cerrá el", "hacé clic", "sacá una captura",
                   "subí el volumen", "bajá el volumen"]
+  # What tells the order of something to do with what was found from more words to search for, by its shape and not by
+  # a list of whole phrases: a verb with its pronoun joined ("reservalo", "compralas"), or a verb and the word that
+  # opens what it is done to ("comprá dos pasajes", "elegí el más barato"). `never` are joined forms that are a noun.
+  search_orders:
+    verbs: [comprá, comprar, reservá, reservar, compará, comparar, elegí, elige, elegir, escogé, escoger, seleccioná,
+            seleccionar, reproducí, reproduce, reproducir, poné, poner, abrí, abre, abrir, mirá, mirar, escuchá,
+            escuchar, llamá, llamar, escribí, escribe, escribir, anotá, anotar, guardá, guardar, agregá, agregar,
+            sumá, sumar, añadí, añade, añadir, meté, meter, mandá, mandar, enviá, enviar, compartí, comparte,
+            compartir, copiá, copiar, pegá, pegar, pedí, pide, pedir, contratá, contratar, descargá, descargar,
+            bajá, bajar, imprimí, imprime, imprimir, traducí, traduce, traducir, resumí, resume, resumir, hacé, hace,
+            hacer, armá, armar, creá, crear, ordená, ordenar, filtrá, filtrar, marcá, marcar, contactá, contactar,
+            seguí, seguir, leé, leer, probá, probar, pagá, pagar, sacá, sacar, buscá, buscar, preguntá, preguntar,
+            pasá, pasar, alquilá, alquilar, instalá, instalar]
+    joined: [lo, la, los, las, le, les, me, melo, mela, melos, melas, selo, sela, selos, selas]
+    objects: [el, la, los, las, un, una, unos, unas, dos, tres, cuatro, cinco, seis, siete, ocho, nueve, diez, ese, esa,
+              esos, esas, este, esta, estos, estas, mi, mis, todo, todos, todas]
+    never: [mandala, mandalas, sacala]
   # What keeps the person's own things, which no web search reaches ("buscá en mi mail la factura").
   # `named` is enough by itself before a word of `topic_starts` ("buscá en notas la receta", never "en notas
   # musicales"); `owned` needs one of `owners`. After its topic a place counts only for one of `kept_things`

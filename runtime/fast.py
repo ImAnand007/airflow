@@ -305,8 +305,10 @@ class Router:
             if intent == "none" and not (out and out[-1][0] in ("search", "play")) and (
                     self.commands(p.code).find(tok[a:b]).command or self._app_closed(p, tok[a:b])):
                 intent, vlen = "command", 0                  # "... and silence" after a search is what is searched for
+            if intent == "none" and out and searchgrammar.is_order(p, tok, a):
+                intent, vlen = "other", 1                    # "... and book it" is done with what was found
             if out and (intent == "none" or (intent == "other" and self._is_video_clause(p, out[-1][2])
-                                             and not (names_a_result or p.search_breaks.width_at(tok, a)))):
+                                             and not (names_a_result or searchgrammar.is_order(p, tok, a)))):
                 pi, pv, pt, pr, pa = out[-1]
                 lo = a - 1 if a > 0 else a
                 merged_after = (quoted.include_quotation(text, found[lo].start(), found[b - 1].end())
@@ -1021,10 +1023,8 @@ class Router:
                 there = None
                 if q and (named_url or leading_site):
                     there = site_search_url(named_url or leading_site, q, code)
-                elif q and site:
+                elif q and (site or not opened):
                     there = site_search_url(site, q, code) or site_search_url(config().get("play_site"), q, code)
-                elif q and not (opened and not site):
-                    there = site_search_url(config().get("play_site"), q, code)
                 is_told = tok[-1] in p.result_words and tok[vlen:vlen + 1] and tok[vlen] in p.definite_articles
                 if not q or is_told or p.described_media.width_at(tok, vlen) or (      # "the shorter one"
                         rest and (rest[0] in p.ordinals or rest[0] in p.play_controls)):

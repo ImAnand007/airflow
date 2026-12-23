@@ -77,3 +77,16 @@ scenes:
       - [button, {es: Exportar, en: Export}]
       - [popup, {es: Tipografía, en: Typeface}]
       - [focus, {es: Documento, en: Document}]
+  # An app that plays its own work and names no button for it.
+  timeline:
+    front: [example.cutter, Cutter]
+    window:
+      - [button, {es: Exportar, en: Export}]
+      - [button, {es: Dividir, en: Split}]
+      - [button, {es: Texto, en: Text}]
+  # An app with one play button.
+  player:
+    front: [example.player, Player]
+    window:
+      - [button, {es: Reproducir, en: Play}]
+      - [button, {es: Compartir, en: Share}]

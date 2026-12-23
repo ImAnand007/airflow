@@ -490,7 +490,20 @@ fast:
   search_breaks: ["tell me", "let me know", "read it", "read me", "summarize it", "summarise it", "summarize them",
                   "translate it", "send it", "send me", "copy it", "paste it", "save it", "write it down",
                   "sort it by", "sort them by", "filter it by", "filter them by", "add it to", "close the",
-                  "take a screenshot", "turn the volume up", "turn the volume down"]
+                  "take a screenshot", "ask for", "turn the volume up", "turn the volume down"]
+  # What tells the order of something to do with what was found from more words to search for, by its shape and not by
+  # a list of whole phrases: any word before one of `pronouns` ("book it", "call them") that is not one of `never`, or
+  # a verb and the word that opens what it is done to ("buy two tickets", "pick the cheapest").
+  search_orders:
+    verbs: [book, buy, order, reserve, compare, pick, choose, select, get, make, write, note, put, add, save, share,
+            send, email, call, message, copy, download, print, translate, summarize, summarise, create, build, watch,
+            read, pay, rent, hire, contact, check, sort, filter, list, take, grab, give, see, follow, hold, schedule, ask, install]
+    objects: [the, a, an, my, this, that, these, those, one, two, three, four, five, six, seven, eight, nine, ten, all,
+              some, me, which, whichever, whether, if]
+    pronouns: [it, them]
+    never: [let, is, was, are, were, does, did, do, has, had, have, will, would, can, could, should, may, might, must,
+            how, why, what, when, where, who, which, whether, if, that, because, as, than, like, love, of, "on", in, to,
+            for, with, about, from, by, at, the, a, an, make, makes, made, beat, lose, leave, live]
   # What keeps the person's own things, which no web search reaches ("search in my mail for the invoice").
   # `named` is enough by itself before a word of `topic_starts` ("search in notes for the recipe"); `owned`
   # needs one of `owners`. After its topic a place counts only for one of `kept_things` ("the invoice in my

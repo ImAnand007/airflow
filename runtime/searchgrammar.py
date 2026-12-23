@@ -70,6 +70,11 @@ def has_sort_evidence(pack: _Pack, tokens: list[str], offset: int, width: int) -
     return _starts(tokens, offset, pack.task_markers) > width
 
 
+def is_order(pack: _Pack, tokens: list[str], start: int) -> bool:
+    """Whether the words at this position ask for something with what a search found ("book it", "buy two tickets")."""
+    return bool(pack.search_breaks.width_at(tokens, start)) or pack.orders.begins(tokens, start)
+
+
 def splits_search(pack: _Pack, tokens: list[str], start: int, search_roots: SearchRoots) -> bool:
     """Whether a conjunction after a search starts a command instead of more query words."""
     position = start
@@ -80,7 +85,7 @@ def splits_search(pack: _Pack, tokens: list[str], start: int, search_roots: Sear
         position += width
     if position >= len(tokens):
         return False
-    if pack.search_breaks.width_at(tokens, position):
+    if is_order(pack, tokens, position):
         return True
 
     site = site_prefix_length(pack, tokens[position:], search_roots)

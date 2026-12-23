@@ -63,3 +63,35 @@ def test_two_things_searched_for_stay_together(command: str, query: str) -> None
     step, = _parse(command, "es")
 
     assert step.line == f'open_url "{WEB}{quote_plus(query)}"'
+
+
+@pytest.mark.parametrize(("command", "language", "query", "rest"), [
+    ("buscá un hotel en Roma y reservalo", "es", "hotel+en+Roma", "reservalo"),
+    ("buscá zapatillas negras y compralas", "es", "zapatillas+negras", "compralas"),
+    ("buscar un hotel y reservarlo", "es", "hotel", "reservarlo"),
+    ("buscá un vuelo a Madrid y comprá dos pasajes", "es", "vuelo+a+Madrid", "comprá dos pasajes"),
+    ("buscá un plomero y preguntale el precio", "es", "plomero", "preguntale el precio"),
+    ("search for hotels in Rome and book it", "en", "hotels+in+Rome", "book it"),
+    ("search for a dentist and call them", "en", "dentist", "call them"),
+    ("search for a flight to Paris and buy two tickets", "en", "flight+to+Paris", "buy two tickets"),
+    ("search for wireless mice and pick the cheapest", "en", "wireless+mice", "pick the cheapest"),
+])
+def test_an_order_told_by_its_shape_is_not_searched_for(command: str, language: str, query: str, rest: str) -> None:
+    search, follow_up = _parse(command, language)
+
+    assert (search.status, search.line) == (READY, f'open_url "{WEB}{query}"')
+    assert (follow_up.status, follow_up.text) == (BRAIN, rest)
+
+
+@pytest.mark.parametrize(("command", "language", "query"), [
+    ("buscá compra y venta de autos", "es", "compra y venta de autos"),
+    ("buscá vainilla y canela", "es", "vainilla y canela"),
+    ("buscá mamá y papá", "es", "mamá y papá"),
+    ("search for buy and hold strategy", "en", "buy and hold strategy"),
+    ("search for Paul McCartney and let it be", "en", "Paul McCartney and let it be"),
+    ("search for cats and why it matters", "en", "cats and why it matters"),
+])
+def test_words_that_only_look_like_an_order_stay_in_the_search(command: str, language: str, query: str) -> None:
+    step, = _parse(command, language)
+
+    assert step.line == f'open_url "{WEB}{quote_plus(query)}"'

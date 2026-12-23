@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from . import lang as L
 from . import routing
 from .barescroll import DIRECTIONS, BareScroll, verb_phrases
+from .orders import read_orders
 from .ownplaces import read_own_places
 from .ownthings import OwnThings
 from .phrases import PhraseIndex
@@ -174,6 +175,7 @@ class _Pack:
         self.media_verbs = _phrases(f.get("media_verbs"))
         known_verbs = {phrase for phrase, _ in self.verbs}
         self.search_breaks = _phrases(f.get("search_breaks"))
+        self.orders = read_orders(f.get("search_orders"))
         self.verbs.extend((phrase, "other") for phrase in {*self.media_verbs, *self.search_breaks} - known_verbs)
         self.verbs.sort(key=lambda x: len(x[0]), reverse=True)
         self.verb_index = VerbIndex(self.verbs)
@@ -224,9 +226,7 @@ class _Pack:
         self.result_words = {L.fold(str(w)) for w in f.get("result_words") or []}
         self.play_controls = {L.fold(str(w)) for w in f.get("play_controls") or []}
         self.play_generic = set(_phrases(f.get("play_generic")))
-        # "the web" said as the place to search is not part of what is searched for
-        self.web_place = sorted(
-            (tuple(L.fold(str(x)).split()) for x in f.get("web_place") or []), key=len, reverse=True)
+        self.web_place = _phrases(f.get("web_place"))
         own_things = f.get("own_things") or {}
         self.own_things = OwnThings(
             owners=frozenset(L.fold(str(word)) for word in own_things.get("owners") or []),

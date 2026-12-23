@@ -1,0 +1,52 @@
+# Everyday requests that once took the wrong road: what is in front looked for on a video site, and an order after a
+# search left inside its words. The format is the one of es.yaml.
+timeline:
+  play:
+    - play the video
+    - play the video from the start
+    - play it from the beginning
+    - play from the start
+    - play the presentation
+    - play the video again
+    - press play
+    - play this video please
+    - ["play the video of the moon landing",
+       'open_url "https://www.youtube.com/results?search_query=moon landing"', 'press "First video of the new page"']
+player:
+  play:
+    - ["play the video", 'press "Play"']
+    - ["play the movie", 'press "Play"']
+    - ["play the slideshow please", 'press "Play"']
+    - ["press play", 'press "Play"']
+    - play the video from the start
+    - play the song from the beginning
+video:
+  play:
+    - ["play the video", key player.resume]
+    - ["play the video from the start", key player.restart]
+    - ["play it from the beginning", key player.restart]
+page:
+  order:
+    - search hotels in rome and book it
+    - search for a flight to paris and buy two tickets
+    - ["find the cheapest flight to london and book the first one",
+       'open_url "https://www.google.com/search?q=cheapest flight to london"', model]
+    - look up pasta recipes and make a list
+    - ["search for apartments in berlin and compare the first three",
+       'open_url "https://www.google.com/search?q=apartments in berlin"', model]
+    - search the weather in paris and write it in notes
+    - find a pizza place and call them
+    - search for a hotel in rome and reserve two nights
+    - search for wireless mice and pick the cheapest
+    - search jazz concerts and share it with ana
+  whole:
+    - ["search salt and pepper", 'open_url "https://www.google.com/search?q=salt and pepper"']
+    - ["search for bed and breakfast in rome", 'open_url "https://www.google.com/search?q=bed and breakfast in rome"']
+    - ["search for pros and cons of electric cars",
+       'open_url "https://www.google.com/search?q=pros and cons of electric cars"']
+    - ["search for drag and drop tutorial", 'open_url "https://www.google.com/search?q=drag and drop tutorial"']
+    - ["search for buy and hold strategy", 'open_url "https://www.google.com/search?q=buy and hold strategy"']
+    - ["search paul mccartney and let it be", 'open_url "https://www.google.com/search?q=paul mccartney and let it be"']
+    - ["search how to cut and paste on a mac",
+       'open_url "https://www.google.com/search?q=how to cut and paste on a mac"']
+    - ["search stop and go traffic", 'open_url "https://www.google.com/search?q=stop and go traffic"']
