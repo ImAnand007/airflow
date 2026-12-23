@@ -256,7 +256,7 @@ class CommandLine:
               + (f" | error: {error}" if report.error else ""))
 
     def _doctor(self) -> int:
-        from . import axtree, captureprobe, host, lang
+        from . import axtree, captureprobe, failuretrace, host, lang
         from .planner import PROVIDERS
         ok = True
         reader = axtree.make_reader()
@@ -276,6 +276,7 @@ class CommandLine:
             print(f"  grant Screen Recording in System Settings ({pane}); macOS ties the permission "
                   "to the app build, so a rebuilt app must be granted again")
         print(f"language packs           : {', '.join(lang.available())}")
+        print(f"last failure             : {_display_text(failuretrace.last())}")
         for name, provider in PROVIDERS.items():
             if provider["key_env"]:
                 have = bool(os.environ.get(provider["key_env"]))
