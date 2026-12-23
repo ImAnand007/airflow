@@ -59,7 +59,7 @@ class CaptureLimit:
         self._longest_in_seconds, self._pool = longest_in_seconds, pool
         self._lock = threading.Lock()
         self._free: list[Capturer] = []
-        self._held: tuple[Capturer, queue.SimpleQueue] | None = None
+        self._held: list[tuple[Capturer, queue.SimpleQueue]] = []
 
     def take(self, capture: Capture) -> object | None:
         """The picture, or None when it did not come in time or an earlier one is still held."""
@@ -72,7 +72,7 @@ class CaptureLimit:
             picture, error = answer.get(timeout=self._longest_in_seconds)
         except queue.Empty:
             with self._lock:
-                self._held = capturer, answer
+                self._held.append((capturer, answer))
             return None
 
         with self._lock:
@@ -83,14 +83,12 @@ class CaptureLimit:
         return picture
 
     def _capturer(self) -> Capturer | None:
-        """One that is free, a new one when all are busy, or None while the system holds one of them."""
+        """One that is free, a new one when all are busy, or None while the system holds any of them."""
         with self._lock:
-            if self._held is not None:
-                capturer, answer = self._held
-                if answer.empty():
-                    return None
-                self._held = None
-                self._free.append(capturer)
+            self._free += [capturer for capturer, answer in self._held if not answer.empty()]
+            self._held = [held for held in self._held if held[0] not in self._free]
+            if self._held:
+                return None
 
             return self._free.pop() if self._free else Capturer(self._pool)
 
