@@ -27,10 +27,24 @@ class ControlEdit:
     pid: int
     expected: bytes | bool
     kind: str
+    redrawn_as: str = ""             # its name, for a control of a page, which may draw it anew when it changes
+    page: object | None = None
+
+    def found_in(self, snapshot: Snapshot) -> Element | None:
+        """The same control in a later read, or the only one of its page with its name and kind once it was drawn anew."""
+        same = _same_control(snapshot, self.handle, self.pid)
+        is_on_its_page = _pid(snapshot) == self.pid and _page(snapshot) == self.page
+        if same is not None or not self.redrawn_as or not is_on_its_page:
+            return same
+
+        alike = [element for element in snapshot.elements if element.in_web and not element.seen
+                 and (element.kind, element.label) == (self.kind, self.redrawn_as)]
+
+        return alike[0] if len(alike) == 1 else None
 
     def appears(self, snapshot: Snapshot) -> bool:
         """Whether the same visible control has the expected state or text."""
-        element = _same_control(snapshot, self.handle, self.pid)
+        element = self.found_in(snapshot)
         if element is None or element.secure or element.offscreen or element.kind != self.kind:
             return False
 
@@ -58,12 +72,23 @@ def build(action: Action, snapshot: Snapshot) -> ControlEdit | None:
     if expected is None:
         return None
 
-    return ControlEdit(element.handle, pid, expected, element.kind)
+    return ControlEdit(element.handle, pid, expected, element.kind, _name_in_its_page(element, snapshot), _page(snapshot))
 
 
 def shown(pending: list[ControlEdit], snapshot: Snapshot) -> list[ControlEdit]:
     """The edits whose control is still on the screen: a page or a menu that opened over it says nothing of them."""
-    return [edit for edit in pending if _same_control(snapshot, edit.handle, edit.pid) is not None]
+    return [edit for edit in pending if edit.found_in(snapshot) is not None]
+
+
+def _page(snapshot: Snapshot) -> object | None:
+    return snapshot.binding.page if snapshot.binding is not None else None
+
+
+def _name_in_its_page(element: Element, snapshot: Snapshot) -> str:
+    """The name that tells a control of a page from every other one of its kind, "" when it does not."""
+    alike = [other for other in snapshot.elements if (other.kind, other.label) == (element.kind, element.label)]
+
+    return element.label if element.in_web and len(alike) == 1 else ""
 
 
 def _target(action: Action, snapshot: Snapshot) -> Element | None:

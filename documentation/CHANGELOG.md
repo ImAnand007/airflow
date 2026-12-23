@@ -11,6 +11,9 @@ All notable changes to Airflow are documented in this file. The format is based 
 
 - What a step wrote in a part of the page that is scrolled out of view is told to the planner with that step. A form
   that confirmed below the window was sent again, up to four times, because nothing new showed.
+- A box or a switch that its page draws anew when it changes is known by its name and its kind. The change was made, and
+  then Airflow said that it could not finish.
+- A question that was answered no longer ends with an error beside its answer.
 
 ### Everyday speed (2026-12-23)
 
