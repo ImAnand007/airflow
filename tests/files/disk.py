@@ -24,6 +24,27 @@ class FakeTrash(LocalFiles):
         return str(place)
 
 
+class GuardedTrash(FakeTrash):
+    """A trash that macOS lets no one list, though what is in it may be found and taken out by its path."""
+
+    def names(self, folder: str) -> list[str]:
+        """Refuse for the trash as macOS does."""
+        if folder == str(self.folder):
+            raise PermissionError(1, "Operation not permitted")
+
+        return super().names(folder)
+
+
+class ClosedTrash(GuardedTrash):
+    """A trash that macOS lets nothing be taken out of."""
+
+    def move(self, path: str, destination: str) -> None:
+        """Refuse for the trash as macOS does."""
+        if path.startswith(str(self.folder)):
+            raise PermissionError(1, "Operation not permitted")
+        super().move(path, destination)
+
+
 class DeafDisk(FakeTrash):
     """A disk that says yes and does nothing."""
 

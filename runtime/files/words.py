@@ -27,4 +27,6 @@ INTO_ITSELF = "a folder does not go into itself"
 NOT_DONE = "it was sent, but the disk does not show it: list the folder before going on"
 NOT_ALLOWED = ("macOS did not let Airflow do that: the file or folder is locked or protected, or the person has to allow "
                "Airflow in System Settings, Privacy & Security, Files and Folders")
+TRASH_IS_CLOSED = ("macOS did not let Airflow take it out of the Trash: the person takes it out by hand, or allows Airflow in "
+                   "System Settings, Privacy & Security, Full Disk Access")
 FAILED = "the system refused: {why}"

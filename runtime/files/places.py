@@ -75,6 +75,11 @@ def shown(path: str) -> str:
     return HOME + path[len(home):] if path == home or path.startswith(home + os.sep) else path
 
 
+def is_in_a_trash(asked: str) -> bool:
+    """Whether a path is of something that was put in the trash."""
+    return TRASH in asked.casefold().split(os.sep)[:-1]
+
+
 def _whole(asked: str) -> str:
     text = os.path.expanduser(with_real_folder(asked.strip()))
     if not os.path.isabs(text):

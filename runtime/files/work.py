@@ -8,7 +8,7 @@ from ..actiontext import quoted_line
 from ..host.files import Files, Kind
 from . import words
 from .names import is_a_name, is_in, is_same_kind, with_extension
-from .places import PathRefused, Place, folder_at, place_of, shown
+from .places import PathRefused, Place, folder_at, is_in_a_trash, place_of, shown
 
 
 class WorkRefused(Exception):
@@ -38,7 +38,7 @@ def work(files: Files, verb: str, texts: tuple[str, ...]) -> Done:
     except PathRefused as refused:
         raise WorkRefused(str(refused)) from refused
     except PermissionError as refused:
-        raise WorkRefused(words.NOT_ALLOWED) from refused
+        raise WorkRefused(words.TRASH_IS_CLOSED if is_in_a_trash(texts[0]) else words.NOT_ALLOWED) from refused
     except OSError as refused:
         raise WorkRefused(words.FAILED.format(why=refused.strerror or refused)) from refused
 
@@ -168,8 +168,16 @@ def _check_is_free(files: Files, target: Place, source: Place | None = None) -> 
 
 
 def _check_is_done(files: Files, source: Place, target: Place) -> None:
-    if is_in(source.name, files.names(source.folder)) or not is_in(target.name, files.names(target.folder)):
+    if files.kind_of(target.path) is None or _is_still_there(files, source, target):
         raise WorkRefused(words.NOT_DONE)
+
+
+def _is_still_there(files: Files, source: Place, target: Place) -> bool:
+    """Whether something has its old name. A folder is listed only for a change of capital letters: the trash cannot be."""
+    if files.kind_of(source.path) is None:
+        return False
+
+    return not files.is_same(source.path, target.path) or is_in(source.name, files.names(source.folder))
 
 
 def _told(target: Place) -> str:
