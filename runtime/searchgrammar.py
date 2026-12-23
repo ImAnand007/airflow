@@ -72,7 +72,10 @@ def has_sort_evidence(pack: _Pack, tokens: list[str], offset: int, width: int) -
 
 def is_order(pack: _Pack, tokens: list[str], start: int) -> bool:
     """Whether the words at this position ask for something with what a search found ("book it", "buy two tickets")."""
-    return bool(pack.search_breaks.width_at(tokens, start)) or pack.orders.begins(tokens, start)
+    if pack.search_breaks.width_at(tokens, start):
+        return True
+
+    return pack.orders.begins(tokens, start) and not pack.orders.is_for_a_purpose(tokens[:start])
 
 
 def splits_search(pack: _Pack, tokens: list[str], start: int, search_roots: SearchRoots) -> bool:

@@ -83,6 +83,42 @@ def test_an_order_told_by_its_shape_is_not_searched_for(command: str, language: 
     assert (follow_up.status, follow_up.text) == (BRAIN, rest)
 
 
+@pytest.mark.parametrize(("command", "language", "query"), [
+    ("search for apps to record and share my screen", "en", "apps to record and share my screen"),
+    ("search for a tool to download and save a video", "en", "tool to download and save a video"),
+    ("search for ways to save money and pay the rent", "en", "ways to save money and pay the rent"),
+    ("search for the best way to sell a car and buy a new one", "en", "best way to sell a car and buy a new one"),
+    ("search for exercises to lose weight and build a stronger back", "en",
+     "exercises to lose weight and build a stronger back"),
+    ("search for where to buy and sell it", "en", "where to buy and sell it"),
+    ("search for an app that can record and share my screen", "en", "app that can record and share my screen"),
+    ("buscá tips para estudiar y pasar el examen", "es", "tips para estudiar y pasar el examen"),
+    ("buscá requisitos para sacar el pasaporte y pagar el arancel", "es",
+     "requisitos para sacar el pasaporte y pagar el arancel"),
+    ("buscá la mejor forma de vender el auto y comprar uno nuevo", "es",
+     "mejor forma de vender el auto y comprar uno nuevo"),
+    ("buscá una app para grabar y compartir la pantalla", "es", "app para grabar y compartir la pantalla"),
+    ("buscá una app que pueda grabar y compartir la pantalla", "es", "app que pueda grabar y compartir la pantalla"),
+    ("buscá dónde alquilar y comprar una casa", "es", "dónde alquilar y comprar una casa"),
+])
+def test_what_something_is_searched_for_to_do_stays_in_the_search(command: str, language: str, query: str) -> None:
+    step, = _parse(command, language)
+
+    assert step.line == f'open_url "{WEB}{quote_plus(query)}"'
+
+
+@pytest.mark.parametrize(("command", "language", "query", "rest"), [
+    ("search for apps to edit photos and open the first one", "en", "apps+to+edit+photos", "first one"),
+    ("search for places to eat in Rome and tell me the cheapest", "en", "places+to+eat+in+Rome", "tell me the cheapest"),
+    ("buscá una app para editar fotos y abrí la primera", "es", "app+para+editar+fotos", "primera"),
+])
+def test_an_order_with_words_of_its_own_still_follows_such_a_search(command: str, language: str, query: str,
+                                                                    rest: str) -> None:
+    search, follow_up = _parse(command, language)
+
+    assert search.line == f'open_url "{WEB}{query}"' and follow_up.text.endswith(rest)
+
+
 @pytest.mark.parametrize(("command", "language", "text"), [
     ("type I love dogs and want them", "en", "I love dogs and want them"),
     ("type see you tomorrow and book it", "en", "see you tomorrow and book it"),

@@ -580,6 +580,15 @@ fast:
     objects: [el, la, los, las, un, una, unos, unas, dos, tres, cuatro, cinco, seis, siete, ocho, nueve, diez, ese, esa,
               esos, esas, este, esta, estos, estas, mi, mis, todo, todos, todas]
     never: [mandala, mandalas, sacala]
+    # What a search is made for has verbs of its own ("apps para grabar y compartir la pantalla"): after one of these an
+    # order is told only by a whole phrase of `search_breaks`, an ordinal or a verb that opens something.
+    purposes: [formas de, forma de, formas para, maneras de, manera de, modos de, modo de, apps para, app para,
+               aplicaciones para, aplicación para, herramientas para, herramienta para, programas para, programa para,
+               software para, páginas para, página para, sitios para, sitio para, servicios para, servicio para,
+               consejos para, tips para, trucos para, ideas para, pasos para, ejercicios para, juegos para,
+               canciones para, música para, libros para, recetas para, cosas para, lugares para, lugar para,
+               requisitos para, documentos para, dónde, qué hacer, que pueda, que puedan, que permita, que permitan,
+               que deje, que sirva para]
   # What keeps the person's own things, which no web search reaches ("buscá en mi mail la factura").
   # `named` is enough by itself before a word of `topic_starts` ("buscá en notas la receta", never "en notas
   # musicales"); `owned` needs one of `owners`. After its topic a place counts only for one of `kept_things`

@@ -504,6 +504,13 @@ fast:
     never: [let, is, was, are, were, does, did, do, has, had, have, will, would, can, could, should, may, might, must,
             how, why, what, when, where, who, which, whether, if, that, because, as, than, like, love, of, "on", in, to,
             for, with, about, from, by, at, the, a, an, make, makes, made, beat, lose, leave, live]
+    # What a search is made for has verbs of its own ("apps to record and share my screen"): after one of these an order
+    # is told only by a whole phrase of `search_breaks`, an ordinal or a verb that opens something.
+    purposes: [ways to, way to, apps to, app to, applications to, application to, tools to, tool to, programs to,
+               program to, software to, websites to, website to, sites to, site to, services to, service to, tips to,
+               tricks to, ideas to, steps to, exercises to, games to, songs to, music to, books to, recipes to,
+               things to, places to, place to, somewhere to, requirements to, documents to, where to, when to,
+               what to, that can, that could, that lets, that let]
   # What keeps the person's own things, which no web search reaches ("search in my mail for the invoice").
   # `named` is enough by itself before a word of `topic_starts` ("search in notes for the recipe"); `owned`
   # needs one of `owners`. After its topic a place counts only for one of `kept_things` ("the invoice in my
