@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING
 from . import puthere
 from .actions import Action
 from .actiontiming import extract_verb
-from .asking import asks_to_be_told, opens_with_a_question
+from .asking import asks_to_be_told, opens_with_a_question, wants_words
 from .judging.completion import NOT_DONE, SELECT_FIRST, SUCCESS_STATUSES
 from .lang import document, fold
 
@@ -58,6 +58,14 @@ def finishes(report: Report, history: list[str], declare_done: Callable[[], bool
         report.error = ""                    # the planner declared nothing: an answer the check refuses is no failure
 
     return report.finished
+
+
+def is_one_question(report: Report) -> bool:
+    """Whether the request is a single question about what there is, with every line run and nothing else to do."""
+    said, lang = report.transcript, report.lang
+
+    return (opens_with_a_question(said, lang) and wants_words(said, lang) and _after_the_last_join(said, lang) == said
+            and _has_nothing_left(report))
 
 
 def _has_nothing_left(report: Report) -> bool:

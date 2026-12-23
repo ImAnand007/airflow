@@ -5,9 +5,12 @@ import re
 from .actions import ParseError, parse_line
 from .executor import DONE
 from .live_types import _ActionResult
+from .progress.messages import UNVERIFIED
+from .repeatedanswer import is_one_question
 from .result import STALE
 from .revision import STALE_READ, SUPERSEDED
 from .session_types import Report
+from .taskends import IDLE
 
 
 _URL_IN_TEXT = re.compile(r"https?://[^\s)\]}>\"']+")
@@ -91,6 +94,15 @@ def _first_failed_result(results: list[_ActionResult]) -> _ActionResult | None:
 def _failure_summary(result: _ActionResult) -> str:
     """A failed action as its verb and status, without its arguments or detail."""
     return f"{_action_verb(result.line)} -> {result.status}"
+
+
+def _error_to_tell(report: Report) -> str:
+    """The error of a part, none when a question was answered and all that is missing is that a check agrees."""
+    is_only_unchecked = report.error == UNVERIFIED or report.error.startswith(IDLE.partition("{")[0])
+    if report.answer and is_only_unchecked and is_one_question(report):
+        return ""
+
+    return report.error
 
 
 def _safe_error_message(error: str) -> str:

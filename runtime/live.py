@@ -24,8 +24,8 @@ from .fast import BRAIN, READY, Router, Step, config, player_key
 from .lang import fold
 from .lastword import ends_with_a_word
 from .listening import _level_meter as _level_meter, listen as listen
-from .live_results import (REPEAT_MAX_AGE_S as REPEAT_MAX_AGE_S, _action_verb, _failure_summary,
-                           _first_failed_result, _is_repeatable as _is_repeatable, _last_carried_out,
+from .live_results import (REPEAT_MAX_AGE_S as REPEAT_MAX_AGE_S, _action_verb, _error_to_tell,
+                           _failure_summary, _first_failed_result, _is_repeatable as _is_repeatable, _last_carried_out,
                            _safe_error_message, is_finish_kept, is_finished_by_planner)
 from .intent_review import IntentReview, supports_review
 from .live_types import LiveReport, _ActionResult, _Job, _Run
@@ -1978,7 +1978,7 @@ class LiveCommand(LiveMemory, RecipeRunner, ResultNavigation, ScreenNavigation, 
             rep.brain_calls += r.brain_calls
             rep.cloud_calls += r.cloud_calls
             rep.cost_usd = round(rep.cost_usd + r.cost_usd, 6)
-            rep.error = rep.error or r.error
+            rep.error = rep.error or _error_to_tell(r)
         rep.error = _safe_error_message(rep.error or self.halted or unaided.undone_reason(self, lang))
         rep.error = telling.undone_reason(self, rep, lang) or rep.error
         rep.answer, rep.finished = " ".join(self.answers), True
