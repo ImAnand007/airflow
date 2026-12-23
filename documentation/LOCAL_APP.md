@@ -22,10 +22,10 @@ Keychain or credential access those paths perform. The plan and launch environme
 Model files are not downloaded by these targets. An existing Hugging Face cache or local packs
 already under `models/` (`models/selector`, `models/prefilter`, `models/stt`), or fetched packs
 under `~/Library/Application Support/Airflow/models`, are used as found. Without
-`models/selector` the live agent fails closed. Without the packed `models/stt` and no cached
+`models/selector` the app starts on its rules and the account chosen in Settings. Without the packed `models/stt` and no cached
 speech model, the runtime can download the public speech model on demand, which needs network
-access; provide existing packs or a cache to avoid that. With `--offline`, a missing required
-project pack fails closed instead of being fetched. `make demo` works offline with no packs.
+access; provide existing packs or a cache to avoid that. With `--offline`, a missing
+project pack is not fetched. `make demo` works offline with no packs.
 
 ## Plan and run
 

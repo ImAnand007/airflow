@@ -42,8 +42,10 @@ stream stops.
 ## Fail closed local by default
 
 - `action.make()` and the default runtime path use the local MLX selector. If the trained
-  weights are missing (`models/selector` is absent or empty), it raises `BrainError` instead of
-  downloading a remote base model, choosing OpenRouter, or making any HTTP request.
+  weights are missing (`models/selector` is absent or empty), the rules decide alone
+  (`action/ruled.py`): nothing is downloaded in its place, no provider is chosen and no HTTP request
+  is made. More requests are then left to the planner, only with the consent below. Named with
+  `--brain mlx`, a missing selector raises `BrainError`.
 - `ChatBrain()` and `ChatBrain.from_env()` require a provider to be named explicitly. With no
   `AIRFLOW_BRAIN` (or no argument) they raise `BrainError`; they never default to OpenRouter.
 - Automatic escalation from the default `auto` path is the user's explicit choice
@@ -58,8 +60,9 @@ stream stops.
     `AIRFLOW_PLANNER` counts as consent (except `none` and unknown values); when the account is
     `auto`, `OPENROUTER_API_KEY` must be stored in Airflow's keychain entry (a key only in the
     shell environment is not enough), the terminal accepts it that way, and the Mac app requires
-    an explicit account choice. Automatic escalation also requires the trained local selector
-    installed. Without that consent the service stays local.
+    an explicit account choice. Without that consent the service stays local, with or without the
+    trained local selector. A command typed with `--text` follows the same rule; a dry run asks no
+    provider.
   - Changing only the account in a settings patch keeps an explicit `"cloud": false`; setting
     `account` to `none` saves `"cloud": false`.
 - Which planner is asked is the user's account choice (`runtime/providers/`, `runtime/cloud.py`:
@@ -445,7 +448,7 @@ turn needs it, and it is stopped after 20 seconds without one.
 Opening a browser or app, or running setup scripts, can also use the network. Passing `--offline`
 to `tools/checks/dev_launch.py` adds the Hugging Face offline variables, `AIRFLOW_MODELS_OFFLINE=1`
 and `AIRFLOW_CLOUD=0` only to the launched child environment: model hub and project pack
-downloads are disabled, missing required packs fail closed, and cloud planning stays local.
+downloads are disabled, missing packs are not replaced, and cloud planning stays local.
 Existing local packs are still used. It is not process network isolation, a firewall or OS-level
 network isolation. The `runtime` command has no `--offline` switch.
 

@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import argparse
-import os
 import re
 import sys
 from collections.abc import Callable
@@ -145,6 +144,16 @@ class CommandLine:
         from .live import LiveCommand
         return LiveCommand(session, executor, trigger=trigger)
 
+    def _connect_planner(self, live: object, language: str) -> None:
+        """Give what the local path leaves to the account the person chose, as the service does."""
+        from . import environment
+        from .intelligence.connection import configure
+        is_named = (self.arguments.brain or "auto") != "auto" or environment.variable("BRAIN")
+        if self.arguments.dry_run or is_named:
+            return
+
+        configure(live, True, lambda message: print(f"warning: {message}", file=sys.stderr), lambda: language)
+
     def _text_guards(self) -> TextGuards:
         if self.arguments.dry_run:
             from .safety import StopFlag
@@ -182,6 +191,7 @@ class CommandLine:
         session = self._make_session(brain, executor, reader)
         trigger = None if arguments.no_trigger else self._make_trigger()
         live = self._make_live(session, executor, trigger)
+        self._connect_planner(live, language)
         live.start()
         self._show_report(live.finish(arguments.text, language))
         return 0
@@ -202,6 +212,12 @@ class CommandLine:
         arguments = self.arguments
         from .audio import FileSource, MicrophoneUnavailable
         emitted_errors: list[str] = []
+        shown_warnings: set[str] = set()
+
+        def show_warning(message: str) -> None:
+            if message not in shown_warnings:
+                shown_warnings.add(message)
+                print(f"warning: {_display_text(message)}", file=sys.stderr)
 
         def on_event(kind: str, data: dict[str, object]) -> None:
             if kind == "transcript":
@@ -211,6 +227,8 @@ class CommandLine:
                 self._show_report(data["report"])
             elif kind == "answer":
                 print(f"\n  » {data['text']}")
+            elif kind == "warning":
+                show_warning(data["message"])
             elif kind == "error":
                 shown = _display_text(data["message"])
                 if shown and shown not in emitted_errors:
@@ -222,7 +240,7 @@ class CommandLine:
         try:
             service.build()
             for warning in service.warnings:
-                print(f"warning: {_display_text(warning)}", file=sys.stderr)
+                show_warning(warning)
             print("listening (double Escape stops a command, Ctrl+C quits)" if not arguments.audio
                   else f"playing {arguments.audio}", file=sys.stderr)
             service.run(FileSource(arguments.audio) if arguments.audio else None, once=bool(arguments.audio))
@@ -256,39 +274,8 @@ class CommandLine:
               + (f" | error: {error}" if report.error else ""))
 
     def _doctor(self) -> int:
-        from . import axtree, captureprobe, failuretrace, host, lang
-        from .planner import PROVIDERS
-        ok = True
-        reader = axtree.make_reader()
-        trusted = reader.trusted()
-        permission = ("ok" if trusted else
-                      "MISSING (System Settings > Privacy & Security > Accessibility)")
-        print(f"accessibility permission : {permission}")
-        ok &= trusted
-        try:
-            front = reader.front()
-        except Exception:  # noqa: BLE001  a front that cannot be read is no window to capture
-            front = None
-        checked = captureprobe.probe(host.current().pixels, front)
-        print(f"{'screen capture':<25}: {checked.result.value} ({checked.ms:.0f} ms)")
-        if checked.result is captureprobe.Result.PERMISSION_DENIED:
-            pane = host.current().permissions.settings_url("screen_recording")
-            print(f"  grant Screen Recording in System Settings ({pane}); macOS ties the permission "
-                  "to the app build, so a rebuilt app must be granted again")
-        print(f"language packs           : {', '.join(lang.available())}")
-        print(f"last failure             : {_display_text(failuretrace.last())}")
-        for name, provider in PROVIDERS.items():
-            if provider["key_env"]:
-                have = bool(os.environ.get(provider["key_env"]))
-                print(f"{provider['key_env']:25s}: {'set' if have else 'not set (needed for --brain ' + name + ')'}")
-        try:
-            import sounddevice as sd
-            device = sd.query_devices(kind="input")
-            print(f"microphone               : {device['name']}")
-        except Exception as error:  # noqa: BLE001
-            print(f"microphone               : MISSING ({type(error).__name__}: {_display_text(error)})")
-            ok = False
-        return 0 if ok else 1
+        from . import doctor
+        return doctor.run(self._make_reader(), self.arguments.lang)
 
 
 def main(argv: list[str] | None = None) -> int:

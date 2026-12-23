@@ -18,6 +18,7 @@ from tools.packaging.release import ROOT, release_version
 CODE = ("runtime", "action", "transcription", "desktop", "vendor")
 DATA_FOLDERS = ("lang", "prompts", "world")
 DATA_FILE_SUFFIXES = (".yaml", ".json")
+TRAINING_FILES = ("capture_apps.yaml", "capture_plan.yaml")
 FOLDER_NAME = "core"
 VERSION_FILE = "VERSION"
 HELLO = '{"v":1,"type":"hello","client":"build_core","client_version":"0"}\n'
@@ -38,8 +39,12 @@ def copy_data(root: str, core: str) -> None:
         source = os.path.join(root, "data", entry)
         if os.path.isdir(source) and entry in DATA_FOLDERS:
             shutil.copytree(source, os.path.join(destination, entry))
-        elif os.path.isfile(source) and entry.endswith(DATA_FILE_SUFFIXES) and not entry.startswith("."):
+        elif os.path.isfile(source) and _is_read_at_run_time(entry):
             shutil.copy2(source, os.path.join(destination, entry))
+
+
+def _is_read_at_run_time(name: str) -> bool:
+    return name.endswith(DATA_FILE_SUFFIXES) and not name.startswith(".") and name not in TRAINING_FILES
 
 
 def write_version(core: str, release: str) -> None:

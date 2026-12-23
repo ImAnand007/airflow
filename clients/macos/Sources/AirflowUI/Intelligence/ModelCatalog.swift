@@ -60,10 +60,7 @@ struct ModelCatalog: Decodable, Equatable, Sendable {
             return Bundle.main.bundleURL.appending(path: "Contents/Resources/model_menu.json")
         }
 
-        return URL(filePath: #filePath)
-            .deletingLastPathComponent()
-            .appending(path: "../../../../../data/model_menu.json")
-            .standardizedFileURL
+        return Design.checkout.appending(path: "data/model_menu.json")
     }
 }
 

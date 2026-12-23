@@ -4,7 +4,9 @@ from typing import Protocol
 
 from . import longtask
 from .fast import BRAIN, READY, Step, config
+from .lang import warning_words
 from .routing import Target, activity_like, activity_message
+from .unaided import NEEDS_A_MODEL_KEY
 
 NEEDS_PLANNER = "this goal needs a planner"
 NEEDS_MODEL = "needs_model"
@@ -90,7 +92,7 @@ def run_or_refuse(live: object, step: Clause, lang: str, started: float, done: l
 
 def reason_fields(message: str, lang: str) -> dict[str, str]:
     """What tells a client that a request ended because no model is connected, nothing for another error."""
-    if message not in (NEEDS_PLANNER, activity_message(lang)):
+    if message not in (NEEDS_PLANNER, activity_message(lang), warning_words(lang, NEEDS_A_MODEL_KEY)):
         return {}
 
     return {"reason": NEEDS_MODEL}
