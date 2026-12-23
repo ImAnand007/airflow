@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import os
 import time
-from collections.abc import Iterable
+from collections.abc import Iterable, Iterator
 from urllib.parse import unquote_plus
 
 from benchmark.instant.scenes import Reader, Screen, app_path
@@ -61,6 +61,10 @@ class Hands:
 class Reads:
     def prime(self, snapshot: Snapshot | None) -> None:
         """The local selector has the window read when speech begins; nothing is worked out ahead here."""
+
+    def plan(self, language: str, transcript: str, snapshot: Snapshot | None, history: list[str]) -> Iterator[Action]:
+        """A model that never has a line of its own."""
+        return iter(())
 
 
 class Asked:

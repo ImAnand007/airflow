@@ -1026,7 +1026,8 @@ class Router:
                     there = site_search_url(site, q, code) or site_search_url(config().get("play_site"), q, code)
                 elif q and not (opened and not site):
                     there = site_search_url(config().get("play_site"), q, code)
-                if not q or p.described_media.width_at(tok, vlen) or (
+                is_told = tok[-1] in p.result_words and tok[vlen:vlen + 1] and tok[vlen] in p.definite_articles
+                if not q or is_told or p.described_media.width_at(tok, vlen) or (      # "the shorter one"
                         rest and (rest[0] in p.ordinals or rest[0] in p.play_controls)):
                     # "play", "play the first one", "play the next song": the player on screen decides
                     status, line = (BRAIN if closed else WAIT), None

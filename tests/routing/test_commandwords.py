@@ -167,7 +167,8 @@ def test_a_video_page_is_asked_for_its_own_control_and_nothing_else_is() -> None
     assert _lines("fast forward a bit", "en", PAGE) == [()]
 
 
-@pytest.mark.parametrize("text", ["play something calm", "play the one from yesterday", "put on the video i saw"])
+@pytest.mark.parametrize("text", ["play something calm", "play the one from yesterday", "put on the video i saw",
+                                  "play the shorter one", "play the saddest song"])
 def test_a_song_or_a_video_told_and_not_named_is_left_to_a_model(text: str) -> None:
     assert _lines(text, "en") == [()]
 
