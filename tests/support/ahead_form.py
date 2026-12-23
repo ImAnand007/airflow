@@ -3,7 +3,7 @@ from collections.abc import Iterator
 import pytest
 from PIL import Image
 
-from runtime import axtree, fast, live as live_mod, look, session as session_mod, speakahead, target
+from runtime import axtree, fast, live as live_mod, look, session as session_mod, target
 from runtime.actions import Action, parse_line
 from runtime.axtree import Element, Snapshot
 from runtime.fast import BRAIN
@@ -86,7 +86,6 @@ def form_command(monkeypatch: pytest.MonkeyPatch, request: pytest.FixtureRequest
     settings = dict(fast.config()["draft"], first_turn=True) | draft
     monkeypatch.setattr(live_mod, "config", lambda: {"soft_close_ms": 160, "min_word_confidence": 0.85,
                                                      "scroll_search_pages": 0, "draft": settings})
-    monkeypatch.setattr(speakahead, "config", lambda: {"draft": settings})
     router = FakeRouter({TEXT: [(0, "task", BRAIN, None, TEXT)], LONGER: [(0, "task", BRAIN, None, LONGER)],
                          CLAUSE: [(0, "none", BRAIN, None, CLAUSE)]})
     router.tasks = True

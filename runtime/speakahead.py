@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING, Protocol
 from . import browserread, look, ocrprivacy, plandispatch
 from .aheadplanner import AheadPlanner, AskedAhead
 from .draft import key
-from .fast import BRAIN, Step, config
+from .fast import BRAIN, Step
 from .firstturn import Request, Words, request_for
 from .intelligence.pricing import charge
 from .live_types import LiveReport
@@ -40,6 +40,8 @@ class Host(Protocol):
     draft_ticket: Ticket | None
     _sight: SightClaim
 
+    def _draft_settings(self) -> dict: ...
+
     def _is_pre_read_current(self) -> bool: ...
 
     def _tell_looked(self, app: str, is_surface: bool) -> None: ...
@@ -52,13 +54,6 @@ class SpeakAhead:
         """Ask the planner for the first turn of a request while the person is still saying it."""
         self._host = host
         self._asked: list[AskedAhead] = []
-
-    @staticmethod
-    def is_on() -> bool:
-        """Whether the saved configuration asks for it (data/fast.yaml: draft.first_turn)."""
-        settings = config()
-
-        return bool((settings.get("draft") or {}).get("first_turn")) and not settings.get("planner_conversation")
 
     def consider(self, words: Words, steps: list[Step], quiet_in_milliseconds: float, is_task: bool) -> None:
         """Ask for the first turn once the speaker went quiet, when the words go to the planner."""
@@ -116,7 +111,7 @@ class SpeakAhead:
             report.cost_usd = round(report.cost_usd + (charge(wasted.planner.last) or 0.0), 6)
 
     def _has_settled(self, quiet_in_milliseconds: float) -> bool:
-        settings = config().get("draft") or {}
+        settings = self._host._draft_settings()
         name = "first_turn_quiet_ms" if self._host.drafter.calls == 0 else "second_turn_quiet_ms"
 
         return quiet_in_milliseconds >= float(settings[name])

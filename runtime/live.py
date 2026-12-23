@@ -1648,7 +1648,7 @@ class LiveCommand(LiveMemory, RecipeRunner, ResultNavigation, ScreenNavigation, 
         by_sight = len(steps) == 1 and steps[0].intent != "none" and self._only_by_sight(steps[0], self.pre_snap)
         is_drawn = by_sight and settings.get("sight") and surface.is_alone(self.pre_snap)
         drafts_by_sight = bool(is_drawn and not tasks and not activity_like(text, lang))
-        if self.speak_ahead.is_on() and not is_drawn:
+        if settings.get("first_turn") and not config().get("planner_conversation") and not is_drawn:
             return self.speak_ahead.consider(Words(text, lang), steps, quiet_ms, tasks)
         wanted = drafts_by_sight or (tasks and settings.get("enabled") and not config().get("planner_conversation"))
         if (not wanted or not browserread.snapshot_browser_matches(self.pre_snap, self.session.reader)):
