@@ -63,7 +63,9 @@ or images.
 `AIRFLOW_ROUTING` overrides the saved switch for that process. When it is set, a trimmed and
 lowercased value equal to `latency` enables latency routing, while any other value, including lists
 such as `latency,default`, keeps the default behavior. When it is unset, the saved
-`latency_routing` boolean decides. A task that has to act in time (the `live` route) asks for the fast tier by itself, at about twice the price per turn.
+`latency_routing` boolean decides. A task that has to act in time asks for the fast tier by itself, at about
+twice the price per turn, but only near the moment (the `live` route): while it is on watch, or right after a line that came
+too late for the screen. Its other turns, which get things ready, keep the default route (`live_setup`).
 
 When latency routing is active, each OpenRouter request sent to the default endpoint
 (`runtime/planner.py`):

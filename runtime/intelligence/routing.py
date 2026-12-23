@@ -9,9 +9,10 @@ from .. import awaited, longtask, look, watchadvice
 from ..aiming import telling as aiming
 from ..fast import Router
 from ..lang import all_packs, fold
-from ..model_options import LIVE_ROUTE
+from ..model_options import LIVE_ROUTE, LIVE_SETUP_ROUTE
 from ..moving import telling
 from ..progress.goals import parse_goal
+from ..result import STALE
 from ..routing import activity_like
 from . import outcomes
 from .catalog import FAST, THINKING
@@ -24,6 +25,7 @@ _HARD_CONTROLS = frozenset({"slider", "stepper", "popup", "combobox", "menubutto
 _LENGTHENED_MARK = longtask.LENGTHENED.partition("{")[0]
 # The picture model of data/fast.yaml (look.model) is a model of this provider's own menu.
 _PICTURE_PROVIDER = "openrouter"
+LATEST_LINES = 3
 
 
 @dataclass(frozen=True)
@@ -37,6 +39,13 @@ class Route:
 def is_lengthened(history: list[str]) -> bool:
     """Whether the planner of this run already called the request long (runtime/longtask.py)."""
     return any(line == longtask.CONTINUING or line.startswith(_LENGTHENED_MARK) for line in history)
+
+
+def is_moment_near(request: Request) -> bool:
+    """Whether what the task waits for may be happening: it is on watch, or its last line came too late for the screen."""
+    came_late = f"-> {STALE}"
+
+    return watchadvice.is_on(request.notes) or any(came_late in line for line in request.history[-LATEST_LINES:])
 
 
 def _words(text: str) -> str:
@@ -88,7 +97,8 @@ class Routing:
         is_activity = self._is_activity(request)
 
         if live := self._live_model(request):          # as strong as a rescue at least, and quicker
-            return self._clear_complex_route(request, Route(LIVE_ROUTE, live, reasoning=self.policy.reasoning, tier=tier))
+            category = LIVE_ROUTE if is_moment_near(request) else LIVE_SETUP_ROUTE
+            return self._clear_complex_route(request, Route(category, live, reasoning=self.policy.reasoning, tier=tier))
 
         if recovery and self.policy.allow_recovery:
             recovery_route = self._recovery_route(request, recovery, tier, is_activity)

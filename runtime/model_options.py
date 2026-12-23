@@ -11,7 +11,8 @@ from .reasoningmemory import NITRO_SUFFIX, REASONING_MEMORY as REASONING_MEMORY,
 NITRO_ROUTING = "nitro"
 DEFAULT_ROUTING = "default"
 LATENCY_SORT = "latency"
-LIVE_ROUTE = "live"            # a task that has to act in time: it is worth the price of the fast tier
+LIVE_ROUTE = "live"            # a task that has to act in time, near the moment: worth the price of the fast tier
+LIVE_SETUP_ROUTE = "live_setup"     # the same task while it only gets ready: an answer 0.2 s later costs half
 PRIORITY_TIER = "priority"     # served first when the model has it, and by its other endpoints when it does not
 REFUSAL_STATUS = 400
 LOW_REASONING_EFFORT = "low"

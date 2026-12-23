@@ -19,10 +19,13 @@ from runtime.intelligence.request import Request
 from runtime.intelligence.routing import Routing
 from runtime.measurement import Measurement
 from runtime.metrics import Store
+from runtime.model_options import LIVE_ROUTE, LIVE_SETUP_ROUTE
 from runtime.moving import telling
 from runtime.placing import words
 from runtime.planner import ChatBrain
 from runtime.progress.messages import NO_EFFECT
+from runtime.result import STALE
+from runtime.revision import STALE_READ
 from runtime.watchadvice import WatchNote, is_quiet
 
 LIVE, PLAIN = "if Ana declines, call Luis", "open the settings"
@@ -113,6 +116,19 @@ def test_places_worked_out_on_this_mac_are_chosen_from_by_the_model_that_answers
 
 def test_the_choice_of_the_person_wins_for_a_live_request(tmp_path: Path) -> None:
     assert model_of(tmp_path, request(), Policy(primary="key", profile="fast")) == recommended("key", "fast")
+
+
+@pytest.mark.parametrize(("history", "notes", "route"), [
+    (["press #1", "press #2"], None, LIVE_SETUP_ROUTE),
+    (["press #1", "press #2"], [NEWS], LIVE_ROUTE),
+    ([f"press #1   -> {STALE}: {STALE_READ}"], None, LIVE_ROUTE),
+    ([f"press #1   -> {STALE}: {STALE_READ}", "press #2", "press #3", "press #4"], None, LIVE_SETUP_ROUTE),
+])
+def test_a_live_task_is_only_in_a_hurry_on_watch_or_after_a_line_that_came_late(
+        tmp_path: Path, history: list[str], notes: list[str] | None, route: str) -> None:
+    routing = Routing(Policy(primary="key"), tmp_path / "usage", recommended("key", "fast") or "")
+
+    assert routing.choose(replace(request(notes=notes), history=history), None, THINKING).category == route
 
 
 def test_a_rescue_does_not_put_a_weaker_model_on_a_request_that_has_to_act_in_time(tmp_path: Path) -> None:
