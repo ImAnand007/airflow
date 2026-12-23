@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import os
+import unicodedata
 from pathlib import Path
 
 import pytest
@@ -11,7 +12,8 @@ from tests.files.test_work import did, refusal, tree
 
 
 @pytest.mark.parametrize("destination", ["~/Downloads", "~/Downloads/notes.txt"])
-def test_a_copy_over_itself_never_sends_the_only_one_to_the_trash(home: Path, disk: FakeTrash, destination: str) -> None:
+def test_a_copy_over_itself_never_sends_the_only_one_to_the_trash(home: Path, disk: FakeTrash,
+                                                                  destination: str) -> None:
     before = tree(home)
 
     told = refusal(disk, f'copy_file "~/Downloads/notes.txt" "{destination}"')
@@ -43,3 +45,17 @@ def test_a_folder_with_a_name_that_begins_the_same_is_another_one(home: Path, di
     did(disk, 'move_file "~/Documents" "~/Documents 2"')
 
     assert (home / "Documents 2" / "Documents").is_dir()
+
+
+@pytest.mark.parametrize("verb", ["move_file", "copy_file"])
+def test_a_folder_does_not_go_into_itself_when_the_accents_of_both_paths_are_written_two_ways(
+        home: Path, disk: FakeTrash, verb: str) -> None:
+    composed, split = (unicodedata.normalize(form, "Año") for form in ("NFC", "NFD"))
+    (home / composed / "Old").mkdir(parents=True)
+    if not (home / split).exists():
+        pytest.skip("this disk tells the two forms of a name apart")
+
+    before = tree(home)
+
+    assert refusal(disk, f'{verb} "~/{composed}" "~/{split}/Old"') == words.INTO_ITSELF
+    assert tree(home) == before

@@ -152,7 +152,7 @@ def _target(files: Files, source: Place, destination: str) -> Place:
     kind = files.kind_of(folder)
     is_folder = files.kind_of(source.path) is Kind.FOLDER
     if kind is Kind.FOLDER:
-        if is_folder and (folder + os.sep).casefold().startswith((source.path + os.sep).casefold()):
+        if is_folder and _is_within(files, folder, source.path):
             raise WorkRefused(words.INTO_ITSELF)
 
         return Place(folder, source.name)
@@ -162,6 +162,16 @@ def _target(files: Files, source: Place, destination: str) -> Place:
         return target
 
     raise WorkRefused((words.NO_FOLDER if kind is None else words.NOT_A_FOLDER).format(path=target.shown))
+
+
+def _is_within(files: Files, folder: str, other: str) -> bool:
+    """Whether a folder is another one or is in it, asked of the disk: one name may be written in several ways."""
+    while not files.is_same(folder, other):
+        if folder == os.path.dirname(folder):
+            return False
+        folder = os.path.dirname(folder)
+
+    return True
 
 
 def _check_is_free(files: Files, target: Place, source: Place | None = None) -> None:
