@@ -13,7 +13,6 @@ import AirflowProtocol
         static let guiding = Phrase("Guiding", "Guiando")
         static let step = Phrase("step", "paso")
         static let readyWithoutScreen = Phrase("Ready, without seeing the screen", "Listo, sin ver la pantalla")
-        static let noModel = Phrase("without a model", "sin modelo")
     }
 
     /// The line under the name for one state of the panel.
@@ -28,14 +27,14 @@ import AirflowProtocol
         }
     }
 
-    /// How long the last command took and whether a model was used.
+    /// How long the last command took, and the cloud model that solved it with its cost.
     var timing: String {
         guard let elapsed = status.elapsed else { return status.answer?.content.text ?? strings.text(.idle) }
         let seconds = Double(elapsed / .milliseconds(1)) / 1000
         let duration = seconds.formatted(
             .number.locale(Locale(identifier: strings.spanish ? "es_AR" : "en")).precision(.fractionLength(1)))
         let line = "\(strings.copy(.finished)) \(duration) s"
-        return status.answer == nil ? "\(line) · \(strings(Words.noModel))" : line
+        return status.spent.map { "\(line) · \(strings.spent($0))" } ?? line
     }
 
     private var resting: String {

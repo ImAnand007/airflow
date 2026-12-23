@@ -12,10 +12,10 @@ from runtime.wiretypes import (
     Cancel, Changes, ConfirmClosed, ConfirmReply, ConfirmRequest, Download, Error, Hello, HistoryClear, HistoryCleared,
     KeySet, Learned, LearnedApp, LearnedExport, LearnedImport, LearnedList, Level, Looked, Models, ModelsList, Overlay,
     Permissions, PermissionsCheck, ProfileReload, Quit, Ready, Say, Settings, SettingsChanged, SettingsSet, Start,
-    State, Stop, Transcript, Vendor, Warning,
+    Spent, State, Stop, Transcript, Vendor, Warning,
 )
 
-_VALUE_SHAPES = ("settings_values", "accounts_values", "changes", "background", "vendor", "learned_app")
+_VALUE_SHAPES = ("settings_values", "accounts_values", "changes", "background", "spent", "vendor", "learned_app")
 _MAXIMUM_JSON_DEPTH = 256
 _SHARED_SETTINGS_FIELDS = (("look_always", "boolean", False, ()), ("judge", "boolean", False, ()),
                            ("judge_model", "single_line", False, ()), ("look_strict", "boolean", False, ()),
@@ -45,7 +45,7 @@ _SHAPES: dict[str, tuple] = {
                       ("settings", "object", True, ("settings_values",)),
                       ("languages", "languages", True, ()),
                       ("accounts", "object", True, ("accounts_values",)))),
-    "state": (State, (("value", "enum", True, STATES),
+    "state": (State, (("value", "enum", True, STATES), ("spent", "object", False, ("spent",)),
                       ("background", "object", False, ("background",)),
                       ("checking", "boolean", False, ()), ("guiding", "boolean", False, ()))),
     "transcript": (Transcript, (("text", "string", True, ()), ("lang", "string", True, ()),
@@ -96,17 +96,17 @@ _SHAPES: dict[str, tuple] = {
     "vendor": (Vendor, (("name", "string", True, ()), ("key_env", "nullable_string", True, ()),
                         ("local", "boolean", True, ()), ("usable", "boolean", True, ()))),
     "background": (Background, (("app", "string", True, ()),)),
+    "spent": (Spent, (("model", "string", True, ()), ("cost_usd", "number", False, ()),
+                      ("cost_unknown", "boolean", False, ()))),
     "changes": (Changes, (("language", "string", False, ()),
                           ("activation", "enum", False, ACTIVATION_MODES),
                           ("hold_key", "string", False, ()),
                           ("cloud", "enum", False, CLOUD_VALUES),
                           ("account", "account", False, ()),
                           ("background", "boolean", False, ()), ("show_targets", "boolean", False, ()),
-                          ("look", "boolean", False, ()),
-                          ("mode", "enum", False, MODE_VALUES),
+                          ("look", "boolean", False, ()), ("mode", "enum", False, MODE_VALUES),
                           ("speak_replies", "boolean", False, ()),
-                          ("conversation", "enum", False, CONVERSATION_VALUES),
-                          *_SHARED_SETTINGS_FIELDS)),
+                          ("conversation", "enum", False, CONVERSATION_VALUES), *_SHARED_SETTINGS_FIELDS)),
 }
 TYPE_NAMES = frozenset(_SHAPES) - frozenset(_VALUE_SHAPES)
 _KIND_OF = {model: name for name, (model, _) in _SHAPES.items() if name in TYPE_NAMES}

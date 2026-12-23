@@ -362,7 +362,7 @@ class Server:
 
     def _on_event(self, kind: str, data: dict) -> None:
         if kind == "state" and data.get("value") in wire.STATES:
-            self._status.enter(data["value"])
+            self._status.enter(data["value"], data.get("spent"))
         elif kind == statusflags.CHECKING:
             self._status.change(checking=data.get("value") is True)
         elif kind == statusflags.GUIDING:

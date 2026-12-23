@@ -5,7 +5,7 @@ from typing import TYPE_CHECKING
 
 from .actiontiming import is_effective_action
 from .intelligence.catalog import FAST, THINKING
-from .intelligence.pricing import charge
+from .intelligence.pricing import charge, is_cost_unknown
 
 if TYPE_CHECKING:
     from .actions import Action
@@ -76,8 +76,10 @@ def cost_so_far(report: Report, call: Call | None) -> float:
 
 def count_cloud_call(report: Report, call: Call) -> None:
     """Add one cloud call to the report: the dollars its vendor told, or what its tokens come to."""
+    charged = charge(call)
     report.cloud_calls += 1
-    report.cost_usd = round(report.cost_usd + (charge(call) or 0.0), 6)
+    report.cost_usd = round(report.cost_usd + (charged or 0.0), 6)
+    report.brain_calls[-1].update(charge_usd=charged, is_cost_unknown=is_cost_unknown(call))
 
 
 @dataclass(frozen=True)

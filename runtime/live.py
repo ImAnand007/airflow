@@ -50,7 +50,7 @@ from .historyclear import clear_learnt
 from . import addressing, announcing, canvasedit, contextanswer, longtask, orientation
 from . import browserread, localdraft, look, marks, me, negation, outcome, plancontext, proper, recent, surface, surfacewords
 from . import frontsearch, ownlink, ownplanner, quantity, references, screenwords, writtenhere
-from . import routines, statusflags, target as command_target, targetwindow
+from . import routines, spentnote, statusflags, target as command_target, targetwindow
 from .voice_preparation import VoicePreparation
 from .world import voice as world_voice
 
@@ -1995,7 +1995,7 @@ class LiveCommand(LiveMemory, RecipeRunner, ResultNavigation, ScreenNavigation, 
                             description=a.get("description"), app=a.get("app"), step=a.get("step"), of=a.get("of"))
         if rep.error:
             self.notify("error", message=rep.error)
-        self.notify("state", value="idle")
+        self.notify("state", value="idle", **spentnote.spent_fields(rep))
         from .actiontiming import first_effective_start
         ran = [a for a in rep.actions if a["status"] == DONE and a["source"] != "memory"]
         if ran:

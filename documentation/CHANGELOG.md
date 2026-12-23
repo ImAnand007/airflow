@@ -166,6 +166,8 @@ Another agent over MCP:
 
 Mac app and settings:
 
+- After a task the panel says how long it took, which cloud model did it and what it cost, as far as the provider tells
+  or its prices are known. It no longer says "without a model" after a cloud task that ended without an answer.
 - The privacy page lists your voice among what leaves the Mac while a live conversation is on.
 - The panel says how a command ended in the interface language.
 - Start and stop stay in reach while a model downloads, and Start is offered when a live conversation is

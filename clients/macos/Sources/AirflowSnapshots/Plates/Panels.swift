@@ -7,6 +7,7 @@ import SwiftUI
 extension Gallery {
     static func panels() throws {
         try renderPanelRest()
+        try renderPanelSpent()
         try renderPanelWorking()
         try renderPanelGuiding()
         try renderPanelLive()
@@ -22,6 +23,16 @@ extension Gallery {
         guide.status.apply(try decode(transcript("Abrí Wikipedia")))
         guide.status.apply(.state(.idle), at: start + .milliseconds(200))
         try render(Panel(guide), "panel-rest")
+    }
+
+    private static func renderPanelSpent() throws {
+        let guide = try panelSample()
+        let start = ContinuousClock.now
+        let spent = Spent(model: "deepseek/deepseek-v4.1-flash-1214:nitro", costUsd: 0.012)
+        guide.status.apply(.state(.listening), at: start)
+        guide.status.apply(try decode(transcript("Pasá las facturas de noviembre a la carpeta Contador")))
+        guide.status.apply(.state(Activity(.idle, spent: spent)), at: start + .seconds(14))
+        try render(Panel(guide), "panel-spent")
     }
 
     private static func renderPanelWorking() throws {

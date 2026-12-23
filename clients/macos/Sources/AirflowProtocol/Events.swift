@@ -85,6 +85,24 @@ public struct Background: Codable, Equatable, Sendable {
     public init(app: String) { self.app = app }
 }
 
+/// What the cloud calls of a finished command were.
+public struct Spent: Codable, Equatable, Sendable {
+    /// The model that took most of its turns, by the provider's id.
+    public let model: String
+    /// The dollars they cost, reported or estimated; absent when none is known.
+    public let costUsd: Double?
+    /// Some call was charged and its cost is not known.
+    public let costUnknown: Bool?
+    enum CodingKeys: String, CodingKey { case model, costUsd = "cost_usd", costUnknown = "cost_unknown" }
+
+    /// Names the model and what is known of the cost.
+    public init(model: String, costUsd: Double? = nil, costUnknown: Bool? = nil) {
+        self.model = model
+        self.costUsd = costUsd
+        self.costUnknown = costUnknown
+    }
+}
+
 /// One activity transition with what it is worth saying about the screen.
 public struct Activity: Codable, Equatable, Sendable {
     /// Current activity.
@@ -95,15 +113,18 @@ public struct Activity: Codable, Equatable, Sendable {
     public let checking: Bool?
     /// The current command runs under guide behaviour, whatever the saved mode.
     public let guiding: Bool?
-    enum CodingKeys: String, CodingKey { case value, background, checking, guiding }
+    /// What the command that just ended used of the cloud, absent when it was solved on this Mac.
+    public let spent: Spent?
+    enum CodingKeys: String, CodingKey { case value, background, checking, guiding, spent }
 
     /// Captures an activity and its optional presence.
     public init(_ value: CoreState, background: Background? = nil,
-                checking: Bool? = nil, guiding: Bool? = nil) {
+                checking: Bool? = nil, guiding: Bool? = nil, spent: Spent? = nil) {
         self.value = value
         self.background = background
         self.checking = checking
         self.guiding = guiding
+        self.spent = spent
     }
 }
 

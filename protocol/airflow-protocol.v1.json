@@ -182,6 +182,15 @@
         "value": {"enum": ["loading", "idle", "listening", "thinking", "acting", "stopped"]},
         "checking": {"type": "boolean"},
         "guiding": {"type": "boolean"},
+        "spent": {
+          "type": "object",
+          "properties": {
+            "model": {"type": "string"},
+            "cost_usd": {"type": "number"},
+            "cost_unknown": {"type": "boolean"}
+          },
+          "required": ["model"]
+        },
         "background": {
           "type": "object",
           "properties": {"app": {"type": "string"}},

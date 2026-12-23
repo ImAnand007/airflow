@@ -40,6 +40,8 @@ public struct CoreStatus: Sendable, Equatable {
     package private(set) var actionUntil: ContinuousClock.Instant?
     package private(set) var startedAt: ContinuousClock.Instant?
     package private(set) var elapsed: Duration?
+    /// The cloud model and the cost of the last command, nil when the core reported none.
+    package private(set) var spent: Spent?
     package var working: Bool { [.acting, .listening, .thinking].contains(state) }
     /// Last response with display deadline.
     public private(set) var answer: Timed<Answer>?
@@ -99,6 +101,7 @@ public struct CoreStatus: Sendable, Equatable {
             isGuiding = activity.guiding ?? false
             backgroundApp = activity.background?.app
             transition(activity.value, at: now)
+            spent = activity.spent ?? spent
         case .settings(let preferences): settings = preferences
         case .models(let list):
             modelsByVendor[list.vendor] = list.ids
@@ -153,6 +156,7 @@ public struct CoreStatus: Sendable, Equatable {
         answer = nil
         completedUntil = nil
         elapsed = nil
+        spent = nil
         looked = nil
         error = nil
         errorUntil = nil
@@ -175,6 +179,7 @@ public struct CoreStatus: Sendable, Equatable {
             startedAt = now
             completedUntil = nil
             elapsed = nil
+            spent = nil
             transcript = nil
             answer = nil
             error = nil
