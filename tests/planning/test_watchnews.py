@@ -8,13 +8,13 @@ from runtime.longtask import Budget
 from runtime.onwatch import LOOKS_AT_FLICKERS, Watch
 from runtime.progress.tracker import Progress
 from runtime.session_types import Report
-from runtime.sightings import Sightings
+from runtime.sightings import MOMENT_SECONDS, Sightings
 from runtime.snapshot import Snapshot
-from runtime.watchadvice import QUIET_SECONDS
 from tests.support.watch_fakes import LIMITS
 
 APP = {"name": "Board", "pid": 3}
 AWAITED = Action("wait", text="Ana declines")
+SLOW_FLICKER_SECONDS = MOMENT_SECONDS + 1.0
 
 
 def _shows(*texts: str) -> Snapshot:
@@ -117,15 +117,20 @@ def test_a_new_text_among_texts_that_flicker_is_decided_on_at_once() -> None:
     assert turns == [False, False]
 
 
-def test_texts_that_go_on_flickering_are_decided_on_again_after_a_while() -> None:
+def test_texts_that_go_on_flickering_after_the_wait_was_used_are_decided_on_again_every_half_minute() -> None:
     seconds = [0.0]
     watch = _watch_that_told_its_first_turn(lambda: seconds[0])
+    watch.round_goes_on(ran_an_action=True, has_only_told=False)
+    watch.waits(AWAITED, _shows("Pending"), has_acted=False)
     flickers = [_shows("Pending", "Taxiing"), _shows("Pending")]
-    assert _quiet_turns(watch, flickers * 8)[-2:] == [True, True]
+    _quiet_turns(watch, flickers * 2)
 
-    seconds[0] = QUIET_SECONDS + 1
+    turns = []
+    for screen in flickers * 6:
+        seconds[0] += SLOW_FLICKER_SECONDS
+        turns += _quiet_turns(watch, [screen])
 
-    assert _quiet_turns(watch, flickers)[0] is False
+    assert turns[-3:].count(False) == turns[-6:-3].count(False) == 1
 
 
 def test_news_told_on_a_turn_that_does_not_wait_is_not_told_again_as_news_on_the_next() -> None:
