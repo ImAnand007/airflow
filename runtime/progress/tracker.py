@@ -13,7 +13,7 @@ from ..rows import is_forward_scroll
 from . import edits, readouts
 from .answered import Answers
 from .cycles import CYCLE, PlaceClicks, repeated_cycle
-from .effectmark import Ran, mark_no_effect, tell_effect, tell_switched, unmark_no_effect
+from .effectmark import Ran, mark_no_effect, tell_effect, tell_late, unmark_no_effect
 from .fingerprint import screen_fingerprint
 from .goals import Goal, Outcome, is_rejected
 from .identity import Identities, readback_origin
@@ -126,7 +126,7 @@ class Progress:
             if action or change:
                 self._observe_change(before, change, snapshot)
                 self._ran.keep_receipt(CHANGED_ELSEWHERE if self._moved_elsewhere else self._feedback or change, snapshot)
-        tell_switched(self.history, self._ran, snapshot)
+        tell_late(self.history, self._ran, snapshot)
         self._answers.read(self.history, self._ran, snapshot)
 
         fingerprint = self._fingerprint()

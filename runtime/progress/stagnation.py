@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Iterable
 from dataclasses import replace
 
 from ..actions import Action
@@ -45,10 +46,15 @@ def holds_a_time(text: str) -> bool:
 
 def news(before: Snapshot, after: Snapshot) -> list[str]:
     """The texts of the later read that the earlier one does not have, where what a clock shows is none."""
-    known = set(map(_calm_ticking_text, before.texts))
+    return unknown_texts(after.texts, before.texts)
 
-    return [text for text in after.texts
-            if (told := _calm_ticking_text(text)) not in known and not is_only_a_clock(told)]
+
+def unknown_texts(texts: Iterable[str], known: Iterable[str]) -> list[str]:
+    """The texts that are not among the known ones, where what a clock shows is none."""
+    calmed = set(map(_calm_ticking_text, known))
+
+    return [text for text in texts
+            if (told := _calm_ticking_text(text)) not in calmed and not is_only_a_clock(told)]
 
 
 def _calm_text(text: str) -> str:

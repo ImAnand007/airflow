@@ -8,7 +8,7 @@ from ..actiontiming import EFFECT_VERBS, extract_verb
 from ..snapshot import Snapshot
 from ..world import controls
 from ..world.schema import Performed
-from . import stagnation, switches
+from . import outofview, stagnation, switches
 from .receipts import cover, receipt
 
 ENTRY_SEPARATOR = "   -> "
@@ -67,6 +67,12 @@ def has_just_chosen(history: Sequence[str]) -> bool:
     done = next((line for line in reversed(history) if extract_verb(line) in EFFECT_VERBS), "")
 
     return CHOSEN in done
+
+
+def tell_late(history: list[str], ran: Ran, after: Snapshot) -> None:
+    """Say on the entry of the last step what a page may show later than the rest of what the step did."""
+    tell_switched(history, ran, after)
+    outofview.tell(history, ran.entry, ran.action, ran.before, after, ran.record)
 
 
 def tell_switched(history: list[str], ran: Ran, after: Snapshot) -> None:

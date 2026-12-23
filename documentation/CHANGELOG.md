@@ -7,6 +7,11 @@ All notable changes to Airflow are documented in this file. The format is based 
 
 ## [Unreleased]
 
+### A form that tells below itself that it was sent (2026-12-23)
+
+- What a step wrote in a part of the page that is scrolled out of view is told to the planner with that step. A form
+  that confirmed below the window was sent again, up to four times, because nothing new showed.
+
 ### Everyday speed (2026-12-23)
 
 - A scroll said by voice starts moving the page sooner: where to aim is found from the window's frame and the place

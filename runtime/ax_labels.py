@@ -142,7 +142,14 @@ class StaticText:
         self.labels: list[str] = []
         self.whole: dict[str, None] = {}      # every text in full, also past what a planner is shown
         self.excluded: set[int] = set()
+        self.out_of_view: dict[str, None] = {}
         self._positions: dict[str, int] = {}
+
+    def pass_by(self, node: dict, protected: bool) -> None:
+        """Keep apart what a page says where it is scrolled out of view: only what a step adds there is told."""
+        label = "" if protected or node.get("role") != "AXStaticText" else plain(node.get("value"))
+        if label:
+            self.out_of_view[label] = None
 
     def add(self, node: dict, content: bool) -> None:
         """Keep planner labels while distinguishing matches from page content."""

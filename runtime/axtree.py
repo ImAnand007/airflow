@@ -219,7 +219,7 @@ def capture(reader, app: dict | None = None, menus: bool = True, max_nodes: int 
     on_top = scope.CONTEXT_MENU if context else wstats.get("scope", "")
     return Snapshot(app=app, window=info.get("title") or "", elements=elements, texts=window.static.labels,
                     excluded_texts=frozenset(window.static.excluded), whole_texts=tuple(window.static.whole),
-                    taken=time.time(),
+                    texts_out_of_view=tuple(window.static.out_of_view), taken=time.time(),
                     dialog=window.dialog, context_menu=bool(context), scope=on_top,
                     placed=() if window.surface else placed.marks(info.get("tree") or {}, secure_roles()),
                     binding=Binding.capture(info.get("tree") or {}, getattr(reader, "ax", None)),
@@ -247,10 +247,10 @@ def _window_read(tree: dict, max_offscreen: int, document: bool = False) -> _Win
         role = node.get("role", "")
         _note_page_and_dialog(read, node)
         listitems.mark_items(node, secure_roles())
-        # The user can still ask for what is out of view (the links below the fold). The walk does not read
-        # below such a node, so only the ones that carry their own name are kept, up to `max_offscreen`.
+        # A link below the fold can still be asked for: what carries its own name is kept, up to `max_offscreen`.
         hidden = bool(node.get("offscreen"))
         if hidden and (role == "AXStaticText" or read.hidden_count >= max_offscreen):
+            read.static.pass_by(node, protected)
             continue
         if not protected and (role == "AXStaticText" or document and role in ax_labels.DOCUMENT_ROLES):
             read.static.add(node, content)

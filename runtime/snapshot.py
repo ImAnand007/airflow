@@ -236,6 +236,7 @@ class Snapshot:
     excluded_texts: frozenset[int] = field(default_factory=frozenset, repr=False)
     placed: tuple[Mark, ...] = ()              # the short texts and tiles of a page, each at its place
     whole_texts: tuple[str, ...] = field(default=(), repr=False)      # every text in full, for a wait on this Mac
+    texts_out_of_view: tuple[str, ...] = field(default=(), repr=False)     # of a page, where it is scrolled away
 
     @property
     def is_windowless(self) -> bool:
