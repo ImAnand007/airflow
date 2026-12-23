@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 
 import pytest
@@ -8,6 +8,7 @@ import pytest
 from action.ruled import RulesOnly
 from runtime import lang, live as live_module, me
 from runtime.live import LiveCommand
+from runtime.ownplanner import NEEDS_MODEL
 from runtime.unaided import DRY_RUN_KEY, NEEDS_A_MODEL_KEY, undone_reason
 from tests.support.live_fakes import FakeExecutor, FakeReader, FakeRouter
 from tests.support.live_fakes import screen as screen
@@ -30,10 +31,11 @@ def session_of(brain: RulesOnly | Planner, executor: FakeExecutor) -> BoardSessi
 
 
 @contextmanager
-def live_of(executor: FakeExecutor, planner: Planner | None) -> Iterator[LiveCommand]:
+def live_of(executor: FakeExecutor, planner: Planner | None,
+            on_event: Callable[[str, dict], None] | None = None) -> Iterator[LiveCommand]:
     cloud = session_of(planner, executor) if planner is not None else None
     live = LiveCommand(session_of(RulesOnly(), executor), executor, cloud=cloud, router=FakeRouter(RULES),
-                       log=lambda *_: None, decide=lambda note: None, forget=lambda: 0,
+                       log=lambda *_: None, on_event=on_event, decide=lambda note: None, forget=lambda: 0,
                        vault_factory=lambda: me.Vault({}))
     try:
         yield live
@@ -66,6 +68,16 @@ def test_what_no_rule_resolves_says_that_it_needs_a_model_and_touches_nothing(la
 
     assert executor.ran == []
     assert report.error == lang.warning_words(language, NEEDS_A_MODEL_KEY)
+
+
+@pytest.mark.parametrize("language", ["es", "en"])
+def test_a_client_can_lead_to_its_accounts_when_what_the_rules_left_needs_a_model(language: str) -> None:
+    errors: list[dict] = []
+
+    with live_of(FakeExecutor(), None, lambda kind, told: errors.append(told) if kind == "error" else None) as live:
+        live.finish(PRESS, language)
+
+    assert [told.get("reason") for told in errors] == [NEEDS_MODEL]
 
 
 def test_a_dry_run_does_not_send_the_person_to_choose_an_account_it_would_not_ask() -> None:
