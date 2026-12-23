@@ -7,6 +7,11 @@ All notable changes to Airflow are documented in this file. The format is based 
 
 ## [Unreleased]
 
+### Everyday speed (2026-12-23)
+
+- A scroll said by voice starts moving the page sooner: where to aim is found from the window's frame and the place
+  of its page, without reading what the page holds. On one Mac the action went from 390 to 930 ms down to 32 to 200 ms.
+
 ### Launch fixes (2026-12-22)
 
 Spreadsheets and documents:
