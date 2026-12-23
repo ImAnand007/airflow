@@ -68,6 +68,9 @@ Listening and speaking:
 
 Understanding a request:
 
+- Most everyday commands (tabs, windows, reload, copy and paste, zoom, brightness, screenshots, video controls, dictated
+  text, a control by its name or its place) are carried out by local rules with no model, many while the person is still
+  speaking. On commands the rules were not written for, from about 35 % to more than 80 % of them.
 - A password said together with its field ("type X in the password field") is hidden from the planner, logs and history.
 - More requests for what only you have, such as your mail or your files, are no longer looked up on the web.
 - A search said over an app that has its own search field, such as a map or a font manager, is planned: it is made in
@@ -92,6 +95,10 @@ Acting on the screen:
 
 Tasks:
 
+- The planner writes down on one screen what it needs on the next (`remember "..."`), and what a section said is kept when
+  the task comes back to it: it no longer goes back and forth to look again.
+- A request that has to act in time, such as "if Ana declines, call Luis", is decided by the account's precise model on its
+  fast tier, while the fast model keeps watch for as long as nothing new shows. It is not given up after a few failed steps.
 - A request that depends on something that has not happened yet, such as "if Ana declines, write to Juan" or "tell me
   when the download finishes", goes on until it happens instead of ending with "it has not happened". The planner says
   what it waits for with `wait "..."`, the screen is read on the Mac meanwhile, and the planner is asked as soon as more
