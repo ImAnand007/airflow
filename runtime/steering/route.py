@@ -14,6 +14,7 @@ BODY_SHARE = 0.3                     # of its width, to each side of its middle,
 NEAR_IN_WIDTHS = 1.6                 # closer to something than this is a way to take only when there is no other
 COST_OF_NEARNESS = 1.5
 COST_OF_A_TURN_IN_WIDTHS = 2.0
+COST_OF_A_TIGHT_TURN_IN_WIDTHS = 10.0      # with something right behind it, where a key that comes late is the end
 COST_OF_NO_EXIT_IN_WIDTHS = 60.0
 HIT_SHARE = 0.6                      # of where its body still touches the goal, to be sure that it does
 
@@ -102,9 +103,16 @@ class _Search:
             return None
 
         is_near = self.walls.stand_between(begins, way, distance, NEAR_IN_WIDTHS * self.body.width)
-        turning = 0.0 if way == node[2] else COST_OF_A_TURN_IN_WIDTHS * self.body.width
 
-        return after, distance * (1 + COST_OF_NEARNESS * is_near) + turning
+        return after, distance * (1 + COST_OF_NEARNESS * is_near) + self._turning_cost(node, way)
+
+    def _turning_cost(self, node: Node, way: Way) -> float:
+        if way == node[2]:
+            return 0.0
+
+        is_tight = self.walls.stand_between(self._place(node), node[2], self.body.exit_run, self.reach)
+
+        return self.body.width * (COST_OF_A_TURN_IN_WIDTHS + is_tight * COST_OF_A_TIGHT_TURN_IN_WIDTHS)
 
     def _exit_cost(self, node: Node) -> float:
         is_closed = self.walls.stand_between(self._place(node), node[2], self.body.exit_run, self.reach)

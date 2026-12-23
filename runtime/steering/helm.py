@@ -34,8 +34,8 @@ class Helm:
     _sent: _Sent | None = field(default=None, init=False)
 
     def begin(self) -> None:
-        """Start a leg with every key answered."""
-        self._sent, self.unanswered = None, 0
+        """Start a leg with nothing held against the keys of the one before."""
+        self.unanswered = 0
 
     def looked(self, seconds: float) -> None:
         """Learn how long a look takes here."""

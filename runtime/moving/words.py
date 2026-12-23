@@ -6,8 +6,9 @@ from ..ground import inside
 from ..perception.schema import Region
 from .schema import Mover, Point
 
+SPEED = " points a second."
 MEASURED = "Measured on this Mac:"
-MOVER = "something {width} wide and {height} high{place} goes {way}{steps} at {speed} points a second. {then}"
+MOVER = "something {width} wide and {height} high{place} goes {way}{steps} at {speed}" + SPEED + " {then}"
 STEPS = " in steps"
 AROUND = ", around {point} in the picture,"
 THEN_FRONT = "When your first line runs, its front is at "
@@ -37,9 +38,11 @@ def of(movers: Iterable[Mover], shown: Region, pictured_at: float, runs_at: floa
                                  for mover, place in zip(told, places, strict=True))))
 
 
-def tells_an_even_way(note: str) -> bool:
-    """Whether the note of a picture tells of something that goes on evenly, and not in steps with a rest between them."""
-    return note.count(THEN_FRONT) > note.count(f"{STEPS} at ")
+def tells_only_steps(note: str) -> bool:
+    """Whether all that the note of a picture tells of goes in steps, with a rest between them."""
+    in_steps = note.count(f"{STEPS} at ")
+
+    return in_steps > 0 and in_steps == note.count(SPEED)
 
 
 def _mover(mover: Mover, place: str, then: str) -> str:

@@ -69,8 +69,22 @@ def test_the_way_to_plan_ahead_is_told_only_for_a_picture_of_what_moves() -> Non
     ahead = request.user_message("en", "steer it", page(), [], notes=[moving.note()])
     quoted = request.user_message("en", "steer it", page(), [], notes=[telling.MOVES, now.note()])
 
-    assert telling.PLAN_AHEAD in ahead
-    assert telling.PLAN_AHEAD not in plain and telling.PLAN_AHEAD not in quoted
+    assert telling.STEER in ahead
+    assert telling.STEER not in plain and telling.STEER not in quoted
+
+
+@pytest.mark.parametrize(("measured", "asked"), [("", telling.STEER), (telling.STEPPED, telling.PLAN_AHEAD)])
+def test_what_moves_is_steered_until_it_is_seen_to_go_in_steps(measured: str, asked: str) -> None:
+    note = telling.told(picture_of(scene(), 5.0), [], 0.8, measured).note()
+
+    assert telling.hint([note]) == asked
+
+
+def test_what_leaves_the_picture_is_steered_too() -> None:
+    mover = Mover(front=(1300.0, 400.0), size=(40.0, 8.0), velocity=(120.0, 0.0), at=5.0)
+    note = telling.told(picture_of(scene(), 5.0), [], 2.0, words.of([mover], tuple(FRAME), 5.0, 7.0)).note()
+
+    assert words.THEN_GONE in note and telling.hint([note]) == telling.STEER
 
 
 @pytest.mark.parametrize(("goes_in_steps", "asked"), [(False, telling.STEER), (True, telling.PLAN_AHEAD)])

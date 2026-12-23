@@ -23,7 +23,8 @@ PLAN_AHEAD = (
     "picture. Send a key that sets a direction or a state once, as it goes on by itself, and one that moves something a "
     "step once for each step. Answer fast, with action lines only: one short series, at most six, and end it with look. "
     "If nothing that was asked depends on what moves, act as always.")
-STEERED = "What moves in it turns with the arrow keys, and this Mac keeps it off what is in its way for now."
+STEERED = "What moves in it turns with the arrow keys, and this Mac steers it."
+STEPPED = "What moves in it goes in steps, with a rest between them."
 STEER = """\
 What the picture shows goes on moving while you answer. When what was asked is to take something that goes along by itself \
 and turns with the arrow keys to a place or to another thing, this Mac steers it: say where to, never which keys or when. \
@@ -37,21 +38,19 @@ not for where it is: wait #N x y holds the line under it until something gets to
 seconds. If nothing that was asked depends on what moves, act as always."""
 
 
-def told(picture: Picture, earlier: list[Shown], reply_in_seconds: float | None, measured: str = "", *,
-         is_steered: bool = False) -> Picture:
+def told(picture: Picture, earlier: list[Shown], reply_in_seconds: float | None, measured: str = "") -> Picture:
     """The planner's copy of a picture of what moves by itself: that it does, how it moved and how long a reply takes.
 
     Args:
         picture: The picture of the window as it is now.
         earlier: The small ones that go under it.
         reply_in_seconds: How long after a picture the first line of a reply has run here.
-        measured: What was measured of what moves (runtime/moving/words.py).
-        is_steered: Whether this Mac steers it already, so that nothing measured says where it goes next.
+        measured: What was measured of what moves (runtime/moving/words.py), or what else is known of it.
     """
     image = picture.image() if earlier else None
     seconds = REPLY_TIME.format(seconds=reply_in_seconds) if reply_in_seconds is not None else ""
     note = " ".join(filter(None, (MOVES, seconds, EARLIER if image is not None else "",
-                                  STEERED if is_steered else measured)))
+                                  measured)))
     if image is None:
         return replace(picture, motion_note=note)
 
@@ -68,10 +67,11 @@ def is_told(notes: Sequence[str] | None) -> bool:
 def hint(notes: Sequence[str] | None) -> str:
     """How to answer a picture of what moves by itself; an empty text for any other.
 
-    What goes on evenly is steered by this Mac to the points the planner names. What goes in steps leaves time: there a
-    planner that is told of points forgets what it was to do with the thing.
+    What goes along is steered by this Mac to the points the planner names, also while it could not be measured or is
+    about to leave the picture. What goes in steps leaves time: there a planner that is told of points forgets what it
+    was to do with the thing.
     """
     if not is_told(notes):
         return ""
 
-    return STEER if STEERED in notes[-1] or words.tells_an_even_way(notes[-1]) else PLAN_AHEAD
+    return PLAN_AHEAD if STEPPED in notes[-1] or words.tells_only_steps(notes[-1]) else STEER

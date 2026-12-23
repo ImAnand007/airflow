@@ -9,10 +9,10 @@ from .enums import Outcome
 from .field import Box, Ground, Walls, around, cut, differs
 from .finder import Finder
 from .goals import goal_at, has_changed
-from .helm import Helm
-from .limits import (LONGEST_CLOSED_IN_SECONDS, LONGEST_LEG_IN_SECONDS, LONGEST_SEARCH_IN_SECONDS,
-                     LONGEST_UNSEEN_IN_SECONDS, MOST_KEYS_UNANSWERED, MOST_LOOKS_MISSED, PAUSE_BETWEEN_LOOKS_IN_SECONDS)
-from .schema import WAYS, Ended, Goal, Look, Point, Turn
+from .helm import PLANNING_IN_SECONDS, Helm
+from .limits import (LATEST_KEY_IN_WIDTHS, LONGEST_CLOSED_IN_SECONDS, LONGEST_LEG_IN_SECONDS, LONGEST_SEARCH_IN_SECONDS,
+                     LONGEST_UNSEEN_IN_SECONDS, MOST_KEYS_UNANSWERED, MOST_LOOKS_MISSED, PAUSE_BETWEEN_LOOKS_IN_SECONDS, PAUSE_WHEN_KEEPING_IN_SECONDS)
+from .schema import WAYS, Ended, Goal, Look, Point, Turn, Way
 from .track import Track
 
 LONGEST_OVER_IN_SECONDS = 0.3        # past what is drawn at a goal, which stays: it is a place, and it was reached
@@ -40,6 +40,7 @@ class Pilot:
     finder: Finder = field(default_factory=Finder)
     helm: Helm = field(default_factory=Helm)
     tracks: list[Track] = field(default_factory=list, init=False)     # the one that is steered first
+    last_way: Way | None = field(default=None, init=False)            # of the last key that somebody else sent
     has_answered: bool = field(default=False, init=False)             # whether a key turned it
     _ground: Ground | None = field(default=None, init=False)
     _last: Look | None = field(default=None, init=False)
@@ -69,15 +70,28 @@ class Pilot:
         return self._ended(Outcome.LATE)
 
     def keep(self, seconds: float) -> Ended:
-        """Keep it off what is in its way for some time, going nowhere."""
-        until = self.senses.clock() + seconds
-        while self.tracks and self.senses.clock() < until:
-            outcome = self._observe()
-            if outcome is not None:
-                return self._ended(outcome)
-            self._steer(None)
+        """Keep it off what is in its way for some time, going nowhere, and what comes after it when it is gone."""
+        self._begin()
+        until, outcome = self.senses.clock() + seconds, None
+        while outcome is None and self.senses.clock() < until:
+            outcome = self._find() if not self.tracks else self._observe()
+            if not self._is_known():
+                return self._ended(outcome or Outcome.NOTHING)
+            if outcome is None:
+                self._steer(None)
+                self.senses.rest(PAUSE_WHEN_KEEPING_IN_SECONDS)
+            elif outcome is Outcome.STILL:
+                self._ended(outcome)
+                outcome = None
 
-        return self._ended(Outcome.LATE)
+        return self._ended(outcome or Outcome.LATE)
+
+    def _is_known(self) -> bool:
+        """Whether what was found is known to turn with the keys: it did, or it goes the way of the last one sent."""
+        if not self.has_answered:
+            self.tracks = [track for track in self.tracks if track.way == self.last_way or track.turned_at is not None]
+
+        return self.has_answered or bool(self.tracks)
 
     def _ended(self, outcome: Outcome) -> Ended:
         if not self.tracks:
@@ -85,7 +99,7 @@ class Pilot:
 
         track = self.tracks[0]
         if outcome is Outcome.STILL:
-            self.tracks = []
+            self.tracks, self.finder = [], Finder()
         if outcome in MAY_BE_DEAF and not self.has_answered and self.helm.unanswered >= FEWEST_KEYS_UNANSWERED:
             outcome = Outcome.DEAF
 
@@ -180,13 +194,14 @@ class Pilot:
         return is_open
 
     def _send_when_due(self, turn: Turn, track: Track) -> None:
-        clock = self.senses.clock
+        clock, is_ended = self.senses.clock, self.senses.halted() is not None
         due = track.moment_at(turn.place) - self.helm.lag
-        if due > clock() + self.helm.seconds_a_look + PAUSE_BETWEEN_LOOKS_IN_SECONDS:
+        if is_ended or due > clock() + self.helm.seconds_a_look + PAUSE_BETWEEN_LOOKS_IN_SECONDS:
             return
         while (left := due - clock()) > 0:
             self.senses.rest(min(left, PAUSE_BETWEEN_LOOKS_IN_SECONDS))
-        if self.senses.halted() is None and self.senses.press(WAYS[turn.way]):
+        is_too_late = clock() - due > LATEST_KEY_IN_WIDTHS * track.width / track.speed + PLANNING_IN_SECONDS
+        if not is_too_late and self.senses.press(WAYS[turn.way]):
             self.helm.sent(turn.way, clock(), track)
 
     def _walls(self, goal: Goal | None) -> Walls:

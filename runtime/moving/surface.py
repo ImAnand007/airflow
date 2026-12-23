@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from collections import deque
 from collections.abc import Iterator
-from dataclasses import dataclass, replace
+from dataclasses import replace
 from functools import partial
 from statistics import fmean
 from typing import TYPE_CHECKING
@@ -15,15 +15,15 @@ from ..picturebudget import PictureContext, take_context
 from ..progress.messages import CHANGES_SCREEN
 from ..snapshot import Snapshot
 from ..steering import line
-from ..steering.eyes import Eyes
 from ..steering.steering import Steering
 from . import placeless, rules, telling, words
 from .between import BetweenTurns
 from .drift import Drift
 from .earlier import EarlierPictures
 from .identity import SameWindow
-from .limits import (FIRST_LOOK_IN_SECONDS, FIRST_REPLY_IN_SECONDS, MOST_TURNS_ON_ONE_READ, REPLIES_MEASURED,
-                     SENDING_IN_SECONDS, PlaceLimits)
+from .infront import InFront
+from .limits import (FIRST_MEASURE_IN_SECONDS, FIRST_REPLY_IN_SECONDS, MOST_TURNS_ON_ONE_READ,
+                     MOST_TURNS_STEERED_ON_ONE_READ, REPLIES_MEASURED, SENDING_IN_SECONDS, PlaceLimits)
 from .pace import Pace
 from .placewait import PlaceWaits, Scene
 from .reel import Reel
@@ -43,14 +43,6 @@ NOT_SENT = "not done: {reason}"
 END_OF_REPLY = "what came after it"
 
 
-@dataclass(frozen=True)
-class InFront:
-    screen: PictureScreen
-    context: PictureContext
-    view: View
-    window: SameWindow
-
-
 class MovingSurface:
     def __init__(self, pace: Pace, reads: StructuralReads | None, limits: PlaceLimits = PlaceLimits()) -> None:
         """Keep, for one request, whether the window in front moves by itself and what that allows."""
@@ -66,6 +58,7 @@ class MovingSurface:
         self._is_series = self._has_sent = False          # whether this reply waits for a place; whether a line went out
         self._shown: tuple[int, Binding] | None = None    # the process and the document the earlier pictures are of
         self._pictured_at = 0.0
+        self._goes_in_steps = self._is_open_ended = False     # as last measured; whether the request is an activity
         self._movers: tuple[Mover, ...] = ()              # what the planner was told of this turn's picture
         self._planned_on: Snapshot | None = None
         self._read: Snapshot | None = None                # what this turn was planned on, while only timed lines ran
@@ -100,12 +93,17 @@ class MovingSurface:
         if not self.is_moving:
             return picture
 
+        seconds = fmean(self._replies_in_seconds) if self._replies_in_seconds else None
+        if self._steering.is_steered:
+            return telling.told(picture, [], seconds, telling.STEERED)
+
         has_room = picture.geometry is not None and not picture.has_trail
         earlier = self._earlier.before(self.pace.since, picture.geometry) if has_room else []
-        seconds = fmean(self._replies_in_seconds) if self._replies_in_seconds else None
         measured = self._measured(picture, seconds or FIRST_REPLY_IN_SECONDS) if picture.geometry is not None else ""
+        self._goes_in_steps = words.tells_only_steps(measured) if measured else self._goes_in_steps
+        stepped = telling.STEPPED if self._goes_in_steps and not measured else ""
 
-        return telling.told(picture, earlier, seconds, measured, is_steered=self._steering.is_steered)
+        return telling.told(picture, earlier, seconds, measured or stepped)
 
     def first_look(self, picture: Picture | None, is_open_ended: bool) -> Picture | None:
         """Look at the window for a moment before the first reply of an open-ended task.
@@ -113,13 +111,13 @@ class MovingSurface:
         What moves by itself asks for another plan and for the model that answers first, and a slow first reply there may
         already come too late.
         """
+        self._is_open_ended = is_open_ended
         if picture is None or not is_open_ended or self._is_known or self._in_front is None:
             return picture
 
-        self._is_known = True
-        self.is_moving = self.pace.watch_for(self._drift.moves, FIRST_LOOK_IN_SECONDS)
+        self._is_known, self.is_moving = True, self._drift.is_seen(self.pace.watch_for)
         if self.is_moving:
-            self.pace.watch_for(self._can_measure, FIRST_LOOK_IN_SECONDS)
+            self.pace.watch_for(self._can_measure, FIRST_MEASURE_IN_SECONDS)
 
         return self.told(picture)
 
@@ -145,17 +143,20 @@ class MovingSurface:
         Its names may be some seconds old by then, so the tree is walked again on the turn after, and a line that names
         a control is checked on a fresh read as ever.
         """
-        if self.is_moving:
+        is_steered = self._steering.is_steered
+        if self.is_moving and not is_steered:
             self._between.begin()
+        if self._in_front is not None and self.is_moving and (is_steered or self._is_open_ended):
+            self._steering.watch_over(self._in_front.surface(self.pace.clock, self._in_front.view.frame))
         read, self._read = self._read, None
-        is_kept = (read is not None and self.is_moving and self._turns_on_one_read < MOST_TURNS_ON_ONE_READ
+        is_kept = (read is not None and self.is_moving
+                   and self._turns_on_one_read < (MOST_TURNS_STEERED_ON_ONE_READ if is_steered else MOST_TURNS_ON_ONE_READ)
                    and self.is_same_window())
         self._turns_on_one_read = self._turns_on_one_read + 1 if is_kept else 0
         if not is_kept:
             return None
 
-        return replace(read, elements=[element for element in read.elements
-                                       if not (element.seen and element.role == WINDOW_ROLE)])
+        return replace(read, elements=[each for each in read.elements if not (each.seen and each.role == WINDOW_ROLE)])
 
     def takes(self, action: Action, snapshot: Snapshot, hands: rules.Hands) -> bool:
         """Whether a line goes out at its time with nothing read before or after it."""
@@ -164,6 +165,8 @@ class MovingSurface:
         is_timed = (self.is_moving or self._is_series or action.verb == "steer") and self._in_front is not None
         is_taken = is_timed and rules.goes_at_once(action, snapshot, hands)
         self._read = self._read if is_taken else None
+        if is_taken and action.verb == "key":
+            self._steering.was_sent(action.text or "", hands)
 
         return is_taken
 
@@ -204,9 +207,8 @@ class MovingSurface:
 
     def steer(self, host: Host, action: Action, snapshot: Snapshot) -> Result:
         """Take what moves by itself to the points of a line with the arrow keys, and keep it safe after it."""
-        in_front = self._in_front
-        eyes = Eyes(in_front.screen, in_front.view.number, in_front.view.frame, self.pace.clock)
-        result = line.run(self._steering, host, line.Course(action, snapshot, eyes, in_front.window))
+        surface = self._in_front.surface(self.pace.clock, tuple(snapshot.get(action.target).frame))
+        result = line.run(self._steering, host, line.Course(action, snapshot, surface))
         self._astray = "" if result.ok else result.detail
         self.is_moving = self.is_moving or self._steering.has_mover
 

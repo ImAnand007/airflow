@@ -11,6 +11,7 @@ LEAD_IN_SECONDS = 0.15               # a wait ends this early, for the look at t
 RECENT_IN_SECONDS = 1.5              # it still moves in the last views before the reply
 LEAST_STEPS = 3
 FIRST_LOOK_IN_SECONDS = 0.6          # what the first turn of an open-ended task may spend to see whether it moves
+SECOND_LOOK_IN_SECONDS = 0.9         # and more when something did, as a slow thing takes this long to go far enough
 SHARE_OF_STEPS = 0.3                 # a clock moves in one of five views, a falling piece in two
 LEAST_TRAVEL_IN_POINTS = 100         # a spinner and a caret stay in their place
 LEAST_AREA_IN_POINTS = 1200
@@ -18,7 +19,9 @@ MOST_BETWEEN_STEPS_IN_POINTS = 40    # from one view to the next, for a small th
 LEAST_WAY_OF_A_TRACK_IN_POINTS = 24  # a clock, a spinner and a caret are drawn again closer than this to where they were
 
 MOST_TURNS_ON_ONE_READ = 1           # turns after a read whose pictures are taken with no new walk of the tree
+MOST_TURNS_STEERED_ON_ONE_READ = 4   # while its thing is steered, as the walk takes longer than it has until a wall
 FIRST_REPLY_IN_SECONDS = 1.0         # until one was timed in the task
+FIRST_MEASURE_IN_SECONDS = 0.6       # and then to know where it goes
 REPLIES_MEASURED = 3                 # the last replies of the task, whose mean says how long one takes here
 
 # The smaller earlier pictures that go under a picture of what moves.

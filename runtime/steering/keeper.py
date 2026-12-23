@@ -23,6 +23,11 @@ class Keeper:
         self._is_over = threading.Event()
         self._thread: threading.Thread | None = None
 
+    @property
+    def is_running(self) -> bool:
+        """Whether it still looks at the mover."""
+        return self._thread is not None and self._thread.is_alive()
+
     def start(self, pilot: Pilot) -> None:
         """Go on with a pilot from where it is; it is this one's alone until `stop` returns."""
         senses = pilot.senses

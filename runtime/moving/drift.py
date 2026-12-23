@@ -2,13 +2,15 @@ from __future__ import annotations
 
 import threading
 from collections import deque
+from collections.abc import Callable
 from dataclasses import dataclass
 from functools import reduce
 from typing import TYPE_CHECKING
 
 from ..perception.motion import MEANINGFUL_CHANGE_LEVELS
 from ..perception.schema import View
-from .limits import (LEAST_AREA_IN_POINTS, LEAST_STEPS, LEAST_TRAVEL_IN_POINTS, RECENT_IN_SECONDS, SHARE_OF_STEPS)
+from .limits import (FIRST_LOOK_IN_SECONDS, LEAST_AREA_IN_POINTS, LEAST_STEPS, LEAST_TRAVEL_IN_POINTS,
+                     RECENT_IN_SECONDS, SECOND_LOOK_IN_SECONDS, SHARE_OF_STEPS)
 from .tracks import Tracks
 
 if TYPE_CHECKING:
@@ -63,6 +65,16 @@ class Drift:
                 return None
 
             return self._is_restless() and _goes_far(self._drawn, self._last.view) and self._gets_somewhere()
+
+    def is_seen(self, watch_for: Callable[[Callable[[], bool | None], float], bool]) -> bool:
+        """Watch for a moment whether the window moves by itself, and longer when anything at all was drawn in it."""
+        if watch_for(self.moves, FIRST_LOOK_IN_SECONDS):
+            return True
+
+        with self._lock:
+            has_moved = any(step for _, step in self._steps)
+
+        return has_moved and watch_for(self.moves, SECOND_LOOK_IN_SECONDS)
 
     def moves_after_a_turn(self, was_moving: bool) -> bool:
         """Whether the window counts as one that moves from here on.

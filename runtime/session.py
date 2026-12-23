@@ -293,7 +293,7 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
                 if rounds > budget.rounds:
                     rep.error = UNVERIFIED
                     break
-                elapsed = time.perf_counter() - t_start
+                elapsed, short_prompt = time.perf_counter() - t_start, None
                 if budget.is_spent(elapsed, rep.cost_usd):
                     rep.note = rep.error = budget.spent_note(elapsed, rep.cost_usd)
                     break
@@ -302,7 +302,6 @@ class Session(SessionFront, JudgedSession, JudgingProgress, LearnedSession):
                     reads.keep_place(progress.trips.returns.take() if cloud and sees and takes_notes else "", lambda: self._read(cloud))
                 if escalation is not None:
                     escalation.planned()
-                short_prompt = None
                 if picture is not None and replay_picture is None and not pictures.ok_to_send(snap, picture):
                     picture = None
                     rep.record_picture_failure(looking.NOT_SENT)

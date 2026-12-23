@@ -9,21 +9,18 @@ from ..result import DONE, STALE, STOPPED, TIMED, Result
 from ..snapshot import Snapshot
 from . import words
 from .enums import Outcome
-from .eyes import Eyes
 from .schema import Ended, Point
 from .steering import Steering, Surface
 
 if TYPE_CHECKING:
     from ..moving.dispatch import Host
-    from ..moving.identity import SameWindow
 
 
 @dataclass(frozen=True)
 class Course:
     action: Action
     snapshot: Snapshot               # the read the element of the line is of
-    eyes: Eyes                       # on the window of the picture
-    window: SameWindow
+    surface: Surface                 # in the window of the picture
 
 
 def run(steering: Steering, host: Host, course: Course) -> Result:
@@ -39,7 +36,7 @@ def run(steering: Steering, host: Host, course: Course) -> Result:
     if element is None or None in places:
         return Result(STALE, action.line(), words.OFF_THE_SURFACE)
 
-    ended = steering.take(host, Surface(course.eyes, course.window, tuple(element.frame)), places)
+    ended = steering.take(host, course.surface, places)
     status = {Outcome.REACHED: DONE, Outcome.STOPPED: STOPPED}.get(ended[-1].outcome, STALE)
 
     return Result(status, action.line(), words.told(ended, action.points, _front(ended[-1], places[0], action.points[0])),

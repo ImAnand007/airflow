@@ -8,9 +8,12 @@ LONGEST_LEG_IN_SECONDS = 20.0        # to one point
 LONGEST_CLOSED_IN_SECONDS = 3.0      # with no free way to the point
 LONGEST_KEPT_IN_SECONDS = 6.0        # on its own after the last point, while the next line is planned
 LONGEST_UNSEEN_IN_SECONDS = 0.4      # and it is looked for again
-WINDOW_ASKED_EVERY_IN_SECONDS = 0.5
+WINDOW_ASKED_EVERY_IN_SECONDS = 0.3
+LONGEST_ASKING_IN_SECONDS = 0.5
+LATEST_KEY_IN_WIDTHS = 0.5           # a key later than this turns it somewhere else: the way is planned again
 MOST_LOOKS_MISSED = 3
 PAUSE_BETWEEN_LOOKS_IN_SECONDS = 0.005
+PAUSE_WHEN_KEEPING_IN_SECONDS = 0.03  # leaves the Mac to the picture of the next turn
 SECONDS_A_LOOK = 0.05                # until one was timed here
 
 FIRST_LAG_IN_SECONDS = 0.08          # from a key to the turn as it is seen, until one was timed here

@@ -125,6 +125,17 @@ def test_of_two_that_move_the_one_that_turns_with_the_keys_is_steered() -> None:
     assert pilot.take_to(target_of(world, eyes)).outcome is Outcome.REACHED and world.eaten == 1
 
 
+@pytest.mark.parametrize(("sent", "is_kept"), [("same", True), ("other", False)])
+def test_only_what_goes_the_way_of_the_last_key_is_kept_safe_with_no_line_that_steers(sent: str, is_kept: bool) -> None:
+    world = Crawler(EMPTY, 14)
+    pilot, _ = piloted(world)
+    pilot.last_way = world.way if sent == "same" else (world.way[1], world.way[0])
+
+    pilot.keep(12.0)
+
+    assert bool(world.sent) is is_kept and not (is_kept and world.is_dead)
+
+
 def test_a_new_pilot_has_nothing_to_keep() -> None:
     world = Crawler(EMPTY, 9)
     pilot, _ = piloted(world)

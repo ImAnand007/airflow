@@ -7,10 +7,10 @@ from typing import TYPE_CHECKING, Protocol
 
 from .enums import Outcome
 from .eyes import Eyes
+from .guard import Guard
 from .keeper import Keeper
-from .limits import WINDOW_ASKED_EVERY_IN_SECONDS
 from .pilot import Pilot, Senses
-from .schema import Ended, Point
+from .schema import WAYS, Ended, Point, Way
 
 if TYPE_CHECKING:
     from ..moving.identity import SameWindow
@@ -42,6 +42,8 @@ class Steering:
     _pilot: Pilot | None = field(default=None, init=False)
     _seen_with: Eyes | None = field(default=None, init=False)
     _keeper: Keeper | None = field(default=None, init=False)
+    _hands: Hands | None = field(default=None, init=False)
+    _sent_way: Way | None = field(default=None, init=False)     # of the last arrow key the planner sent itself
 
     @property
     def has_mover(self) -> bool:
@@ -50,23 +52,39 @@ class Steering:
 
     @property
     def is_steered(self) -> bool:
-        """Whether something in the window was seen to turn with the arrow keys, and still moves."""
-        return self.has_mover and self._pilot.has_answered
+        """Whether something in the window was seen to turn with the arrow keys."""
+        return self._pilot is not None and self._pilot.has_answered
 
     def take(self, hands: Hands, surface: Surface, places: Sequence[Point]) -> list[Ended]:
         """Steer to some places of the screen, one after the other; how each leg ended, the fronts on the screen."""
         self.let_go()
+        self._hands = hands
         pilot, eyes = self._pilot_for(hands, surface), surface.eyes
         ended: list[Ended] = []
         for place in places:
             ended.append(pilot.take_to(eyes.pixel_of(place)))
             if ended[-1].outcome not in GOES_ON:
                 break
-        if pilot.tracks and ended[-1].outcome not in ENDS_ALL | {Outcome.DEAF}:
-            self._keeper = Keeper(hands.focus_acting)
-            self._keeper.start(pilot)
+        if (pilot.tracks or pilot.has_answered) and ended[-1].outcome not in ENDS_ALL | {Outcome.DEAF}:
+            self._keep(hands, pilot)
 
         return [each.at(eyes.place_of(each.front)) if each.front is not None else each for each in ended]
+
+    def was_sent(self, combo: str, hands: Hands) -> None:
+        """Note a bare key the planner sent itself, and what sent it."""
+        self._hands = hands
+        self._sent_way = next((way for way, name in WAYS.items() if name == combo), self._sent_way)
+
+    def watch_over(self, surface: Surface) -> None:
+        """Keep safe what was steered, or what goes the way of the last arrow key the planner sent, and nothing else."""
+        is_kept = self._keeper is not None and self._keeper.is_running
+        if is_kept or self._hands is None or not (self.is_steered or self._sent_way):
+            return
+
+        self.let_go()
+        pilot = self._pilot_for(self._hands, surface)
+        pilot.last_way = self._sent_way
+        self._keep(self._hands, pilot)
 
     def let_go(self) -> None:
         """Stop keeping it safe: the next line has come, or the request is over."""
@@ -74,28 +92,16 @@ class Steering:
         if keeper is not None:
             keeper.stop()
 
+    def _keep(self, hands: Hands, pilot: Pilot) -> None:
+        self._keeper = Keeper(hands.focus_acting)
+        self._keeper.start(pilot)
+
     def _pilot_for(self, hands: Hands, surface: Surface) -> Pilot:
         eyes = surface.eyes
-        senses = Senses(eyes.look, hands._press, eyes.clock, self.rest, self._halts(surface.window, eyes.clock),
+        senses = Senses(eyes.look, hands._press, eyes.clock, self.rest, Guard(self.stopped, surface.window.is_still, eyes.clock),
                         eyes.box_of(surface.frame))
         if self._pilot is None or self._seen_with != eyes:
             self._pilot, self._seen_with = Pilot(senses), eyes
         self._pilot.senses = senses
 
         return self._pilot
-
-    def _halts(self, window: SameWindow, clock: Callable[[], float]) -> Callable[[], Outcome | None]:
-        """Whether it has to end now: the stop is asked every time, the window a few times a second."""
-        asked_at = float("-inf")
-
-        def halted() -> Outcome | None:
-            nonlocal asked_at
-            if self.stopped():
-                return Outcome.STOPPED
-            if clock() - asked_at < WINDOW_ASKED_EVERY_IN_SECONDS:
-                return None
-            asked_at = clock()
-
-            return None if window.is_still() else Outcome.LOST
-
-        return halted
