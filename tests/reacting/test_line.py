@@ -9,6 +9,7 @@ from PIL import Image
 from runtime import request
 from runtime.actions import Action, ParseError, parse_line
 from runtime.clicktrail import PICTURE_NOTE
+from runtime.fast import Router
 from runtime.moving import telling as moving
 from runtime.reacting import telling, words
 from runtime.reacting.enums import Outcome
@@ -194,3 +195,12 @@ def test_what_moves_is_not_offered_to_be_steered_when_it_has_to_be_clicked() -> 
 def test_what_came_to_nothing_is_told_with_its_point() -> None:
     assert words.told(words.Ended(Outcome.ALIKE), (350, 480)).endswith("name a point on one of them")
     assert "350 480" in words.told(words.Ended(Outcome.ALIKE), (350, 480))
+
+
+@pytest.mark.parametrize(("said", "language"), [
+    ("click the targets as they appear", "en"), ("clickeá los círculos a medida que aparezcan", "es"),
+    ("test my reaction time on this page", "en"), ("cuando se ponga verde, hacé clic", "es")])
+def test_a_request_of_what_comes_up_later_goes_to_the_planner_and_not_to_a_choice_among_names(said: str, language: str) -> None:
+    router = Router(apps_index=lambda: {}, apps_resolve=lambda *_, **__: None)
+
+    assert router.is_task(router.parse(said, language, final=True), said, language)

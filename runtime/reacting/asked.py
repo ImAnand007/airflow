@@ -24,6 +24,11 @@ def asked_for(request: str, language: str) -> Asked | None:
     return next(filter(None, (_asked_in(request, code) for code in dict.fromkeys((language, *fallbacks())))), None)
 
 
+def is_of_what_comes(request: str, language: str) -> bool:
+    """Whether a request is about what is not on the screen yet: a condition, or things that come up later."""
+    return awaited.depends_on_a_condition(request, language) or asked_for(request, language) is not None
+
+
 def _asked_in(request: str, code: str) -> Asked | None:
     if code not in available():
         return None
