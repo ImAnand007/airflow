@@ -10,8 +10,9 @@ from runtime.axtree import Element, Snapshot
 from runtime.longtask import AutomaticTurns
 from runtime.planner import Call
 from runtime.progress.misses import KEPT_BACK
-from runtime.progress.tracker import STUCK
-from tests.planning.test_roundtrip import PRESS, WAITED, follow, page
+from runtime.progress.tracker import STUCK, Progress
+from runtime.session_types import Report
+from tests.planning.test_roundtrip import PRESS, WAITED, follow, page, run
 from tests.support.longtask_fakes import BoardSession
 
 QUEUED = page("Go", texts=["Queued"])
@@ -33,6 +34,18 @@ class Insisting:
         self.told.append(list(history))
         self.last = Call(provider="fake", model="fake")
         yield from parse("press #1\nwait")
+
+
+class Counting(Insisting):
+    """A planner that presses a button a few times, waits after each and then says that it is done."""
+
+    def __init__(self, count: int) -> None:
+        super().__init__()
+        self.left = count
+
+    def plan(self, *given: object, **named: object) -> Iterator[Action]:
+        self.last, self.left = Call(provider="fake", model="fake"), self.left - 1
+        yield from parse("press #1\nwait" if self.left >= 0 else "done")
 
 
 class ExportPanel(BoardSession):
@@ -70,6 +83,48 @@ def test_a_press_that_may_still_do_something_runs(steps: list) -> None:
     progress = follow(steps, QUEUED)
 
     assert progress.can_run(GO, SHOWN)
+
+
+@pytest.mark.parametrize(("code", "request_said", "tries", "runs"), [
+    ("en", "click the Go button five times, waiting a second between them", 8, 5),
+    ("en", "press Go 5 times", 8, 5), ("es", "apretá Go cinco veces", 8, 5), ("es", "hacé clic en Go 4 veces", 8, 4),
+    ("en", "press Go twenty five times", 27, 25), ("es", "apretá Go treinta y dos veces", 34, 32),
+    ("en", "press Go several times", 8, 8), ("es", "apretá Go unas cuantas veces", 8, 8),
+    ("en", "keep pressing Go", 8, 8), ("es", "apretá Go una y otra vez", 8, 8),
+    ("en", "press Go until it says ready", 8, 8), ("es", "apretá Go hasta que diga listo", 8, 8),
+    ("en", "press Go", 8, 2), ("es", "apretá Go y exportá 5 archivos", 8, 2), ("en", "press Go two times", 8, 2),
+])
+def test_a_press_runs_as_often_as_the_person_asked(code: str, request_said: str, tries: int, runs: int) -> None:
+    progress, done = Progress(Report(code, request_said), [], None), 0
+    progress.observe(QUEUED)
+
+    for _ in range(tries):
+        if progress.can_run(GO, SHOWN):
+            run(progress, PRESS)
+            progress.observe(QUEUED)
+            done += 1
+        progress.history.append(WAITED)
+        progress.observe(QUEUED)
+
+    assert done == runs
+
+
+def test_a_count_the_person_gave_is_carried_out_whole_on_a_screen_that_does_not_change() -> None:
+    session = ExportPanel(Counting(5))
+    session.ex.confirmer, session.ex.review = "direct", SimpleNamespace(allows=lambda action, snapshot: True)
+
+    report = session.handle("click the button five times, waiting a second between them", "en",
+                            max_rounds=AutomaticTurns(30))
+
+    assert session.ex.ran == ["press #1"] * 5 and report.error != STUCK
+
+
+def test_a_press_that_ran_before_another_one_is_kept_back_too_once_it_repeats_in_vain() -> None:
+    other = ('press #2 (button "Shipments")', QUEUED)
+    progress = follow([(PRESS, QUEUED), (WAITED, QUEUED), other, (WAITED, QUEUED), *[(PRESS, QUEUED), (WAITED, QUEUED)] * 2],
+                      QUEUED)
+
+    assert not progress.can_run(GO, SHOWN) and not progress.report.error
 
 
 def test_a_task_on_watch_may_press_as_often_as_it_needs() -> None:

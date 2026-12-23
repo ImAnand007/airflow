@@ -19,7 +19,7 @@ from .goals import Goal, Outcome, is_rejected
 from .identity import Identities, readback_origin
 from .messages import ALREADY_IN_FRONT, CHANGED_ELSEWHERE, CHANGES_SCREEN, COUNTER_CHANGED, DOCUMENT_APPEARED
 from .messages import GOAL_PENDING, NO_EFFECT, REJECTED, STUCK, UNKNOWN, UNOBSERVABLE, UNVERIFIED
-from .misses import ENOUGH_TIMES, Misses, hold_back
+from .misses import Misses, enough_times, hold_back
 from .roundtrip import RoundTrips
 from .screen import Screen
 from .stagnation import calm, is_requested_repeat
@@ -204,12 +204,12 @@ class Progress:
                 self.report.tell(readouts.question(self.report.lang))
                 return False
 
+        in_vain = 0 if self.on_watch else min(self.ineffective_run, repeats_in_a_row(self._attempts, operation))
+        if in_vain >= enough_times(self.report) and (held := hold_back(action, self.history)):
+            return held >= MAX_REPEATS and self._halt(action)
         if self._last is None and is_looping(list(self._attempts), operation, self._fingerprint(), action,
                                              self.history, self.report):
             return self._halt(action, RECENT_ACTIONS)
-        in_vain = 0 if self.on_watch else min(self.ineffective_run, repeats_in_a_row(self._attempts, operation))
-        if in_vain >= ENOUGH_TIMES and (held := hold_back(action, self.history)):
-            return held >= MAX_REPEATS and self._halt(action)
         return True
 
     def sent(self, action: Action) -> None:

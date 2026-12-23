@@ -1,11 +1,16 @@
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
+from typing import TYPE_CHECKING
 
 from ..actions import Action
 from ..actiontiming import EFFECT_VERBS, extract_verb
 from ..longtask import MAX_REPEATS, is_wait
 from ..result import STALE
+from .repetitions import asked_repetitions
+
+if TYPE_CHECKING:
+    from ..session_types import Report
 
 MOST_DROPPED = 30
 ENOUGH_TIMES = MAX_REPEATS - 1
@@ -44,6 +49,11 @@ class Misses:
         self._dropped = 0
         if line == self._line:
             self._line, self._count = "", 0
+
+
+def enough_times(request: Report) -> float:
+    """How many times in a row a step may run and change nothing: twice, or as often as the person asked."""
+    return max(ENOUGH_TIMES, asked_repetitions(request.transcript, request.lang))
 
 
 def hold_back(action: Action, history: list[str]) -> int:

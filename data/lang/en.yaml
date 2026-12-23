@@ -482,6 +482,11 @@ fast:
   repeat_count_keys:
     cmd+n: [tab, tabs, window, windows, page, pages, file, files, document, documents, note, notes]
     cmd+t: [tab, tabs, page, pages]
+  # What asks for something to be done again and again: a unit with its number before it ("five times"), which is endless
+  # with none ("several times"), or a phrase that sets no end.
+  repetitions:
+    units: [times]
+    endless: [keep, over and over, again and again, repeatedly, non stop, nonstop]
   search_articles: [the, a, an, my]
   indefinite_articles: [a, an]
   definite_articles: [the]

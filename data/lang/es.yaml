@@ -552,6 +552,11 @@ fast:
     cmd+n: [pestaña, pestañas, pestana, pestanas, ventana, ventanas, página, páginas, pagina, paginas,
             archivo, archivos, documento, documentos, nota, notas]
     cmd+t: [pestaña, pestañas, pestana, pestanas, página, páginas, pagina, paginas]
+  # What asks for something to be done again and again: a unit with its number before it ("cinco veces"), which is
+  # endless with none ("varias veces"), or a phrase that sets no end.
+  repetitions:
+    units: [veces]
+    endless: [seguí, sigue, seguir, una y otra vez, sin parar, repetidamente]
   search_articles: [el, la, los, las, un, una, mi, mis]
   indefinite_articles: [un, una]
   definite_articles: [el, la, los, las]
