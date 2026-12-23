@@ -304,7 +304,9 @@ output) and half of them without the fast tier; for `openai/gpt-6.2-sol`, 3.92, 
 | All of them on the balanced model | 783 | 4,064 and 2,297 | 2.83 |
 
 None of the 588 turns that acted or answered is among the 27 that move to the fast model, and none of the lines of those
-replies named a control of the browser that is no longer sent. The 37 turns whose cost never came count as the mean turn.
+replies named a control of the browser that is no longer sent; in other recorded tasks, 9 replies pressed one of them
+later on, to load the page again or to see all the tabs. So the bar is also told on a turn that is told what to do in its wait,
+which is not in the table: 45 of the recorded turns, at most US$0.09 more a pass, or 0.02 on the balanced model. The 37 turns whose cost never came count as the mean turn.
 What changes the most is the model, and it may also change the result: the one pass recorded on the balanced model
 solved 3 of the 10 tasks for US$3.70, against 7, 4, 6 and 7 on the precise one. A single pass, on earlier code, says little,
 but a task that must not fail is a reason to choose the Precision priority.
