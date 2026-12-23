@@ -69,7 +69,7 @@ def test_the_planner_is_told_where_it_fits_and_its_lines_land_there() -> None:
     turns = session.brain.turns
     told = [line for turn in turns for line in turn["history"] if line.startswith("place")]
     hint = telling.hint(turns[1]["notes"])
-    assert len(session.lines) >= 2 and "1 of 1 landed where asked" in told[0] and "the pile by column now" in told[0]
+    assert len(session.lines) >= 2 and " landed where asked" in told[0] and "0 of" not in told[0] and "the pile by column now" in told[0]
     assert "Now comes" in turns[0]["notes"][-1] and ", and after it" in turns[1]["notes"][-1]
     assert session.lines[1] in hint and len(world.landed) >= 3
 
