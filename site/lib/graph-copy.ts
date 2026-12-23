@@ -6,7 +6,7 @@ type Words = { about: string; hint: string; sides?: [string, string]; stages: Re
 
 const en: Record<Graph["id"], Words> = {
   pipeline: {
-    about: "Airflow tries rules and a local model first. Cloud planning is optional; you can enable a cloud planner for the rest.",
+    about: "Airflow tries rules on your Mac first, and a small local model that is not published yet. Cloud planning is optional; you can enable a cloud planner for the rest.",
     hint: "click any stage",
     stages: {
       voice: ["your voice", "microphone audio is transcribed on your mac · only a live conversation, off by default, sends it to the provider you choose"],
@@ -14,7 +14,7 @@ const en: Record<Graph["id"], Words> = {
       words: ["words", "words arrive while you still speak · the first action can start before the sentence ends"],
       rules: ["rules", "rules · no model · decide in about 0.3 ms · first rule action 41 ms live (81 ms offline) after speech ends"],
       memory: ["memory", "optional replay · a fixed request it has done before can replay its steps when a cloud planner is on"],
-      local: ["local model", "a small model on your mac picks the control · 0.1 s per decision · 0.34 s to first action after speech ends (live median) · right 94% / 89% (es / en) on 150 held-out commands per language (sibling model that did not see those screens)"],
+      local: ["local model", "not published yet, so without it this step goes to the planner you choose · a small model on your mac picks the control · 0.1 s per decision · 0.34 s to first action after speech ends (live median) · right 94% / 89% (es / en) on 150 held-out commands per language (sibling model that did not see those screens)"],
       screen: ["screen tree", "names and roles of what is on screen · read from accessibility; local text reading from pixels joins when there is no tree"],
       planner: ["planner", "cloud planning is off by default · when enabled, a quick model keeps watch and a stronger one decides when something new shows · it says where to go, and your mac steers, places and aims with the arrow keys"],
       line: ["action", "one line per action · run as it arrives, once, on the screen it was planned for"],
@@ -69,7 +69,7 @@ const en: Record<Graph["id"], Words> = {
     stages: {
       words: ["your words", "it reads names first · that is what makes it fast"],
       named: ["it has a name", "a button, a field, a link · almost everything on a screen has a name"],
-      fast: ["rules · local model", "decided on your mac using control names"],
+      fast: ["rules · local model", "decided on your mac using control names · the local model is not published yet"],
       press: ["pressed", "first rule action 41 ms live (81 ms offline) after speech ends · selector decision 0.1 s, 0.34 s to act after speech ends (live median)"],
       bare: ["nothing has a name", "a whiteboard, a canvas, a window that is one picture"],
       written: ["it has words on it", "a drawn button that says Pause, a box that says Voice"],
@@ -85,7 +85,7 @@ const en: Record<Graph["id"], Words> = {
 
 const es: typeof en = {
   pipeline: {
-    about: "Airflow primero prueba con reglas y un modelo local. El planificador en la nube es opcional; podés activarlo para el resto.",
+    about: "Airflow primero prueba con reglas en tu Mac y con un modelo local chico que todavía no está publicado. El planificador en la nube es opcional; podés activarlo para el resto.",
     hint: "tocá cualquier etapa",
     stages: {
       voice: ["tu voz", "el audio del micrófono se transcribe en tu mac · solo una conversación en vivo, que viene apagada, lo manda al proveedor que elijas"],
@@ -93,7 +93,7 @@ const es: typeof en = {
       words: ["palabras", "las palabras llegan mientras hablás · la primera acción puede arrancar antes de que termines"],
       rules: ["reglas", "reglas · sin modelo · deciden en unos 0,3 ms · primera acción 41 ms en vivo (81 ms en prueba local) tras la frase"],
       memory: ["memoria", "repetición opcional · un pedido fijo que ya hizo puede repetir sus pasos cuando hay planificador en la nube"],
-      local: ["modelo local", "un modelo chico en tu mac elige el control · 0,1 s por decisión · 0,34 s hasta la primera acción tras la frase (mediana en vivo) · acierta 94% / 89% (es / en) en 150 órdenes nuevas por idioma (modelo hermano que no vio esas pantallas)"],
+      local: ["modelo local", "todavía no está publicado: sin él, este paso va al planificador que elijas · un modelo chico en tu mac elige el control · 0,1 s por decisión · 0,34 s hasta la primera acción tras la frase (mediana en vivo) · acierta 94% / 89% (es / en) en 150 órdenes nuevas por idioma (modelo hermano que no vio esas pantallas)"],
       screen: ["árbol de pantalla", "nombres y roles de lo que hay en pantalla · leídos de accesibilidad; la lectura local de píxeles se suma cuando no hay árbol"],
       planner: ["planificador", "la nube viene apagada · si la activás, un modelo rápido vigila y uno más fuerte decide cuando aparece algo nuevo · dice adónde ir, y tu mac guía, ubica y apunta con las flechas"],
       line: ["acción", "una línea por acción · corre apenas llega, una sola vez, sobre la pantalla para la que se pensó"],
@@ -148,7 +148,7 @@ const es: typeof en = {
     stages: {
       words: ["tus palabras", "primero lee nombres · por eso es rápido"],
       named: ["tiene nombre", "un botón, un campo, un link · casi todo en una pantalla tiene nombre"],
-      fast: ["reglas · modelo local", "se decide en tu mac con los nombres de los controles"],
+      fast: ["reglas · modelo local", "se decide en tu mac con los nombres de los controles · el modelo local todavía no está publicado"],
       press: ["apretado", "con una regla, primera acción 41 ms en vivo (81 ms en prueba local) tras la frase · decisión del selector 0,1 s, 0,34 s para actuar tras la frase (mediana en vivo)"],
       bare: ["nada tiene nombre", "una pizarra, un lienzo, una ventana que es una sola imagen"],
       written: ["tiene palabras", "un botón dibujado que dice Pause, una caja que dice Voz"],

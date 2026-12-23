@@ -4,7 +4,7 @@ const en = {
   nav: { bench: "benchmarks", sound: "sound", other: "es" },
   lead: [
     "Airflow drives your Mac by ", ["voice"], ". It can act ", ["before you finish"], " the sentence. Microphone audio stays ",
-    ["on your Mac"], " unless you start a live conversation. A ", ["local model"], " picks what to press. Cloud planning is optional.",
+    ["on your Mac"], " unless you start a live conversation. ", ["Rules on your Mac"], " handle everyday commands, with no model. The small local model that picks controls is not published yet. Cloud planning is optional.",
   ] as (string | [string])[],
   second: ["open safari", "press export", "write a note and save it", "the second one"],
   secondTail: " all work today on macOS, from source. Windows and Linux come after.",
@@ -35,7 +35,7 @@ const en = {
   clipsLink: "3 clips",
   bench: {
     title: "benchmarks",
-    about: "live tasks and everyday commands of 22 dec 2026, every run and not the best one. the other tabs are an older baseline, from 18 dec 2026.",
+    about: "live tasks and everyday commands of 22 dec 2026, all four full runs and not only the best one. the other tabs are an older baseline, from 18 dec 2026.",
     tabs: {
       live: "live tasks", rules: "no model", spoken: "spoken commands", apps: "app tasks", web: "web tasks", sight: "sight tasks",
       clicks: "written clicks", difficult: "difficult interfaces", background: "background",
@@ -54,11 +54,11 @@ const en = {
     },
     timing: { firstAction: "first action", p90: "p90", median: "median agent duration", medians: "agent duration medians", to: "to" },
     own: {
-      live: "of 15 live tasks of a public benchmark, in four full runs with a cloud planner",
+      live: "of 15 live tasks of a public benchmark, in four full runs · the web pages ran on the strongest model, not the default",
       rules: "everyday commands right with no model, in spanish and in english, over made-up screens",
       difficult: "of 28 difficult interface tasks in spanish across four runs of the same code · agent duration medians 3.5 to 3.9 s",
     },
-    launch: "Live tasks: 10 web pages and 5 games that go on while the agent thinks, one try each, on an M3 Pro. Measured by us, not an entry on the benchmark's site. The code changed between runs, some of it was built while working on these tasks, and two games of run 3 were not run and count as lost. The time, the cost and the runs that went worse are in documentation/BENCHMARKS.md, in the repository.",
+    launch: "Live tasks: 10 web pages and 5 games that go on while the agent thinks, one try each, on an M3 Pro. Measured by us, not an entry on the benchmark's site. The web pages ran on the strongest model, which is not the default: one run of those ten on the balanced model solved 3. The code changed between runs, some of it was built while working on these tasks, and two games of run 3 were not run and count as lost. The time, the cost and the runs that went worse are in documentation/BENCHMARKS.md, in the repository.",
     basis: "Baseline of 18 dec 2026. Medians are agent duration on successful tasks run as text requests; they do not measure page readiness, voice or full end-to-end time.",
     note: "Test conditions: an M3 Pro with Chrome as the default browser, outside fullscreen, on 18 dec 2026. Sight tasks ran with look enabled. This is a historical baseline, not general release evidence or a promise of speed or accuracy; results vary by task, app and language. Difficult interfaces were mixed: 9, 12, 8 and 12 of 28 in four runs of the same code, with agent duration medians from 3.5 to 3.9 s. Background tasks (es) completed 11/13 with Finder tasks before browser tasks and 9/13 in their own order, agent duration median 0.9 s.",
   },
@@ -79,7 +79,7 @@ const es: typeof en = {
   nav: { bench: "benchmarks", sound: "sonido", other: "en" },
   lead: [
     "Airflow maneja tu Mac con la ", ["voz"], ". Puede actuar ", ["antes de que termines"], " la frase. El audio del micrófono se queda ",
-    ["en tu Mac"], " salvo que empieces una conversación en vivo. Un ", ["modelo local"], " elige qué apretar. El planificador en la nube es opcional.",
+    ["en tu Mac"], " salvo que empieces una conversación en vivo. Unas ", ["reglas en tu Mac"], " resuelven las órdenes de todos los días, sin modelo. El modelo local chico que elige controles todavía no está publicado. El planificador en la nube es opcional.",
   ],
   second: ["abrí safari", "apretá exportar", "escribí una nota y guardala", "el segundo"],
   secondTail: " ya funcionan en macOS, desde el código. Windows y Linux vienen después.",
@@ -110,7 +110,7 @@ const es: typeof en = {
   clipsLink: "3 clips",
   bench: {
     title: "benchmarks",
-    about: "tareas en vivo y órdenes de todos los días del 22 dic 2026, todas las corridas y no la mejor. las otras pestañas son una línea base anterior, del 18 dic 2026.",
+    about: "tareas en vivo y órdenes de todos los días del 22 dic 2026, las cuatro corridas completas y no solo la mejor. las otras pestañas son una línea base anterior, del 18 dic 2026.",
     tabs: {
       live: "tareas en vivo", rules: "sin modelo", spoken: "órdenes habladas", apps: "tareas de apps", web: "tareas web", sight: "tareas de vista",
       clicks: "clics escritos", difficult: "interfaces difíciles", background: "segundo plano",
@@ -129,11 +129,11 @@ const es: typeof en = {
     },
     timing: { firstAction: "primera acción", p90: "p90", median: "duración mediana del agente", medians: "medianas de duración del agente", to: "a" },
     own: {
-      live: "de 15 tareas en vivo de un benchmark público, en cuatro corridas completas con un planificador en la nube",
+      live: "de 15 tareas en vivo de un benchmark público, en cuatro corridas completas · las páginas web se corrieron con el modelo más fuerte, que no es el predeterminado",
       rules: "órdenes de todos los días acertadas sin modelo, en español y en inglés, en pantallas inventadas",
       difficult: "de 28 tareas de interfaz difícil en español en cuatro corridas del mismo código · medianas de duración del agente de 3.5 a 3.9 s",
     },
-    launch: "Tareas en vivo: 10 páginas web y 5 juegos que siguen mientras el agente piensa, un intento cada una, en una M3 Pro. Lo medimos nosotros y no está en el sitio del benchmark. El código cambió entre corridas, una parte se hizo trabajando sobre estas mismas tareas, y dos juegos de la corrida 3 no se corrieron y cuentan como perdidos. El tiempo, el costo y las corridas que salieron peor están en documentation/BENCHMARKS.md, en el repositorio.",
+    launch: "Tareas en vivo: 10 páginas web y 5 juegos que siguen mientras el agente piensa, un intento cada una, en una M3 Pro. Lo medimos nosotros y no está en el sitio del benchmark. Las páginas web se corrieron con el modelo más fuerte, que no es el predeterminado: una corrida de esas diez con el modelo equilibrado resolvió 3. El código cambió entre corridas, una parte se hizo trabajando sobre estas mismas tareas, y dos juegos de la corrida 3 no se corrieron y cuentan como perdidos. El tiempo, el costo y las corridas que salieron peor están en documentation/BENCHMARKS.md, en el repositorio.",
     basis: "Línea base del 18 dic 2026. Las medianas son duración del agente en tareas completadas corridas como solicitudes de texto; no miden cuándo la página queda lista, la voz ni el tiempo de punta a punta.",
     note: "Condiciones de la prueba: una M3 Pro con Chrome como navegador predeterminado, fuera de pantalla completa, el 18 dic 2026. Las tareas de vista se corrieron con la mirada activada. Es una línea base histórica, no evidencia general de lanzamiento ni promesa de velocidad o acierto; varía según la tarea, la app y el idioma. Las interfaces difíciles dieron resultados mezclados: 9, 12, 8 y 12 de 28 en cuatro corridas del mismo código, con medianas de duración del agente de 3.5 a 3.9 s. Las tareas en segundo plano (es) completaron 11/13 con tareas de Finder antes que las del navegador y 9/13 en su propio orden, duración mediana del agente 0.9 s.",
   },
