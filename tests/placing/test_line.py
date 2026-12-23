@@ -75,7 +75,7 @@ def test_the_planner_is_told_where_it_fits_and_its_lines_land_there() -> None:
 
 
 def test_an_activity_is_placed_for_from_the_start_when_the_first_answer_would_come_too_late() -> None:
-    world = Stack(Kind(rows_a_second=6.0), 4, WallClock())
+    world = Stack(Kind(rows_a_second=10.0), 4, WallClock())
     session = ListedPlaces(world, 2)
     landed: list[int] = []
     session.brain.on_asked = lambda: (landed.append(len(world.landed)), session.answer())[1]
