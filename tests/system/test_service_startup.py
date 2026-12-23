@@ -47,7 +47,7 @@ class LoadingService(Service):
     def _load_trigger(self) -> object:
         return self._run("trigger", object())
 
-    def _load_speech(self) -> object:
+    def _load_speech(self, language: str | None = None) -> object:
         return self._run("speech", object())
 
     def _selector_is_trained(self) -> bool:

@@ -1088,6 +1088,7 @@ warnings:
   needs_a_model_dry_run: "This needs a model, and a dry run asks no account."
   speech_download: "Downloading the public speech model (about 2.5 GB). This happens once and takes a few minutes."
   speech_unavailable: "The speech model could not be downloaded, so I cannot hear you. Check the connection and start again. What you type does work."
+  speech_no_space: "There is no room on the disk for the speech model (about 2.5 GB), so I cannot hear you. Free some space and start again. What you type does work."
 
 # Named routines (runtime/routines/request.py): the words that save the task just finished under a
 # name ("save this as buy coffee") and the words that run a saved routine again ("run buy coffee").

@@ -50,7 +50,7 @@ class PreflightService(Service):
         self.loaded.append("trigger")
         return object()
 
-    def _load_speech(self) -> object:
+    def _load_speech(self, language: str | None = None) -> object:
         self.loaded.append("speech")
         return object()
 

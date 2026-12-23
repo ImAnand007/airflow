@@ -53,7 +53,9 @@ printf '%s\n' "your-openrouter-key" | .venv/bin/python -m runtime.secrets OPENRO
   by default, a picture of it, and charges your account: read [PRIVACY.md](PRIVACY.md) first.
   Without an account, a request the rules do not know ends with "This needs a model".
 - **Speech** uses the public Parakeet model. The first start downloads it, about 2.5 GB, once. If
-  that fails, Airflow says so and typed commands still work; start it again to retry.
+  that fails, or the disk is full, Airflow says so. In the terminal the program then ends: run it
+  again to retry, or give it a typed command, which needs no speech model:
+  `.venv/bin/python -m runtime --text "open Notes"`.
 - **The local selector** (`models/selector`) is used only when it is there. With it, more commands
   are resolved on the Mac without a provider.
 

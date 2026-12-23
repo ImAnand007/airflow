@@ -400,7 +400,6 @@ class Service:
     def _listen(self, source, once) -> None:
         from .live import listen
 
-        was_built = self._built
         self.build()
         if self.is_set() or self._closed:
             return
@@ -409,7 +408,7 @@ class Service:
             return
         if self._built and not once and source is None and run_conversation(self):
             return
-        if not speechmodel.can_listen(self, should_retry=was_built):
+        if not speechmodel.can_listen(self):
             return
 
         activation = None

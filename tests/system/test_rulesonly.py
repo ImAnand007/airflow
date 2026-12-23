@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import errno
 from collections.abc import Iterator
 from pathlib import Path
 from types import SimpleNamespace
@@ -24,10 +25,10 @@ class TrustedReader(FakeReader):
 class NewcomersService(Service):
     """A service on a Mac with no pack: only the parts that touch the system or a model are fakes."""
 
-    def __init__(self, language: str = "en", has_speech: bool = True) -> None:
+    def __init__(self, language: str = "en", failure: Exception | None = None) -> None:
         self.events: list[tuple[str, dict]] = []
         super().__init__(lang=language, overlay=False, on_event=lambda kind, data: self.events.append((kind, data)))
-        self.has_speech, self.speech_loads = has_speech, 0
+        self.failure, self.speech_loads = failure, 0
 
     def _install_guards(self) -> tuple[StopFlag, None]:
         return StopFlag(), None
@@ -43,8 +44,8 @@ class NewcomersService(Service):
 
     def _load_speech(self, language: str | None = None) -> object:
         self.speech_loads += 1
-        if not self.has_speech:
-            raise FileNotFoundError("no network")
+        if self.failure is not None:
+            raise self.failure
         return object()
 
     def told(self, kind: str) -> list[str]:
@@ -93,19 +94,80 @@ def test_a_mac_without_the_packs_uses_the_account_the_person_chose(monkeypatch: 
         service.close()
 
 
-def test_a_start_that_cannot_get_the_speech_model_still_takes_typed_commands_and_tries_again() -> None:
-    service = NewcomersService(has_speech=False)
+def test_an_account_that_is_not_ready_is_not_told_as_one_that_was_not_chosen(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("AIRFLOW_CLOUD", "1")
+    monkeypatch.setenv("AIRFLOW_PLANNER", "nobody:some-model")
+    service = NewcomersService()
 
     service.build()
 
     try:
-        assert service._built and isinstance(service.backend, speechmodel.Unheard)
-        assert not speechmodel.can_listen(service, should_retry=False) and service.speech_loads == 1
-        assert service.told("error") == [lang.warning_words("en", speechmodel.UNAVAILABLE_KEY)]
+        assert service.warnings == [lang.warning_words("en", "no_planner"),
+                                    lang.warning_words("en", unaided.ALONE_WARNING_KEY)]
+        assert "no account is chosen" not in service.warnings[-1]
+    finally:
+        service.close()
 
-        service.has_speech = True
 
-        assert speechmodel.can_listen(service, should_retry=True)
+@pytest.mark.parametrize(("failure", "reason_key"), [
+    (FileNotFoundError("no network"), speechmodel.UNAVAILABLE_KEY),
+    (RuntimeError("Data processing error: the connection was closed"), speechmodel.UNAVAILABLE_KEY),
+    (OSError(errno.ENOSPC, "No space left on device"), speechmodel.NO_SPACE_KEY),
+    (RuntimeError("Data processing error: No space left on device (os error 28)"), speechmodel.NO_SPACE_KEY),
+])
+def test_a_download_that_fails_leaves_typed_commands_working_and_says_why(
+        failure: Exception, reason_key: str, monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str]) -> None:
+    monkeypatch.setattr(transcription, "is_download_needed", lambda backend: True)
+    service = NewcomersService(failure=failure)
+
+    service.build()
+
+    try:
+        service.run(source=object(), once=True)
+
+        assert service._built and isinstance(service.live, LiveCommand)
+        assert service.told("error") == [lang.warning_words("en", reason_key)]
+        assert str(failure) in capsys.readouterr().err
+    finally:
+        service.close()
+
+
+def test_a_speech_model_that_is_here_and_does_not_load_still_fails_the_start(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(transcription, "is_download_needed", lambda backend: False)
+    service = NewcomersService(failure=RuntimeError("damaged weights"))
+
+    with pytest.raises(RuntimeError, match="damaged weights"):
+        service.build()
+
+
+def test_the_speech_model_is_tried_once_for_each_start_the_person_makes() -> None:
+    service = NewcomersService(failure=FileNotFoundError("no network"))
+
+    try:
+        service.build()
+        service.run(source=object(), once=True)
+        assert service.speech_loads == 1
+
+        service.run(source=object(), once=True)
+        assert service.speech_loads == 2
+
+        service.failure = None
+        assert speechmodel.can_listen(service)
+    finally:
+        service.close()
+
+
+def test_a_language_change_without_the_speech_model_says_so_in_the_new_language() -> None:
+    service = NewcomersService(failure=FileNotFoundError("no network"))
+
+    try:
+        service.build()
+        service.request_language("es")
+        service.run(source=object(), once=True)
+
+        assert service.lang == "es"
+        assert service.told("error") == [lang.warning_words("es", speechmodel.UNAVAILABLE_KEY)]
     finally:
         service.close()
 
