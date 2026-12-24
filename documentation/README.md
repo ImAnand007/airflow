@@ -16,6 +16,10 @@ router without downloading models or granting microphone access, start with the
 | Let another agent drive Airflow | [MCP](MCP.md) |
 | Understand data flows and permissions | [Privacy](PRIVACY.md) and [security](SECURITY.md) |
 | Choose local models and understand memory limits | [Memory policy](MEMORY.md) and [lessons](LESSONS.md) |
+| Hold a live spoken conversation | [Conversation](CONVERSATION.md) |
+| Read local Airflow debug logs | [Debug log reader](DEBUG.md) |
+| Check screen results with a fast model | [Judge](JUDGE.md) |
+| Use Gemini Live text planning | [Live planning](LIVE_PLANNING.md) |
 
 ## Change the code
 
